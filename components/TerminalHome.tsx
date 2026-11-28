@@ -291,6 +291,13 @@ export function TerminalHome() {
 
       <section className="home-development-fund home-lean-roadmap">
         <div className="home-development-copy">
+          <div className="home-network-status" aria-label="Current transaction network">
+            <span>CURRENT WALLET NETWORK</span>
+            <strong>{process.env.NEXT_PUBLIC_SOLANA_CLUSTER === 'devnet' ? 'DEVNET STAGING' : 'MAINNET'}</strong>
+            <small>{process.env.NEXT_PUBLIC_SOLANA_CLUSTER === 'devnet'
+              ? 'Preview-only testing network. Jupiter swaps and PumpPortal launches are unavailable here.'
+              : 'Production network. User transactions require wallet approval and verified release gates.'}</small>
+          </div>
           <div className="eyebrow">LEAN PROTOCOL ROADMAP · STAGING FIRST</div>
           <h2>A $100 activation target. No misleading fundraiser.</h2>
           <p>The previous fundraiser is retired. The next WELP protocol phase targets a lean $100 allocation for programs/provider configurations, the planned WELPUP token launch, and referral accounts/operations. This is a future target—not a funded balance or a guarantee that live rent, provider setup and transaction costs will fit. Those amounts must be recalculated from live SOL pricing and on-chain rent before spending.</p>
