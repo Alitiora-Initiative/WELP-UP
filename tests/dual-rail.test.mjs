@@ -95,3 +95,16 @@ test('Anchor IDL features explicitly keep SPL token and associated-token account
   assert.match(vaultCargo, /idl-build = \[[^\]]*"anchor-spl\/token"[^\]]*"anchor-spl\/associated_token"[^\]]*\]/s);
   assert.match(launchCargo, /idl-build = \[[^\]]*"anchor-spl\/metadata"[^\]]*"anchor-spl\/associated_token"[^\]]*\]/s);
 });
+
+
+test('Anchor program marker types are imported into scope for generated IDL account contexts', () => {
+  const vault = readFileSync(new URL('../programs/vault/src/lib.rs', import.meta.url), 'utf8');
+  const launchpad = readFileSync(new URL('../programs/launchpad/src/lib.rs', import.meta.url), 'utf8');
+  for (const source of [vault, launchpad]) {
+    assert.match(source, /use anchor_spl::token::Token;/);
+    assert.match(source, /use anchor_spl::associated_token::AssociatedToken;/);
+    assert.match(source, /Program<'info, Token>/);
+    assert.match(source, /Program<'info, AssociatedToken>/);
+    assert.doesNotMatch(source, /Program<'info, anchor_spl::(?:token::Token|associated_token::AssociatedToken)>/);
+  }
+});

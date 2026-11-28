@@ -7,6 +7,8 @@
 //! Build and test against a local validator only. Do not deploy this scaffold.
 
 use anchor_lang::prelude::*;
+use anchor_spl::associated_token::AssociatedToken;
+use anchor_spl::token::Token;
 use welp_vault_checks::{
     check_withdraw, compute_redeem, compute_shares, CheckError, MIN_POSITION_LAMPORTS,
 };
@@ -1046,8 +1048,8 @@ pub struct ExecuteSwap<'info> {
     /// CHECK: validated by address constraint
     #[account(address = JUPITER_V6_ID @ VaultError::InvalidJupiterProgram)]
     pub jupiter_program: AccountInfo<'info>,
-    pub token_program: Program<'info, anchor_spl::token::Token>,
-    pub associated_token_program: Program<'info, anchor_spl::associated_token::AssociatedToken>,
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
 }
 
