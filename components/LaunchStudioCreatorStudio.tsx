@@ -289,7 +289,7 @@ export function LaunchStudioCreatorStudio() {
           <p className="lp-kicker">LAUNCH ROUTE STATUS</p>
           <h2 id="lp-studio-title">Launch a coin.</h2>
           <p className="lp-muted">
-            Pump.fun remains a separate legacy route. In Devnet mode it is blocked; WELP's custom program is available only after target-cluster verification and its separate operator release gates pass.
+            Pump.fun remains a separate legacy route. In Devnet mode it is blocked; WELP&apos;s custom program is available only after target-cluster verification and its separate operator release gates pass.
           </p>
         </div>
         <span className="lp-lock-state">WALLET SIGNED</span>

@@ -304,7 +304,7 @@ export function TerminalHome() {
         </div>
       </section>
       <section className="home-roadmap-grid" aria-label="Planned integration status">
-        <article><span>PLANNED PROVIDER RAIL</span><strong>Meteora DBC</strong><p>Provider curve and graduation integration. The supported decimal range is 6–9; WELP's wider mint input does not override provider limits.</p><small>SDK / Partner Config / fee claims: pending</small></article>
+        <article><span>PLANNED PROVIDER RAIL</span><strong>Meteora DBC</strong><p>Provider curve and graduation integration. The supported decimal range is 6–9; WELP&apos;s wider mint input does not override provider limits.</p><small>SDK / Partner Config / fee claims: pending</small></article>
         <article><span>PLANNED PROVIDER RAIL</span><strong>Raydium LaunchLab</strong><p>LaunchLab creation, PlatformConfig fee routing and CPMM graduation, subject to the pinned SDK and live configuration.</p><small>SDK / PlatformConfig / fee claims: pending</small></article>
         <article><span>SWAP FEE READINESS</span><strong>Jupiter Referral</strong><p>Referral accounts are mint-specific. WELP verifies the selected fee-mint account before returning a signable order.</p><small>Account coverage and settlement: gated</small></article>
       </section>
