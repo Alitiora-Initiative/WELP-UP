@@ -31,13 +31,50 @@ export default function LaunchStudioPage() {
           <p className="lp-kicker">WELP UP / SOLANA LAUNCH STUDIO</p>
           <h1>Launch on your terms<span>.</span></h1>
           <p>
-            Launch a token on the public pump.fun bonding curve through PumpPortal. The custom WELP rail remains disabled until its executable program is verified and the operator explicitly enables it. Your wallet signs every supported transaction.
+            Launch Studio keeps the existing wallet-signed Pump.fun path separate from the planned Meteora DBC and Raydium LaunchLab integrations. The two provider rails are displayed for readiness tracking only; neither can prepare or submit transactions until its SDK, fee configuration, account checks and release tests are complete.
           </p>
         </div>
         <div className="lp-hero-state">
           <strong>DUAL LAUNCH RAIL</strong>
           <small>Pump.fun rail: wallet-signed via PumpPortal. Custom rail: disabled pending reviewed deployment.</small>
         </div>
+      </section>
+
+      <section className="lp-provider-rails glass-panel" aria-labelledby="lp-provider-rails-title">
+        <div className="lp-section-head-v2">
+          <div>
+            <p className="lp-kicker">PLANNED PROVIDER INTEGRATIONS</p>
+            <h2 id="lp-provider-rails-title">Two launch rails. Both gated.</h2>
+          </div>
+          <span className="lp-count-v2"><LockKeyhole size={13} /> No provider transactions enabled</span>
+        </div>
+        <div className="lp-provider-grid">
+          <article className="lp-provider-card">
+            <div className="lp-provider-card-top">
+              <strong>Meteora Dynamic Bonding Curve</strong>
+              <span>INTEGRATION PENDING</span>
+            </div>
+            <p>Planned DBC creation and graduation route, using a pinned SDK and a verified partner configuration.</p>
+            <div className="lp-provider-facts">
+              <small><b>Base-token decimals</b> 6–9 (provider constraint)</small>
+              <small><b>Fee path</b> Partner fee claimer and migrated-pool permissions require verification</small>
+              <small><b>Launch status</b> No WELP transaction builder or live Partner Config is connected</small>
+            </div>
+          </article>
+          <article className="lp-provider-card">
+            <div className="lp-provider-card-top">
+              <strong>Raydium LaunchLab</strong>
+              <span>INTEGRATION PENDING</span>
+            </div>
+            <p>Planned LaunchLab creation and supported graduation route. The implementation must follow the current official SDK and on-chain configuration.</p>
+            <div className="lp-provider-facts">
+              <small><b>Configuration</b> PlatformConfig and fee recipients not verified by WELP</small>
+              <small><b>Fee path</b> Creator / platform fee settlement and claim instructions not integrated</small>
+              <small><b>Launch status</b> No WELP transaction builder or live PlatformConfig is connected</small>
+            </div>
+          </article>
+        </div>
+        <p className="lp-provider-footnote"><LockKeyhole size={13} /> These are roadmap integrations, not selectable or simulated launch routes. The existing Pump.fun / PumpPortal flow below is a separate provider path and does not imply that either integration is live.</p>
       </section>
 
       <section className="lp-discovery-v2 glass-panel" aria-labelledby="lp-discovery-title">

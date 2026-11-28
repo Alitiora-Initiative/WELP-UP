@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   calculateLeanBudget,
   calculateRawBaseUnits,
@@ -57,4 +58,32 @@ test('supply presets and decimal labels match the Launch Studio controls', () =>
   assert.match(decimalExplanation(0), /indivisible/);
   assert.match(decimalExplanation(6), /SPL token/);
   assert.match(decimalExplanation(9), /maximum/);
+});
+
+
+test('Launch Studio clearly separates pending Meteora and Raydium integrations from the legacy Pump route', () => {
+  const page = readFileSync(new URL('../app/launch-studio/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /Meteora Dynamic Bonding Curve/);
+  assert.match(page, /Raydium LaunchLab/);
+  assert.match(page, /INTEGRATION PENDING/);
+  assert.match(page, /No provider transactions enabled/);
+  assert.match(page, /separate provider path/);
+  assert.match(page, /6–9 \(provider constraint\)/);
+});
+
+test('fee readiness page does not suggest user deposits or fabricate claimable earnings', () => {
+  const page = readFileSync(new URL('../components/VaultPage.tsx', import.meta.url), 'utf8');
+  assert.match(page, /No deposits, withdrawals or fee claims are live/);
+  assert.match(page, /No on-chain splitter/);
+  assert.match(page, /60%/);
+  assert.match(page, /40%/);
+  assert.match(page, /no “claim” button or estimated earnings/);
+  assert.doesNotMatch(page, /<button\b/i);
+});
+
+test('Mainnet activation remains a read-only guarded operation', () => {
+  const script = readFileSync(new URL('../scripts/activate-mainnet-nov2027.mjs', import.meta.url), 'utf8');
+  assert.match(script, /deliberately not enabled/);
+  assert.match(script, /read-only budget and release-gate report/);
+  assert.doesNotMatch(script, /solana\s+program\s+deploy/i);
 });
