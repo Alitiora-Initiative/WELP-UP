@@ -5,11 +5,20 @@ import { WELP_FEE_POLICY } from '@/lib/server/fee-policy';
 import { EXECUTION_POLICY, validateSwapRisk } from '@/lib/server/execution-policy';
 import { getWebacySolanaTokenScan } from '@/lib/server/webacy';
 import { evaluateSolanaTokenScan } from '@/lib/server/webacy-policy';
+import { verifyJupiterReferralTokenAccount } from '@/lib/server/jupiter-referral';
 
 export const runtime = 'nodejs';
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export async function POST(request: NextRequest) {
+  if (process.env.SOLANA_CLUSTER === 'devnet') {
+    return NextResponse.json({
+      state: 'devnet_staging',
+      code: 'JUPITER_MAINNET_ONLY',
+      error: 'Jupiter Swap API v2 is a mainnet service. WELP does not return mainnet swap transactions to a devnet wallet; Devnet trading remains unavailable until a direct Devnet adapter is implemented.',
+      orderCreated: false,
+    }, { status: 422, headers: { 'Cache-Control': 'no-store' } });
+  }
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -106,6 +115,30 @@ export async function POST(request: NextRequest) {
       slippageBps,
       ...(referralAccount ? { referralAccount, referralFeeBps } : {}),
     });
+    const feeMint = typeof order.feeMint === 'string' ? order.feeMint : '';
+    if (!referralAccount || !feeMint) {
+      return NextResponse.json({
+        error: 'Jupiter did not identify a verifiable referral fee mint. No signable order was returned.',
+        orderCreated: false,
+      }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    const referralAccountStatus = await verifyJupiterReferralTokenAccount(referralAccount, feeMint);
+    if (!referralAccountStatus.ready) {
+      return NextResponse.json({
+        error: referralAccountStatus.reason,
+        feeMint,
+        referralTokenAccount: referralAccountStatus.referralTokenAccount ?? null,
+        security: { provider: 'Jupiter Referral', state: 'fee-account-unavailable' },
+        orderCreated: false,
+      }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (order.referralAccount !== referralAccount || Number(order.feeBps) !== referralFeeBps) {
+      return NextResponse.json({
+        error: 'Jupiter did not confirm the expected referral account and exact fee rate. No signable order was returned.',
+        security: { provider: 'Jupiter Referral', state: 'fee-route-unverified' },
+        orderCreated: false,
+      }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
     return NextResponse.json({
       ...order,
       taker,

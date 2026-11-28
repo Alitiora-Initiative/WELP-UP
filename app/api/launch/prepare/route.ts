@@ -42,6 +42,13 @@ function optionalHttpsField(body: Record<string, unknown>, key: 'website' | 'twi
 }
 
 export async function POST(request: NextRequest) {
+  if (process.env.SOLANA_CLUSTER === 'devnet') {
+    return NextResponse.json({
+      state: 'devnet_staging',
+      error: 'PumpPortal creates Pump.fun tokens on mainnet. This endpoint is disabled in Devnet mode; Meteora DBC and Raydium LaunchLab builders are not enabled yet.',
+      transactionPrepared: false,
+    }, { status: 422, headers: { 'Cache-Control': 'no-store' } });
+  }
   let body: Record<string, unknown>;
   try {
     body = await request.json();

@@ -6,6 +6,9 @@ import { getFinalizedSignatureStatus } from '@/lib/server/solana-rpc';
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  if (process.env.SOLANA_CLUSTER === 'devnet') {
+    return NextResponse.json({ error: 'Jupiter Swap API v2 execution is mainnet-only. Devnet execution is not configured.' }, { status: 422 });
+  }
   if (!WELP_FEE_POLICY.collectionEnabled) {
     return NextResponse.json({ error: 'WELP fee routing is not configured. Swap execution is disabled until a referral account is configured.' }, { status: 503 });
   }

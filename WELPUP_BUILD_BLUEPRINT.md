@@ -1,10 +1,10 @@
 # WELP UP! — Production build blueprint
 
-**Current status:** mainnet-only product target. This document supersedes older implementation notes in this file. Do not follow the legacy bot setup-fee, creator-profit-share, Devnet, Testnet, Localnet or sample-payout instructions recorded in older progress logs.
+**Current status:** WELP-owned protocol work is in an integration/staging phase, with a planned late-November 2027 mainnet activation window. Public market feeds remain mainnet-derived, and Pump.fun remains a separate legacy mainnet route unless the environment explicitly selects Devnet. No WELP-owned fee, vault or dual-rail launch action may move mainnet funds until live budget preflight, independent review and explicit release gates pass. This document supersedes older implementation notes in this file.
 
 ## Binding production requirements
 
-- Solana Mainnet-Beta is the only deployment and transaction target. No non-mainnet deployment or transaction test is part of the product release path.
+- Devnet is the staging target for pre-funding WELP protocol deployments and integration transactions. Mainnet activation is planned for late November 2027 or later and remains blocked by budget, audit, binary and account verification gates.
 - No simulations, paper trading, generated prices, fabricated balances, sample token launches, synthetic volume or unverified program/account addresses may be presented as live product data.
 - Users connect compatible external Solana wallets through Wallet Standard. The app must never request, receive, store, transmit or log private keys, seed phrases or wallet exports.
 - Every money-moving transaction requires an explicit review and signature by the user's connected wallet. Connection alone does not grant a bot or server transaction authority.
@@ -15,11 +15,11 @@
 ## Current application capabilities
 
 - Live Solana token/market reads and deterministic risk/signal evaluation from retrieved feed data.
-- Mainnet-only Wallet Standard discovery and connection.
+- Wallet Standard connects to the cluster selected by NEXT_PUBLIC_SOLANA_CLUSTER. Production defaults to Mainnet; non-production staging can target Devnet with a matching server RPC configuration.
 - Wallet balance and confirmed transaction-signature reads.
-- Jupiter order preparation and user-signed execution interface. Current order/execute endpoints remain fail-closed because the WELP 0.50% protocol fee is not yet enforced atomically on-chain.
+- Jupiter Swap API v2 order preparation and user-signed execution through the supported api.jup.ag host. The server rejects Devnet order/execute calls, and Mainnet order creation remains fail-closed unless the requested referral fee is confirmed and the selected feeMint's initialized referral token account is verified. Jupiter's Referral Program currently retains 20% of the integrator fee, so a 50 bps request is not a 50 bps net WELP receipt. Referral fees are not the WELP-controlled 60/40 on-chain treasury settlement.
 - Browser-local automation policies that scan the live Jupiter market feed while the Automation page remains open. When a real server-side model is configured, one new match can receive read-only AI review. This does not create, sign or submit a trade and is not a persistent background agent.
-- Launchpad route with token parameter validation and actual program/indexer release status. It is not a token-mint or buy/sell transaction service yet.
+- Launch Studio includes a legacy Pump.fun mainnet path and a gated WELP custom-supply path. Meteora DBC and Raydium LaunchLab are planned dual-rail providers with no live SDK builders, fee claims or graduation automation in this staging release. The UI validates whole supply and displays exact SPL base units before launch.
 
 ## Current protocol fee policy
 
@@ -29,7 +29,7 @@ At collection, 100% of the fee must be credited to treasury in the same atomic t
 
 The former $0.10 bot setup fee, fixed $0.10/$0.50 USDC charges and 0–30% creator-profit-share design are superseded and must not be reintroduced.
 
-The current treasury vault is a SOL System Program PDA, not a generic SPL-token vault. SPL-token input fees require per-mint treasury token accounts and token-program CPI settlement that are not implemented. Current Rust/TypeScript fee helpers calculate values only; they do not collect funds.
+The current treasury vault is a SOL System Program PDA, not a generic SPL-token vault. SPL-token input fees require per-mint treasury token accounts and token-program CPI settlement that are not implemented. Current Rust/TypeScript fee helpers calculate values only; they do not collect funds. Jupiter referral fee collection is a separate account-based route; it does not itself implement the proposed 60/40 fee splitter or claims.
 
 ## Launchpad implementation status
 

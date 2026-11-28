@@ -60,6 +60,8 @@ jobs:
       - run: npm run test:program-gates
       - run: npm run test:market-scoring
       - run: npm run test:launchpad-config
+      - run: npm run test:dual-rail
+      - run: npm run test:fees
       - run: npm run test:pump-metadata
       - run: npm run test:vercel-deploy-gate
       - run: npm run build

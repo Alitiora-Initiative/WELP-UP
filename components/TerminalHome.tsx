@@ -11,8 +11,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bot,
-  Check,
-  Copy,
   ChartNoAxesCombined,
   CircleGauge,
   Clock3,
@@ -49,14 +47,6 @@ type Feed = {
   solPriceUsd: number | null;
   provider?: { name: string; state: string; error?: string };
   priceProvider?: { name: string; state: string; error?: string };
-  error?: string;
-};
-type DevelopmentFund = {
-  recipient: string;
-  goalLamports: number;
-  balanceLamports: number | null;
-  progressBps: number | null;
-  checkedAt?: string;
   error?: string;
 };
 type ServiceCheck = { name: string; state: string; detail: string };
@@ -100,8 +90,6 @@ function stateTone(value: string) {
 export function TerminalHome() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [feedError, setFeedError] = useState('');
-  const [fund, setFund] = useState<DevelopmentFund | null>(null);
-  const [copiedRecipient, setCopiedRecipient] = useState(false);
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [statusError, setStatusError] = useState('');
 
@@ -125,25 +113,6 @@ export function TerminalHome() {
       window.clearInterval(interval);
     };
   }, [refresh]);
-
-  useEffect(() => {
-    let alive = true;
-    const load = () => fetch('/api/development-fund', { cache: 'no-store' })
-      .then(async (response) => {
-        const data = await response.json() as DevelopmentFund;
-        if (!response.ok) throw new Error(data.error || 'Development fund balance unavailable.');
-        if (alive) setFund(data);
-      })
-      .catch(() => {
-        if (alive) setFund(null);
-      });
-    void load();
-    const interval = window.setInterval(() => void load(), 60_000);
-    return () => {
-      alive = false;
-      window.clearInterval(interval);
-    };
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -176,9 +145,6 @@ export function TerminalHome() {
   const updated = feed?.updatedAt
     ? new Date(feed.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : '—';
-  const fundValue = fund?.balanceLamports === null || fund?.balanceLamports === undefined
-    ? 'Unavailable'
-    : (fund.balanceLamports / 1e9).toFixed(4) + ' SOL';
   const feedState = feedError ? 'Unavailable' : feed ? 'Operational' : 'Connecting';
 
   return (
@@ -323,29 +289,24 @@ export function TerminalHome() {
         </div>
       </section>
 
-      <section className="home-development-fund">
+      <section className="home-development-fund home-lean-roadmap">
         <div className="home-development-copy">
-          <div className="eyebrow">COMMUNITY DEVELOPMENT FUND</div>
-          <h2>Help fund the program review and deployment.</h2>
-          <p>The 3,000 SOL target budgets engineering, independent security reviews, deployment and operating infrastructure, with a remediation reserve. It is a fundraising target—not a per-program rent estimate—and excludes seed liquidity. Contributions go directly to the published development wallet; send SOL from your wallet. WELP cannot move these funds.</p>
+          <div className="eyebrow">LEAN PROTOCOL ROADMAP · STAGING FIRST</div>
+          <h2>A $100 activation target. No misleading fundraiser.</h2>
+          <p>The previous fundraiser is retired. The next WELP protocol phase targets a lean $100 allocation for programs/provider configurations, the planned WELPUP token launch, and referral accounts/operations. This is a future target—not a funded balance or a guarantee that live rent, provider setup and transaction costs will fit. Those amounts must be recalculated from live SOL pricing and on-chain rent before spending.</p>
+          <p className="home-roadmap-note">Target window: late November 2027, only after Devnet validation, independent review and explicit release approval.</p>
         </div>
         <div className="home-development-balance">
-          <span>VERIFIED WALLET BALANCE</span>
-          <strong>{fundValue}</strong>
-          <small>Goal: {(fund?.goalLamports ?? 3_000_000_000_000) / 1e9} SOL</small>
-          <div className="home-fund-progress"><span style={{ width: Math.max(0, Math.min(100, (fund?.progressBps ?? 0) / 100)) + '%' }} /></div>
-          <div className="home-fund-bottom">
-            <span>{fund?.progressBps == null ? 'Balance unavailable' : (fund.progressBps / 100).toFixed(2) + '% funded'}</span>
-            {fund?.recipient ? (
-              <div className="home-fund-links">
-                <button type="button" className="home-copy-wallet" onClick={async () => { await navigator.clipboard.writeText(fund.recipient); setCopiedRecipient(true); window.setTimeout(() => setCopiedRecipient(false), 1800); }} aria-label="Copy development wallet address">
-                  {copiedRecipient ? <Check size={12} /> : <Copy size={12} />} {copiedRecipient ? 'Copied' : 'Copy wallet'}
-                </button>
-                <a href={'https://solscan.io/account/' + encodeURIComponent(fund.recipient)} target="_blank" rel="noreferrer">Verify on Solscan <ArrowUpRight size={12} /></a>
-              </div>
-            ) : null}
-          </div>
+          <span>MAINNET ACTIVATION CAPITAL</span>
+          <strong>$0.00 available</strong>
+          <small>$100.00 future target · not funded</small>
+          <div className="home-fund-bottom"><span>NO CONTRIBUTIONS REQUESTED</span><Link href="/launch-studio">Review launch readiness <ArrowUpRight size={12} /></Link></div>
         </div>
+      </section>
+      <section className="home-roadmap-grid" aria-label="Planned integration status">
+        <article><span>PLANNED PROVIDER RAIL</span><strong>Meteora DBC</strong><p>Provider curve and graduation integration. The supported decimal range is 6–9; WELP's wider mint input does not override provider limits.</p><small>SDK / Partner Config / fee claims: pending</small></article>
+        <article><span>PLANNED PROVIDER RAIL</span><strong>Raydium LaunchLab</strong><p>LaunchLab creation, PlatformConfig fee routing and CPMM graduation, subject to the pinned SDK and live configuration.</p><small>SDK / PlatformConfig / fee claims: pending</small></article>
+        <article><span>SWAP FEE READINESS</span><strong>Jupiter Referral</strong><p>Referral accounts are mint-specific. WELP verifies the selected fee-mint account before returning a signable order.</p><small>Account coverage and settlement: gated</small></article>
       </section>
 
       <section className="home-operating-note">
