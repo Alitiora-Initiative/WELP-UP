@@ -87,3 +87,11 @@ test('Mainnet activation remains a read-only guarded operation', () => {
   assert.match(script, /read-only budget and release-gate report/);
   assert.doesNotMatch(script, /solana\s+program\s+deploy/i);
 });
+
+
+test('Anchor IDL features explicitly keep SPL token and associated-token account types enabled', () => {
+  const vaultCargo = readFileSync(new URL('../programs/vault/Cargo.toml', import.meta.url), 'utf8');
+  const launchCargo = readFileSync(new URL('../programs/launchpad/Cargo.toml', import.meta.url), 'utf8');
+  assert.match(vaultCargo, /idl-build = \[[^\]]*"anchor-spl\/token"[^\]]*"anchor-spl\/associated_token"[^\]]*\]/s);
+  assert.match(launchCargo, /idl-build = \[[^\]]*"anchor-spl\/metadata"[^\]]*"anchor-spl\/associated_token"[^\]]*\]/s);
+});
