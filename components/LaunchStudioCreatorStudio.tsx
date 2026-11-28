@@ -18,6 +18,12 @@ import {
 } from '@solana/kit';import { ExternalLink, LoaderCircle, Rocket, ShieldCheck, ServerCog } from 'lucide-react';
 import { client } from '@/components/Providers';
 import { WalletConnectionControl } from '@/components/WalletConnectionControl';
+import {
+  decimalExplanation,
+  formatRawBaseUnits,
+  getLaunchRailAvailability,
+  LAUNCH_SUPPLY_PRESETS,
+} from '@/lib/launchpad/dual-rail';
 import { brandLaunchName, brandLaunchSymbol, launchMetadataUri } from '@/lib/launch-branding';
 import {
   buildLaunchTokenInstruction,
@@ -104,8 +110,17 @@ export function LaunchStudioCreatorStudio() {
 
   const brandedName = brandLaunchName(name);
   const brandedSymbol = brandLaunchSymbol(symbol);
+  const isDevnet = process.env.NEXT_PUBLIC_SOLANA_CLUSTER === 'devnet';
+  const meteoraStatus = getLaunchRailAvailability('meteora-dbc', decimals);
+  const raydiumStatus = getLaunchRailAvailability('raydium-launchlab', decimals);
+  let rawSupplyDisplay = 'Enter a whole-token supply';
+  try {
+    if (supply.trim()) rawSupplyDisplay = formatRawBaseUnits(supply.trim(), decimals);
+  } catch {
+    rawSupplyDisplay = 'Invalid supply or precision';
+  }
   const welpRailReady = programStatus?.launchEnabled === true;
-  const canLaunchPump = Boolean(owner && brandedName && brandedSymbol && logo.trim() && metadataStorageReady === true && !pending);
+  const canLaunchPump = Boolean(!isDevnet && owner && brandedName && brandedSymbol && logo.trim() && metadataStorageReady === true && !pending);
   const canLaunchWelp = Boolean(
     owner &&
       brandedName &&
@@ -274,13 +289,34 @@ export function LaunchStudioCreatorStudio() {
           <p className="lp-kicker">LAUNCH ROUTE STATUS</p>
           <h2 id="lp-studio-title">Launch a coin.</h2>
           <p className="lp-muted">
-            Pump.fun launches are prepared through PumpPortal and signed by your wallet. The WELP custom-supply rail stays disabled until its mainnet program is deployed, verified, and explicitly enabled after review.
+            Pump.fun remains a separate legacy route. In Devnet mode it is blocked; WELP&apos;s custom program is available only after target-cluster verification and its separate operator release gates pass.
           </p>
         </div>
         <span className="lp-lock-state">WALLET SIGNED</span>
       </div>
 
-      <div className="lp-rail-toggle" role="radiogroup" aria-label="Launch rail">
+      <div className="lp-cluster-banner" role="status">
+        <strong>{isDevnet ? 'DEVNET STAGING' : 'MAINNET ENVIRONMENT'}</strong>
+        <span>{isDevnet
+          ? 'Wallet actions use the Devnet RPC. Market research feeds remain mainnet-derived; Jupiter swaps and PumpPortal launches are blocked in this environment.'
+          : 'Pump.fun is a separate legacy mainnet route. WELP-owned DBC and LaunchLab rails remain unavailable until their SDK builders, provider configs and claim paths pass review.'}</span>
+        {isDevnet ? <a href="https://faucet.solana.com/" target="_blank" rel="noreferrer">Get Devnet SOL <ExternalLink size={12} /></a> : null}
+      </div>
+      <div className="lp-next-rails" aria-label="Planned WELP launch providers">
+        <article className={meteoraStatus.state === 'unsupported-precision' ? 'is-blocked' : ''}>
+          <span>PLANNED RAIL · NOT ROUTABLE</span>
+          <strong>Meteora Dynamic Bonding Curve</strong>
+          <p>Custom curve configuration and DAMM graduation through the official DBC SDK. Supported token precision: 6–9 decimals.</p>
+          <small>{meteoraStatus.reason}</small>
+        </article>
+        <article>
+          <span>PLANNED RAIL · NOT ROUTABLE</span>
+          <strong>Raydium LaunchLab</strong>
+          <p>LaunchLab curve setup, platform fee routing and CPMM graduation through its pinned SDK and live configuration.</p>
+          <small>{raydiumStatus.reason}</small>
+        </article>
+      </div>
+      <div className="lp-rail-toggle" role="radiogroup" aria-label="Current legacy and custom rails">
         <button
           type="button"
           role="radio"
@@ -323,12 +359,26 @@ export function LaunchStudioCreatorStudio() {
           <label className="lp-field"><span>Initial dev buy (SOL)</span><input inputMode="decimal" value={initialBuy} onChange={(event) => setInitialBuy(event.target.value)} placeholder="0.01" /><small>0.001–1 SOL. Spent from your wallet in the same transaction.</small></label>
         ) : (
           <>
-            <label className="lp-field"><span>Whole-token supply</span><input inputMode="numeric" value={supply} onChange={(event) => { setSupply(event.target.value.replace(/[^\d]/g, '')); }} placeholder="1000000000" autoComplete="off" /><small>0 to 1,000,000,000 whole tokens. You receive the full supply in your wallet.</small></label>
+            <div className="lp-field lp-supply-composer">
+              <label htmlFor="lp-whole-supply"><span>Whole-token supply</span></label>
+              <input id="lp-whole-supply" inputMode="numeric" value={supply} onChange={(event) => { setSupply(event.target.value.replace(/[^\d]/g, '').slice(0, 10)); }} placeholder="1000000000" autoComplete="off" />
+              <small>Choose a supply preset or enter 1–1,000,000,000 whole tokens.</small>
+              <div className="lp-supply-presets" aria-label="Supply presets">
+                {LAUNCH_SUPPLY_PRESETS.map((preset) => (
+                  <button key={preset.value} type="button" onClick={() => setSupply(preset.value)} disabled={pending}>{preset.label}</button>
+                ))}
+              </div>
+              <div className="lp-base-units">
+                <span>ON-CHAIN BASE UNITS</span>
+                <strong>{rawSupplyDisplay}</strong>
+                <small>{supply || '0'} × 10^{decimals} · exact integer units</small>
+              </div>
+            </div>
             <fieldset className="lp-field lp-decimals-field"><legend>Mint precision (decimals)</legend><div className="lp-decimals-options" role="radiogroup" aria-label="Mint precision">
               {Array.from({ length: MAX_TOKEN_DECIMALS + 1 }, (_value, index) => (
                 <button key={index} type="button" role="radio" aria-checked={decimals === index} className={'lp-decimal-option' + (decimals === index ? ' is-selected' : '')} onClick={() => setDecimals(index)} disabled={pending}><strong>{index}</strong><small>{index === 0 ? 'Whole units' : `${index} decimal${index === 1 ? '' : 's'}`}</small></button>
               ))}
-            </div><small>0 to 9 decimals, enforced on-chain by the WELP program.</small></fieldset>
+            </div><small>{decimalExplanation(decimals)}. The WELP source validator accepts 0–9; each provider rail may impose a narrower range.</small></fieldset>
           </>
         )}
         <label className="lp-field"><span>Description</span><input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} placeholder="Optional public description" autoComplete="off" /></label>

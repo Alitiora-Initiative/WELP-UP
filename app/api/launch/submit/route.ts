@@ -11,7 +11,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Signed launch transaction is invalid.' }, { status: 400 });
   }
   try {
-    const endpoint = process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
+    const defaultEndpoint = process.env.SOLANA_CLUSTER === 'devnet'
+      ? 'https://api.devnet.solana.com'
+      : 'https://api.mainnet-beta.solana.com';
+    const endpoint = process.env.SOLANA_RPC_URL ?? defaultEndpoint;
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -22,3 +22,6 @@ test-ledger/
 **/*.rs.bk
 programs/**/target/
 .env*
+.local/
+deployment-state.*.json
+.env.mainnet.ready

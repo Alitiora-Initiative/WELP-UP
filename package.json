@@ -22,7 +22,11 @@
     "test:pump-metadata": "node --experimental-strip-types --test tests/pump-metadata.test.mjs",
     "prepare": "node scripts/install-git-hooks.mjs",
     "test:git-hooks": "node --experimental-strip-types --test tests/git-hooks.test.mjs",
-    "test:webacy-security": "node --experimental-strip-types --test tests/webacy-security.test.mjs"
+    "test:webacy-security": "node --experimental-strip-types --test tests/webacy-security.test.mjs",
+    "test:dual-rail": "node --experimental-strip-types --test tests/dual-rail.test.mjs",
+    "devnet:deploy": "node scripts/deploy-devnet.mjs",
+    "mainnet:preflight": "node scripts/preflight-budget-check.mjs",
+    "mainnet:activate": "node scripts/activate-mainnet-nov2027.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",

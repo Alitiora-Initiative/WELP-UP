@@ -1,16 +1,18 @@
 # WELP UP
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana: Mainnet](https://img.shields.io/badge/Solana-Mainnet-111111)](https://welpup.fun)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana: Staging + Mainnet reads](https://img.shields.io/badge/Solana-Staging%20%2B%20Mainnet%20Reads-111111)](https://welpup.fun)
 
 WELP UP is a Solana market research and wallet-signed trading interface at [welpup.fun](https://welpup.fun). Fork the repo, open a pull request, and send updates. Reviewers merge changes that keep live data honest and wallet signing in the user's wallet. It provides live market reads, rule-based signals, wallet-derived portfolio data, market analysis and a token launch interface.
 
 ## Current feature boundaries
 
+The public product defaults to Solana Mainnet for the legacy Pump.fun and Jupiter swap integrations. A separate non-production Devnet configuration is available for WELP program staging. Market data is still explicitly mainnet-derived in both environments. Meteora DBC and Raydium LaunchLab are shown as planned integrations and are not yet transaction-ready.
+
 - **Markets and signals:** read live upstream Solana market data. Feed or RPC outages are reported as unavailable; the app does not fabricate prices, balances, listings or volume.
 - **Trading:** Jupiter Swap API v2 orders are designed for user review and wallet signing; automated trading and custody are not enabled. WELP swap order and execute routes fail closed until a server-side Jupiter referral account and fee are configured. Each returned order must include the configured fee basis points. This referral route is separate from WELP's undeployed on-chain treasury program and does not implement the proposed 60/40 treasury settlement.
 - **Pump launch:** the launch route prepares a PumpPortal `create` transaction targeting the Pump bonding-curve pool; the connected wallet must sign it, and the site submits the signed transaction to Solana. A successful transaction's mint is its Solana contract address (CA). This does not guarantee listing or indexing by third-party platforms.
 - **Custom supply and decimals:** the WELP program is not executable on mainnet. Keep the rail disabled until the binary and program ID are verified, an independent security review is complete, and both `WELP_LAUNCHPAD_ENABLED` and `WELP_LAUNCHPAD_SECURITY_REVIEWED` are explicitly enabled.
-- **Development fund:** the homepage shows the confirmed SOL balance of the public development wallet against a 3,000 SOL target. The target is based on the full protocol lower-budget estimate plus a 20% contingency (about $216,000 / 3,000 SOL at the $72.16/SOL planning reference); it is not an estimate of program rent and excludes seed liquidity. It links to the account explorer and reports unavailable when RPC verification fails. Donations are voluntary, go directly to that address and are not controlled by WELP software. The goal does not trigger an unattended transaction or guarantee deployment.
+- **Lean protocol roadmap:** the previous fundraiser is retired. WELP's future activation target is $100 ($80 programs/provider configurations, $10 planned WELPUP token launch, $10 Jupiter referral accounts/operations) for late November 2027. This is not funded and is not a guaranteed cost estimate; current SOL pricing, program byte sizes, rent and provider fees must pass read-only preflight before spending.
 - **Graduation and DEX listing:** platform support, graduation, indexing and CoinGecko inclusion are controlled by third parties and are not promised by mint creation alone.
 
 ## Security and operations
@@ -19,12 +21,12 @@ WELP does not ask for seed phrases. Every supported asset transfer requires the 
 
 The current Anchor source and sample program IDs are not evidence of a deployed or audited mainnet program. No user funds should be sent to a program/PDA until deployed code and permissions have been independently verified. A Jupiter referral fee applies only to orders requested through WELP's configured Jupiter route; it does not tax direct trades on Pump, Jupiter or other DEXs. The proposed 14-day 60/40 allocation is a policy design until implemented and verified on-chain.
 
-### Mainnet readiness check (2026-11-17)
+### Release readiness and staging boundary (2026-11-29)
 
-- The vault has no configured production program ID; the source placeholder returned no account from the public mainnet RPC. Vault deposits, automated execution and fee settlement remain disabled.
-- The custom launchpad ID (`BrcdB9sV7z9DvF9rDHG263HUxXgJM3iCQdF36TcxbFEn`) returned an account owned by the System Program with `executable: false`; it is not a deployed WELP program. The custom-supply launch rail must remain disabled.
-- The current development environment does not expose `WELP_REFERRAL_ACCOUNT` or `WELP_REFERRAL_FEE_BPS`. Jupiter order/execute routes therefore return 503; no end-to-end signed swap or WELP fee settlement is claimed. Check `/api/status` in the target deployment before enabling any route.
-- The public Jupiter token/search feeds and Jupiter Swap API v2 order endpoint responded during read-only checks. A reachable quote API is not proof that a wallet-signed swap will execute or settle.
+- The planned WELP launchpad registry and fee-splitter source projects and deployable artifacts are not present. The existing Anchor launchpad and vault crates must not be represented as those new programs.
+- The custom-supply launch rail remains gated by an executable program on the selected cluster and explicit operator release flags. A checked-in program ID is not proof of a deployed production program.
+- The Jupiter order path verifies the deterministic referral token account for the feeMint selected by Jupiter before returning a signable transaction. A missing or uninitialized account fails closed; this does not implement the future 60/40 settlement program.
+- NEXT_PUBLIC_SOLANA_CLUSTER=devnet and SOLANA_CLUSTER=devnet select Devnet wallet/RPC behaviour for a non-production staging deployment. Jupiter Swap API v2 and PumpPortal are blocked in Devnet mode; no unsupported mainnet transaction is returned to a Devnet wallet.
 
 ## Local development
 
@@ -38,6 +40,10 @@ npm run build
 ```
 
 For program work, run the pinned Cargo/Anchor build and program tests in the Linux filesystem under WSL. Report frontend compilation, Rust host tests, SBF builds, integration tests, security review and mainnet verification as separate evidence; one does not imply the others.
+
+For non-production staging, set NEXT_PUBLIC_SOLANA_CLUSTER=devnet, NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com, SOLANA_CLUSTER=devnet and SOLANA_RPC_URL=https://api.devnet.solana.com in Vercel Preview or a local environment only. The manual npm run devnet:deploy command deploys the existing Anchor workspace programs only and requires local Devnet-only program keypairs matching declared public IDs. It does not deploy the planned registry/splitter or external provider configurations.
+
+npm run mainnet:preflight is read-only. It fetches the live SOL/USD price and mainnet rent/balance data, then reports blockers. npm run mainnet:activate is a safety gate only and intentionally performs no transaction until the missing audited programs, SDK integrations and release evidence have been implemented.
 
 ## Third-party token compatibility
 

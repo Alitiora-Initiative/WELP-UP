@@ -16,7 +16,11 @@ const ACCEPTED_PROGRAM_LOADERS = new Set([
  * gate, and an independent security-review release gate before it can launch.
  */
 export async function GET() {
-  const endpoint = process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
+  const cluster = process.env.SOLANA_CLUSTER === 'devnet' ? 'devnet' : 'mainnet-beta';
+  const defaultEndpoint = cluster === 'devnet'
+    ? 'https://api.devnet.solana.com'
+    : 'https://api.mainnet-beta.solana.com';
+  const endpoint = process.env.SOLANA_RPC_URL ?? defaultEndpoint;
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -39,11 +43,15 @@ export async function GET() {
     // Presence is insufficient: require an executable account owned by a known
     // Solana BPF loader and an explicit operator enable flag before unlocking.
     const programPresent = executable && BASE58.test(owner ?? '') && ACCEPTED_PROGRAM_LOADERS.has(owner ?? '');
-    const launchEnabled = programPresent &&
-      process.env.WELP_LAUNCHPAD_ENABLED === 'true' &&
-      process.env.WELP_LAUNCHPAD_SECURITY_REVIEWED === 'true';
+    const operatorGatesEnabled = cluster === 'devnet'
+      ? process.env.WELP_LAUNCHPAD_DEVNET_ENABLED === 'true' &&
+        process.env.WELP_LAUNCHPAD_DEVNET_SECURITY_REVIEWED === 'true'
+      : process.env.WELP_LAUNCHPAD_ENABLED === 'true' &&
+        process.env.WELP_LAUNCHPAD_SECURITY_REVIEWED === 'true';
+    const launchEnabled = programPresent && operatorGatesEnabled;
     return NextResponse.json(
       {
+        cluster,
         programId: WELP_LAUNCHPAD_PROGRAM_ID,
         deployed: programPresent,
         executable,
@@ -61,6 +69,7 @@ export async function GET() {
   } catch {
     return NextResponse.json(
       {
+        cluster,
         programId: WELP_LAUNCHPAD_PROGRAM_ID,
         deployed: false,
         executable: false,

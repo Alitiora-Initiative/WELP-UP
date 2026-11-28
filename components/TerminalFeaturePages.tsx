@@ -182,48 +182,43 @@ function AutomationPage() {
 
 function VaultPage() {
   const gates = [
-    ['Owner-signed SOL deposits and share accounting', 'PARTIAL', 'Implemented in Anchor source; not deployed or enabled by this website.'],
-    ['Share-based SOL withdrawal and rent protection', 'PARTIAL', 'Owner-only redemption is implemented in source; validator coverage is still required.'],
-    ['Executor policy PDA and owner revocation', 'PARTIAL', 'Owner can configure, rotate and revoke a public executor key in source. No bot can trade yet.'],
-    ['Program deployed and executable verified', 'OPEN', 'The checked-in program ID is a placeholder; no Devnet or Mainnet deployment is approved.'],
-    ['Independent security audit', 'OPEN', 'An independent Solana/Anchor audit and remediation are mandatory.'],
-    ['Jupiter CPI and token-account reconciliation', 'OPEN', 'Swap execution, SPL-token custody, settlement and P&L remain disabled.'],
+    ['Meteora DBC partner fee configuration', 'PLANNED', 'Partner Config and creator/platform fee account setup are not connected to this app.'],
+    ['Raydium LaunchLab platform configuration', 'PLANNED', 'PlatformConfig creation, fee routing and claims are not connected to this app.'],
+    ['Jupiter referral token-account coverage', 'OPEN', 'Every selected feeMint needs an initialized referral token account; the order route checks the selected mint before releasing a signable transaction.'],
+    ['SOL and SPL fee-splitter program', 'OPEN', 'The planned 60/40 splitter program is not present as a deployable audited program in this repository.'],
+    ['On-chain claim and reconciliation workflow', 'OPEN', 'No per-provider claim transaction, authority model or reconciled claim ledger is enabled.'],
+    ['Independent review and mainnet release', 'OPEN', 'No mainnet fee-vault or registry release is approved.'],
   ];
   return <main className="terminal-page feature-page">
-    <Heading eyebrow="VAULT · ANCHOR / SOLANA · NOT DEPLOYED" title={<>Authority you can <span>revoke.</span></>} detail="The Anchor source now includes owner-controlled SOL share accounting and a per-vault executor policy. These are source implementations—not a deployed or audited custody service." action={<span className="status-pill warning"><i /> FUNDING DISABLED</span>} />
+    <Heading eyebrow="FEE CONSOLE · NON-CUSTODIAL · STAGING" title={<>Your fees. <span>Your signature.</span></>} detail="This console reports provider integration readiness. It does not custody assets, invent claimable balances, or offer a claim button until the provider-specific on-chain claim flow is implemented and verified." action={<span className="status-pill warning"><i /> CLAIMS NOT ENABLED</span>} />
     <div className="feature-stats">
-      <Stat label="PROGRAM ADDRESS" value="UNCONFIGURED" detail="Placeholder ID is not fundable" />
-      <Stat label="NETWORK STATUS" value="NOT DEPLOYED" detail="No Devnet or Mainnet release" />
-      <Stat label="EXECUTOR POLICY" value="SOURCE ONLY" detail="No executor is configured" />
-      <Stat label="OWNER RECOVERY" value="SOURCE ONLY" detail="Share redemption · pause · policy revoke" />
+      <Stat label="CLAIMABLE BALANCE" value="UNAVAILABLE" detail="No verified fee ledger" />
+      <Stat label="METEORA DBC" value="PENDING" detail="Partner config and claims" />
+      <Stat label="RAYDIUM LAUNCHLAB" value="PENDING" detail="Platform config and claims" />
+      <Stat label="JUPITER REFERRAL" value="GATED" detail="Per-feeMint token accounts" />
     </div>
     <div className="feature-grid two">
-      <Panel title="Launch gates" eyebrow="SOURCE VS RELEASE">{gates.map((gate) => <div className="gate-row" key={gate[0]}><span className={'gate-state ' + (gate[1] === 'PARTIAL' ? 'partial' : '')}>{gate[1]}</span><div><strong>{gate[0]}</strong><small>{gate[2]}</small></div></div>)}</Panel>
-      <Panel title="Funding remains closed" eyebrow="PROTECT YOUR ASSETS">
-        <div className="notice-block danger"><ShieldAlert size={18} /><div><strong>Do not send SOL or tokens to a PDA derived from the placeholder program ID.</strong><p>No mainnet vault address is published. This interface does not accept deposits or withdrawals.</p></div></div>
-        <p className="muted-copy">A source implementation or successful frontend build is not proof of deployment, transaction safety or an independent audit. Funding stays disabled until the full release checklist is verified.</p>
-        <Link className="text-link" href="/docs">Read the architecture and production checklist <ArrowUpRight size={13} /></Link>
+      <Panel title="Provider fee readiness" eyebrow="NO ASSUMED EARNINGS">
+        {gates.map((gate) => <div className="gate-row" key={gate[0]}><span className={'gate-state ' + (gate[1] === 'PLANNED' ? 'partial' : '')}>{gate[1]}</span><div><strong>{gate[0]}</strong><small>{gate[2]}</small></div></div>)}
+      </Panel>
+      <Panel title="Claims remain unavailable" eyebrow="PROTECT THE DESTINATION">
+        <div className="notice-block danger"><ShieldAlert size={18} /><div><strong>No claimable fee balance can be verified yet.</strong><p>Do not transfer tokens to an assumed WELP PDA or referral address. Program IDs and fee destinations must be verified on the target cluster before users fund or claim anything.</p></div></div>
+        <p className="muted-copy">The $100 lean architecture is a future budget target, not money held by WELP and not a guarantee that provider account creation, rent and claims fit the target.</p>
+        <Link className="text-link" href="/docs">Read the staged architecture and release checklist <ArrowUpRight size={13} /></Link>
       </Panel>
     </div>
     <div className="feature-grid two">
-      <Panel title="Implemented in Anchor source" eyebrow="NOT LIVE">
-        <div className="gate-row"><span className="gate-state partial">SOURCE</span><div><strong>Owner-signed SOL deposits</strong><small>System Program transfer with proportional shares priced against current accounted assets.</small></div></div>
-        <div className="gate-row"><span className="gate-state partial">SOURCE</span><div><strong>Share-based SOL withdrawals</strong><small>Owner-only redemption with checked accounting and rent reserve protection.</small></div></div>
-        <div className="gate-row"><span className="gate-state partial">SOURCE</span><div><strong>Executor configuration and revocation</strong><small>Per-vault policy PDA; owner signs configuration and can revoke without executor cooperation.</small></div></div>
-        <div className="gate-row"><span className="gate-state partial">SOURCE</span><div><strong>Bot strategy consent snapshot</strong><small>Creating a user slot requires an enabled bot registry and snapshots its strategy hash, version and risk limits.</small></div></div>
+      <Panel title="How a future claim will work" eyebrow="USER-SIGNED FLOW">
+        <div className="gate-row"><span className="gate-state">01</span><div><strong>Read provider state</strong><small>Fetch verified on-chain fee balances for the configured fee account and target cluster.</small></div></div>
+        <div className="gate-row"><span className="gate-state">02</span><div><strong>Build the provider-specific claim</strong><small>Validate token mint, recipient token account, program ownership and claim authority before preparing the instruction.</small></div></div>
+        <div className="gate-row"><span className="gate-state">03</span><div><strong>Wallet review and signature</strong><small>The connected external wallet signs. WELP never receives or stores seed phrases or private keys.</small></div></div>
       </Panel>
-      <Panel title="Stored executor guardrails" eyebrow="NOT YET USED BY TRADING">
-        <div className="gate-row"><span className="gate-state">LIMIT</span><div><strong>Per-trade minimum and maximum</strong><small>At least 0.001 SOL; owner-selected maximum cannot exceed the daily allowance.</small></div></div>
-        <div className="gate-row"><span className="gate-state">LIMIT</span><div><strong>Daily allowance</strong><small>Configured daily cap cannot exceed current accounted vault assets. Pure Rust rollover checks are tested but not wired to swaps.</small></div></div>
-        <div className="gate-row"><span className="gate-state">LIMIT</span><div><strong>Slippage ceiling</strong><small>Maximum configured slippage is capped at 10%. Jupiter execution remains disabled.</small></div></div>
+      <Panel title="Current authority boundary" eyebrow="NO CUSTODY">
+        <div className="authority-flow"><span>CONNECTED WALLET</span><b>owns signing authority</b><span className="authority-arrow">↓</span><span>PROVIDER PROGRAM</span><b>tracks its own fee state and claim instructions</b><span className="authority-arrow">↓</span><span>USER-APPROVED CLAIM</span><b>only after the transaction is shown, reviewed and signed by the wallet</b></div>
       </Panel>
     </div>
-    <Panel title="Authority model" eyebrow="DESIGNED, NOT ACTIVE">
-      <div className="authority-flow"><span>OWNER WALLET</span><b>sign deposit · redeem shares · pause · configure/revoke executor</b><span className="authority-arrow">↓</span><span>PER-WALLET VAULT PDA</span><b>records accounted SOL and outstanding shares</b><span className="authority-arrow">↓</span><span>EXECUTOR POLICY PDA</span><b>stores a public key and spending policy; cannot trade until audited CPI is implemented</b></div>
-    </Panel>
   </main>;
 }
-
 function AgentPage({ monitor = false }: { monitor?: boolean }) {
   if (monitor) {
     return <main className="terminal-page feature-page">

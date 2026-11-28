@@ -34,6 +34,7 @@ npm run test:program-gates
 npm run test:market-scoring
 npm run test:fees
 npm run test:launchpad-config
+npm run test:dual-rail
 npm run test:vercel-deploy-gate
 npm run test:git-hooks
 npm run build

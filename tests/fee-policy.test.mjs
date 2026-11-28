@@ -37,3 +37,26 @@ test('Jupiter v2 order sends only documented fields and requires a signable tran
   assert.match(jupiter, /!data\.requestId\.trim\(\)/);
   assert.match(jupiter, /Number\(data\.feeBps\) !== params\.referralFeeBps/);
 });
+
+
+test('Jupiter orders require an initialized referral token account for the selected feeMint', () => {
+  const route = readFileSync(new URL('../app/api/order/route.ts', import.meta.url), 'utf8');
+  const verifier = readFileSync(new URL('../lib/server/jupiter-referral.ts', import.meta.url), 'utf8');
+  assert.match(route, /verifyJupiterReferralTokenAccount\(referralAccount, feeMint\)/);
+  assert.match(route, /referralAccountStatus\.ready/);
+  assert.match(route, /orderCreated: false/);
+  assert.match(route, /order\.referralAccount !== referralAccount/);
+  assert.match(verifier, /getProgramDerivedAddress/);
+  assert.match(verifier, /data\.subarray\(0, 32\)/);
+  assert.match(verifier, /data\.subarray\(32, 64\)/);
+  assert.match(verifier, /data\[108\] !== 1/);
+});
+
+test('Devnet mode never exposes a Jupiter mainnet order or PumpPortal mainnet launch transaction', () => {
+  const order = readFileSync(new URL('../app/api/order/route.ts', import.meta.url), 'utf8');
+  const execute = readFileSync(new URL('../app/api/execute/route.ts', import.meta.url), 'utf8');
+  const prepare = readFileSync(new URL('../app/api/launch/prepare/route.ts', import.meta.url), 'utf8');
+  assert.match(order, /SOLANA_CLUSTER === 'devnet'/);
+  assert.match(execute, /SOLANA_CLUSTER === 'devnet'/);
+  assert.match(prepare, /SOLANA_CLUSTER === 'devnet'/);
+});

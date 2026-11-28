@@ -1515,3 +1515,38 @@ h2 { margin: 0; font: 600 17px var(--display); letter-spacing: -.02em; }
   .analyst-submit { width: 100%; }
   .analyst-counter { order: 2; }
 }
+
+/* Lean dual-rail staging roadmap */
+.home-lean-roadmap .home-roadmap-note { margin-top: 12px; opacity: .82; }
+.home-lean-roadmap .home-development-balance strong { font-size: clamp(1.35rem, 3vw, 2rem); }
+.home-roadmap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 28px; }
+.home-roadmap-grid article { min-width: 0; padding: 18px; border: 1px solid var(--border, rgba(255,255,255,.12)); border-radius: 14px; background: var(--panel, rgba(255,255,255,.025)); }
+.home-roadmap-grid article > span { display: block; margin-bottom: 10px; font-size: 10px; letter-spacing: .11em; opacity: .7; }
+.home-roadmap-grid article > strong { display: block; font-size: 15px; }
+.home-roadmap-grid article p { margin: 9px 0; font-size: 13px; line-height: 1.55; opacity: .8; }
+.home-roadmap-grid article small { font-size: 11px; opacity: .7; }
+.lp-cluster-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0; padding: 13px 15px; border: 1px solid var(--border, rgba(255,255,255,.12)); border-radius: 12px; background: var(--panel, rgba(255,255,255,.025)); font-size: 13px; }
+.lp-cluster-banner strong { font-size: 11px; letter-spacing: .1em; }
+.lp-cluster-banner span { flex: 1 1 340px; opacity: .82; line-height: 1.5; }
+.lp-cluster-banner a { display: inline-flex; align-items: center; gap: 5px; }
+.lp-next-rails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.lp-next-rails article { min-width: 0; padding: 16px; border: 1px solid var(--border, rgba(255,255,255,.12)); border-radius: 12px; background: var(--panel, rgba(255,255,255,.025)); }
+.lp-next-rails article > span { display: block; margin-bottom: 9px; font-size: 10px; letter-spacing: .1em; opacity: .7; }
+.lp-next-rails article > strong { display: block; font-size: 15px; }
+.lp-next-rails article p { margin: 8px 0; font-size: 13px; line-height: 1.5; opacity: .8; }
+.lp-next-rails article small { display: block; font-size: 11px; line-height: 1.45; opacity: .7; }
+.lp-next-rails article.is-blocked { border-color: rgba(221, 150, 70, .38); }
+.lp-supply-presets { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.lp-supply-presets button { border: 1px solid var(--border, rgba(255,255,255,.18)); border-radius: 999px; padding: 6px 11px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+.lp-supply-presets button:disabled { opacity: .5; cursor: not-allowed; }
+.lp-base-units { margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(100, 190, 130, .07); }
+.lp-base-units span, .lp-base-units strong, .lp-base-units small { display: block; }
+.lp-base-units span { font-size: 10px; letter-spacing: .1em; opacity: .7; }
+.lp-base-units strong { overflow-wrap: anywhere; margin: 6px 0; font-size: 16px; }
+.lp-base-units small { font-size: 11px; opacity: .75; }
+@media (max-width: 760px) { .home-roadmap-grid, .lp-next-rails { grid-template-columns: 1fr; } }
+
+.home-network-status { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; column-gap: 10px; row-gap: 4px; margin: 0 0 16px; padding: 11px 13px; border: 1px solid var(--border, rgba(255,255,255,.14)); border-radius: 10px; background: var(--panel, rgba(255,255,255,.025)); }
+.home-network-status > span { font-size: 10px; letter-spacing: .1em; opacity: .7; }
+.home-network-status > strong { font-size: 11px; letter-spacing: .08em; }
+.home-network-status > small { grid-column: 1 / -1; font-size: 11px; line-height: 1.45; opacity: .75; }

@@ -9,6 +9,9 @@ skip-lint = false
 welp_vault = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"
 welp_launchpad = "BrcdB9sV7z9DvF9rDHG263HUxXgJM3iCQdF36TcxbFEn"
 
+[programs.devnet]
+welp_launchpad = "BrcdB9sV7z9DvF9rDHG263HUxXgJM3iCQdF36TcxbFEn"
+
 [registry]
 url = "https://api.apr.dev"
 

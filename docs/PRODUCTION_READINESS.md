@@ -1,6 +1,6 @@
 # Production readiness checklist
 
-**Status as of 2026-11-17: not approved for real-money vault custody or autonomous trading.**
+**Status as of 2026-11-29: not approved for real-money vault custody, custom-launch Mainnet release or autonomous trading.**
 
 A read-only mainnet RPC check found no vault program configured or deployed. The custom launchpad source ID is not executable on mainnet. In the current development environment, no Jupiter referral account is configured, so WELP order/execute routes return 503. The manual Jupiter swap flow is therefore not verified end-to-end with real funds; do not describe it as live until the fee route is configured and a wallet-signed transaction is independently reconciled.
 
@@ -93,3 +93,21 @@ The separate 0.50% protocol treasury policy and 60/40 epoch model are not implem
 ## Release rule
 
 A production build can be deployed while vault/agent features remain disabled. A successful build, green CI run, or working wallet connection is not evidence that a vault is audited, that an agent is executing, or that a strategy is profitable.
+
+
+## Dual-rail launch and lean activation staging
+
+- [x] Added a future $100 target allocation ($80 programs/provider configurations, $10 planned WELPUP token launch, $10 Jupiter referral accounts/operations) with no fundraising call-to-action.
+- [x] Retired the previous oversized development-fund target and displayed the future target as unfunded.
+- [x] Added whole-token supply presets and exact BigInt base-unit preview to Launch Studio.
+- [x] Added Meteora DBC and Raydium LaunchLab as planned, explicitly non-routable provider rails.
+- [x] Added Devnet wallet/RPC selection and server-side Mainnet-only Jupiter/PumpPortal guards.
+- [x] Added a Jupiter selected-feeMint referral-token-account preflight before a signable order can be returned.
+- [ ] Implement the WELP registry and SOL/SPL fee splitter as separate reviewed Anchor programs.
+- [ ] Pin and test the Meteora DBC and Raydium LaunchLab SDK builders, fee configs and graduation workflows.
+- [ ] Configure every Jupiter referral token account for supported fee mints through the official Referral SDK, then reconcile real order and execute receipts.
+- [ ] Run the new Devnet staging CLI with operator-held Devnet keys; the existing vault scaffold is not deployed.
+- [ ] Complete Devnet transaction-level tests and independent Mainnet security reviews.
+- [ ] Pass the read-only $100 Mainnet budget preflight and the late-November 2027 release gates.
+
+These checkboxes record the implementation boundary of the staging branch, not a claim that the pending integrations are complete or safe for Mainnet. The current Jupiter Referral Program retains 20% of the integrator fee; therefore a configured 50 bps rate is not 50 bps net WELP revenue. No WELP fee-splitter claims are enabled.

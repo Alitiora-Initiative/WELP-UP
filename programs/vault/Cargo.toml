@@ -15,7 +15,7 @@ no-idl = []
 no-log-ix-name = []
 cpi = ["no-entrypoint"]
 default = []
-idl-build = ["anchor-lang/idl-build", "welp-vault-checks/idl-build"]
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "anchor-spl/token", "anchor-spl/associated_token", "welp-vault-checks/idl-build"]
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [
@@ -25,7 +25,7 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 
 [dependencies]
 anchor-lang = { version = "=0.30.1", features = ["init-if-needed"] }
-anchor-spl = "=0.30.1"
+anchor-spl = { version = "=0.30.1", features = ["token", "associated_token"] }
 solana-program = "=1.18.26"
 welp-vault-checks = { path = "../vault-checks" }
 

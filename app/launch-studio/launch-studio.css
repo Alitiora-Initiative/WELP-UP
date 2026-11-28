@@ -624,3 +624,19 @@
   .lp-empty-v2 { padding: 22px 16px; }
   .lp-field input { min-height: 50px; }
 }
+
+
+/* Provider readiness cards: roadmap only, with no simulated launch controls. */
+.lp-provider-rails { margin-top: 14px; padding: clamp(18px, 3vw, 30px); }
+.lp-provider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.lp-provider-card { min-width: 0; display: grid; align-content: start; gap: 12px; padding: 20px; border: 1px solid rgba(82, 82, 91, .62); border-radius: 17px; background: rgba(9, 9, 11, .42); }
+.lp-provider-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lp-provider-card-top strong { color: #fafafa; font-size: 14px; line-height: 1.45; }
+.lp-provider-card-top span { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; background: rgba(161, 161, 170, .1); color: #a1a1aa; font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
+.lp-provider-card > p { margin: 0; color: #a1a1aa; font-size: 12px; line-height: 1.65; }
+.lp-provider-facts { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(82, 82, 91, .4); }
+.lp-provider-facts small { color: #a1a1aa; font-size: 11px; line-height: 1.55; }
+.lp-provider-facts b { color: #e4e4e7; font-weight: 600; }
+.lp-provider-footnote { display: flex; align-items: flex-start; gap: 8px; margin: 17px 0 0; color: #a1a1aa; font-size: 11px; line-height: 1.65; }
+.lp-provider-footnote svg { flex: 0 0 auto; margin-top: 2px; color: #86efac; }
+@media (max-width: 760px) { .lp-provider-grid { grid-template-columns: 1fr; } .lp-provider-card-top { flex-direction: column; } }
