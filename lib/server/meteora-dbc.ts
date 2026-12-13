@@ -12,8 +12,8 @@ export type MeteoraDbcConfigSnapshot =
   | { ok: false; state: SnapshotErrorState; error: string; launchEnabled: false; transactionReadiness: 'disabled'; blockers: string[] };
 
 const blockers = [
-  'The DBC SDK transaction bridge is not integrated with the current @solana/kit wallet adapter.',
-  'Pool creation, first-buy, swap, fee-claim and DAMM v2 migration builders have not passed end-to-end devnet simulation.',
+  'The browser-side DBC SDK transaction builders and pre-sign simulation are implemented, but the complete Devnet launch-to-graduation lifecycle has not been certified.',
+  'The active partner PoolConfig still requires independent review of its fee schedule, creator/partner split, migration threshold and DAMM v2 LP-lock settings.',
   'The production PoolConfig and all fee, curve, migration and LP-lock parameters require independent review.',
 ];
 
