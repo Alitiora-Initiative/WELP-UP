@@ -28,7 +28,7 @@ test('launchpad routes and runtime use only existing Helius and Pinata secret na
   const cli = read('scripts/lib/helius-rpc.ts');
   assert.match(config, /DEVNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
-  assert.match(config, /DBC_CONFIG_ADDRESS = getActiveDbcConfig\\(\\)/);
+  assert.match(config, /DBC_CONFIG_ADDRESS = getActiveDbcConfig\(\)/);
   assert.match(config, /: 'devnet'/);
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
