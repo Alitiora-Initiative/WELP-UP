@@ -114,8 +114,10 @@ test('metadata JSON completion pins a Metaplex document from an already uploaded
   const result = await pinLaunchpadMetadataJson(input, 'bafybeigdyrzt' + 'a'.repeat(35), 'image/png', {
     jwt: 'test-token',
     fetch: async (_url, init) => {
-      const form = init?.body as FormData;
-      const blob = form.get('file') as Blob;
+      const form = init?.body;
+      assert.ok(form instanceof FormData);
+      const blob = form.get('file');
+      assert.ok(blob instanceof Blob);
       const json = JSON.parse(await blob.text());
       assert.equal(json.image, 'ipfs://bafybeigdyrzt' + 'a'.repeat(35));
       assert.equal(json.properties.files[0].type, 'image/png');
