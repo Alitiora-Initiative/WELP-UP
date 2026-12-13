@@ -67,3 +67,7 @@ Set `METEORA_DBC_CONFIG_ADDRESS` as a server-only environment variable for the s
 The existing PumpPortal path is retained as a collapsed **legacy external Pump.fun integration**. It is separate from Meteora DBC and must not be described as a WELP-managed DBC launch or DAMM v2 graduation.
 
 Read-only DBC decoder fixtures: `npm run test:meteora-dbc`. Wallet bridge fixtures: `npm run test:meteora-wallet`. These tests do not certify a live partner config, SDK transaction builder or Mainnet readiness.
+
+## Custom wallet swap sizing
+
+The web swap panel accepts custom SOL input amounts without a WELP-defined per-buy minimum or SOL ceiling. It validates positive raw amounts against Solana's unsigned 64-bit instruction representation, checks the wallet balance plus a 0.003 SOL network-fee reserve, and still requires a fresh Jupiter quote, the current slippage and price-impact checks, Webacy token clearance, configured fee routing, and an explicit wallet signature. Provider liquidity, token behaviour, network conditions and the user's real wallet balance remain constraints; removing a platform cap does not make a trade risk-free or guarantee execution.
