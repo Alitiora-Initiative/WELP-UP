@@ -274,7 +274,7 @@ export async function createLaunchpadImageUploadUrl(
   if (
     parsed.protocol !== 'https:'
     || parsed.hostname !== 'uploads.pinata.cloud'
-    || !parsed.pathname.startsWith('/v3/files/')
+    || !(parsed.pathname === '/v3/files' || parsed.pathname.startsWith('/v3/files/'))
   ) {
     throw new LaunchpadMetadataError('Pinata returned a signed URL outside the approved upload origin.', 502);
   }
