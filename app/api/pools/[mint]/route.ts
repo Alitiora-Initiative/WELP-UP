@@ -167,7 +167,7 @@ export async function GET(
       return NextResponse.json({ state: 'invalid_account', error: 'The matching DBC account failed owner, discriminator or config validation.' }, { status: 502 });
     }
 
-    const [signatureRows, largestAccounts, mintResponse] = await Promise.all([
+    const [signatureRows, largestAccounts, mintResponse, currentSlot] = await Promise.all([
       launchpadRpc<Array<{ signature: string; blockTime?: number | null }>>('getSignaturesForAddress', [
         pool.poolAddress,
         { limit: 40, commitment: 'confirmed' },
@@ -180,6 +180,7 @@ export async function GET(
         mint,
         { encoding: 'jsonParsed', commitment: 'confirmed' },
       ], 12_000),
+      launchpadRpc<number>('getSlot', [{ commitment: 'confirmed' }]),
     ]);
 
     const signatures = signatureRows.map((row) => row.signature);
@@ -246,6 +247,13 @@ export async function GET(
     const mintInfoKnown = Boolean(parsedMint);
 
     const sortedTrades = trades.sort((a, b) => b.timestamp - a.timestamp);
+    const activationPoint = BigInt(pool.activationPoint);
+    const elapsedSlotsRaw = BigInt(currentSlot) > activationPoint ? BigInt(currentSlot) - activationPoint : 0n;
+    const periodFrequency = snapshot.config.baseFee.periodFrequency;
+    const elapsedPeriods = periodFrequency > 0n ? elapsedSlotsRaw / periodFrequency : BigInt(snapshot.config.baseFee.numberOfPeriods);
+    const feePeriodsRemaining = BigInt(snapshot.config.baseFee.numberOfPeriods) > elapsedPeriods
+      ? BigInt(snapshot.config.baseFee.numberOfPeriods) - elapsedPeriods : 0n;
+    const antiSniperSlotsRemaining = Number(feePeriodsRemaining * (periodFrequency > 0n ? periodFrequency : 1n));
     const creatorQuoteFees = pool.creatorQuoteFeeRaw;
     const partnerQuoteFees = pool.partnerQuoteFeeRaw;
 
@@ -266,6 +274,10 @@ export async function GET(
         spotPriceSol: pool.spotPriceQuotePerToken,
         progressBps: pool.progressBps,
         progressPercent: (pool.progressBps / 100).toFixed(2),
+        activationPoint: pool.activationPoint,
+        antiSniperActive: !pool.migrated && feePeriodsRemaining > 0n,
+        antiSniperSlotsRemaining,
+        antiSniperSecondsEstimate: antiSniperSlotsRemaining * 0.4,
         hasSwap: pool.hasSwap,
         creatorQuoteFeesSol: formatRawUnits(BigInt(creatorQuoteFees), 9),
         partnerQuoteFeesSol: formatRawUnits(BigInt(partnerQuoteFees), 9),
@@ -281,6 +293,16 @@ export async function GET(
         note: pool.migrated
           ? 'The DBC pool is migrated. DAMM v2 permanent-lock positions require independent DAMM v2 position/escrow verification; no lock is claimed from DBC state alone.'
           : 'DBC curve liquidity is not a DAMM v2 LP position.',
+      },
+      currentSlot,
+      feeSchedule: {
+        mode: snapshot.config.baseFee.mode,
+        startFeeNumerator: snapshot.config.baseFee.cliffFeeNumerator.toString(),
+        periods: snapshot.config.baseFee.numberOfPeriods,
+        periodFrequency: snapshot.config.baseFee.periodFrequency.toString(),
+        reductionFactor: snapshot.config.baseFee.reductionFactor.toString(),
+        activationType: snapshot.config.activationType,
+        dynamicFeeEnabled: snapshot.config.baseFee.dynamicFeeInitialized !== 0,
       },
       recentTrades: sortedTrades,
       candles: buildCandles(sortedTrades),
