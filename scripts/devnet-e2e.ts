@@ -223,7 +223,7 @@ async function createAndVerifyDbcConfig(
 
     const confirmed = await client.state.getPoolConfig(configKeypair.publicKey);
     if (!confirmed) throw new Error('The newly created Meteora PoolConfig could not be read back from Devnet.');
-    if (!confirmed.feeClaimer.equals(payer.publicKey)) throw new Error('The on-chain PoolConfig fee claimer is not the ephemeral test signer.');
+    if (!confirmed.feeClaimer.equals(payer.publicKey)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
     if (!confirmed.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
     if (confirmed.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
     if (confirmed.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
