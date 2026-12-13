@@ -38,7 +38,7 @@ The previous SDK transaction branch failed production dependency/Snyk checks and
 
 - [ ] Existing Helius RPC URL/key configured in Vercel Sensitive variables.
 - [ ] Existing Pinata JWT configured in Vercel Sensitive variables.
-- [ ] Public `DBC_CONFIG_ADDRESS` / `PARTNER_FEE_CLAIMER` set in source only after actual account creation and verification.
+- [ ] Public `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` set in source only after their matching on-chain PoolConfig accounts are created and verified. `PARTNER_FEE_CLAIMER` is already set to the supplied public Trust Wallet address.
 - [ ] All CI checks pass at the intended release commit.
 - [ ] Vercel preview and production builds complete.
 - [ ] Verify the deployed commit SHA and `welpup.fun` alias.
