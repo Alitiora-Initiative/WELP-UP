@@ -23,7 +23,7 @@ test('production Meteora is documented as read-only and PumpPortal as a separate
   assert.match(readme, /Meteora transaction creation, wallet submission and graduation are not enabled/i);
   assert.match(readme, /A separate PumpPortal\/Pump\.fun user-signed route/i);
   assert.match(docs, /No production Meteora transaction submission is enabled/);
-  assert.match(docs, /PumpPortal\/Pump.fun is a separate legacy/i);
+  assert.match(docs, /PumpPortal\/Pump.fun as a separate.*legacy launch integration/i);
 });
 
 test('retired standalone Python runner and its controls are removed', () => {
