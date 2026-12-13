@@ -9,6 +9,7 @@ import {
   decodeBase58,
   encodeBase58,
   decodeMeteoraPoolConfig,
+  decodeMeteoraPoolTelemetry,
   decodeMeteoraVirtualPool,
   formatBaseUnits,
 } from '../lib/meteora-dbc.ts';
@@ -16,6 +17,8 @@ import {
 const configAddress = '11111111111111111111111111111111';
 const creatorAddress = 'Vote111111111111111111111111111111111111111';
 const mintAddress = 'So11111111111111111111111111111111111111112';
+const baseVaultAddress = 'Vote111111111111111111111111111111111111111';
+const quoteVaultAddress = 'Stake11111111111111111111111111111111111111';
 
 function writePubkey(data, offset, address) {
   const bytes = decodeBase58(address);
@@ -43,10 +46,21 @@ function makePool(quoteReserve, migrated = false) {
   writePubkey(data, 72, configAddress);
   writePubkey(data, 104, creatorAddress);
   writePubkey(data, 136, mintAddress);
+  writePubkey(data, 168, baseVaultAddress);
+  writePubkey(data, 200, quoteVaultAddress);
   const view = new DataView(data.buffer);
   view.setBigUint64(232, 1_250_000_000n, true);
   view.setBigUint64(240, quoteReserve, true);
+  view.setBigUint64(256, 2_000_000_000n, true);
+  view.setBigUint64(272, 3_000_000_000n, true);
+  view.setBigUint64(280, 1n << 64n, true);
+  view.setBigUint64(296, 123n, true);
+  data[304] = 0;
   data[305] = migrated ? 1 : 0;
+  data[308] = migrated ? 2 : 0;
+  view.setBigUint64(336, 5_000_000_000n, true);
+  view.setBigUint64(360, 3_000_000_000n, true);
+  data[370] = 1;
   return data;
 }
 
@@ -117,4 +131,28 @@ test('transfer-hook pool discriminator uses the shared PoolState account layout'
   assert.ok(pool);
   assert.equal(pool.poolKind, 'transfer-hook');
   assert.equal(pool.quoteReserve, '10');
+});
+
+
+test('extended PoolState telemetry decodes vaults, price, migration and claimable trading fees', () => {
+  const pool = decodeMeteoraPoolTelemetry(
+    creatorAddress,
+    METEORA_DBC_PROGRAM_ID,
+    makePool(12_000_000_000n),
+    configAddress,
+    35_000_000_000n,
+    6,
+  );
+  assert.ok(pool);
+  assert.equal(pool.baseVault, baseVaultAddress);
+  assert.equal(pool.quoteVault, quoteVaultAddress);
+  assert.equal(pool.spotPriceQuotePerToken, '0.001');
+  assert.equal(pool.sqrtPriceRaw, (1n << 64n).toString());
+  assert.equal(pool.activationPoint, '123');
+  assert.equal(pool.poolType, 'spl');
+  assert.equal(pool.protocolQuoteFeeRaw, '2000000000');
+  assert.equal(pool.partnerQuoteFeeRaw, '3000000000');
+  assert.equal(pool.creatorQuoteFeeRaw, '3000000000');
+  assert.equal(pool.totalTradingQuoteFeeRaw, '5000000000');
+  assert.equal(pool.hasSwap, true);
 });
