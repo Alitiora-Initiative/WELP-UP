@@ -1,6 +1,6 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Current branch status:** direct Helius-backed read-only PoolConfig/VirtualPool discovery, token telemetry, metadata pinning and UI. DBC transaction creation, swaps, fee claims and DAMM v2 migration submission remain disabled.
+**Application status:** the public launchpad UI remains read-only for DBC transaction signing. A separate, manually dispatched Devnet-only Stage 1 workflow exercises config creation, launch, swaps and fee claims using the persistent `DEVNET_TEST_KEYPAIR` repository secret. Mainnet remains blocked until a successful funded Devnet certification is reviewed and separately approved.
 
 ## Public configuration
 
@@ -49,21 +49,22 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-All these transactions remain disabled:
+All end-user/browser signing actions remain disabled:
 
-- Pool creation and mint signer submission.
-- Atomic first-buy.
-- DBC buy/sell swaps.
-- Creator/partner fee claims.
-- Manual DAMM v2 migration.
+- Public UI pool creation and mint signer submission.
+- Public UI atomic first-buy.
+- Public UI DBC buy/sell swaps.
+- Public UI creator/partner fee claims.
+- Public UI manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The earlier Meteora SDK transaction branch failed its dependency/security release checks and did not complete the end-to-end Devnet lifecycle. Reintegrate only after reviewing a clean SDK dependency graph, Wallet Standard bridge, browser-only mint signer, exact transaction simulation and all Devnet lifecycle states. Do not bypass npm audit or Snyk.
+The isolated GitHub Actions Devnet workflow is a certification harness, not a public transaction feature. It uses only Devnet, requires at least 50,000,000 lamports (0.05 Devnet SOL), and tests an atomic first buy of 0.005 SOL, a second 0.005 SOL `swap2` buy, a `swap2` sell, live pool/candles APIs and both fee-claim methods. It does not submit DAMM v2 migration. The workflow must pass before Mainnet work can be considered; `ACTIVE_CLUSTER` stays `devnet` and `MAINNET_DBC_CONFIG` stays empty in this stage.
 
 ## Operator scripts
 
+- `npm run launchpad:devnet-keypair:init`: one-time local bootstrap. With GitHub CLI authenticated to the repository, it generates a Devnet-only Solana keypair in memory and sends its JSON byte array to `gh secret set DEVNET_TEST_KEYPAIR` via stdin. It refuses to overwrite an existing secret, does not write a keypair file, and prints only the public address.
 - `npm run launchpad:init`: validates a public PoolConfig address. It does not create an account or use `PARTNER_PRIVATE_KEY`.
 - `npm run launchpad:claim-scan`: prints on-chain partner/creator/protocol accrued fee totals. It submits no claim transaction.
 - `npm run launchpad:migrate-check -- <base-mint>`: reads quote reserve and threshold. It submits no migration transaction.
 
-PoolConfig creation and future fee claims require the partner's authorized signing environment, which is intentionally not implemented as a server-side secret.
+The GitHub Actions runner cannot create its own repository secret using its default `GITHUB_TOKEN`. If `DEVNET_TEST_KEYPAIR` is absent, run the bootstrap command once from a machine with GitHub CLI authenticated and repository secret-write access. The workflow then reuses that same signer on every rerun. Never paste or print the secret value.
