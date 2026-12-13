@@ -7,7 +7,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
-import { formatRawUnits } from '@/lib/launchpad-economics';
+import { calculateFeeWindow, formatExponentialFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
@@ -248,12 +248,18 @@ export async function GET(
 
     const sortedTrades = trades.sort((a, b) => b.timestamp - a.timestamp);
     const activationPoint = BigInt(pool.activationPoint);
-    const elapsedSlotsRaw = BigInt(currentSlot) > activationPoint ? BigInt(currentSlot) - activationPoint : 0n;
-    const periodFrequency = snapshot.config.baseFee.periodFrequency;
-    const elapsedPeriods = periodFrequency > 0n ? elapsedSlotsRaw / periodFrequency : BigInt(snapshot.config.baseFee.numberOfPeriods);
-    const feePeriodsRemaining = BigInt(snapshot.config.baseFee.numberOfPeriods) > elapsedPeriods
-      ? BigInt(snapshot.config.baseFee.numberOfPeriods) - elapsedPeriods : 0n;
-    const antiSniperSlotsRemaining = Number(feePeriodsRemaining * (periodFrequency > 0n ? periodFrequency : 1n));
+    const feeWindow = calculateFeeWindow(
+      BigInt(currentSlot),
+      activationPoint,
+      snapshot.config.baseFee.numberOfPeriods,
+      snapshot.config.baseFee.periodFrequency,
+    );
+    const elapsedPeriods = snapshot.config.baseFee.numberOfPeriods - feeWindow.periodsRemaining;
+    const currentFeePercent = formatExponentialFeePercent(
+      snapshot.config.baseFee.cliffFeeNumerator,
+      Number(snapshot.config.baseFee.reductionFactor),
+      elapsedPeriods,
+    );
     const creatorQuoteFees = pool.creatorQuoteFeeRaw;
     const partnerQuoteFees = pool.partnerQuoteFeeRaw;
 
@@ -275,9 +281,10 @@ export async function GET(
         progressBps: pool.progressBps,
         progressPercent: (pool.progressBps / 100).toFixed(2),
         activationPoint: pool.activationPoint,
-        antiSniperActive: !pool.migrated && feePeriodsRemaining > 0n,
-        antiSniperSlotsRemaining,
-        antiSniperSecondsEstimate: antiSniperSlotsRemaining * 0.4,
+        antiSniperActive: !pool.migrated && feeWindow.active,
+        antiSniperSlotsRemaining: feeWindow.slotsRemaining,
+        antiSniperSecondsEstimate: feeWindow.secondsEstimate,
+        currentFeePercent,
         hasSwap: pool.hasSwap,
         creatorQuoteFeesSol: formatRawUnits(BigInt(creatorQuoteFees), 9),
         partnerQuoteFeesSol: formatRawUnits(BigInt(partnerQuoteFees), 9),
