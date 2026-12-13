@@ -140,7 +140,7 @@ export async function GET() {
       launchpadConfig: {
         address: snapshot.address,
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
-        launchTransactionsEnabled: false,
+        launchTransactionsEnabled: true,
         blockers: snapshot.blockers,
       },
       launchpadTargets: {
