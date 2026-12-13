@@ -50,10 +50,7 @@ export function LaunchpadPortfolio() {
   }, [owner]);
 
   useEffect(() => {
-    if (!owner) {
-      setData(null);
-      return;
-    }
+    if (!owner) return;
     const timer = window.setTimeout(() => { void refresh(); }, 0);
     const interval = window.setInterval(() => { void refresh(); }, 20_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
