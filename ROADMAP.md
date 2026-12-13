@@ -1,62 +1,65 @@
-# WELP UP roadmap
+# WELP UP launchpad roadmap
 
 **Updated:** 13 December 2026  
-**Product direction:** one browser-based Solana market research and wallet-signed trading console, with a staged Meteora DBC Launch Studio. This roadmap records current evidence and the next release gates; it does not promise provider listings, returns or protocol deployment.
+**Product direction:** one non-custodial Solana launchpad and trading terminal built around Meteora DBC reads, creator metadata preparation and on-chain wallet visibility.
 
-## Current release — main
+This roadmap separates implemented read paths from future transaction capabilities. A target PoolConfig, disabled button, local transaction builder or test fixture is not proof of a live launch or trade.
 
-- Live Jupiter Tokens API v2 discovery with versioned `welp-market-quality-v2` scoring from 0–100, an 80-point eligibility floor, and separate Watch/Blocked states. Missing buy/sell trade counts do not earn positive score points.
-- Manual Jupiter Swap API v2 order preparation and browser-wallet signing path. It remains fail-closed until token screening and the server-owned referral configuration validate.
-- User-controlled raw SOL/token amount entry. There is no WELP manual per-buy upper cap; wallet balance, a 0.003 SOL fee reserve, Solana u64, route/liquidity, Webacy, quote and price-impact checks remain.
-- Public wallet/portfolio and token research surfaces.
-- Read-only on-chain Meteora DBC config and pool discovery in Launch Studio.
-- A read-only AI market analyst with no signing or transaction authority.
-- PumpPortal/Pump.fun remains a separate legacy user-signed integration.
-- Anchor vault/treasury source is not deployed as a production custody or fee-settlement product.
+## Delivered in this branch
 
-## Phase 1 — production truth and responsive console
+- [x] Public DBC config constants in `src/config/launchpad.ts`; empty by default.
+- [x] Helius-only server JSON-RPC helper using the existing `HELIUS_RPC_URL` / `HELIUS_API_KEY` secret names.
+- [x] PoolConfig account owner/discriminator/layout validation and fail-closed profile checks.
+- [x] Helius DBC VirtualPool discovery filtered by config address, with direct reserve reads and short edge caching.
+- [x] Mint supply reads and integer-based Q64.64 spot price / FDV calculations.
+- [x] Single-token DBC telemetry: vault addresses, spot price, migration progress, accrued quote fees, real parsed swap history, candles and largest token accounts.
+- [x] Metadata image validation and image+JSON IPFS pinning with the existing `PINATA_JWT`.
+- [x] Discovery terminal, create-coin metadata studio, token war room, fee telemetry dashboard and wallet holdings view.
+- [x] Read-only operator config validation, fee scan and migration threshold preflight scripts.
+- [x] Regression tests for the DBC decoders, integer economics, metadata upload contract and transaction safety boundaries.
 
-- Keep market metrics sourced and timestamped; report stale/unavailable inputs honestly.
-- Preserve wallet address/account scoping and exact raw-unit arithmetic.
-- Maintain responsive layout across narrow mobile, tablet and desktop breakpoints.
-- Keep manual trade controls user-signed, quote-specific and fail-closed.
-- Keep program/vault status screens separate from actual live funding and execution capability.
-- Keep docs and UI feature claims tied to the main branch, not experimental PRs.
+## Phase 1 — runtime readiness
 
-**Acceptance:** lint, strict TypeScript, unit/security tests, production build, dependency audit, Rust checks, secret scan and preview route smoke tests pass.
+1. Configure the existing Helius and Pinata credentials in the Vercel project (no new secret names).
+2. Initialize a partner-owned PoolConfig using a partner-authorized signing flow outside this no-private-key CLI. Set only its public address in `src/config/launchpad.ts`.
+3. Independently verify every required PoolConfig field: SPL token type, six decimals, fixed-supply setting, mint/metadata authority policy, quote mint, migration option and threshold, creation fee and its 90/10 destination split, exponential fee scheduler and activation point, quote collection mode, creator/partner fee split, and both permanent-lock allocations.
+4. Confirm mainnet and preview cluster configuration are not mixed. The public config must point at the same network as the server RPC.
+5. Validate pool pagination/rate usage and compare sampled reads against an independent Solana explorer/provider.
 
-## Phase 2 — Meteora DBC transaction engineering
+**Acceptance:** real config is decoded from the expected Meteora program; all profile fields match the approved spec; error and unconfigured modes remain explicit; no mock or synthetic pool data appears.
 
-Current main status: DBC PoolConfig and pool discovery only. Experimental transaction-builder work is not a production feature.
+## Phase 2 — SDK transaction bridge
 
-Required work, in order:
-1. Pin the SDK and complete dependency/security review. Do not waive an unresolved critical/high production dependency finding.
-2. Independently inspect the intended partner PoolConfig: quote mint, token program, decimals, fixed-supply flag, activation and fee scheduler.
-3. Verify fee claimer, creator/partner split, migration quote threshold, DAMM v2 config and LP/position lock behavior on the exact target cluster.
-4. Build create-pool and optional atomic first-buy transactions in browser memory with a temporary mint signer that never leaves the browser.
-5. Pin metadata/logo to public IPFS through a server endpoint that holds only the storage credential, with MIME, byte-size, image-dimension and URI-length validation.
-6. Simulate the exact transaction message before user approval; re-check wallet chain, payer and fresh blockhash; confirm signature and verify created on-chain accounts.
-7. Run Devnet lifecycle tests: create, first-buy, additional buy, sell, fee claims, threshold crossing, DAMM v2 migration and resulting position/LP lock verification.
-8. Only then consider narrowly scoped wallet-sign enablement after the same checks pass on the intended release configuration.
+1. Re-evaluate the current official Meteora DBC SDK and its complete transitive production dependency graph. Do not merge the previous failed dependency tree or suppress vulnerability checks.
+2. Integrate an audited, pinned SDK adapter with the current Solana Kit Wallet Standard connection without exporting keys.
+3. Implement in browser memory only: mint signer generation, create-pool builder, optional atomic first-buy, DBC swap quotes, DBC swap, creator and partner fee claims, and DAMM v2 migration.
+4. Simulate the exact serialized message on the intended Devnet before wallet signing; bind payer, wallet, program IDs, accounts, recent blockhash, token decimals, quote mint, slippage and minimum output.
+5. Run the full Devnet lifecycle: create, first-buy, buy, sell, creator claim, partner claim, threshold transition and migration.
+6. Validate the resulting mint, curve pool, DAMM v2 pool, position NFT, creator/partner LP allocation and lock/escrow behavior.
 
-**Acceptance:** security-reviewed dependency graph, repeatable Devnet evidence, confirmed transaction/account state, exact fee/lock verification, recovery tests, docs and production operator approval. Mainnet remains locked before all gates pass.
+**Acceptance:** complete test evidence, no unresolved blocking dependency/security issue, deterministic account verification and a reviewed rollback/recovery procedure. Only then may explicitly scoped transaction controls be proposed for release.
 
-## Phase 3 — trading reliability and market data
+## Phase 3 — production transaction rollout
 
-- Verify actual Jupiter referral account and fee-mint token accounts against the live deployment.
-- Verify Webacy live response behavior and unavailable/unknown cases.
-- Add quote/transaction reconciliation, idempotent submission tracking and user-visible finality state.
-- Improve market-data freshness and provider-health observability without presenting missing values as zero.
-- Keep AI explanations read-only and grounded in the same current snapshot shown to the user.
+- Enable only the transaction paths that passed their own gate.
+- Keep quote/reserve/price display based on chain data and confirmed slot/signature state.
+- Reconcile every submitted transaction against signature status and affected accounts.
+- Keep failed, pending and expired transactions visibly distinct.
+- Never auto-claim or auto-migrate without explicit product authorization, reviewed program semantics and user/partner consent.
 
-**Acceptance:** provider live/negative-path evidence, transaction reconciliation tests, no duplicate execution and reviewed observability/privacy controls.
+## Phase 4 — verified DAMM v2 custody and rewards state
 
-## Explicitly out of scope for the current release
+- Read the actual DAMM v2 pool and its position/escrow accounts after migration.
+- Verify creator and partner lock allocation, NFT/position owner, lock duration and unlock/withdrawal constraints.
+- Only display a “100% permanently locked” claim after the actual on-chain position/escrow state proves it.
+- Reconcile accrued DBC quote fees with successful claim signatures and recipient balance changes.
 
-- A WELP-owned custom bonding curve or Raydium graduation program.
-- An active WELP protocol treasury fee or 60/40 distribution.
-- Production vault custody, delegated execution or automatic trade management.
-- A separate Python live-trading daemon or an unattended signer.
-- Synthetic prices, paper fills presented as real, guaranteed returns, automatic listings or guaranteed graduation.
+## Explicit non-goals for this release
 
-Every new feature must update README.md, the relevant docs record, tests and the release gates in the same change.
+- A custom WELP bonding curve or Raydium LaunchLab rail.
+- A server-side private key, custodial hot wallet or unattended signing daemon.
+- Fake pool cards, fabricated trades, placeholder candles, estimated fee balances or synthetic portfolio holdings.
+- A new database, new environment secret names or an off-chain source of truth for reserves.
+- Promises of listing, price appreciation, exit liquidity or risk-free trading.
+
+Every material phase must update README, the relevant integration docs, tests and release gates in the same PR.
