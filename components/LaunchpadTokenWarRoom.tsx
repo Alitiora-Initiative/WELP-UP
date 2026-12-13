@@ -9,7 +9,7 @@ import { getPublicRpcUrl } from '@/src/config/launchpad';
 import { buildMeteoraSwapTransaction, executeMeteoraTransaction, type PreparedMeteoraTransaction } from '@/lib/meteora-dbc-transactions';
 import { buildMeteoraDammV2SwapTransaction, type PreparedDammV2Swap } from '@/lib/meteora-damm-v2';
 import { getMeteoraWalletCapability, getTrustWalletAddress, getTrustWalletSolanaProvider, signAndSendWithTrustWallet, type MeteoraWallet, type MeteoraWalletAccount, type TrustWalletSolanaProvider } from '@/lib/meteora-wallet';
-import { ArrowLeft, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowLeft, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
 import { LaunchpadCandlestickChart } from '@/components/LaunchpadCandlestickChart';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
