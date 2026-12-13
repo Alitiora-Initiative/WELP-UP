@@ -72,7 +72,8 @@ function makePool(quoteReserve, migrated = false) {
   view.setBigUint64(240, quoteReserve, true);
   view.setBigUint64(256, 2_000_000_000n, true);
   view.setBigUint64(272, 3_000_000_000n, true);
-  view.setBigUint64(280, 1n << 64n, true);
+  view.setBigUint64(280, 0n, true);
+  view.setBigUint64(288, 1n, true);
   view.setBigUint64(296, 123n, true);
   data[304] = 0;
   data[305] = migrated ? 1 : 0;
