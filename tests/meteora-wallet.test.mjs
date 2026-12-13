@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   getMeteoraWalletCapability,
   signAndSendMeteoraTransaction,
+  simulateAndSignAndSendMeteoraTransaction,
+  MeteoraSimulationError,
 } from '../lib/meteora-wallet.ts';
+import { Keypair, SystemProgram, Transaction } from '@solana/web3.js';
 
 const chain = 'solana:devnet';
 const account = {
@@ -93,4 +96,70 @@ test('sign-and-send rejects malformed wallet signatures', async () => {
     () => signAndSendMeteoraTransaction({ wallet, account, chain, transaction: Uint8Array.of(1) }),
     /invalid Solana transaction signature/,
   );
+});
+
+
+test('Meteora transaction is simulated before Wallet Standard signing and confirmed afterward', async () => {
+  const payer = account.address;
+  const transaction = new Transaction().add(SystemProgram.transfer({
+    fromPubkey: new (await import('@solana/web3.js')).PublicKey(payer),
+    toPubkey: Keypair.generate().publicKey,
+    lamports: 1,
+  }));
+  const blockhash = Keypair.generate().publicKey.toBase58();
+  const steps = [];
+  const connection = {
+    getLatestBlockhash: async () => ({ blockhash, lastValidBlockHeight: 123 }),
+    simulateTransaction: async (tx, options) => {
+      steps.push({ step: 'simulate', tx, options });
+      return { value: { err: null, logs: ['simulation ok'] } };
+    },
+    confirmTransaction: async (strategy, commitment) => {
+      steps.push({ step: 'confirm', strategy, commitment });
+      return { value: { err: null } };
+    },
+  };
+  const wallet = makeWallet({
+    signAndSendTransaction: async (...requests) => {
+      steps.push({ step: 'wallet-sign-and-send', request: requests[0] });
+      return [{ signature: new Uint8Array(64).fill(9) }];
+    },
+  });
+
+  const result = await simulateAndSignAndSendMeteoraTransaction({
+    connection,
+    wallet,
+    account,
+    chain,
+    transaction,
+  });
+
+  assert.deepEqual(steps.map((entry) => entry.step), ['simulate', 'wallet-sign-and-send', 'confirm']);
+  assert.equal(steps[0].options.sigVerify, false);
+  assert.equal(steps[0].options.replaceRecentBlockhash, false);
+  assert.deepEqual(result.simulationLogs, ['simulation ok']);
+  assert.equal(steps[2].strategy.signature, result.signature);
+  assert.equal(steps[2].strategy.blockhash, blockhash);
+  assert.equal(steps[2].commitment, 'confirmed');
+});
+
+test('failed simulation prevents wallet signing and transaction submission', async () => {
+  const transaction = new Transaction();
+  const connection = {
+    getLatestBlockhash: async () => ({ blockhash: Keypair.generate().publicKey.toBase58(), lastValidBlockHeight: 2 }),
+    simulateTransaction: async () => ({ value: { err: { InstructionError: [0, 'Custom'] }, logs: ['program rejected'] } }),
+    confirmTransaction: async () => { throw new Error('should not confirm'); },
+  };
+  let walletInvoked = false;
+  const wallet = makeWallet({
+    signAndSendTransaction: async () => {
+      walletInvoked = true;
+      return [{ signature: new Uint8Array(64).fill(9) }];
+    },
+  });
+  await assert.rejects(
+    () => simulateAndSignAndSendMeteoraTransaction({ connection, wallet, account, chain, transaction }),
+    (error) => error instanceof MeteoraSimulationError && error.logs[0] === 'program rejected',
+  );
+  assert.equal(walletInvoked, false);
 });
