@@ -15,6 +15,8 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   tokenSupply: '1000000000',
   tokenDecimals: 6,
   migrationOption: 'DAMM_V2',
+  initialVirtualMarketCapTargetSol: '18',
+  graduationMarketCapTargetSol: '125',
   migrationQuoteThresholdLamports: '35000000000',
   poolCreationFeeLamports: '10000000',
   partnerPoolCreationShareBps: 9000,
