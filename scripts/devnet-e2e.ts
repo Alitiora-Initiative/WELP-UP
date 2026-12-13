@@ -22,6 +22,7 @@ import {
 import {
   getAccount,
   getAssociatedTokenAddressSync,
+  getMint,
   NATIVE_MINT,
 } from '@solana/spl-token';
 import {
@@ -35,6 +36,7 @@ import {
   TransactionInstruction,
 } from '@solana/web3.js';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
+import { calculateMarketCapQuote, priceFromSqrtPriceQ64, quoteReserveProgressBps } from '../lib/launchpad-economics.ts';
 import {
   decodePowFaucetSpecAccounts,
   decodePowFaucetV2Page,
