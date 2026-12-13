@@ -32,7 +32,13 @@ The Vercel project environment inventory checked while preparing this branch con
 
 ## Dependency and protocol gates
 
-The previous SDK transaction branch failed production dependency/Snyk checks and did not demonstrate full Devnet lifecycle evidence. Current main branch does not use that dependency for signing. Before enabling transactions, use an audited pinned SDK graph, Wallet Standard adapter, exact transaction simulation, full Devnet create/buy/sell/claim/migrate lifecycle, independent PoolConfig economics review and DAMM v2 position/escrow lock verification.
+The completion branch pins the Meteora DBC SDK, CP-AMM SDK, web3.js, SPL Token, BN.js, Decimal.js and Lightweight Charts. It includes reviewed config/transaction builders and Wallet Standard/Trust signing adapters, but those builders are not yet enabled as token-trading UI.
+
+Latest PR CI for commit `fdafe071dd1f49bc2556a55a190bad186660e2bc` (run `49140804033`, 13 December 2026): `npm ci`, lint, TypeScript, all named regression tests, `npm test`, Next.js production build, secret scanning and the Rust check job passed. The job still fails its production dependency audit: 15 production advisories (8 moderate, 7 high) are reported; several affected transitive dependencies have no published fix in the current pinned SDK graph. Snyk is also failing. Do not bypass or silence either gate.
+
+The real Devnet E2E job fails before any Meteora transaction is sent. Public `requestAirdrop` returned HTTP 500, the optional Solana bootstrap endpoint returned HTTP 429, and the checked official difficulty-3 PoW faucet tiers had zero funded balances. The test wallet remained at zero SOL; no PoolConfig, test mint, buy, sell or fee-claim signature was produced. `DEVNET_DBC_CONFIG` therefore remains blank. No Mainnet transaction was submitted.
+
+Before enabling token transactions, obtain a permitted Devnet test balance without using Mainnet funds or persisting a private key, complete and verify the full Devnet create/buy/sell/creator-claim/partner-claim/migration lifecycle, resolve the SDK dependency audit/Snyk findings with vendor-supported fixed versions, independently review the PoolConfig economics and prove DAMM v2 position/escrow lock state.
 
 ## Deployment
 
