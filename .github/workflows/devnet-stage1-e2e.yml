@@ -2,6 +2,17 @@ name: WELP Stage 1 Devnet E2E
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'scripts/devnet-e2e.ts'
+      - 'src/config/launchpad.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/devnet-stage1-e2e.yml'
 
 permissions:
   contents: write
@@ -21,10 +32,10 @@ jobs:
       HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
 
     steps:
-      - name: Check out main
+      - name: Check out the exact PR head or dispatched commit
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -143,7 +154,16 @@ jobs:
           ].join('\n') + '\n');
           NODE
 
+      - name: Upload Devnet lifecycle report
+        if: always() && hashFiles('devnet-e2e-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: welp-stage1-devnet-e2e-report
+          path: devnet-e2e-report.json
+          if-no-files-found: ignore
+
       - name: Commit verified Devnet PoolConfig to main
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
