@@ -4,14 +4,15 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('launchpad public config is non-secret and remains empty until on-chain initialization', () => {
+test('launchpad public config separates cluster configs from the public Trust Wallet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
   assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
-  assert.match(config, /export const PARTNER_FEE_CLAIMER = ''/);
+  assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getRpcUrl/);
+  assert.match(config, /export function getPublicRpcUrl/);
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
@@ -38,6 +39,9 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
   assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(read('components/Providers.tsx'), /getPublicRpcUrl\(\)/);
+  assert.match(read('components/Providers.tsx'), /activeChain/);
+  assert.match(read('components/WalletConnectionControl.tsx'), /ACTIVE_CHAIN/);
   assert.match(shell, /href=\"\/coins\"/);
   assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);
@@ -54,6 +58,37 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(cliRpc, /HELIUS_RPC_URL/);
   assert.match(cliRpc, /HELIUS_API_KEY/);
   assert.doesNotMatch(rpc + metadata + cliRpc, /process\.env\.(?:DBC_CONFIG_ADDRESS|PARTNER_FEE_CLAIMER|PARTNER_PRIVATE_KEY|DATABASE_URL)/);
+});
+
+test('Meteora SDK, DAMM v2 SDK and chart dependencies are pinned without WalletConnect', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.dependencies['@meteora-ag/dynamic-bonding-curve-sdk'], '2.0.1');
+  assert.equal(pkg.dependencies['@meteora-ag/cp-amm-sdk'], '1.5.1');
+  assert.equal(pkg.dependencies['lightweight-charts'], '5.4.0');
+  assert.ok(pkg.dependencies['bn.js']);
+  assert.ok(pkg.dependencies['decimal.js']);
+  assert.ok(pkg.dependencies['@solana/web3.js']);
+  assert.ok(pkg.devDependencies['@types/bn.js']);
+  assert.equal(pkg.dependencies['@solana/wallet-adapter-walletconnect'], undefined);
+  assert.equal(pkg.dependencies['@solana/wallet-adapter-wallets'], undefined);
+});
+
+test('candles API exposes real interval OHLCV and the client refreshes without fabricated data', () => {
+  const api = read('app/api/pools/[mint]/candles/route.ts');
+  const chart = read('components/LaunchpadCandlestickChart.tsx');
+  assert.match(api, /getSignaturesForAddress/);
+  assert.match(api, /getTransaction/);
+  assert.match(api, /preTokenBalances/);
+  assert.match(api, /postTokenBalances/);
+  assert.match(api, /'1m': 60/);
+  assert.match(api, /'5m': 300/);
+  assert.match(api, /'15m': 900/);
+  assert.match(api, /'1h': 3_600/);
+  assert.match(api, /awaiting_first_trade/);
+  assert.match(chart, /autoSize: true/);
+  assert.match(chart, /window\.setInterval\(.*5_000/);
+  assert.match(chart, /CandlestickSeries/);
+  assert.match(chart, /HistogramSeries/);
 });
 
 test('no unapproved partner private key is introduced into operator scripts', () => {
