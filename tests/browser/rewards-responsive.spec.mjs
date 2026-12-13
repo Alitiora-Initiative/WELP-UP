@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 const launchpadConfig = await readFile(new URL('../../src/config/launchpad.ts', import.meta.url), 'utf8');
-const partnerAddress = launchpadConfig.match(/PARTNER_FEE_CLAIMER\\s*=\\s*'([^']+)'/)?.[1];
+const partnerAddress = launchpadConfig.match(/PARTNER_FEE_CLAIMER\s*=\s*'([^']+)'/)?.[1];
 if (!partnerAddress) throw new Error('PARTNER_FEE_CLAIMER is not configured for the responsive test.');
 
 const viewports = [
