@@ -103,3 +103,8 @@
 .wl-admin-partner-connect > button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #829b4b; border-radius: 8px; background: #26351d; color: #e6f3d8; font-size: 11px; font-weight: 750; touch-action: manipulation; }
 .wl-admin-partner-connect > button:disabled { opacity: .55; }
 @media(max-width:420px) { .wl-admin-partner-connect > button { min-height: 50px; font-size: 12px; } }
+
+
+@media (max-width: 600px) {
+  .wl-rewards-summary { grid-template-columns: minmax(0, 1fr); }
+}
