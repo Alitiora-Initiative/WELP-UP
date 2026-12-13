@@ -6,7 +6,12 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mainnet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
-  assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
+  const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
+  assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
+  assert.ok(
+    devnetConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetConfig[1]),
+    'DEVNET_DBC_CONFIG must be empty before certification or a valid Base58 public key afterwards',
+  );
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
