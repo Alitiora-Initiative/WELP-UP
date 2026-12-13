@@ -1,40 +1,46 @@
-# Current web application controls
+# WELP UP current controls and launchpad limits
 
-This file describes the browser app on main. It does not authorize unattended execution or override provider/program rules.
+This document describes the branch implementation, not a guarantee that the requested protocol profile is initialized or that a transaction can execute.
 
-## Manual Jupiter swap
+## DBC configuration
 
-| Control | Current behavior |
-|---|---|
-| Amount entry | User-editable SOL/token amount; no WELP per-buy upper ceiling is applied by the manual swap field. |
-| Raw amount | Parsed into exact integer base units. Values must be positive and fit Solana's unsigned 64-bit instruction amount. |
-| SOL balance | A buy quote is refused when the current wallet balance cannot cover the requested SOL plus the 0.003 SOL fee reserve. |
-| Route | A fresh Jupiter order is required; route liquidity/provider restrictions still apply. |
-| Token screening | Webacy must return a positive allow result. Unknown or blocked status fails closed. |
-| Quote age | A stale quote is discarded before wallet signing. |
-| Wallet | The connected wallet must still match the order taker and support the transaction version returned by Jupiter. |
-| Slippage | The current dashboard requests 50 bps; the server execution policy validates against its configured maximum (default 50 bps). |
-| Price impact | The dashboard blocks a quote above 2.5% price impact. |
-| Referral fee | The server-owned Jupiter referral destination/rate must be configured and the returned fee must match. If not, order creation fails closed. |
+- `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` are public constants in `src/config/launchpad.ts`. Both are empty by default.
+- No DBC pool is listed unless a valid PoolConfig account is fetched from Helius and its owner, discriminator, layout and supported profile fields pass checks.
+- Helius and Pinata runtime credentials use only the existing `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT` names. If absent, services show an explicit configuration error.
+- The profile in `LAUNCHPAD_TARGETS` is a requested target, not an assertion that a live PoolConfig matches it.
 
-**No WELP per-buy cap does not mean unlimited execution.** Wallet balance, transaction amount representation, quote liquidity, token screening, provider behavior, price impact, slippage, network fees and user approval are still mandatory.
+## Market and pool data
 
-## Market and signal surface
+- Pool discovery reads Meteora DBC program accounts filtered by the configured PoolConfig.
+- Base/quote reserves and accrued fee fields are decoded from PoolState account bytes.
+- Spot price is calculated from Q64.64 square-root price using integer arithmetic.
+- Supply is read from the mint account. The valuation derived from total minted supply is **FDV / total-supply value**, not circulating market cap.
+- SOL/USD comes from the existing public Jupiter price feed. If missing, USD values show unavailable; SOL/raw values remain.
+- Migration progress is quote reserve divided by the actual configured migration quote threshold. It is not a market-cap estimate.
+- Trade tape and candles are built from recent parsed transaction token-balance deltas for the pool vaults. No trade is invented. Empty history shows “Awaiting First Trade”.
+- Largest token accounts come from Solana RPC; owner details remain unknown if RPC does not provide them.
 
-- `welp-market-quality-v2` returns a weighted market-quality score from 0 to 100; eligibility requires at least 80 and no hard blockers.
-- `Watch` means the score is below 80 without a hard blocker. `Blocked` means one or more hard risk rules failed.
-- Missing trade-count data contributes no positive buy-pressure points; missing inputs remain visible as warnings and cannot be represented as observed values.
-- Scores are deterministic heuristics over provider data, not probabilities of profit or return forecasts.
-- Missing or failed provider data must be rendered as unavailable, not invented.
+## Metadata upload
 
-## Launch Studio
+- POST `/api/upload-metadata` accepts a PNG, JPEG, WEBP or GIF logo, maximum 5 MB, plus name, symbol, description and optional HTTPS links.
+- The route checks file signatures, validates metadata values, pins the image and then pins Metaplex-style JSON via `PINATA_JWT`.
+- Pinning metadata does not create a mint, pool or token. The returned URI is a preparation artifact.
+- Vercel serverless request-size limits may be lower than the 5 MB image cap plus multipart overhead; use the direct upload flow only when the deployed platform accepts the request.
 
-- Main currently verifies a configured Meteora DBC PoolConfig and reads matching pool state from Solana RPC.
-- Main does not currently submit Meteora create, buy, sell, fee-claim or migration transactions.
-- The PumpPortal/Pump.fun route is separate and retains its own provider-specific initial-buy validation. It is not the manual Jupiter swap field and is not a Meteora DBC launch.
+## Transactions intentionally disabled
 
-## Vault and protocol fees
+- DBC pool creation / mint transaction.
+- Atomic initial buy.
+- DBC buy/sell swap.
+- Creator and partner DBC fee claims.
+- Manual DAMM v2 migration.
+- Quick sell from portfolio.
+- Any 100% LP-locked claim after migration.
 
-- Anchor vault/treasury programs are source code and tests, not a verified production custody deployment.
-- The 0.50% WELP protocol fee and 60/40 epoch design are not live treasury revenue.
-- A Jupiter referral fee is a distinct third-party integration and must not be described as WELP's on-chain treasury fee.
+These controls stay disabled until the current SDK dependency graph passes the production security audit and the full Devnet lifecycle (create, buy, sell, claims, migration, position-lock verification) passes. No server-side private key is accepted.
+
+## Security display rules
+
+- A DBC `migrated` flag proves migration state only. It does not prove DAMM v2 LP position ownership, lock duration or permanent lock.
+- Mint/freeze authority status is unknown when mint account data is unavailable; unknown is not the same as revoked.
+- A 50/50 creator/partner split refers to the non-protocol fee share. Meteora's 20% protocol share means 50/50 of the remaining 80% is 40% of gross trading fees each.
