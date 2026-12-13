@@ -6,7 +6,6 @@
  * workflow outputs, or repository files. Only its public address is printed.
  */
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
-import { Buffer } from 'node:buffer';
 import BN from 'bn.js';
 import {
   BaseFeeMode,
@@ -37,7 +36,7 @@ import {
 import {
   decodeMeteoraPoolTelemetry,
 } from '../lib/meteora-dbc.ts';
-import { buildWelpCurveConfig, WELP_CURVE_TARGETS } from '../lib/launchpad/meteora-config.ts';
+import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 
 const LAMPORTS_PER_SOL = 1_000_000_000n;
 const MINIMUM_FUNDING_LAMPORTS = 150_000_000;
@@ -484,7 +483,6 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
 
 async function main(): Promise<void> {
   const payer = Keypair.generate();
-  let mintForCleanup: Keypair | null = null;
 
   // This is the only signer-identifying value written to the job log.
   process.stdout.write(payer.publicKey.toBase58() + '\n');
@@ -577,7 +575,6 @@ async function main(): Promise<void> {
     };
     await writeOutputs(report);
   } finally {
-    mintForCleanup?.secretKey.fill(0);
     payer.secretKey.fill(0);
   }
 }
