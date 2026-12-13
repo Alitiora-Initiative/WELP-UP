@@ -3,6 +3,7 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import './launchpad-studio.css';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
@@ -97,7 +98,7 @@ export function LaunchpadCreateCoin() {
               tabIndex={0}
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
             >
-              {preview ? <img src={preview} alt="Token logo preview" /> : <UploadCloud size={27} />}
+              {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
               <strong>{file ? file.name : 'Drop your token logo here'}</strong>
               <span>PNG / JPG / WEBP / GIF · Maximum 5 MB</span>
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
