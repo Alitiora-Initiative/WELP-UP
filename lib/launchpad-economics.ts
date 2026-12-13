@@ -115,3 +115,60 @@ export function calculateMarketCapQuote(
   const decimal = (scaled % outputScale).toString().padStart(precision, '0').replace(/0+$/, '');
   return decimal ? (integer.toString() + '.' + decimal) : integer.toString();
 }
+
+export type FeeWindow = {
+  active: boolean;
+  periodsRemaining: number;
+  slotsRemaining: number;
+  secondsEstimate: number;
+};
+
+export function calculateFeeWindow(
+  currentSlot: bigint,
+  activationSlot: bigint,
+  numberOfPeriods: number,
+  periodFrequency: bigint,
+  secondsPerSlot = 0.4,
+): FeeWindow {
+  if (!Number.isInteger(numberOfPeriods) || numberOfPeriods <= 0 || periodFrequency <= 0n) {
+    return { active: false, periodsRemaining: 0, slotsRemaining: 0, secondsEstimate: 0 };
+  }
+  const elapsed = currentSlot > activationSlot ? currentSlot - activationSlot : 0n;
+  const elapsedPeriods = elapsed / periodFrequency;
+  const totalPeriods = BigInt(numberOfPeriods);
+  const remainingPeriods = elapsedPeriods >= totalPeriods ? 0n : totalPeriods - elapsedPeriods;
+  const slots = remainingPeriods * periodFrequency;
+  const slotsRemaining = Number(slots > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : slots);
+  return {
+    active: slotsRemaining > 0,
+    periodsRemaining: Number(remainingPeriods),
+    slotsRemaining,
+    secondsEstimate: slotsRemaining * secondsPerSlot,
+  };
+}
+
+/** Format a DBC exponential base fee as a percentage using the on-chain 1e9 fee denominator. */
+export function formatExponentialFeePercent(
+  startFeeNumerator: bigint,
+  reductionFactor: number,
+  period: number,
+  decimalPlaces = 4,
+): string | null {
+  if (
+    startFeeNumerator < 0n
+    || !Number.isInteger(reductionFactor) || reductionFactor < 0 || reductionFactor > 10_000
+    || !Number.isInteger(period) || period < 0
+    || !Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 12
+  ) return null;
+  const scale = 10n ** BigInt(decimalPlaces);
+  const reductionBase = BigInt(10_000 - reductionFactor);
+  const denominator = 1_000_000_000n * (10_000n ** BigInt(period));
+  const numerator = startFeeNumerator * (reductionBase ** BigInt(period)) * 100n * scale;
+  const rounded = (numerator + denominator / 2n) / denominator;
+  const whole = rounded / scale;
+  const fraction = decimalPlaces
+    ? (rounded % scale).toString().padStart(decimalPlaces, '0')
+    : '';
+  return decimalPlaces ? whole.toString() + '.' + fraction : whole.toString();
+}
+
