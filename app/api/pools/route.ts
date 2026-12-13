@@ -21,7 +21,7 @@ const SUPPLY_BATCH_SIZE = 100;
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 const SPL_TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
-const PRICE_URL = 'https://api.jup.ag/price/v3?ids=' + WSOL_MINT;
+const SOL_PAIRS_URL = 'https://api.dexscreener.com/latest/dex/tokens/' + WSOL_MINT;
 
 type RpcProgramAccount = {
   pubkey: string;
@@ -33,6 +33,9 @@ type PoolResponse = {
   configAddress: string;
   creator: string;
   baseMint: string;
+  tokenName: string | null;
+  tokenSymbol: string | null;
+  tokenImage: string | null;
   baseVault: string;
   quoteVault: string;
   baseReserveRaw: string;
@@ -73,19 +76,79 @@ function readMintSupply(account: RpcMintAccount): { supply: bigint; decimals: nu
   return { supply: view.getBigUint64(36, true), decimals: bytes[44] };
 }
 
+type DexScreenerPair = {
+  chainId?: string;
+  priceUsd?: string | null;
+  liquidity?: { usd?: number | null } | null;
+};
+
 async function getSolUsd(): Promise<number | null> {
   try {
-    const response = await fetch(PRICE_URL, {
-      cache: 'no-store',
+    const response = await fetch(SOL_PAIRS_URL, {
+      cache: 'force-cache',
+      next: { revalidate: 15 },
       signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) return null;
-    const payload = await response.json() as Record<string, { usdPrice?: number | string }>;
-    const price = Number(payload[WSOL_MINT]?.usdPrice);
-    return Number.isFinite(price) && price > 0 ? price : null;
+    const payload = await response.json() as { pairs?: DexScreenerPair[] | null };
+    const candidates = (payload.pairs ?? [])
+      .filter((pair) => pair.chainId === 'solana')
+      .map((pair) => ({
+        price: Number(pair.priceUsd),
+        liquidity: Number(pair.liquidity?.usd ?? 0),
+      }))
+      .filter((pair) => Number.isFinite(pair.price) && pair.price > 0 && Number.isFinite(pair.liquidity))
+      .sort((a, b) => b.liquidity - a.liquidity);
+    return candidates[0]?.price ?? null;
   } catch {
     return null;
   }
+}
+
+type DasAsset = {
+  id?: string;
+  content?: {
+    metadata?: { name?: string | null; symbol?: string | null };
+    links?: { image?: string | null };
+  };
+};
+
+type DasAssetBatchResult = DasAsset[] | { items?: DasAsset[] };
+
+async function getTokenMetadata(mints: string[]): Promise<Map<string, { name: string | null; symbol: string | null; image: string | null }>> {
+  const result = new Map<string, { name: string | null; symbol: string | null; image: string | null }>();
+  const batches: string[][] = [];
+  for (let start = 0; start < mints.length; start += SUPPLY_BATCH_SIZE) {
+    batches.push(mints.slice(start, start + SUPPLY_BATCH_SIZE));
+  }
+
+  for (const batch of batches) {
+    try {
+      const response = await launchpadRpc<DasAssetBatchResult>('getAssetBatch', [{ ids: batch }], 12_000);
+      const assets = Array.isArray(response) ? response : response.items ?? [];
+      for (const asset of assets) {
+        if (!asset.id) continue;
+        const rawImage = asset.content?.links?.image ?? null;
+        let image: string | null = null;
+        if (typeof rawImage === 'string') {
+          try {
+            const parsed = new URL(rawImage);
+            if (parsed.protocol === 'https:') image = parsed.toString();
+          } catch {
+            image = null;
+          }
+        }
+        result.set(asset.id, {
+          name: typeof asset.content?.metadata?.name === 'string' ? asset.content.metadata.name.slice(0, 80) : null,
+          symbol: typeof asset.content?.metadata?.symbol === 'string' ? asset.content.metadata.symbol.slice(0, 20) : null,
+          image,
+        });
+      }
+    } catch {
+      // Metadata is supplemental. Keep the actual mint address as the fail-closed display fallback.
+    }
+  }
+  return result;
 }
 
 function isNewPool(pool: PoolResponse) {
@@ -193,6 +256,8 @@ export async function GET() {
       });
     }
 
+    const mintMetadata = await getTokenMetadata(mints);
+
     const pools: PoolResponse[] = capped.map((pool) => {
       const supply = supplyByMint.get(pool.baseMint) ?? null;
       const supplyMatchesConfig = supply?.decimals === snapshot.config.tokenDecimals;
@@ -218,6 +283,9 @@ export async function GET() {
         configAddress: pool.configAddress,
         creator: pool.creator,
         baseMint: pool.baseMint,
+        tokenName: mintMetadata.get(pool.baseMint)?.name ?? null,
+        tokenSymbol: mintMetadata.get(pool.baseMint)?.symbol ?? null,
+        tokenImage: mintMetadata.get(pool.baseMint)?.image ?? null,
         baseVault: pool.baseVault,
         quoteVault: pool.quoteVault,
         baseReserveRaw: pool.baseReserveRaw.toString(),
