@@ -67,5 +67,6 @@ test('discovery grids use one, two and three columns at the defined responsive b
   assert.match(discoveryStyles, /@media \(min-width: 1367px\)/);
   assert.match(discoveryStyles, /repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(discoveryStyles, /repeat\(3, minmax\(0, 1fr\)\)/);
-  assert.match(discoveryStyles, /\.wl-directory-results \{ grid-template-columns:\s*minmax\(0,\s*1fr\);\s*\}/);
+  // CSS minification may remove spaces; test the responsive rule semantically.
+  assert.match(discoveryStyles, /\\.wl-directory-results\\s*\\{\\s*grid-template-columns:\\s*minmax\\(0,\\s*1fr\\);\\s*\\}/);
 });
