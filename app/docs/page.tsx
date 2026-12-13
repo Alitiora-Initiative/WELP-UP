@@ -9,20 +9,19 @@ const groups = [
   {
     title: 'Start here',
     links: [
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/README.md', 'Repository README', 'What the production application does and does not do.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/ARCHITECTURE.md', 'System architecture', 'Browser, wallet, market data and provider boundaries.'],
+      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/README.md', 'Repository README', 'Meteora DBC launchpad, current APIs and release boundaries.'],
+      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/ARCHITECTURE.md', 'System architecture', 'Wallet, Helius RPC, Pinata metadata and on-chain data boundaries.'],
       ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/RELEASE_GATES.md', 'Release gates', 'Evidence required before enabling transactions or promoting changes.'],
       ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/ROADMAP.md', 'Roadmap', 'Staged work and acceptance criteria.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/LIMITS.md', 'Current controls', 'Manual swap sizing, risk checks and Launch Studio state.'],
+      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/LIMITS.md', 'Current controls', 'Pool discovery, metadata preparation and disabled transaction controls.'],
     ],
   },
   {
     title: 'Product integrations',
     links: [
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/METEORA_DBC_INTEGRATION.md', 'Meteora DBC', 'Production discovery status and transaction release gates.'],
+      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/METEORA_DBC_INTEGRATION.md', 'Meteora DBC', 'PoolConfig validation, live DBC reads, economics and transaction release gates.'],
       ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/AI_AGENT_RUNTIME.md', 'AI analyst', 'Read-only market explanation runtime.'],
       ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/WEBACY_INTEGRATION.md', 'Webacy', 'Token risk-screening integration.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/PUMPFUN_METADATA_SETUP.md', 'Legacy Pump.fun', 'Separate PumpPortal metadata path.'],
       ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/FEES_AND_TREASURY.md', 'Fees and treasury', 'Jupiter referral versus proposed WELP fee design.'],
     ],
   },
@@ -50,7 +49,7 @@ export default function DocsPage() {
         </header>
         <section className="editorial-notice editorial-notice-warning">
           <div className="editorial-notice-icon">!</div>
-          <div><strong>Production status</strong><p>Manual swaps are user-signed and fail closed behind token/provider checks. Meteora DBC is read-only on production main. PumpPortal is a separate legacy launch provider. Vault programs are not a production custody service.</p></div>
+          <div><strong>Production status</strong><p>Manual swaps are user-signed and fail closed behind token/provider checks. Meteora DBC pool state, trading history and fees are read directly from Solana RPC. Pool creation and trade submission are still release-gated. The launchpad currently reads DBC data and prepares metadata; Solana transaction signing remains disabled until SDK and Devnet gates pass.</p></div>
         </section>
         {groups.map((group) => (
           <section className="editorial-section docs-section" key={group.title}>
