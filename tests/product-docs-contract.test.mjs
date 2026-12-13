@@ -33,3 +33,23 @@ test('retired standalone Python runner and its controls are removed', () => {
   const env = read('.env.example');
   assert.doesNotMatch(env, /WELP_MAX_TRADE_SOL|WELP_MIN_TRADE_SOL|WELP_MAX_POSITIONS|WELP_LOOP_SECONDS|WELP_DATA_DIR/);
 });
+
+test('market scoring v2 publishes a 0-100 quality score with separate Watch and Blocked states', () => {
+  const scorer = read('lib/market-scoring.ts');
+  const api = read('app/api/markets/route.ts');
+  const markets = read('components/MarketBoard.tsx');
+  const signals = read('components/SignalsBoard.tsx');
+  const safety = read('components/SafetyPage.tsx');
+  const docs = [read('README.md'), read('LIMITS.md'), read('ROADMAP.md'), read('WHITEPAPER.md'), read('docs/ARCHITECTURE.md')].join('\\n');
+  assert.match(scorer, /id: 'welp-market-quality-v2'/);
+  assert.match(scorer, /scoreMin: 0/);
+  assert.match(scorer, /scoreMax: 100/);
+  assert.match(scorer, /entryFloor: 80/);
+  assert.match(scorer, /totalTrades > 0 \? buyPressure : 0/);
+  assert.match(api, /scoringModel:/);
+  assert.match(api, /state === 'Watch'/);
+  assert.match(markets, /'Watch'/);
+  assert.match(signals, /'Watch'/);
+  assert.match(safety, /0–100/);
+  assert.doesNotMatch(docs, /80–98|80-98/);
+});
