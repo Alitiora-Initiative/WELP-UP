@@ -25,7 +25,8 @@
     "test:webacy-security": "node --experimental-strip-types --test tests/webacy-security.test.mjs",
     "test:meteora-dbc": "node --experimental-strip-types --test tests/meteora-dbc.test.mjs",
     "test:meteora-wallet": "node --experimental-strip-types --test tests/meteora-wallet.test.mjs",
-    "test:swap-amount": "node --experimental-strip-types --test tests/swap-amount.test.mjs"
+    "test:swap-amount": "node --experimental-strip-types --test tests/swap-amount.test.mjs",
+    "test:homepage-contract": "node --test tests/homepage-contract.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
