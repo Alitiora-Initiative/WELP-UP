@@ -64,6 +64,7 @@ test('partner DBC admin card remains usable without wallet signing at target vie
         cardRight: cardRect.right,
         actionLeft: actionRect.left,
         actionRight: actionRect.right,
+        actionHeight: actionRect.height,
       };
     });
 
@@ -74,6 +75,7 @@ test('partner DBC admin card remains usable without wallet signing at target vie
     expect(metrics.cardRight, viewport.name + ' card right edge').toBeLessThanOrEqual(viewport.width + 0.01);
     expect(metrics.actionLeft, viewport.name + ' action left edge').toBeGreaterThanOrEqual(-0.01);
     expect(metrics.actionRight, viewport.name + ' action right edge').toBeLessThanOrEqual(viewport.width + 0.01);
+    expect(metrics.actionHeight, viewport.name + ' minimum touch target').toBeGreaterThanOrEqual(44);
   }
 
   const walletCalls = await page.evaluate(() => window.__welpResponsiveWalletTest);
