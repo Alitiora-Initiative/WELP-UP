@@ -1,26 +1,23 @@
 /**
  * Public, non-secret launchpad configuration.
  *
- * Stage 1 defaults to Devnet. Public PoolConfig addresses stay empty until an
- * operator initializes the matching Meteora account and verifies it on-chain.
+ * Stage 1 is deliberately pinned to Devnet. The Mainnet PoolConfig remains
+ * empty until a separate, manually approved Mainnet initialization.
  * Helius credentials are read only by server-side callers of getRpcUrl().
  */
 export type SolanaCluster = 'devnet' | 'mainnet-beta';
 
-const configuredCluster = process.env.NEXT_PUBLIC_SOLANA_CLUSTER?.trim();
-export const ACTIVE_CLUSTER: SolanaCluster = configuredCluster === 'mainnet-beta'
-  ? 'mainnet-beta'
-  : 'devnet';
+export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
 export const DEVNET_DBC_CONFIG = '';
 export const MAINNET_DBC_CONFIG = '';
-export const PARTNER_FEE_CLAIMER = '';
+export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
 export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   return cluster === 'devnet' ? DEVNET_DBC_CONFIG : MAINNET_DBC_CONFIG;
 }
 
-/** Resolve an HTTPS RPC endpoint without requiring a new environment variable. */
+/** Resolve an HTTPS JSON-RPC endpoint for the selected cluster. */
 export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
     const apiKey = process.env.HELIUS_API_KEY?.trim();
@@ -36,6 +33,13 @@ export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   throw new Error('Mainnet RPC is unavailable until the existing Helius RPC secret is configured.');
 }
 
+/** Public RPC for browser wallet clients; never exposes a Helius secret. */
+export function getPublicRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
+  return cluster === 'devnet'
+    ? 'https://api.devnet.solana.com'
+    : 'https://api.mainnet-beta.solana.com';
+}
+
 // Backwards-compatible alias used by the read-only pool discovery routes.
 export const DBC_CONFIG_ADDRESS = getActiveDbcConfig();
 
@@ -48,7 +52,7 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   tokenDecimals: 6,
   migrationOption: 'DAMM_V2',
   initialVirtualMarketCapTargetSol: '18',
-  graduationMarketCapTargetSol: '125',
+  graduationMarketCapTargetSol: '128.5243',
   migrationQuoteThresholdLamports: '35000000000',
   poolCreationFeeLamports: '10000000',
   partnerPoolCreationShareBps: 9000,
