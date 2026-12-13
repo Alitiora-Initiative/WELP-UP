@@ -83,7 +83,7 @@ type DasAsset = {
   };
 };
 
-type DasAssetBatchResult = DasAsset[] | { items?: DasAsset[] };
+type DasAssetBatchResult = Array<DasAsset | null> | { items?: Array<DasAsset | null> };
 
 async function getTokenMetadata(mints: string[]): Promise<Map<string, { name: string | null; symbol: string | null; image: string | null }>> {
   const result = new Map<string, { name: string | null; symbol: string | null; image: string | null }>();
@@ -97,7 +97,7 @@ async function getTokenMetadata(mints: string[]): Promise<Map<string, { name: st
       const response = await launchpadRpc<DasAssetBatchResult>('getAssetBatch', [{ ids: batch }], 12_000);
       const assets = Array.isArray(response) ? response : response.items ?? [];
       for (const asset of assets) {
-        if (!asset.id) continue;
+        if (!asset?.id) continue;
         const rawImage = asset.content?.links?.image ?? null;
         let image: string | null = null;
         if (typeof rawImage === 'string') {
