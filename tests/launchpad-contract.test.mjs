@@ -12,6 +12,7 @@ test('launchpad public config is non-secret and remains empty until on-chain ini
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getRpcUrl/);
+  assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
@@ -32,10 +33,13 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cliRpc = read('scripts/lib/helius-rpc.ts');
+  const shell = read('components/TerminalShell.tsx');
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
   assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(shell, /href=\"\/coins\"/);
+  assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);
   assert.match(env, /HELIUS_RPC_URL=/);
   assert.match(env, /HELIUS_API_KEY=/);
