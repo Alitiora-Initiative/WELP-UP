@@ -6,7 +6,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
-import { formatRawUnits, priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
+import { formatRawUnits } from '@/lib/launchpad-economics';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
@@ -75,17 +75,23 @@ function decimalRatio(
 }
 
 async function getParsedTransactions(signatures: string[]): Promise<Array<{ signature: string; transaction: ParsedTransaction | null }>> {
-  return Promise.all(signatures.map(async (signature) => {
-    try {
-      const transaction = await launchpadRpc<ParsedTransaction | null>('getTransaction', [
-        signature,
-        { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
-      ], 10_000);
-      return { signature, transaction };
-    } catch {
-      return { signature, transaction: null };
-    }
-  }));
+  const output: Array<{ signature: string; transaction: ParsedTransaction | null }> = [];
+  for (let start = 0; start < signatures.length; start += 8) {
+    const batch = signatures.slice(start, start + 8);
+    const parsed = await Promise.all(batch.map(async (signature) => {
+      try {
+        const transaction = await launchpadRpc<ParsedTransaction | null>('getTransaction', [
+          signature,
+          { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+        ], 10_000);
+        return { signature, transaction };
+      } catch {
+        return { signature, transaction: null };
+      }
+    }));
+    output.push(...parsed);
+  }
+  return output;
 }
 
 function buildCandles(trades: Array<{ timestamp: number; priceSol: string; amountSol: string }>) {
@@ -211,7 +217,7 @@ export async function GET(
     const largestInfo = largest.length
       ? await launchpadRpc<{ value: Array<{ data: { parsed?: { info?: { owner?: string } } } | [string, string] } | null> }>('getMultipleAccounts', [
           largest.map((item) => item.address),
-          { commitment: 'confirmed', encoding: 'jsonParsed', dataSlice: { offset: 0, length: 165 } },
+          { commitment: 'confirmed', encoding: 'jsonParsed' },
         ], 12_000)
       : { value: [] };
 
