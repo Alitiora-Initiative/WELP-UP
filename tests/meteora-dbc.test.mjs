@@ -55,6 +55,8 @@ function makeConfig() {
   view.setBigUint64(264, 35_000_000_000n, true);
   view.setBigUint64(280, 206_240_868_561_779_742n, true);
   view.setBigUint64(392, 78_262_906_951_996_693n, true);
+  view.setBigUint64(408, 100_000n, true);
+  view.setBigUint64(424, 100_000n, true);
   view.setBigUint64(344, 1_000_000_000_000_000n, true);
   view.setBigUint64(352, 1_000_000_000_000_000n, true);
   view.setBigUint64(368, 10_000_000n, true);
@@ -122,6 +124,12 @@ test('PoolConfig decoding verifies owner, discriminator and fields', () => {
   assert.equal(config.creatorMigrationFeePercentage, 0);
   assert.equal(config.partnerLiquidityVesting.vestingPercentage, 0);
   assert.equal(config.creatorLiquidityVesting.vestingPercentage, 0);
+  assert.equal(config.curve.length, 1);
+  assert.equal(config.curve[0].sqrtPriceRaw, 100_000n);
+  assert.equal(config.curve[0].liquidityRaw, 100_000n);
+  assert.equal(config.version, 0);
+  assert.equal(config.quoteTokenFlag, 0);
+  assert.equal(config.enableFirstSwapWithMinFee, 0);
   assert.equal(config.baseFee.cliffFeeNumerator, 200_000_000n);
   assert.equal(config.baseFee.periodFrequency, 1n);
   assert.equal(config.baseFee.reductionFactor, 247n);
