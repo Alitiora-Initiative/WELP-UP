@@ -5,7 +5,7 @@
 ## Every change
 
 - npm clean install, ESLint with zero warnings, TypeScript strict check, relevant regression tests and Next.js production build.
-- Production dependency audit and Snyk review without unresolved blocking findings; if a vulnerable upstream package is replaced by repository-vendored code, test and review that source as a maintained fork rather than treating `npm audit` output alone as proof of safety.
+- Full and production-only `npm audit --audit-level=moderate` gates plus Snyk review without unresolved blocking findings; if a vulnerable upstream package is replaced by repository-vendored code, test and review that source as a maintained fork rather than treating `npm audit` output alone as proof of safety.
 - Secret scanning; no keys in source, client chunks, logs or public config.
 - Playwright Chromium viewport regression for `/`, `/coins`, `/token/[mint]`, `/launch`, `/rewards` and `/portfolio` at 375×667, 1024×768, 1280×720, 1366×768 and 1440×900; assert no horizontal overflow, in-bounds primary content/visible elements, correct mobile navigation and token switcher, and a 44px `/rewards` admin action. Separately test Trust Wallet and physical iOS Safari before wallet-flow production promotion.
 - README, roadmap, architecture, limits and integration docs updated in the same PR.
