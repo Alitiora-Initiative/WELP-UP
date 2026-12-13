@@ -30,7 +30,26 @@ export const METEORA_DBC_CONFIG_PARTNER_LOCKED_LIQUIDITY_OFFSET = 239;
 export const METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_OFFSET = 240;
 export const METEORA_DBC_CONFIG_CREATOR_LOCKED_LIQUIDITY_OFFSET = 241;
 export const METEORA_DBC_CONFIG_CREATOR_LIQUIDITY_OFFSET = 242;
+export const METEORA_DBC_CONFIG_VERSION_OFFSET = 236;
+export const METEORA_DBC_CONFIG_QUOTE_TOKEN_FLAG_OFFSET = 238;
+export const METEORA_DBC_CONFIG_MIGRATION_FEE_OPTION_OFFSET = 243;
 export const METEORA_DBC_CONFIG_TOKEN_AUTHORITY_OFFSET = 246;
+export const METEORA_DBC_CONFIG_MIGRATION_FEE_PERCENTAGE_OFFSET = 247;
+export const METEORA_DBC_CONFIG_CREATOR_MIGRATION_FEE_PERCENTAGE_OFFSET = 248;
+export const METEORA_DBC_CONFIG_MIGRATION_BASE_THRESHOLD_OFFSET = 272;
+export const METEORA_DBC_CONFIG_MIGRATION_SQRT_PRICE_OFFSET = 280;
+export const METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_VESTING_OFFSET = 184;
+export const METEORA_DBC_CONFIG_CREATOR_LIQUIDITY_VESTING_OFFSET = 200;
+export const METEORA_DBC_CONFIG_MIGRATED_COLLECT_FEE_MODE_OFFSET = 360;
+export const METEORA_DBC_CONFIG_MIGRATED_DYNAMIC_FEE_OFFSET = 361;
+export const METEORA_DBC_CONFIG_MIGRATED_POOL_FEE_BPS_OFFSET = 362;
+export const METEORA_DBC_CONFIG_MIGRATED_POOL_BASE_FEE_MODE_OFFSET = 364;
+export const METEORA_DBC_CONFIG_FIRST_SWAP_MIN_FEE_OFFSET = 365;
+export const METEORA_DBC_CONFIG_MIGRATED_COMPOUNDING_FEE_BPS_OFFSET = 366;
+export const METEORA_DBC_CONFIG_SQRT_START_PRICE_OFFSET = 392;
+export const METEORA_DBC_CONFIG_CURVE_OFFSET = 408;
+export const METEORA_DBC_CONFIG_CURVE_POINT_SIZE = 32;
+export const METEORA_DBC_CONFIG_CURVE_POINT_CAPACITY = 20;
 export const METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET = 264;
 export const METEORA_DBC_CONFIG_PRE_MIGRATION_SUPPLY_OFFSET = 344;
 export const METEORA_DBC_CONFIG_POST_MIGRATION_SUPPLY_OFFSET = 352;
@@ -64,10 +83,21 @@ const VIRTUAL_POOL_QUOTE_VAULT_OFFSET = 200;
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const BASE58_INDEX = new Map<string, bigint>(Array.from(BASE58_ALPHABET, (character, index): [string, bigint] => [character, BigInt(index)]));
 
+export type LiquidityVestingSnapshot = {
+  initialized: number;
+  vestingPercentage: number;
+  bpsPerPeriod: number;
+  numberOfPeriods: number;
+  frequency: number;
+  cliffDurationFromMigrationTime: number;
+};
+
 export type MeteoraDbcPoolConfig = {
   quoteMint: string;
   feeClaimer: string;
   leftoverReceiver: string;
+  version: number;
+  quoteTokenFlag: number;
   collectFeeMode: number;
   migrationOption: number;
   activationType: number;
@@ -80,7 +110,22 @@ export type MeteoraDbcPoolConfig = {
   fixedTokenSupplyFlag: number;
   creatorTradingFeePercentage: number;
   tokenUpdateAuthority: number;
+  migrationFeeOption: number;
+  migrationFeePercentage: number;
+  creatorMigrationFeePercentage: number;
   migrationQuoteThresholdRaw: bigint;
+  migrationBaseThresholdRaw: bigint;
+  migrationSqrtPriceRaw: bigint;
+  sqrtStartPriceRaw: bigint;
+  partnerLiquidityVesting: LiquidityVestingSnapshot;
+  creatorLiquidityVesting: LiquidityVestingSnapshot;
+  migratedCollectFeeMode: number;
+  migratedDynamicFee: number;
+  migratedPoolFeeBps: number;
+  migratedPoolBaseFeeMode: number;
+  enableFirstSwapWithMinFee: number;
+  migratedCompoundingFeeBps: number;
+  curve: Array<{ sqrtPriceRaw: bigint; liquidityRaw: bigint }>;
   preMigrationTokenSupplyRaw: bigint;
   postMigrationTokenSupplyRaw: bigint;
   poolCreationFeeRaw: bigint;
@@ -171,6 +216,28 @@ function readU64LE(data: Uint8Array, offset: number): bigint {
   return view.getBigUint64(offset, true);
 }
 
+function readU16LE(data: Uint8Array, offset: number): number {
+  if (offset < 0 || offset + 2 > data.length) throw new RangeError('DBC account data is shorter than its published u16 field.');
+  return new DataView(data.buffer, data.byteOffset, data.byteLength).getUint16(offset, true);
+}
+
+function readU32LE(data: Uint8Array, offset: number): number {
+  if (offset < 0 || offset + 4 > data.length) throw new RangeError('DBC account data is shorter than its published u32 field.');
+  return new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(offset, true);
+}
+
+function decodeLiquidityVesting(data: Uint8Array, offset: number): LiquidityVestingSnapshot {
+  if (offset < 0 || offset + 16 > data.length) throw new RangeError('DBC account data is shorter than its liquidity vesting field.');
+  return {
+    initialized: data[offset],
+    vestingPercentage: data[offset + 1],
+    bpsPerPeriod: readU16LE(data, offset + 4),
+    numberOfPeriods: readU16LE(data, offset + 6),
+    frequency: readU32LE(data, offset + 8),
+    cliffDurationFromMigrationTime: readU32LE(data, offset + 12),
+  };
+}
+
 function readU128LE(data: Uint8Array, offset: number): bigint {
   if (offset < 0 || offset + 16 > data.length) throw new RangeError('DBC account data is shorter than its published u128 field.');
   return readU64LE(data, offset) | (readU64LE(data, offset + 8) << 64n);
@@ -214,6 +281,8 @@ export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): Meteor
       quoteMint: readPubkey(data, METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET),
       feeClaimer: readPubkey(data, METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET),
       leftoverReceiver: readPubkey(data, 72),
+      version: data[METEORA_DBC_CONFIG_VERSION_OFFSET],
+      quoteTokenFlag: data[METEORA_DBC_CONFIG_QUOTE_TOKEN_FLAG_OFFSET],
       collectFeeMode: data[METEORA_DBC_CONFIG_COLLECT_FEE_MODE_OFFSET],
       migrationOption: data[METEORA_DBC_CONFIG_MIGRATION_OPTION_OFFSET],
       activationType: data[METEORA_DBC_CONFIG_ACTIVATION_TYPE_OFFSET],
@@ -226,7 +295,25 @@ export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): Meteor
       fixedTokenSupplyFlag: data[METEORA_DBC_CONFIG_FIXED_SUPPLY_FLAG_OFFSET],
       creatorTradingFeePercentage: data[METEORA_DBC_CONFIG_CREATOR_TRADING_FEE_PERCENTAGE_OFFSET],
       tokenUpdateAuthority: data[METEORA_DBC_CONFIG_TOKEN_AUTHORITY_OFFSET],
+      migrationFeeOption: data[METEORA_DBC_CONFIG_MIGRATION_FEE_OPTION_OFFSET],
+      migrationFeePercentage: data[METEORA_DBC_CONFIG_MIGRATION_FEE_PERCENTAGE_OFFSET],
+      creatorMigrationFeePercentage: data[METEORA_DBC_CONFIG_CREATOR_MIGRATION_FEE_PERCENTAGE_OFFSET],
       migrationQuoteThresholdRaw: readU64LE(data, METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET),
+      migrationBaseThresholdRaw: readU64LE(data, METEORA_DBC_CONFIG_MIGRATION_BASE_THRESHOLD_OFFSET),
+      migrationSqrtPriceRaw: readU128LE(data, METEORA_DBC_CONFIG_MIGRATION_SQRT_PRICE_OFFSET),
+      sqrtStartPriceRaw: readU128LE(data, METEORA_DBC_CONFIG_SQRT_START_PRICE_OFFSET),
+      partnerLiquidityVesting: decodeLiquidityVesting(data, METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_VESTING_OFFSET),
+      creatorLiquidityVesting: decodeLiquidityVesting(data, METEORA_DBC_CONFIG_CREATOR_LIQUIDITY_VESTING_OFFSET),
+      migratedCollectFeeMode: data[METEORA_DBC_CONFIG_MIGRATED_COLLECT_FEE_MODE_OFFSET],
+      migratedDynamicFee: data[METEORA_DBC_CONFIG_MIGRATED_DYNAMIC_FEE_OFFSET],
+      migratedPoolFeeBps: readU16LE(data, METEORA_DBC_CONFIG_MIGRATED_POOL_FEE_BPS_OFFSET),
+      migratedPoolBaseFeeMode: data[METEORA_DBC_CONFIG_MIGRATED_POOL_BASE_FEE_MODE_OFFSET],
+      enableFirstSwapWithMinFee: data[METEORA_DBC_CONFIG_FIRST_SWAP_MIN_FEE_OFFSET],
+      migratedCompoundingFeeBps: readU16LE(data, METEORA_DBC_CONFIG_MIGRATED_COMPOUNDING_FEE_BPS_OFFSET),
+      curve: Array.from({ length: METEORA_DBC_CONFIG_CURVE_POINT_CAPACITY }, (_, index) => {
+        const offset = METEORA_DBC_CONFIG_CURVE_OFFSET + index * METEORA_DBC_CONFIG_CURVE_POINT_SIZE;
+        return { sqrtPriceRaw: readU128LE(data, offset), liquidityRaw: readU128LE(data, offset + 16) };
+      }).filter((point) => point.sqrtPriceRaw > 0n || point.liquidityRaw > 0n),
       preMigrationTokenSupplyRaw: readU64LE(data, METEORA_DBC_CONFIG_PRE_MIGRATION_SUPPLY_OFFSET),
       postMigrationTokenSupplyRaw: readU64LE(data, METEORA_DBC_CONFIG_POST_MIGRATION_SUPPLY_OFFSET),
       poolCreationFeeRaw: readU64LE(data, METEORA_DBC_CONFIG_POOL_CREATION_FEE_OFFSET),
