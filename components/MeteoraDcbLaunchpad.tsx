@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { clusterApiUrl, Connection } from '@solana/web3.js';
+import Image from 'next/image';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { Activity, ArrowDownRight, ArrowUpRight, Check, ChevronRight, CircleDashed, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { client } from '@/components/Providers';
@@ -414,7 +415,7 @@ export function MeteoraDcbLaunchpad() {
                   if (logoPreview) URL.revokeObjectURL(logoPreview);
                   setLogoFile(file);
                   setLogoPreview(file ? URL.createObjectURL(file) : '');
-                }} /><small>Required · maximum 5 MB. The image and metadata are pinned to IPFS.</small>{logoPreview && <span className="dbc-logo-preview"><img src={logoPreview} alt="Token logo preview" /><b>{logoFile?.name}</b></span>}</label>
+                }} /><small>Required · maximum 5 MB. The image and metadata are pinned to IPFS.</small>{logoPreview && <span className="dbc-logo-preview"><Image src={logoPreview} alt="Token logo preview" width={54} height={54} unoptimized /><b>{logoFile?.name}</b></span>}</label>
                 <label className="dbc-field"><span>Website <em>OPTIONAL</em></span><input autoComplete="url" type="url" placeholder="https://…" value={draft.website} onChange={event => setDraft(value => ({ ...value, website: event.target.value }))} /></label>
                 <label className="dbc-field"><span>X / Twitter <em>OPTIONAL</em></span><input autoComplete="url" type="url" placeholder="https://x.com/…" value={draft.twitter} onChange={event => setDraft(value => ({ ...value, twitter: event.target.value }))} /></label>
                 <label className="dbc-field dbc-field--wide"><span>Telegram <em>OPTIONAL</em></span><input autoComplete="url" type="url" placeholder="https://t.me/…" value={draft.telegram} onChange={event => setDraft(value => ({ ...value, telegram: event.target.value }))} /></label>
