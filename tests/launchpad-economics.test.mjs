@@ -11,6 +11,7 @@ import {
   grossTradingFeeShare,
   parseSolToLamports,
   priceFromSqrtPriceQ64,
+  calculateMarketCapQuote,
   quoteReserveProgressBps,
 } from '../lib/launchpad-economics.ts';
 
@@ -57,4 +58,13 @@ test('exponential fee curve approaches but does not claim an exact 1 percent flo
   assert.equal(formatExponentialFeePercent(200_000_000n, 247, 0), '20.0000');
   assert.equal(formatExponentialFeePercent(200_000_000n, 247, 120), '0.9945');
   assert.equal(formatExponentialFeePercent(200_000_000n, 246, 120), '1.0068');
+});
+
+
+test('configured square-root prices reproduce the requested initial and graduation valuations', () => {
+  const supply = 1_000_000_000_000_000n;
+  const startPrice = priceFromSqrtPriceQ64(78_262_906_951_996_693n, 6, 9);
+  const graduationPrice = priceFromSqrtPriceQ64(206_240_868_561_779_742n, 6, 9);
+  assert.equal(calculateMarketCapQuote(startPrice, supply, 6), '18');
+  assert.equal(calculateMarketCapQuote(graduationPrice, supply, 6), '125');
 });
