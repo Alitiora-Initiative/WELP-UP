@@ -32,11 +32,30 @@ function makeConfig() {
   data.set(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR, 0);
   writePubkey(data, 8, METEORA_DBC_WSOL_MINT);
   writePubkey(data, 40, creatorAddress);
+  writePubkey(data, 72, creatorAddress);
+  data[232] = 0;
   data[233] = 1;
+  data[234] = 0;
   data[235] = 6;
+  data[237] = 0;
+  data[239] = 50;
+  data[240] = 0;
+  data[241] = 50;
+  data[242] = 0;
   data[244] = 1;
   data[245] = 50;
-  new DataView(data.buffer).setBigUint64(264, 85_000_000_000n, true);
+  data[246] = 1;
+  const view = new DataView(data.buffer);
+  view.setBigUint64(104, 200_000_000n, true);
+  view.setBigUint64(112, 1n, true);
+  view.setBigUint64(120, 247n, true);
+  view.setUint16(128, 120, true);
+  data[130] = 1;
+  data[136] = 0;
+  view.setBigUint64(264, 35_000_000_000n, true);
+  view.setBigUint64(344, 1_000_000_000_000_000n, true);
+  view.setBigUint64(352, 1_000_000_000_000_000n, true);
+  view.setBigUint64(368, 10_000_000n, true);
   return data;
 }
 
@@ -82,7 +101,24 @@ test('PoolConfig decoding verifies owner, discriminator and fields', () => {
   assert.equal(config.tokenDecimals, 6);
   assert.equal(config.fixedTokenSupplyFlag, 1);
   assert.equal(config.creatorTradingFeePercentage, 50);
-  assert.equal(config.migrationQuoteThresholdRaw, 85_000_000_000n);
+  assert.equal(config.migrationQuoteThresholdRaw, 35_000_000_000n);
+  assert.equal(config.collectFeeMode, 0);
+  assert.equal(config.activationType, 0);
+  assert.equal(config.tokenType, 0);
+  assert.equal(config.partnerPermanentLockedLiquidityPercentage, 50);
+  assert.equal(config.partnerLiquidityPercentage, 0);
+  assert.equal(config.creatorPermanentLockedLiquidityPercentage, 50);
+  assert.equal(config.creatorLiquidityPercentage, 0);
+  assert.equal(config.tokenUpdateAuthority, 1);
+  assert.equal(config.preMigrationTokenSupplyRaw, 1_000_000_000_000_000n);
+  assert.equal(config.postMigrationTokenSupplyRaw, 1_000_000_000_000_000n);
+  assert.equal(config.poolCreationFeeRaw, 10_000_000n);
+  assert.equal(config.baseFee.cliffFeeNumerator, 200_000_000n);
+  assert.equal(config.baseFee.periodFrequency, 1n);
+  assert.equal(config.baseFee.reductionFactor, 247n);
+  assert.equal(config.baseFee.numberOfPeriods, 120);
+  assert.equal(config.baseFee.mode, 1);
+  assert.equal(config.baseFee.dynamicFeeInitialized, 0);
 });
 
 test('PoolConfig decoder rejects wrong owner, discriminator and truncated data', () => {
