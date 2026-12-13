@@ -21,12 +21,23 @@ test('launchpad public config is non-secret and remains empty until on-chain ini
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
+  const env = read('.env.example');
+  const solPrice = read('lib/server/sol-usd.ts');
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const poolRoute = read('app/api/pools/route.ts');
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cliRpc = read('scripts/lib/helius-rpc.ts');
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(metadata, /PINATA_JWT/);
+  assert.match(env, /HELIUS_RPC_URL=/);
+  assert.match(env, /HELIUS_API_KEY=/);
+  assert.match(env, /PINATA_JWT=/);
+  assert.doesNotMatch(env, /JUPITER_API_KEY|WEBACY_API_KEY|METEORA_DBC_CONFIG_ADDRESS|SOLANA_RPC_URL/);
+  assert.match(solPrice, /api\.dexscreener\.com\/tokens\/v1\/solana/);
+  assert.match(poolRoute, /getAssetBatch/);
+  assert.doesNotMatch(discovery, /\/api\/markets/);
   assert.match(cliRpc, /HELIUS_RPC_URL/);
   assert.match(cliRpc, /HELIUS_API_KEY/);
   assert.doesNotMatch(rpc + metadata + cliRpc, /process\.env\.(?:DBC_CONFIG_ADDRESS|PARTNER_FEE_CLAIMER|PARTNER_PRIVATE_KEY|DATABASE_URL)/);
