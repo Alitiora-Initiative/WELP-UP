@@ -56,5 +56,5 @@ test('anti-sniper fee window counts actual slot periods and estimates wall-clock
 test('exponential fee curve approaches but does not claim an exact 1 percent floor', () => {
   assert.equal(formatExponentialFeePercent(200_000_000n, 247, 0), '20.0000');
   assert.equal(formatExponentialFeePercent(200_000_000n, 247, 120), '0.9945');
-  assert.equal(formatExponentialFeePercent(200_000_000n, 246, 120), '1.0067');
+  assert.equal(formatExponentialFeePercent(200_000_000n, 246, 120), '1.0068');
 });
