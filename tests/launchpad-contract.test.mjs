@@ -99,14 +99,14 @@ test('no unapproved partner private key is introduced into operator scripts', ()
   const migrate = read('scripts/manual-migrate.ts');
   assert.doesNotMatch(init + claim + migrate, /process\.env\.[A-Z_]*PRIVATE_KEY/);
   assert.match(init, /--submit/);
-  assert.match(init, /client\\.partner\\.createConfig2/);
+  assert.match(init, /client\.partner\.createConfig2/);
   assert.match(init, /simulateTransaction/);
   assert.match(init, /sendAndConfirmTransaction/);
   assert.match(claim, /PARTNER_FEE_CLAIMER/);
-  assert.match(claim, /client\\.partner\\.claimPartnerTradingFee/);
+  assert.match(claim, /client\.partner\.claimPartnerTradingFee/);
   assert.match(claim, /simulateTransaction/);
   assert.match(claim, /sendAndConfirmTransaction/);
-  assert.match(migrate, /client\\.migration\\.migrateToDammV2/);
+  assert.match(migrate, /client\.migration\.migrateToDammV2/);
   assert.match(migrate, /simulateTransaction/);
   assert.match(migrate, /sendAndConfirmTransaction/);
 });
