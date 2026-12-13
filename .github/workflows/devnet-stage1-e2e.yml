@@ -147,7 +147,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git checkout -B main origin/main
+          if git show-ref --verify --quiet refs/heads/main; then
+            git switch main
+          else
+            git switch -c main
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/config/launchpad.ts
