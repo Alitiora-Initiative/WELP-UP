@@ -36,6 +36,7 @@ function makeConfig() {
   data[232] = 0;
   data[233] = 1;
   data[234] = 0;
+  data[236] = 1;
   data[235] = 6;
   data[237] = 0;
   data[239] = 50;
@@ -103,6 +104,7 @@ test('PoolConfig decoding verifies owner, discriminator and fields', () => {
   assert.equal(config.quoteMint, METEORA_DBC_WSOL_MINT);
   assert.equal(config.feeClaimer, creatorAddress);
   assert.equal(config.migrationOption, 1);
+  assert.equal(config.version, 1);
   assert.equal(config.tokenDecimals, 6);
   assert.equal(config.fixedTokenSupplyFlag, 1);
   assert.equal(config.creatorTradingFeePercentage, 50);
