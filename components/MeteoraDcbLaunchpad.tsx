@@ -36,6 +36,7 @@ type Status = {
   error?: string;
   address?: string;
   migrationQuoteThreshold?: string;
+  launchEnabled?: boolean;
   config?: Config;
   updatedAt: string;
   blockers: string[];
