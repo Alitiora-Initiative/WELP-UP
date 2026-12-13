@@ -16,6 +16,9 @@ test('Mainnet config admin is tied to the exact configured partner key and hidde
   assert.match(config, /PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(component, /MAINNET_DBC_CONFIG\.trim\(\)/);
   assert.match(component, /standardAddress === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /getTrustSolanaProvider/);
+  assert.match(component, /window\\.solana/);
+  assert.match(component, /isTrust === true/);
   assert.match(component, /feeClaimer: partner/);
 });
 
@@ -37,6 +40,7 @@ test('exact transaction is simulated before either Wallet Standard or Trust Wall
   assert.ok(trustSign > simulation);
   assert.match(component, /await simulateMeteoraLegacyTransaction\(rpc, transaction\)/);
   assert.match(component, /preflightCommitment: 'confirmed'/);
+  assert.match(component, /signed\\.verifySignatures\\(\\)/);
 });
 
 test('only the verified on-chain config address is displayed and can be copied', () => {
