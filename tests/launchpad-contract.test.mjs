@@ -149,19 +149,19 @@ test('migrated pool LP locks require decoded DAMM v2 positions and position-NFT 
   const card = read('components/LaunchpadDiscoveryTerminal.tsx');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const lockDecoder = read('lib/server/damm-v2-lock.ts');
-  assert.match(detail, /verifyDammV2PermanentLock/);
-  assert.match(detail, /lpLock: pool\\.migrated \\? \\(lockVerification\\?\\.state === 'verified_locked' \\? 'locked' : 'unverified'\\)/);
-  assert.match(detail, /lpLockVerification: lockVerification/);
-  assert.match(card, /LP lock verification pending/);
-  assert.match(warRoom, /shown as unverified until the DAMM v2 position\\/escrow accounts are independently decoded/i);
-  assert.match(lockDecoder, /permanentLockedLiquidity/);
-  assert.match(lockDecoder, /unlockedLiquidity\\.isZero\\(\\)/);
-  assert.match(lockDecoder, /vestedLiquidity\\.isZero\\(\\)/);
-  assert.match(lockDecoder, /derivePositionNftAccount/);
-  assert.match(lockDecoder, /custodyTokenAmount === 1n/);
-  assert.match(warRoom, /navigator\\.clipboard\\.writeText\\(mint\\)/);
-  assert.match(warRoom, /\\?cluster=devnet/);
-  assert.doesNotMatch(card, /100% LP Locked/);
+  assert.ok(detail.includes('verifyDammV2PermanentLock'));
+  assert.ok(detail.includes("lpLock: pool.migrated ? (lockVerification?.state === 'verified_locked' ? 'locked' : 'unverified')"));
+  assert.ok(detail.includes('lpLockVerification: lockVerification'));
+  assert.ok(card.includes('LP lock verification pending'));
+  assert.ok(warRoom.includes('shown as unverified until the DAMM v2 position/escrow accounts are independently decoded'));
+  assert.ok(lockDecoder.includes('permanentLockedLiquidity'));
+  assert.ok(lockDecoder.includes('unlockedLiquidity.isZero()'));
+  assert.ok(lockDecoder.includes('vestedLiquidity.isZero()'));
+  assert.ok(lockDecoder.includes('derivePositionNftAccount'));
+  assert.ok(lockDecoder.includes('custodyTokenAmount === 1n'));
+  assert.ok(warRoom.includes('navigator.clipboard.writeText(mint)'));
+  assert.ok(warRoom.includes('?cluster=devnet'));
+  assert.ok(!card.includes('100% LP Locked'));
 });
 
 test('image bytes upload directly to Pinata using a signed URL; the Pinata JWT stays server-side', () => {
