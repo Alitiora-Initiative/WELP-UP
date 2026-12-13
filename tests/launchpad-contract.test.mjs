@@ -13,6 +13,8 @@ test('launchpad public config separates cluster configs from the public Trust Wa
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getRpcUrl/);
   assert.match(config, /export function getPublicRpcUrl/);
+  assert.match(config, /https:\/\/api\.devnet\.solana\.com/);
+  assert.match(config, /https:\/\/api\.mainnet-beta\.solana\.com/);
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
@@ -38,7 +40,8 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
-  assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(rpc, /getRpcUrl\(\)/);
+  assert.match(read('scripts/lib/helius-rpc.ts'), /getRpcUrl\(\)/);
   assert.match(read('components/Providers.tsx'), /getPublicRpcUrl\(\)/);
   assert.match(read('components/Providers.tsx'), /activeChain/);
   assert.match(read('components/WalletConnectionControl.tsx'), /ACTIVE_CHAIN/);
