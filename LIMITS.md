@@ -49,4 +49,14 @@ An interface setting by itself is not a secure on-chain limit. A withdrawal may 
 
 ## Separate legacy runner
 
-The Python CLI under `welp/` is a separate scanner path, not the browser product. Its optional `WELP_MAX_TRADE_SOL` setting affects only that legacy runner; it does not cap browser wallet swaps. The CLI does not sign swaps. Live swaps run only after a wallet connects on the website.
+The Python CLI under `welp/` is a separate scanner path, not the browser swap panel. The following defaults are for that legacy CLI only and are not applied to browser wallet swaps:
+
+| Legacy runner setting | Default |
+| --- | ---: |
+| Buy input default | 0.001 SOL |
+| Minimum buy | 0.001 SOL |
+| Maximum buy | 0.02 SOL |
+| Minimum estimated wallet equity to quote | $0.50 |
+| SOL fee reserve check | 0.003 SOL |
+
+The CLI's `WELP_MAX_TRADE_SOL` setting affects only this separate runner; it does not cap browser wallet swaps. The CLI does not sign swaps. Live swaps run only after a wallet connects on the website.
