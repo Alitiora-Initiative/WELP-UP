@@ -140,11 +140,14 @@ export function LaunchpadCandlestickChart({ mint, refreshKey = 0 }: { mint: stri
       }
     };
 
-    setLoading(true);
-    void refresh(true);
+    const initialTimer = window.setTimeout(() => {
+      setLoading(true);
+      void refresh(true);
+    }, 0);
     const timer = window.setInterval(() => { void refresh(); }, 5_000);
     return () => {
       disposed = true;
+      window.clearTimeout(initialTimer);
       window.clearInterval(timer);
     };
   }, [mint, interval, refreshKey]);
