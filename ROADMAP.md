@@ -5,7 +5,7 @@
 
 ## Current release — main
 
-- Live Jupiter Tokens API v2 discovery with deterministic 80–98 signal scoring, explicit blockers and warnings.
+- Live Jupiter Tokens API v2 discovery with versioned `welp-market-quality-v2` scoring from 0–100, an 80-point eligibility floor, and separate Watch/Blocked states. Missing buy/sell trade counts do not earn positive score points.
 - Manual Jupiter Swap API v2 order preparation and browser-wallet signing path. It remains fail-closed until token screening and the server-owned referral configuration validate.
 - User-controlled raw SOL/token amount entry. There is no WELP manual per-buy upper cap; wallet balance, a 0.003 SOL fee reserve, Solana u64, route/liquidity, Webacy, quote and price-impact checks remain.
 - Public wallet/portfolio and token research surfaces.
