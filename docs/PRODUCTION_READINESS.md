@@ -1,48 +1,38 @@
-# Production readiness
+# WELP UP launchpad production readiness
 
-**Updated:** 13 December 2026. This is an evidence checklist, not a statement that all products are production-ready.
+**Updated:** 13 December 2026. This checklist reports actual release evidence and outstanding prerequisites, not intended product settings.
 
-## Web application
+## Current implementation
 
-- The browser app provides live market discovery, deterministic signals, public wallet/portfolio data and a wallet-signed Jupiter swap interface.
-- Manual Jupiter order creation fails closed if Webacy cannot clear the token or the server-owned referral account/rate is missing or invalid.
-- The manual buy amount has no WELP per-buy upper cap; raw u64, wallet balance, 0.003 SOL reserve, quote liquidity, screening, slippage, wallet match and 2.5% price impact checks remain.
-- The AI analyst is read-only and has no signing or order tools.
-- Vercel production deployment and runtime provider configuration must be checked independently from CI.
+- Responsive DBC discovery homepage, metadata preparation page, token war room, fee telemetry dashboard and wallet holdings page.
+- Helius JSON-RPC read paths for PoolConfig, DBC pools, mint supply, token accounts, signatures and parsed transactions.
+- Pinata image + metadata JSON upload API.
+- DBC reserve, Q64.64 spot price, total-supply FDV, migration progress and fee telemetry based on on-chain account bytes.
+- Existing Wallet Standard adapter remains the user wallet integration.
 
-## Market scoring
+## Current external prerequisites
 
-The current branch uses the versioned `welp-market-quality-v2` 0–100 weighted heuristic. Candidates need at least 80 and no hard blockers to be Eligible. Watch and Blocked are distinct states; unavailable inputs stay explicit and missing trade counts do not add positive score points.
+The Vercel project environment inventory checked while preparing this branch contained no variables named `HELIUS_RPC_URL`, `HELIUS_API_KEY` or `PINATA_JWT`. Their values were not requested or read. Until the existing secrets are configured under these names, the Helius and Pinata routes return explicit configuration errors. No new environment variable or database is required by this branch.
 
-## Meteora Launch Studio
+## Not production-enabled
 
-- Main production code: PoolConfig verification and on-chain DBC pool discovery.
-- Not production-enabled: create pool, first buy, DBC swaps, fee claims and DAMM v2 migration.
-- Experimental SDK work is kept separate until dependency and Devnet gates pass.
+- DBC create/mint, atomic first buy, buy/sell swaps.
+- Creator/partner fee claims or automatic partner fee harvesting.
+- DAMM v2 migration submit.
+- Portfolio quick-sell.
+- Anti-sniper live countdown before actual activation slot and configured scheduler are independently decoded.
+- “100% LP locked” display until DAMM v2 position/escrow data proves it.
 
-## PumpPortal legacy launch
+## Dependency and protocol gates
 
-The PumpPortal flow is a separate legacy Pump.fun integration, not a Meteora DBC provider. Its provider-specific validation, metadata pipeline and transaction flow must be tested independently.
+The previous SDK transaction branch failed production dependency/Snyk checks and did not demonstrate full Devnet lifecycle evidence. Current main branch does not use that dependency for signing. Before enabling transactions, use an audited pinned SDK graph, Wallet Standard adapter, exact transaction simulation, full Devnet create/buy/sell/claim/migrate lifecycle, independent PoolConfig economics review and DAMM v2 position/escrow lock verification.
 
-## AI and autonomous execution
+## Deployment
 
-The market analyst is read-only. No unattended execution, copy trading, delegated signing or bot process is enabled as a production feature.
-
-## Vault and treasury
-
-Anchor source and tests do not prove a deployed/audited production program. No deposits, automated swaps or WELP treasury claims should be enabled until executable program IDs, source/binary hashes, authority model, independent audit, account validation and withdrawal/revocation recovery are verified.
-
-## Fees
-
-The proposed 0.50% WELP protocol fee and 60/40 14-day epoch distribution are not active treasury revenue. A Jupiter referral fee is separate; the order route must verify the exact referral account and returned fee.
-
-## Deployment checklist
-
-- [ ] Node dependency security audit contains no unresolved blocking production findings.
-- [ ] All CI jobs pass at the exact merge commit.
-- [ ] Preview deployment builds and route checks pass.
-- [ ] Wallet chain, browser RPC, server RPC and provider config agree.
-- [ ] Missing-secret/provider-error behavior remains explicit and no fake fallback data is served.
-- [ ] Production environment variables are reviewed in Vercel without exposing secret values.
-- [ ] Promote the merged main commit and verify the exact SHA behind welpup.fun.
-- [ ] Record deployment, rollback target and any gated capabilities.
+- [ ] Existing Helius RPC URL/key configured in Vercel Sensitive variables.
+- [ ] Existing Pinata JWT configured in Vercel Sensitive variables.
+- [ ] Public `DBC_CONFIG_ADDRESS` / `PARTNER_FEE_CLAIMER` set in source only after actual account creation and verification.
+- [ ] All CI checks pass at the intended release commit.
+- [ ] Vercel preview and production builds complete.
+- [ ] Verify the deployed commit SHA and `welpup.fun` alias.
+- [ ] Record rollback target and every disabled transaction flow.
