@@ -14,7 +14,7 @@ export async function GET() {
     provider: 'Meteora Dynamic Bonding Curve',
     programId: 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN',
     poolAuthority: 'FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM',
-    mode: 'read-only discovery',
+    mode: 'SDK transaction preparation with wallet signing gated',
     updatedAt: new Date().toISOString(),
     ...serializable,
   }, {
