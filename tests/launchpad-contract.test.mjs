@@ -17,6 +17,7 @@ test('launchpad public config is non-secret and remains empty until on-chain ini
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
   assert.match(config, /exponentialFeeSlots: 120/);
+  assert.match(config, /exponentialReductionFactor: 247/);
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
