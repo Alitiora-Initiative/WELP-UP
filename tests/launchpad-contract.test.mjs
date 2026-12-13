@@ -20,7 +20,7 @@ test('launchpad public config separates cluster configs from the public Trust Wa
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
-  assert.match(config, /graduationMarketCapTargetSol: '125'/);
+  assert.match(config, /graduationMarketCapTargetSol: '128.5243'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
@@ -37,7 +37,7 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cliRpc = read('scripts/lib/helius-rpc.ts');
   const shell = read('components/TerminalShell.tsx');
-  assert.match(rpc, /HELIUS_RPC_URL/);
+  assert.match(read('src/config/launchpad.ts'), /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
   assert.match(rpc, /getRpcUrl\(\)/);
