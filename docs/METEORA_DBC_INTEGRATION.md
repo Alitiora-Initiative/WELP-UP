@@ -26,7 +26,8 @@ No new secret name, database or server-side signing key is introduced. At the ti
 
 - `GET /api/pools`: fetches DBC VirtualPool accounts by program ID, config memcmp and published account size. Decodes reserves, Q64.64 spot price, mint supply, FDV, migration progress and fee accumulators. Edge cache: `s-maxage=5, stale-while-revalidate=10`.
 - `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, one-minute OHLC candles, mint/freeze authority state, largest token accounts and accrued fee fields.
-- `GET /api/upload-metadata` (POST): validates PNG/JPG/WEBP/GIF logo file and metadata fields, pins image and Metaplex-style metadata JSON through Pinata.
+- `POST /api/upload-metadata`: validates image metadata, creates a five-minute Pinata signed URL restricted to the image's declared byte count and MIME type, and pins the Metaplex JSON after the browser uploads the image directly to Pinata. A small multipart compatibility path is retained.
+- SOL/USD reference prices are taken from public DEX Screener WSOL pairs; token names, symbols and images use Helius DAS `getAssetBatch` for the actual pool mints.
 - `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
 - `GET /api/meteora-dbc/status` and `/api/meteora-dbc/pools`: compatibility routes now delegate to the canonical launchpad config/read APIs.
 
