@@ -19,7 +19,6 @@ jobs:
       contents: write
     env:
       HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
-      DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
 
     steps:
       - name: Check out main
@@ -29,6 +28,8 @@ jobs:
           fetch-depth: 0
 
       - name: Verify persistent Devnet test signer secret is available
+        env:
+          DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
         shell: bash
         run: |
           set -euo pipefail
@@ -51,6 +52,9 @@ jobs:
 
       - name: Load persistent Devnet signer, wait for funding, and run on-chain lifecycle
         id: e2e
+        env:
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
         shell: bash
         run: node --experimental-strip-types scripts/devnet-e2e.ts
 
