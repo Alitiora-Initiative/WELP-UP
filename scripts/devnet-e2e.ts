@@ -182,7 +182,7 @@ async function fetchPowFaucetSpecAccountsV2(
   connection: Connection,
   difficulty: number,
 ): Promise<PowFaucetSpecAccount[]> {
-  const pageLimit = 5_000;
+  const pageLimit = 10_000;
   const maxPages = 20;
   const accounts: PowFaucetSpecAccount[] = [];
   let paginationKey: string | null = null;
@@ -243,51 +243,76 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
     throw new Error('The documented Solana proof-of-work faucet program is not executable on Devnet.');
   }
 
-  let specAccounts: PowFaucetSpecAccount[];
-  try {
-    // Match the official devnet-pow CLI: discover every 17-byte Anchor
-    // Difficulty account instead of guessing a short list of reward tiers.
-    specAccounts = [];
-    for (const difficulty of [1, 2, 3]) {
-      specAccounts.push(...await fetchPowFaucetSpecAccountsV2(connection, difficulty));
+  const specAccounts: PowFaucetSpecAccount[] = [];
+  const oversizedDifficulties: number[] = [];
+  let rpcScanUnavailable = false;
+
+  // The most valuable test faucet tiers are typically harder to mine, and
+  // high-volume difficulty-1 specs must not block difficulty 2 or 3 discovery.
+  for (const difficulty of [3, 2, 1]) {
+    try {
+      const pageAccounts = await fetchPowFaucetSpecAccountsV2(connection, difficulty);
+      specAccounts.push(...pageAccounts);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('exceeded the safe')) {
+        oversizedDifficulties.push(difficulty);
+        console.warn('Skipping oversized Devnet PoW difficulty ' + difficulty + ': ' + message);
+        continue;
+      }
+      rpcScanUnavailable = true;
+      console.warn('Devnet PoW V2 scan unavailable; using bounded fallback: ' + message);
+      break;
     }
-  } catch (error) {
-    // Some public RPC nodes disable program-account scans. Retain a bounded
-    // fallback probe for common tiers, but never treat a scan error as proof
-    // that no faucet exists.
-    console.warn(
-      'Devnet PoW program-account scan failed; trying bounded known tiers: ' +
-      (error instanceof Error ? error.message : String(error)),
-    );
-    const difficulties = [1, 2, 3];
-    const rewardLamports = [
-      10_000_000n,
-      20_000_000n,
-      50_000_000n,
-      100_000_000n,
-      200_000_000n,
-      500_000_000n,
-    ];
-    const candidates = difficulties.flatMap((difficulty) => rewardLamports.map((amount) => {
-      const amountBytes = Buffer.alloc(8);
-      amountBytes.writeBigUInt64LE(amount);
-      const [spec] = PublicKey.findProgramAddressSync(
-        [Buffer.from('spec'), Buffer.from([difficulty]), amountBytes],
-        POW_FAUCET_PROGRAM_ID,
-      );
-      return { spec, amount };
-    }));
-    const accounts = await connection.getMultipleAccountsInfo(
-      candidates.map((item) => item.spec),
-      'confirmed',
-    );
-    specAccounts = candidates.flatMap((candidate, index) => {
-      const account = accounts[index];
-      return account ? [{ pubkey: candidate.spec, account }] : [];
-    });
   }
 
-  const configured = decodePowFaucetSpecAccounts(specAccounts, POW_DIFFICULTY_LIMIT);
+  // A deterministic small probe complements the complete V2 scans; it is
+  // not used as evidence that other, unscanned faucet configurations do not exist.
+  const fallbackDifficulties = [1, 2, 3];
+  const rewardLamports = [
+    10_000_000n,
+    20_000_000n,
+    50_000_000n,
+    100_000_000n,
+    200_000_000n,
+    500_000_000n,
+  ];
+  const candidates = fallbackDifficulties.flatMap((difficulty) => rewardLamports.map((amount) => {
+    const amountBytes = Buffer.alloc(8);
+    amountBytes.writeBigUInt64LE(amount);
+    const [spec] = PublicKey.findProgramAddressSync(
+      [Buffer.from('spec'), Buffer.from([difficulty]), amountBytes],
+      POW_FAUCET_PROGRAM_ID,
+    );
+    return { spec, amount };
+  }));
+  const fallbackAccounts = await connection.getMultipleAccountsInfo(
+    candidates.map((item) => item.spec),
+    'confirmed',
+  );
+  const discoveredByAddress = new Map<string, PowFaucetSpecAccount>();
+  for (const account of specAccounts) discoveredByAddress.set(account.pubkey.toBase58(), account);
+  for (let index = 0; index < candidates.length; index += 1) {
+    const account = fallbackAccounts[index];
+    if (!account) continue;
+    const candidate = candidates[index];
+    discoveredByAddress.set(candidate.spec.toBase58(), {
+      pubkey: candidate.spec,
+      account,
+    });
+  }
+  const completeAndFallbackAccounts = [...discoveredByAddress.values()];
+  if (oversizedDifficulties.length > 0) {
+    console.warn(
+      'Some PoW difficulty tiers exceeded the complete-scan cap; no partial accounts from those scans were used: ' +
+      oversizedDifficulties.join(', '),
+    );
+  }
+  if (rpcScanUnavailable) {
+    console.warn('PoW faucet discovery used complete earlier tiers plus the bounded fallback probes.');
+  }
+
+  const configured = decodePowFaucetSpecAccounts(completeAndFallbackAccounts, POW_DIFFICULTY_LIMIT);
   if (configured.length === 0) return [];
 
   const sourceAccounts = await connection.getMultipleAccountsInfo(
