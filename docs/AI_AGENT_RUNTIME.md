@@ -1,45 +1,30 @@
 # WELP UP market analyst runtime
 
-**Current implementation:** server-side, one-request, read-only market analysis.  
-**Default state:** configured for the Vercel AI Gateway; live output still depends on gateway availability and deployment authorization.
-**Not an autonomous trading agent:** this runtime has no wallet, signing, transaction, bot-control, or vault permissions.
+**Current capability:** one-request, server-side, read-only analysis over a bounded live market snapshot.  
+**Not an autonomous trading agent:** no wallet, signer, order, transaction, vault or bot-control capability is exposed.
 
 ## Request flow
 
-1. The browser sends a question (1–500 characters) to `POST /api/agent`.
-2. The server calls the same live Jupiter market-feed handler used by the market board. If the feed fails or has no usable timestamp, analysis stops.
-3. The server reduces the feed to at most 18 public assets and forwards only market fields needed for research: price changes, liquidity, volume, market cap, holder count, organic score, rule score, turnover, buy pressure, concentration, verification, suspicious-token flag, blockers and warnings. Wallet addresses, balances, private keys, local policies, and transaction details are not included.
-4. The server sends the question and snapshot through the Vercel AI Gateway using the AI SDK, with no tools and instructions to treat market fields as untrusted data.
-5. The server returns text plus the provider, model and market timestamp. No conversation or model response is persisted by WELP.
+1. The browser sends a bounded question to POST /api/agent.
+2. The server obtains the same live market feed used by the market board.
+3. If the feed is unavailable or has no usable timestamp, analysis stops rather than using a canned snapshot.
+4. The server reduces the feed to a bounded set of public market fields and sends it to the configured Vercel AI Gateway model.
+5. The model returns commentary with provider/model and market timestamp information.
 
-The model is selected by `WELP_AI_MODEL` or defaults to the verified Gateway model `anthropic/claude-sonnet-5.5`. Gateway authentication is supplied by the Vercel runtime; no provider key is read by browser code.
+## Safety boundary
 
-## Vercel configuration
+- The model is not an eligibility engine; the deterministic scorer is authoritative for rule outcomes.
+- No wallet connector, wallet signer, transaction builder, Jupiter order/execute route, vault client or background action tool is provided to the model.
+- Market fields and token metadata are untrusted data, not model instructions.
+- No private key, seed phrase, signing credential or wallet secret is sent to the model.
+- Output is untrusted commentary and is not a trade signal or investment recommendation.
 
-Optionally set `WELP_AI_MODEL` in the Vercel project’s Environment Variables to select another model available through the Gateway. Redeploy the Preview environment, then open `/agent`. The page calls `GET /api/agent` to report the provider and model without exposing credentials. Test a simple market-summary question and confirm the answer includes the current feed timestamp. Promote to Production only after reviewing costs, privacy, and abuse controls.
+## Operations
 
-Gateway authentication and generated output still require a live deployment test; local typechecks do not prove provider availability. If the Gateway is unavailable, the endpoint returns an explicit provider error and never falls back to canned AI responses.
+Set WELP_AI_MODEL only to a model available through the configured Gateway. Gateway authentication and live output must be tested on the Vercel preview environment. Provider failure must return an explicit error, not a canned answer.
 
-## Safety boundaries
+A per-process request counter is only best-effort in serverless environments; it is not a global rate limiter. Configure edge/shared rate limits and provider spend controls before broad public rollout.
 
-- The model receives public market data and the user's bounded question only.
-- No wallet connector, wallet signer, Solana transaction builder, Jupiter order endpoint, vault client, or bot instruction is exposed to the model.
-- No function-calling tools, web-search tools, or background execution are enabled.
-- The prompt forbids buy/sell instructions, profit guarantees, unsupported data, and claims that a transaction or bot action occurred.
-- The model's output is untrusted commentary. It must never be treated as a signal eligibility decision, risk-control result, or authorization to trade.
-- A model answer is not a financial recommendation. Verify any quoted market facts against the feed and on-chain sources.
+## Not implemented
 
-## Abuse and operational limitations
-
-The market scorer follows the recovered WELP weighting and gate definitions and is regression-tested against known inputs. It consumes Jupiter Token API v2 fields documented at https://developers.jup.ag/docs/tokens. The route includes a small per-process request counter (four requests per minute per observed client address) as a best-effort guard. Serverless instances do not share this memory, and forwarded IP headers may be affected by the hosting proxy. This is **not** a durable production rate limiter or billing quota. Before enabling the endpoint broadly, add a trusted edge rate limiter or shared atomic store, configure provider spend limits, and monitor provider usage without logging user secrets.
-
-The route times out upstream requests after 30 seconds. Provider errors are returned as bounded messages; API credentials are never returned. The runtime does not store a conversation history. If persistent chat is later introduced, it requires explicit privacy disclosures, retention controls, access isolation, and abuse controls.
-
-## What this does not implement
-
-- No long-running agent loop, scheduled keeper, or background monitoring service.
-- No bot creation, bot configuration persistence, strategy marketplace subscriptions, or copy trading.
-- No private-key handling, delegated signing, or automatic transaction submission.
-- No vault deposits, withdrawals, or on-chain program changes.
-
-Those systems are separate milestones. The on-chain bot/vault program remains gated by the release checklist and must be built, tested with a compatible Anchor/SBF toolchain, independently audited, and verified on Mainnet-Beta before any real funds or autonomous execution are enabled.
+No scheduled agent loop, persistent chat, strategy marketplace, copy trading, autonomous execution, delegated signing, vault deposits or unattended transaction submission is part of this runtime.

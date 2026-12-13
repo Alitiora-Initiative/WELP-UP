@@ -1,95 +1,48 @@
-# Production readiness checklist
+# Production readiness
 
-**Status as of 2026-11-17: not approved for real-money vault custody or autonomous trading.**
+**Updated:** 13 December 2026. This is an evidence checklist, not a statement that all products are production-ready.
 
-A read-only mainnet RPC check found no vault program configured or deployed. The custom launchpad source ID is not executable on mainnet. In the current development environment, no Jupiter referral account is configured, so WELP order/execute routes return 503. The manual Jupiter swap flow is therefore not verified end-to-end with real funds; do not describe it as live until the fee route is configured and a wallet-signed transaction is independently reconciled.
+## Web application
 
-This checklist distinguishes working public-data and wallet-approved features from infrastructure that is only designed, scaffolded, or absent. Do not change a status to complete without reproducible evidence linked in this document.
+- The browser app provides live market discovery, deterministic signals, public wallet/portfolio data and a wallet-signed Jupiter swap interface.
+- Manual Jupiter order creation fails closed if Webacy cannot clear the token or the server-owned referral account/rate is missing or invalid.
+- The manual buy amount has no WELP per-buy upper cap; raw u64, wallet balance, 0.003 SOL reserve, quote liquidity, screening, slippage, wallet match and 2.5% price impact checks remain.
+- The AI analyst is read-only and has no signing or order tools.
+- Vercel production deployment and runtime provider configuration must be checked independently from CI.
 
-## Currently implemented in the web application
+## Market scoring
 
-- [x] Wallet connection and public wallet balance reads.
-- [x] Live market/token data and deterministic signal evaluation.
-- [x] Jupiter Swap API v2 order request and signed-order execution path; both routes fail closed until the referral account is configured, and end-to-end real-funds execution remains unverified.
-- [x] Solana RPC transaction-signature history for a wallet address.
-- [x] Browser-local activity snapshots and display preferences.
-- [ ] Server-side account identity and durable per-user data.
- - [x] Added finalized-signature verification and a transaction-status reconciliation endpoint for Jupiter executions.
- - [ ] Durable idempotent transaction ledger and end-to-end reconciliation for every trade and vault event.
+The current branch uses the versioned `welp-market-quality-v2` 0–100 weighted heuristic. Candidates need at least 80 and no hard blockers to be Eligible. Watch and Blocked are distinct states; unavailable inputs stay explicit and missing trade counts do not add positive score points.
 
-## Current Anchor program source status (executor-policy-foundation)
+## Meteora Launch Studio
 
-- [x] Added a server-side read-only market analyst route using the AI SDK and Vercel AI Gateway; it consumes the live Jupiter snapshot and has no wallet, transaction, or bot tools.
-- [x] Added bounded snapshot sanitization and response parsing tests for the analyst.
-- [x] Implemented owner-signed SOL deposits through the System Program CPI, proportional share minting, and overflow-safe accounting in the Anchor source.
-- [x] Implemented owner-only share redemption, including rent-exemption checks; owner pause/resume remains available.
-- [x] Added source-level regression tests for deposits, owner-controlled executor policy, legacy withdrawal protection, and fail-closed instructions.
-- [x] Added a per-vault ExecutorPolicy PDA with owner-only configure/rotate/revoke instructions, max trade, daily cap, slippage ceiling, and policy versioning.
-- [x] Added pure Rust daily-spend authorization checks and UTC-day rollover tests. These checks are not yet wired into a swap instruction; no executor can trade.
-- [x] Disabled the unsafe legacy amount-based withdrawal, no-op executor setters, and first-caller global configuration initializer.
-- [x] Validated bot registry strategy hash, position allocation, slippage and fee parameters.
-- [x] Bound user-slot creation to an enabled bot registry and snapshot the owner-approved strategy hash, registry version and risk limits.
-- [ ] Add Anchor local-validator integration tests for deposit, partial/full withdrawal, paused-vault recovery, repeated deposits after withdrawals, direct SOL donations, and rent preservation.
-- [ ] Run all GitHub CI checks for the latest branch commit and resolve any failures.
-- [ ] Run Anchor 0.30.1 SBF build, IDL validation, local-validator transaction tests for deposit/withdraw/policy configure/revoke, and independent security audit. These remain outstanding.
-- [ ] Add a durable shared rate limiter and provider spend controls before enabling the public AI endpoint broadly.
-- [ ] Confirm Vercel AI Gateway authorization and test a real analyst response in Preview; local tests cannot establish provider availability.
+- Main production code: PoolConfig verification and on-chain DBC pool discovery.
+- Not production-enabled: create pool, first buy, DBC swaps, fee claims and DAMM v2 migration.
+- Experimental SDK work is kept separate until dependency and Devnet gates pass.
 
-See [AI_AGENT_RUNTIME.md](AI_AGENT_RUNTIME.md) and [VAULT_PROGRAM_SECURITY_REVIEW.md](VAULT_PROGRAM_SECURITY_REVIEW.md). These checkboxes describe code added in this branch, not production deployment or a release approval.
+## PumpPortal legacy launch
 
-## Mainnet vault launch gates
+The PumpPortal flow is a separate legacy Pump.fun integration, not a Meteora DBC provider. Its provider-specific validation, metadata pipeline and transaction flow must be tested independently.
 
-- [ ] Final program ID generated from the reviewed source and keypair. The current source placeholder returned no account from mainnet RPC.
-- [ ] Mainnet deployment completed and source verified against deployed bytecode.
-- [ ] Independent audit by a qualified Solana/Anchor security firm, with findings remediated.
-- [ ] Property, fuzz, invariant, and adversarial tests for share accounting, rounding, rent, token accounts, CPI account validation, re-entrancy-like composition risks, and emergency paths.
-- [ ] SPL-token deposits and withdrawals implemented and tested, not just SOL.
-- [ ] Jupiter CPI route validation and token accounting implemented. The current scaffold intentionally disables swap execution.
-- [ ] Wire executor policy and each user-slot strategy/risk snapshot into an audited swap instruction so per-trade, daily spend, slippage, policy version, nonce, and available-balance limits are enforced atomically. UI limits alone are not security controls.
-- [ ] Verify owner pause, implemented executor-policy revocation, and share-withdrawal recovery under local-validator failure conditions.
-- [ ] Upgrade authority policy selected, documented, and secured (prefer a reviewed multisig or immutable deployment after upgrade window).
- - [x] Added server-side execution policy rails for max slippage, per-swap SOL allocation, daily drawdown, allocation caps, RPC readiness, signer readiness, and autonomous-execution gates.
- - [x] Added `/api/monitoring` with RPC health, fee-route alerts, execution blockers, and heartbeat metadata.
- - [ ] Jito/private-bundle routing, dynamic priority-fee calculation, incident response, pause authority, recovery runbook, and independent RPC/indexer redundancy.
-- [ ] Mainnet integration tests and independent transaction-level verification.
-- [ ] Legal, consumer-protection, tax, sanctions, and operating-jurisdiction review before accepting public deposits.
+## AI and autonomous execution
 
-**Until every gate above is complete, the app must not derive or advertise a fundable mainnet vault address and must not accept deposits.** Do not point the app at the placeholder program ID.
+The market analyst is read-only. No unattended execution, copy trading, delegated signing or bot process is enabled as a production feature.
 
-## Agent and copy-trading launch gates
+## Vault and treasury
 
-- [ ] Defined strategy runtime with explicit user consent, per-vault scope, kill switch, and deterministic execution policy.
-- [ ] No user seed phrases or wallet private keys stored by the operator.
-- [ ] Delegated executor key isolation, rotation, monitoring, and emergency revocation.
-- [ ] Signed strategy version and immutable configuration snapshot for every run.
-- [ ] Real transaction/event indexer; reconcile every fill against confirmed mainnet signatures.
-- [ ] Performance calculations include fees, failed transactions, slippage, token decimals, transfers, realized/unrealized P&L methodology, and missing-price treatment.
-- [ ] Public performance claims independently reproducible from on-chain records.
-- [ ] Copy-trading follower consent, exposure limits, unsubscribe/stop semantics, and settlement tests.
-- [ ] Profit-share accounting and owner-configurable 0–30% share enforced by trusted settlement logic, not client-side arithmetic.
-- [ ] Dispute, refund, outage, and failed execution handling.
+Anchor source and tests do not prove a deployed/audited production program. No deposits, automated swaps or WELP treasury claims should be enabled until executable program IDs, source/binary hashes, authority model, independent audit, account validation and withdrawal/revocation recovery are verified.
 
-No live bot performance, ROI, TVL, active-agent count, or copier count may be shown unless it is computed from verified execution records. Do not substitute backtests, paper fills, or manually entered prices.
+## Fees
 
-## Fees and treasury
+The proposed 0.50% WELP protocol fee and 60/40 14-day epoch distribution are not active treasury revenue. A Jupiter referral fee is separate; the order route must verify the exact referral account and returned fee.
 
-**Proposed on-chain protocol fee (not collected):** WELP's design target is 0.50% (50 bps) of gross input for each WELP-controlled swap. The proposed 100% treasury credit and 60/40 14-day epoch distribution are not implemented. A separate Jupiter referral fee may be configured for the browser swap route; the current development environment has no referral account, and that off-chain referral does not settle into the WELP treasury or follow the 60/40 model. There are no additional fixed USDC trade, transfer or launch-creation charges, and the creator-configurable 0–3% fee model has been removed.
+## Deployment checklist
 
-The canonical server policy is in `lib/server/fee-policy.ts`. Its 50 bps default is a requested Jupiter referral fee, not an on-chain WELP treasury fee. When configured, `/api/order` passes the server-owned referral account and fee to Jupiter and rejects orders unless Jupiter returns the configured `feeBps`; `/api/execute` remains gated by the same configuration. The current development environment has no referral account, so both routes fail closed. A configured referral account is not by itself proof of account ownership, fee settlement, or WELP treasury revenue.
-
-The separate 0.50% protocol treasury policy and 60/40 epoch model are not implemented. The launchpad crate is not deployed to mainnet and does not implement a buy/sell instruction or generic SPL input-token fee vault. Before describing referral fees as live, configure the correct Jupiter referral account, inspect a fee-bearing order, and reconcile a wallet-signed execution and finalized on-chain result. Before claiming WELP treasury collection, implement and verify the actual mainnet swap instruction, atomically credit 100% of the fee to a treasury vault for the exact input mint, wire its 14-day epoch release, add replay protection and event receipts, run SBF-backed adversarial tests, verify deployed bytecode/IDL/upgrade authority, and complete an independent Solana/Anchor security review. Do not treat a frontend build or fee-calculation test as proof of collection.
-
-## Production operations
-
-- [ ] Rate limits, request validation, abuse controls, and provider outage handling.
-- [ ] Error reporting without secrets or sensitive wallet data.
-- [ ] Monitoring and status checks for RPC, Jupiter, market data, indexer, and deployed programs.
-- [ ] Backups and recovery for durable user data.
-- [ ] Dependency and supply-chain scanning; pinned reproducible builds.
-- [ ] CI runs lint, typecheck, unit tests, integration tests, and program tests.
-- [ ] Deployment preview and rollback procedure.
-- [ ] Privacy review for wallet addresses, analytics, logs, and support requests.
-
-## Release rule
-
-A production build can be deployed while vault/agent features remain disabled. A successful build, green CI run, or working wallet connection is not evidence that a vault is audited, that an agent is executing, or that a strategy is profitable.
+- [ ] Node dependency security audit contains no unresolved blocking production findings.
+- [ ] All CI jobs pass at the exact merge commit.
+- [ ] Preview deployment builds and route checks pass.
+- [ ] Wallet chain, browser RPC, server RPC and provider config agree.
+- [ ] Missing-secret/provider-error behavior remains explicit and no fake fallback data is served.
+- [ ] Production environment variables are reviewed in Vercel without exposing secret values.
+- [ ] Promote the merged main commit and verify the exact SHA behind welpup.fun.
+- [ ] Record deployment, rollback target and any gated capabilities.

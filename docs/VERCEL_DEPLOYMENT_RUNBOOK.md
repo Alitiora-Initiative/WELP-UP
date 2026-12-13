@@ -1,48 +1,64 @@
-# WELP UP! — Vercel deployment runbook
+# WELP UP — Vercel deployment runbook
 
-## Current project
+**Updated:** 13 December 2026.
+
+## Project
 
 - Vercel project: `welp-up`
 - Project ID: `prj_CpBxKK2c7V007lpMUF5d1RjPkrkt`
 - Git repository: `Alitiora-Initiative/WELP-UP`
 - Framework: Next.js
-- Production domain: `https://welpup.fun`
+- Production domain: https://welpup.fun
 - Production branch: `main`
 
-The project is already linked to this GitHub repository through Vercel Git integration. Do not create a second Vercel project or add a second deployment pipeline unless Git integration is deliberately retired.
+The project is already linked through Vercel Git integration. Do not create a second Vercel project or competing deployment pipeline unless Git integration is deliberately retired.
 
 ## Deployment policy
 
 1. Git integration owns Preview and Production deployment creation.
 2. Pull requests and non-production branches are Preview only.
-3. Merges to `main` are the Production release path.
-4. The Vercel ignored-build script skips changes confined to documentation, tests, CI workflow files, and Anchor/Rust program sources.
-5. Any Next.js app, component, library, public asset, package, lockfile, build configuration, `vercel.json`, or unknown path change triggers a build.
-6. If Git SHAs are missing or the diff cannot be read, the script fails open and triggers a build. It never suppresses a deployment because of an uncertain diff.
-7. Do not add Vercel tokens to source files, pull-request bodies, or untrusted workflows. No Vercel credentials are required for this Git-integration configuration.
+3. Merges to `main` are the production release path.
+4. The ignored-build script skips changes confined to documentation, tests, CI workflow files and Anchor/Rust program sources.
+5. Next.js app/page/component, library, asset, package/lockfile, build configuration, `vercel.json` or unknown-path changes trigger a build.
+6. If Git SHAs are missing or a diff cannot be read, the script fails open and builds; it never skips on uncertain input.
+7. Do not add Vercel tokens to source, PR bodies or untrusted workflows. This Git integration does not require a Vercel token in application code.
 
-## Why the ignored-build gate exists
+## Environment configuration
 
-The source-driven rebuild generated many preview deployments from individual commits. Vercel's daily deployment quota was reached before the latest merged source was built. The gate prevents docs-only, tests-only, and Anchor-only work from using website deployment slots while preserving deployments for actual web changes.
+Set secrets as Sensitive server-only Vercel variables. Never use `NEXT_PUBLIC_` for credentials.
 
-The gate does not bypass or reset Vercel's daily quota. After quota reset, merging a web-relevant PR to `main` should cause one production deployment through the existing Git integration.
+- `JUPITER_API_KEY`: Jupiter API access, when required by the configured API plan.
+- `WEBACY_API_KEY`: token screening and legacy creator-link screening.
+- `PINATA_JWT`: public IPFS upload used by the legacy Pump metadata route.
+- `WELP_REFERRAL_ACCOUNT` and `WELP_REFERRAL_FEE_BPS`: server-owned Jupiter referral configuration. The order route fails closed if it is not valid.
+- `SOLANA_RPC_URL`: server RPC.
+- `NEXT_PUBLIC_SOLANA_CLUSTER` and `NEXT_PUBLIC_SOLANA_RPC_URL`: browser wallet chain and browser RPC. They must match the server RPC network.
+- `METEORA_DBC_CONFIG_ADDRESS`: public PoolConfig address on that same network.
+- `WELP_AI_MODEL`: optional Vercel AI Gateway model override; the current handler has a default model and is read-only.
+
+For Devnet testing, set browser cluster, browser RPC, server RPC and PoolConfig all to Devnet. Do not mix networks. Never add a wallet private key or seed phrase.
 
 ## Release procedure
 
-When the Vercel daily deployment quota has reset:
-
-1. Confirm the deployment PR is merged into `main`.
-2. Confirm GitHub shows the expected merge commit on `main`.
-3. In Vercel, open project `welp-up` and check that the deployment's Git SHA matches the GitHub `main` SHA.
-4. Confirm the deployment target is Production and its state is READY.
-5. Confirm `https://welpup.fun` serves that deployment.
-6. Smoke-test `/`, `/markets`, `/trade`, `/vault`, `/automation`, `/agent`, `/docs`, and `/whitepaper`.
-7. Check `/api/markets` returns live provider data or an explicit provider error; check `/api/agent` reports unconfigured until both `OPENAI_API_KEY` and `WELP_AI_MODEL` are configured.
-8. Do not describe the vault as live or accept deposits. The Anchor program ID is still a placeholder and no Devnet/Mainnet deployment is approved.
+1. Confirm the PR is reviewed and all required GitHub checks pass at the latest head SHA.
+2. Confirm the exact PR head is the merge commit candidate; avoid merging stale CI results.
+3. Merge to `main` using the repository's reviewed merge method.
+4. Wait for the Git integration's Production deployment.
+5. In Vercel, check the deployment Git SHA against GitHub `main`.
+6. Confirm target is Production and state is READY.
+7. Confirm the `welpup.fun` alias points to that READY deployment.
+8. Smoke-test: `/`, `/markets`, `/signals`, `/swap`, `/launch-studio`, `/vault`, `/automation`, `/agent`, `/docs`, `/whitepaper`, `/safety`.
+9. Check `/api/markets` returns sourced market data or an explicit error; check `/api/agent` remains analysis-only and reports provider errors without using stale or fabricated snapshots.
+10. Check `/api/meteora-dbc/status` describes current read-only production capability. Do not accept deposits or announce Meteora transaction submission unless separately verified release gates have passed.
 
 ## Failure handling
 
-- If no deployment appears after a merge, inspect the Vercel Git integration, deployment quota, project production branch, and build logs before creating any manual deployment.
-- If the ignored-build command cannot access the previous commit, it intentionally builds instead of skipping.
-- If a deployment fails, fix the build/test issue and make a new web-relevant commit. Do not promote a stale preview or deploy an unreviewed build.
-- Do not use Vercel CLI/API deployment calls to repeatedly retry while the daily quota is exhausted.
+- If no deployment appears after a merge, inspect Git integration, project production branch, ignored-build output and build logs.
+- If a daily deployment quota is exhausted, stop repeated deployment attempts and inspect Vercel usage/quota before retrying.
+- If deployment fails, fix the build/test issue and produce a new reviewed commit. Do not promote a stale preview.
+- If the ignored-build script cannot read the previous commit or calculate the changed paths, it intentionally builds rather than skipping.
+- Do not repeatedly call Vercel deploy APIs to work around a quota or failed Git integration.
+
+## Rollback
+
+Use Vercel's deployment history to promote the last known READY Production deployment only after verifying its Git SHA and its data/API compatibility. Record the rolled-back commit and reason; then fix forward through GitHub and CI.

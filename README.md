@@ -1,72 +1,64 @@
 # WELP UP
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana: Mainnet](https://img.shields.io/badge/Solana-Mainnet-111111)](https://welpup.fun)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana](https://img.shields.io/badge/Solana-wallet--signed-111111)](https://solana.com)
 
-WELP UP is a Solana market research and wallet-signed trading interface at [welpup.fun](https://welpup.fun). Fork the repo, open a pull request, and send updates. Reviewers merge changes that keep live data honest and wallet signing in the user's wallet. It provides live market reads, rule-based signals, wallet-derived portfolio data, market analysis and a token launch interface.
+**WELP UP is a browser-based Solana market research and wallet-signed trading console.** It brings live market discovery, deterministic signal screening, token research, Jupiter swap review, public wallet/portfolio reads and a staged Meteora Launch Studio into one interface.
 
-## Current feature boundaries
+Production: https://welpup.fun · Source: https://github.com/Alitiora-Initiative/WELP-UP
 
-- **Markets and signals:** read live upstream Solana market data. Feed or RPC outages are reported as unavailable; the app does not fabricate prices, balances, listings or volume.
-- **Trading:** Jupiter Swap API v2 orders are designed for user review and wallet signing; automated trading and custody are not enabled. WELP swap order and execute routes fail closed until a server-side Jupiter referral account and fee are configured. Each returned order must include the configured fee basis points. This referral route is separate from WELP's undeployed on-chain treasury program and does not implement the proposed 60/40 treasury settlement.
-- **Pump launch:** the launch route prepares a PumpPortal `create` transaction targeting the Pump bonding-curve pool; the connected wallet must sign it, and the site submits the signed transaction to Solana. A successful transaction's mint is its Solana contract address (CA). This does not guarantee listing or indexing by third-party platforms.
-- **Custom supply and decimals:** the WELP program is not executable on mainnet. Keep the rail disabled until the binary and program ID are verified, an independent security review is complete, and both `WELP_LAUNCHPAD_ENABLED` and `WELP_LAUNCHPAD_SECURITY_REVIEWED` are explicitly enabled.
-- **Graduation and DEX listing:** platform support, graduation, indexing and CoinGecko inclusion are controlled by third parties and are not promised by mint creation alone.
+This repository documents the software that is actually present. A roadmap, source scaffold, preview branch or protocol design is not proof that a feature is live.
 
-## Security and operations
+## Product map
 
-WELP does not ask for seed phrases. Every supported asset transfer requires the user's wallet signature. Never place private keys in source, issues, chat, browser storage or deployment logs. A deployment key must be protected outside the application, funded only for a reviewed deployment, and used only after reproducible builds, tests, security review and verification of program ID, binary, upgrade authority, treasury and fee destinations.
+| Surface | Current implementation |
+|---|---|
+| Markets and signals | Jupiter Tokens API v2 market data with the versioned `welp-market-quality-v2` weighted score on a 0–100 scale, an 80-point eligibility floor, and separate Watch/Blocked outcomes. Missing trade-count inputs do not receive artificial positive points; unavailable provider data stays unavailable. |
+| Manual swap desk | Jupiter Swap API v2 order review. The selected browser wallet signs; WELP does not take custody of wallet keys or trade unattended. |
+| Buy sizing | No WELP per-buy upper amount is imposed on the manual Jupiter swap field. Input is parsed into exact raw units and must fit Solana's u64 instruction representation. The connected wallet must cover the requested SOL and current 0.003 SOL network-fee reserve; route liquidity, token screening, quote validity, slippage and price impact still apply. |
+| Token research | Public wallet/token information and configured provider data. Third-party availability and indexing are not guaranteed. |
+| AI market analyst | A one-request, read-only market explanation surface. It receives a bounded market snapshot and has no wallet, signer or transaction tools. |
+| Meteora Launch Studio | On main, verified DBC PoolConfig and pool discovery plus a creator draft/review surface. Meteora transaction creation, wallet submission and graduation are not enabled in the production branch. |
+| Legacy Pump launch | A separate PumpPortal/Pump.fun user-signed route. It is not Meteora DBC and does not use Meteora's partner PoolConfig or DAMM v2 migration. |
+| Vault and on-chain programs | Anchor source, tests and policy design are present. The programs are not deployed/audited as a production custody product; deposits and automated swaps must remain unavailable. |
 
-The current Anchor source and sample program IDs are not evidence of a deployed or audited mainnet program. No user funds should be sent to a program/PDA until deployed code and permissions have been independently verified. A Jupiter referral fee applies only to orders requested through WELP's configured Jupiter route; it does not tax direct trades on Pump, Jupiter or other DEXs. The proposed 14-day 60/40 allocation is a policy design until implemented and verified on-chain.
+## Important release boundaries
 
-### Previously recorded mainnet readiness check (2026-11-17)
+- **Wallet control:** supported transfers require the connected wallet's own signature. Never request, upload or log a seed phrase or private key.
+- **Manual swaps:** the order API fails closed when Webacy cannot clear a token or when the server-owned Jupiter referral configuration is absent/invalid. The exact returned transaction, fee details and quote must be reviewed before signing.
+- **No hidden buy ceiling:** the manual Jupiter swap path does not impose an arbitrary fixed WELP per-buy ceiling. This is not permission to spend beyond the wallet balance, Solana amount representation, price-impact gate, configured risk checks or available route liquidity.
+- **Fee distinction:** a configured Jupiter referral fee is not the proposed WELP on-chain treasury fee. The 0.50% WELP fee and 60/40 14-day distribution are policy design only until a deployed, verified instruction actually collects and settles them.
+- **Meteora:** the production main branch is read-only for DBC discovery. The separate SDK transaction engineering branch is experimental, has not passed its security/dependency release gate or full Devnet lifecycle certification, and is not a production launch path.
+- **Vault:** the Anchor source is not a verified Mainnet program. Do not send funds to sample program IDs or derived addresses.
+- **Provider truth:** no mock prices, synthetic volume, fabricated balances, fake fills or placeholder market data may be represented as live.
 
-- The vault has no configured production program ID; the source placeholder returned no account from the public mainnet RPC. Vault deposits, automated execution and fee settlement remain disabled.
-- The custom launchpad ID (`BrcdB9sV7z9DvF9rDHG263HUxXgJM3iCQdF36TcxbFEn`) returned an account owned by the System Program with `executable: false`; it is not a deployed WELP program. The custom-supply launch rail must remain disabled.
-- The current development environment does not expose `WELP_REFERRAL_ACCOUNT` or `WELP_REFERRAL_FEE_BPS`. Jupiter order/execute routes therefore return 503; no end-to-end signed swap or WELP fee settlement is claimed. Check `/api/status` in the target deployment before enabling any route.
-- The public Jupiter token/search feeds and Jupiter Swap API v2 order endpoint responded during read-only checks. A reachable quote API is not proof that a wallet-signed swap will execute or settle.
+## Architecture
+
+The web application uses Next.js/React/TypeScript and the Solana Kit wallet-standard integration. Server routes proxy/validate provider requests; they must not receive private wallet keys. Solana market data and transactions are distinct boundaries:
+
+1. **Read path:** provider APIs and public RPC account reads, with freshness/error states.
+2. **Decision path:** the `welp-market-quality-v2` weighted scorer returns 0–100, with an 80-point eligibility floor and distinct Watch/Blocked states. Missing trade counts earn no positive score. The AI analyst can explain available data but cannot change eligibility or authorize a transaction.
+3. **Execution path:** a validated Jupiter order is handed to the connected browser wallet for user approval. Server routes do not sign for the user.
+4. **Launch path:** Meteora DBC configuration/pool discovery is separated from the legacy PumpPortal route. Mainnet transaction enablement requires independently reviewed partner config, audited SDK/dependencies, Devnet lifecycle evidence and explicit release approval.
+5. **On-chain source:** Anchor vault/treasury scaffolds are separately tested and remain undeployed.
+
+See docs/README.md for the authoritative documentation index, docs/ARCHITECTURE.md for the system map and docs/RELEASE_GATES.md for the release contract.
 
 ## Local development
 
-Requirements: Node.js, npm, Rust and Anchor. From the repository root:
+Requirements: Node.js 24, npm, Rust/Cargo and an Anchor-compatible Solana toolchain for on-chain source work.
 
-```sh
-npm ci
-npm run lint
-npm run typecheck
-npm run build
-```
+    npm ci
+    npm run lint
+    npm run typecheck
+    npm run test:product-contract
+    npm run build
 
-For program work, run the pinned Cargo/Anchor build and program tests in the Linux filesystem under WSL. Report frontend compilation, Rust host tests, SBF builds, integration tests, security review and mainnet verification as separate evidence; one does not imply the others.
+Project CI runs the Node checks plus secret scanning, dependency audit, and Rust formatting/Clippy/unit/host-integration compilation. A passing web build does not prove that a wallet transaction succeeds on Devnet or Mainnet.
 
-## Third-party token compatibility
+For Solana local/Devnet work, configure matching wallet-chain and RPC variables using .env.example. Keep private RPC/provider credentials server-side. Never commit secrets.
 
-A Solana CA is a mint address. Wallets and platforms may recognize it, but market pages and trading routes depend on each platform's supported pools, liquidity, metadata, indexing delays and policies. Pump bonding-curve trading, Jupiter routing, DexScreener discovery, FOMO support and CoinGecko listing are separate capabilities. Verify each platform directly; do not claim universal compatibility.
+## Contributions
 
-## Launchpad requirements and actual support
+Open a focused pull request with a clear scope, source links for protocol/API assumptions, regression tests and updated documentation. Do not merge merely to close a PR: release checks must pass, security findings must be resolved or explicitly gated, and a feature must not be described as live before its production evidence exists.
 
-- **Bonding curve:** the Pump launch route delegates creation to PumpPortal's public Pump pool. WELP does not operate its own curve or control Pump's lifecycle.
-- **Graduation, DEX liquidity and LP locking:** WELP does not create or burn a Raydium LP position for Pump-launched tokens. No WELP-controlled migration or permanent LP lock is implemented.
-- **Supply and decimals:** the custom Anchor code is local source only. It is gated off until the executable mainnet program, operator enablement and release review are verified; a host Rust build is not an SBF artifact or audit.
-- **Fixed supply controls:** the custom program source is being hardened to create a fixed mint and revoke mint authority, but it is not enabled or deployed. Pump tokens follow Pump's own program rules.
-- **Anti-bot and per-wallet limits:** WELP does not currently enforce custom launch-time wallet caps or anti-sniping controls.
-- **Social metadata:** optional HTTPS website, X and Telegram links are included in Pump launch metadata. The WELP token image remains the default image; creator image upload is not provided.
-- **Comments and community chat:** not provided.
-- **Holder concentration charts:** no WELP holder-distribution chart is provided; do not interpret an aggregate holder count as a distribution.
-- **Charts:** the app embeds DexScreener's hosted chart for the highest-liquidity Solana pair returned for a mint. WELP does not synthesize OHLC candles from a single price snapshot. Signals separately use GeckoTerminal OHLCV plus Jupiter fee-bearing quotes.
-- **Transaction history:** the portfolio view reads transactions for a connected public wallet; it is not a token-specific live buy/sell/migration ledger.
-- **Discovery filters:** the market board filters and sorts only on fields returned by its live provider. Creation time, bonding progress and social engagement are not shown without verified feeds.
-
-
-## Meteora DBC launchpad integration
-
-WELP's Launch Studio is being extended toward **Meteora Dynamic Bonding Curve (DBC)** with **DAMM v2** as the graduation destination. It now includes read-only partner `PoolConfig` verification, real on-chain `VirtualPool` discovery, a creator launch draft/review workspace, and a tested Wallet Standard legacy-transaction signing bridge. It still does not compose or submit DBC create-pool, first-buy, swap, fee-claim or migration transactions. Those actions remain disabled until the Meteora SDK adapter, browser-only mint partial-signing, Devnet lifecycle testing and security review are complete.
-
-Set `METEORA_DBC_CONFIG_ADDRESS` as a server-only environment variable for the same network selected by `SOLANA_RPC_URL`. Discovery fails closed when the config address is missing, invalid or does not match the published DBC account layout. Read [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) for account offsets, SDK paths, migration-threshold notes and release gates.
-
-The existing PumpPortal path is retained as a collapsed **legacy external Pump.fun integration**. It is separate from Meteora DBC and must not be described as a WELP-managed DBC launch or DAMM v2 graduation.
-
-Read-only DBC decoder fixtures: `npm run test:meteora-dbc`. Wallet bridge fixtures: `npm run test:meteora-wallet`. These tests do not certify a live partner config, SDK transaction builder or Mainnet readiness.
-
-## Custom wallet swap sizing
-
-The web swap panel accepts custom SOL input amounts without a WELP-defined per-buy minimum or SOL ceiling. It validates positive raw amounts against Solana's unsigned 64-bit instruction representation, checks the wallet balance plus a 0.003 SOL network-fee reserve, and still requires a fresh Jupiter quote, the current slippage and price-impact checks, Webacy token clearance, configured fee routing, and an explicit wallet signature. Provider liquidity, token behaviour, network conditions and the user's real wallet balance remain constraints; removing a platform cap does not make a trade risk-free or guarantee execution.
+Digital assets can lose all value. WELP UP is software, not an investment adviser, broker, custodian or guarantee of execution.

@@ -7,12 +7,12 @@ export const metadata = {
 };
 
 const chapters = [
-  ['01', 'Abstract', 'A Solana market-analysis and wallet-approved trading interface, with a separately documented future vault and agent architecture.'],
+  ['01', 'Abstract', 'A browser-based Solana market research and wallet-signed trading console with a staged Meteora DBC Launch Studio.'],
   ['02', 'Design principles', 'User-controlled signing, observable inputs, fail-closed behavior, verifiable history, least authority, and transparent economics.'],
-  ['03', 'Current system', 'Live market data, deterministic signals, Jupiter Swap API v2, public wallet reads, and browser-local activity snapshots.'],
-  ['04', 'Vault architecture', 'A proposed per-user PDA vault design. The source scaffold is not deployed or audited on mainnet and must not receive deposits.'],
-  ['05', 'Agents and copy trading', 'A proposed constrained executor and strategy marketplace. No live autonomous execution or verified strategy performance is currently available.'],
-  ['06', 'Fees and governance', 'The 0.50% protocol fee is a target design, not active WELP treasury revenue. No WELP referral fee is currently configured; Jupiter or route providers may still charge their own fees.'],
+  ['03', 'Current system', 'Live market discovery, deterministic signals, user-signed Jupiter swaps, public wallet reads and read-only Meteora DBC discovery on production main.'],
+  ['04', 'Vault architecture', 'Anchor vault and treasury source exists for engineering, but is not a verified production custody deployment and must not receive deposits.'],
+  ['05', 'Agents and copy trading', 'The current analyst is read-only. No autonomous execution, copy trading or unattended signer is enabled.'],
+  ['06', 'Fees and governance', 'The 0.50% WELP fee and 60/40 epoch distribution are policy design, not live revenue. A Jupiter referral fee is separate and only active when its server-side account is configured and verified.'],
   ['07', 'Security and risks', 'Threats, launch gates, irreversibility, liquidity risk, smart-contract risk, and no guarantee of returns.'],
 ];
 
@@ -22,16 +22,16 @@ export default function WhitepaperPage() {
       <article className="editorial-article">
         <header className="editorial-hero">
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 1.1</span><span>7 NOVEMBER 2026</span><span>SOLANA MAINNET</span></div>
+          <div className="editorial-meta"><span>VERSION 1.2</span><span>13 DECEMBER 2026</span><span>SOLANA NETWORK</span></div>
           <h1>WELP UP<span>!</span></h1>
-          <p className="editorial-deck">A transparent Solana market console built around real market data and user-approved execution.</p>
+          <p className="editorial-deck">A browser-based Solana market research and wallet-signed trading console, with a staged Meteora DBC Launch Studio.</p>
         </header>
 
         <section className="editorial-notice" aria-label="Current product status">
           <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
           <div>
             <strong>Current product status</strong>
-            <p>This paper distinguishes available application functionality from gated protocol designs. The vault is not deployed or audited on mainnet; unattended agents and copy trading are not active. The 0.50% WELP fee is a target design, not currently configured treasury revenue. This document is not an investment offer or security audit.</p>
+            <p>This paper distinguishes available application functionality from gated protocol designs. Meteora DBC is read-only on production main; PumpPortal is a separate legacy launch provider. The vault is not deployed or audited on mainnet, unattended agents are not active, and WELP’s proposed 0.50% fee is not live treasury revenue. This document is not an investment offer or security audit.</p>
           </div>
         </section>
 
@@ -75,16 +75,19 @@ export default function WhitepaperPage() {
           <h2>What the application does today.</h2>
           <div className="editorial-detail-list">
             <div><strong>Market data and signals</strong><p>The web application reads Solana token and market information from Jupiter Token API v2. Eligibility is calculated from provider fields and explicit risk rules. Missing or stale data should be shown as unavailable, not replaced with fabricated values.</p></div>
-            <div><strong>Wallet and swap flow</strong><p>The interface discovers supported Solana Wallet Standard providers, requests a Jupiter Swap API v2 order, hands the transaction to the connected wallet for signing, and submits the signed transaction through the execution path. A quote is not a fill; a confirmed transaction signature is evidence of execution.</p></div>
-            <div><strong>Automation and AI research</strong><p>Browser-local watch policies can evaluate live feed snapshots while the page remains open. AI review is read-only and requires a configured server-side model. Policies do not sign or submit trades, and browser monitoring is not a persistent background service.</p></div>
+            <div><strong>Wallet and swap flow</strong><p>The interface requests a Jupiter Swap API v2 order only after input validation, Webacy screening and configured referral checks, then hands the transaction to the connected wallet for signing. A quote is not a fill; a confirmed transaction signature is evidence of execution.</p></div>
+            <div><strong>Automation and AI research</strong><p>The AI analyst provides one-request read-only commentary over a bounded market snapshot. It has no signing, order, transaction or wallet tools. No unattended trading agent or persistent background execution service is enabled.</p></div>
             <div><strong>Portfolio and activity</strong><p>Public wallet balances and transaction signatures are read from Solana RPC. Local snapshots and preferences are supplemental, may be cleared by the browser, and are not a complete accounting record.</p></div>
-          </div>
+            </div>
+            <div className="editorial-detail-list">
+            <div><strong>Launch Studio and providers</strong><p>Production Meteora DBC support verifies a partner PoolConfig and discovers real pools; it does not submit create, buy, sell, claim or migration transactions. PumpPortal/Pump.fun remains a separate legacy provider route and is not a Meteora launch.</p></div>
+            </div>
         </section>
 
         <section className="editorial-section" id="chapter-04">
           <span className="editorial-section-number">04 / VAULT ARCHITECTURE</span>
           <h2>A proposed per-owner authority model.</h2>
-          <p>The repository contains an Anchor/Rust vault scaffold intended to use per-user program-derived addresses. The proposed model includes user-signed funding, on-chain allocation limits, narrowly scoped executor authority, owner pause and revocation, and owner-controlled recovery.</p>
+          <p>The repository contains Anchor/Rust vault and treasury source for engineering and testing. It is not a verified production deployment or an available custody service; deposits, automated swaps and fee claims must remain disabled.</p>
           <div className="editorial-callout editorial-callout-warning">
             <strong>Not an available mainnet custody service</strong>
             <p>The checked-in program ID is not a verified production deployment. Automated swaps, SPL-token position accounting, executor settlement and recovery paths remain disabled or incomplete. Do not send funds to a PDA derived from an unverified program ID.</p>
@@ -100,7 +103,7 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-06">
           <span className="editorial-section-number">06 / FEES AND GOVERNANCE</span>
           <h2>Target economics are not collected revenue.</h2>
-          <p>The target protocol fee is 0.50% of gross input for swaps that execute through a WELP-controlled, fee-enforcing on-chain instruction. The current release does not have a configured WELP referral fee destination, and no active WELP treasury fee collection should be inferred from the target policy. Jupiter or route providers may still charge their own fees.</p>
+          <p>The target protocol fee is 0.50% of gross input for swaps that execute through a WELP-controlled, fee-enforcing on-chain instruction. Jupiter referral fees are only active when the server-owned referral account and fee are configured and validated. No active WELP on-chain treasury fee collection should be inferred from the target policy. Jupiter or route providers may still charge their own fees.</p>
           <p>The documented 60/40 developer and protected-reserve distribution after a 14-day epoch is a policy design until implemented and verified against mainnet records. WELP cannot intercept arbitrary transfers or swaps routed directly through other protocols.</p>
         </section>
 
