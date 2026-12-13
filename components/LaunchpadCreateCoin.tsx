@@ -90,10 +90,10 @@ export function LaunchpadCreateCoin() {
       const imageForm = new FormData();
       imageForm.set('network', 'public');
       imageForm.set('name', 'welpup-token-image');
-      imageForm.append('file', file, 'welpup-token-image/' + file.name);
+      const fileExtension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+      imageForm.append('file', file, 'welpup-token-image.' + fileExtension);
       const imageResponse = await fetch(authorization.uploadUrl, {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' },
         body: imageForm,
       });
       const imagePayload = await imageResponse.json().catch(() => null) as { data?: { cid?: string }; error?: string } | null;
