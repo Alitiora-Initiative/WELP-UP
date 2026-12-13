@@ -7,7 +7,8 @@
 - **Frontend:** Next.js, React, TypeScript and existing Solana Kit / Wallet Standard adapter.
 - **Public configuration:** `src/config/launchpad.ts`, containing only public keys and target profile values.
 - **RPC:** server-only Helius JSON-RPC helper, HTTPS-only. No database or external indexer is a source of truth for the first release.
-- **Market price:** existing Jupiter SOL/USD public price endpoint.
+- **SOL/USD reference:** public DEX Screener WSOL pairs, selecting the deepest valid pair and supporting either WSOL base or quote orientation.
+- **Token identity:** Helius DAS `getAssetBatch` for the discovered DBC mint addresses; missing metadata falls back to the mint address.
 - **Metadata storage:** Pinata public IPFS pin API using the existing server-only JWT.
 - **State:** Meteora DBC PoolConfig, VirtualPool, mint, token accounts and parsed transaction state returned by Solana RPC.
 
