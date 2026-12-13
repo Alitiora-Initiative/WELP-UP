@@ -92,3 +92,8 @@
   .wl-admin-config-cost strong { text-align: left; }
   .wl-admin-create-button, .wl-admin-copy-button { min-height: 56px; font-size: 13px; }
 }
+
+.wl-admin-config-signing { display: grid; gap: 8px; padding: 10px; border: 1px solid #394a34; border-radius: 8px; background: #0e160f; }
+.wl-admin-config-signing p { margin: 0; color: #c5d2bd; font-size: 9px; line-height: 1.55; }
+.wl-admin-config-signing button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 10px; border: 1px solid #829b4b; border-radius: 8px; background: #26351d; color: #e6f3d8; font-size: 11px; font-weight: 750; touch-action: manipulation; }
+.wl-admin-config-signing small { color: #82917f; font-size: 8px; line-height: 1.55; }
