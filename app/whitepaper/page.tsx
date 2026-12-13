@@ -63,7 +63,7 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">02 / NON-CUSTODIAL ARCHITECTURE</span>
           <h2>The wallet remains the signing authority.</h2>
           <div className="editorial-principle-grid">
-            <article><strong>Connected-wallet control</strong><p>WELP does not request seed phrases or wallet private keys. Future transaction approval must remain inside the user's connected Wallet Standard provider.</p></article>
+            <article><strong>Connected-wallet control</strong><p>WELP does not request seed phrases or wallet private keys. Future transaction approval must remain inside the user&apos;s connected Wallet Standard provider.</p></article>
             <article><strong>Server read-only boundary</strong><p>Helius server routes read Solana state; they do not sign pool, swap, claim or migration transactions.</p></article>
             <article><strong>No database dependency</strong><p>Pool state, mint supply, wallet balances and transaction history are read from Solana RPC. No database is required for the current read model.</p></article>
             <article><strong>Fail closed</strong><p>Missing PoolConfig, RPC failures, invalid accounts and unknown authority state remain unavailable rather than being replaced with demo data.</p></article>
@@ -91,13 +91,13 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">05 / TARGET ECONOMICS</span>
           <h2>Configuration targets are not deployment facts.</h2>
           <p>The source-controlled launch profile targets standard SPL Token, one billion fixed supply, six decimals, WSOL quote, an initial virtual FDV near 18 SOL, graduation FDV near 125 SOL and graduation after 35 SOL of quote reserve. It also records a 0.01 SOL pool-creation fee, 20% exponential opening trade fee over 120 one-slot periods, quote-token fee collection and a 50/50 creator/partner split of the non-protocol fee share.</p>
-          <p>The configured integer reduction factor 247 yields an approximate 0.9945% fee after 120 periods, the nearest supported integer setting to the requested 1.00% target. Meteora's protocol fee share is deducted first: a 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. The actual verified PoolConfig always takes precedence over UI targets.</p>
+          <p>The configured integer reduction factor 247 yields an approximate 0.9945% fee after 120 periods, the nearest supported integer setting to the requested 1.00% target. Meteora&apos;s protocol fee share is deducted first: a 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. The actual verified PoolConfig always takes precedence over UI targets.</p>
         </section>
 
         <section className="editorial-section" id="chapter-06">
           <span className="editorial-section-number">06 / GRADUATION AND LIQUIDITY</span>
           <h2>Migration is not proof of a permanent lock.</h2>
-          <p>The DBC account's migrated flag indicates curve migration. It does not prove who owns the resulting DAMM v2 positions, how much LP is locked, the escrow address, the lock duration or withdrawal conditions. WELP shows the LP-lock state as unverified until DAMM v2 position and escrow accounts are independently decoded. No “100% LP locked” badge is inferred from DBC state alone.</p>
+          <p>The DBC account&apos;s migrated flag indicates curve migration. It does not prove who owns the resulting DAMM v2 positions, how much LP is locked, the escrow address, the lock duration or withdrawal conditions. WELP shows the LP-lock state as unverified until DAMM v2 position and escrow accounts are independently decoded. No “100% LP locked” badge is inferred from DBC state alone.</p>
         </section>
 
         <section className="editorial-section" id="chapter-07">
