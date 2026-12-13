@@ -182,32 +182,46 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
     throw new Error('The documented Solana proof-of-work faucet program is not executable on Devnet.');
   }
 
-  const accounts = await connection.getProgramAccounts(POW_FAUCET_PROGRAM_ID, {
-    commitment: 'confirmed',
-    filters: [{ dataSize: 17 }],
-  });
-  const candidates: PowFaucet[] = [];
-  for (const entry of accounts) {
-    const data = Buffer.from(entry.account.data);
-    if (data.length !== 17) continue;
-    const difficulty = data[8];
-    const amount = data.readBigUInt64LE(9);
-    if (difficulty < 1 || difficulty > POW_DIFFICULTY_LIMIT || amount < 890_880n) continue;
-    const [source] = PublicKey.findProgramAddressSync(
-      [Buffer.from('source'), entry.pubkey.toBuffer()],
+  // Avoid getProgramAccounts: the Helius Devnet endpoint can return a
+  // pagination-limit error for broad program scans. Solana's current official
+  // AI-agent instructions publish the difficulty-3 / 0.02 SOL tier explicitly.
+  // The CLI also documents a 0.1 SOL example, so check that PDA as a fallback.
+  const difficulty = 3;
+  const rewardLamports = [20_000_000n, 100_000_000n];
+  const candidates = rewardLamports.map((amount) => {
+    const amountBytes = Buffer.alloc(8);
+    amountBytes.writeBigUInt64LE(amount);
+    const [spec] = PublicKey.findProgramAddressSync(
+      [Buffer.from('spec'), Buffer.from([difficulty]), amountBytes],
       POW_FAUCET_PROGRAM_ID,
     );
-    candidates.push({ spec: entry.pubkey, source, difficulty, amount });
-  }
+    const [source] = PublicKey.findProgramAddressSync(
+      [Buffer.from('source'), spec.toBuffer()],
+      POW_FAUCET_PROGRAM_ID,
+    );
+    return { spec, source, difficulty, amount };
+  });
 
-  const balances = await Promise.all(candidates.map((item) => connection.getBalance(item.source, 'confirmed')));
-  return candidates
+  const specAccounts = await connection.getMultipleAccountsInfo(
+    candidates.map((item) => item.spec),
+    'confirmed',
+  );
+  const configured = candidates.filter((candidate, index) => {
+    const account = specAccounts[index];
+    if (!account || !account.owner.equals(POW_FAUCET_PROGRAM_ID)) return false;
+    const data = Buffer.from(account.data);
+    return data.length === 17
+      && data[8] === difficulty
+      && data.readBigUInt64LE(9) === candidate.amount;
+  });
+
+  const balances = await Promise.all(
+    configured.map((item) => connection.getBalance(item.source, 'confirmed')),
+  );
+  return configured
     .map((item, index) => ({ ...item, balance: BigInt(balances[index]) }))
     .filter((item) => item.balance >= item.amount)
-    .sort((a, b) => {
-      if (a.amount !== b.amount) return a.amount > b.amount ? -1 : 1;
-      return a.difficulty - b.difficulty;
-    });
+    .sort((a, b) => a.amount > b.amount ? -1 : a.amount < b.amount ? 1 : 0);
 }
 
 async function claimPowReward(
