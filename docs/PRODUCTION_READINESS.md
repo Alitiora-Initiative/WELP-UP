@@ -10,6 +10,10 @@
 - The AI analyst is read-only and has no signing or order tools.
 - Vercel production deployment and runtime provider configuration must be checked independently from CI.
 
+## Market scoring
+
+The current branch uses the versioned `welp-market-quality-v2` 0–100 weighted heuristic. Candidates need at least 80 and no hard blockers to be Eligible. Watch and Blocked are distinct states; unavailable inputs stay explicit and missing trade counts do not add positive score points.
+
 ## Meteora Launch Studio
 
 - Main production code: PoolConfig verification and on-chain DBC pool discovery.
