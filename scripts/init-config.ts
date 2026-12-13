@@ -25,6 +25,15 @@ import {
   type SolanaCluster,
 } from '../src/config/launchpad.ts';
 
+function option(name: string, fallback: string): string {
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? (process.argv[index + 1] ?? fallback) : fallback;
+}
+
+function hasFlag(name: string): boolean {
+  return process.argv.includes(name);
+}
+
 async function loadKeypair(path: string): Promise<Keypair> {
   const bytes = JSON.parse(await readFile(resolve(path), 'utf8')) as number[];
   if (!Array.isArray(bytes) || bytes.length !== 64 || bytes.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) {
@@ -85,7 +94,7 @@ async function main(): Promise<void> {
       initialMarketCapSol: WELP_CURVE_TARGETS.initialMarketCapSol.toString(),
       derivedGraduationMarketCapSol: built.migrationMarketCapSol.toFixed(8),
       migrationQuoteThresholdSol: WELP_CURVE_TARGETS.migrationQuoteThresholdSol.toFixed(9),
-      supply: TOTAL_SUPPLY,
+      supply: WELP_CURVE_TARGETS.totalSupply,
       decimals: 6,
       poolCreationFeeSol: '0.01',
       partnerPoolCreationFeeShareSol: '0.009',
