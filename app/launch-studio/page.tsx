@@ -18,8 +18,8 @@ const phaseTwoStages = [
   {
     number: '02',
     label: 'Meteora SDK transaction builder',
-    detail: 'Pool creation, mint partial-signing and first-buy composition still need the pinned SDK adapter and reviewed partner configuration.',
-    state: 'In progress',
+    detail: 'SDK pool creation, optional atomic first-buy, IPFS metadata pinning and pre-sign RPC simulation are wired into the creator workspace.',
+    state: 'Simulation ready',
     icon: CircleDashed,
     tone: 'working',
   },
@@ -68,11 +68,11 @@ export default function LaunchStudioPage() {
       <section className="lp-phase-two glass-panel" aria-labelledby="lp-phase-two-title">
         <div className="lp-section-head-v2">
           <div>
-            <p className="lp-kicker">BUILD STATUS / PHASE 02</p>
-            <h2 id="lp-phase-two-title">From review to wallet signature.</h2>
-            <p className="lp-section-copy">The wallet signing interface is now connected to the Launch Studio. The SDK transaction builder and on-chain lifecycle still have to pass their release gates.</p>
+            <p className="lp-kicker">BUILD STATUS / PHASE 03</p>
+            <h2 id="lp-phase-two-title">From token details to a simulated transaction.</h2>
+            <p className="lp-section-copy">The SDK builder now prepares the DBC create-pool transaction and optional first-buy, pins immutable metadata, and simulates before wallet review. Signing remains gated until Devnet lifecycle certification.</p>
           </div>
-          <span className="lp-phase-label">PHASE 02 / ACTIVE DEVELOPMENT</span>
+          <span className="lp-phase-label">PHASE 03 / DEVNET VALIDATION</span>
         </div>
         <div className="lp-phase-grid">
           {phaseTwoStages.map((stage) => {
