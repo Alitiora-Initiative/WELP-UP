@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { Buffer } from 'node:buffer';
+import { calculateMarketCapQuote, priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
 import {
   decodeBase58,
   decodeMeteoraPoolConfig,
@@ -34,6 +35,8 @@ export type LaunchpadConfigSnapshot =
       partnerFeeClaimer: string;
       config: MeteoraDbcPoolConfig;
       migrationQuoteThresholdSol: string;
+      initialVirtualMarketCapSol: string;
+      graduationMarketCapSol: string;
       launchTransactionsEnabled: false;
       blockers: string[];
     }
@@ -66,6 +69,36 @@ function fail(
     partnerFeeClaimer: PARTNER_FEE_CLAIMER,
     launchTransactionsEnabled: false,
     blockers: [...transactionBlockers, ...extra],
+  };
+}
+
+
+function solToLamports(value: string | null): bigint | null {
+  if (!value || !/^\d+(?:\.\d{1,9})?$/.test(value)) return null;
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole) * 1_000_000_000n + BigInt((fraction + '000000000').slice(0, 9));
+}
+
+function matchesSolTarget(actual: string | null, targetSol: string, toleranceBps = 200): boolean {
+  const actualLamports = solToLamports(actual);
+  const targetLamports = BigInt(targetSol) * 1_000_000_000n;
+  if (actualLamports === null || actualLamports <= 0n) return false;
+  const difference = actualLamports > targetLamports
+    ? actualLamports - targetLamports
+    : targetLamports - actualLamports;
+  return difference * 10_000n <= targetLamports * BigInt(toleranceBps);
+}
+
+export function calculateConfiguredCurveMarketCaps(config: MeteoraDbcPoolConfig): {
+  initialVirtualMarketCapSol: string | null;
+  graduationMarketCapSol: string | null;
+} {
+  const supply = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
+  const initialPrice = priceFromSqrtPriceQ64(config.sqrtStartPriceRaw, config.tokenDecimals, 9);
+  const graduationPrice = priceFromSqrtPriceQ64(config.migrationSqrtPriceRaw, config.tokenDecimals, 9);
+  return {
+    initialVirtualMarketCapSol: calculateMarketCapQuote(initialPrice, supply, config.tokenDecimals),
+    graduationMarketCapSol: calculateMarketCapQuote(graduationPrice, supply, config.tokenDecimals),
   };
 }
 
@@ -109,9 +142,26 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
 
     const effectiveClaimer = configuredClaimer || config.feeClaimer;
     const unsupported: string[] = [];
+    const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
     if (config.quoteMint !== METEORA_DBC_WSOL_MINT) unsupported.push('The current WELP launch profile requires WSOL as quote mint.');
     if (config.migrationOption !== 1) unsupported.push('The PoolConfig does not migrate to DAMM v2.');
+    if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) {
+      unsupported.push('The PoolConfig applies an additional migration fee; the WELP launch profile requires the full 35 SOL quote threshold without a migration fee.');
+    }
+    if (config.migrationBaseThresholdRaw !== 0n) {
+      unsupported.push('The PoolConfig has a base-token migration threshold as well as the requested 35 SOL quote threshold.');
+    }
+    if (config.partnerLiquidityVesting.initialized !== 0 || config.partnerLiquidityVesting.vestingPercentage !== 0
+      || config.creatorLiquidityVesting.initialized !== 0 || config.creatorLiquidityVesting.vestingPercentage !== 0) {
+      unsupported.push('The PoolConfig includes additional time-based liquidity vesting; the requested 100% permanently locked split requires no vested/claimable LP allocation.');
+    }
+    if (!matchesSolTarget(curveMarketCaps.initialVirtualMarketCapSol, LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol)) {
+      unsupported.push('The PoolConfig sqrt_start_price does not produce the requested approximately 18 SOL initial virtual market cap (±2%).');
+    }
+    if (!matchesSolTarget(curveMarketCaps.graduationMarketCapSol, LAUNCHPAD_TARGETS.graduationMarketCapTargetSol)) {
+      unsupported.push('The PoolConfig migration_sqrt_price does not produce the requested approximately 125 SOL graduation market cap (±2%).');
+    }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
     if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
     if (config.tokenDecimals !== LAUNCHPAD_TARGETS.tokenDecimals) unsupported.push('The PoolConfig token decimals do not match the six-decimal launch profile.');
@@ -159,6 +209,8 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       partnerFeeClaimer: effectiveClaimer,
       config,
       migrationQuoteThresholdSol: formatBaseUnits(config.migrationQuoteThresholdRaw, 9),
+      initialVirtualMarketCapSol: curveMarketCaps.initialVirtualMarketCapSol ?? '',
+      graduationMarketCapSol: curveMarketCaps.graduationMarketCapSol ?? '',
       launchTransactionsEnabled: false,
       blockers: transactionBlockers,
     };
