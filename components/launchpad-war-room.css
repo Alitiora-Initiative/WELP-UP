@@ -148,3 +148,11 @@
 @media (max-width: 640px) {
   .wl-war-kpis { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+@media (max-width: 640px) {
+  .wl-war-hero p,
+  .wl-trade-reason,
+  .wl-audit-note,
+  .wl-war-progress-panel p { font-size: 14px; line-height: 1.5; }
+}
