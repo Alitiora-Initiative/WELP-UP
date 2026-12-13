@@ -24,7 +24,7 @@ The product is organized around verifiable data and user-controlled signing. A m
 
 ### 3.1 Market discovery and signals
 
-Market surfaces retrieve provider data and apply a deterministic rule score currently displayed in the 80–98 range. Liquidity, volume, authorities, holder concentration and missing data are treated as blockers or warnings according to the current scorer. A score cannot prove that a token is safe or liquid.
+Market surfaces retrieve provider data and apply the versioned `welp-market-quality-v2` weighted heuristic on a 0–100 scale. Eligibility requires a score of at least 80 and no hard blockers. Watch identifies below-floor candidates without hard blockers; Blocked identifies hard risk failures. Missing trade-count data earns no artificial positive buy-pressure points. The score is a research filter, not a probability of profit and cannot prove that a token is safe or liquid.
 
 ### 3.2 Manual swaps
 
