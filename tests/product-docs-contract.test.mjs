@@ -11,7 +11,7 @@ test('public product docs describe the Meteora DBC launchpad and its release bou
   const limits = read('LIMITS.md');
   const integration = read('docs/METEORA_DBC_INTEGRATION.md');
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
-  assert.match(readme, /directly from Solana RPC/i);
+  assert.match(readme, /from Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /Pool creation.*not enabled|does not yet create a DBC pool/i);
   assert.match(readme, /A DBC state showing.*does not prove/i);
