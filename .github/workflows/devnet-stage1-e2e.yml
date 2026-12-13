@@ -56,6 +56,7 @@ jobs:
         shell: bash
         env:
           CONFIG_ADDRESS: ${{ steps.e2e.outputs.config_address }}
+          PAYER_ADDRESS: ${{ steps.e2e.outputs.payer_address }}
           MINT: ${{ steps.e2e.outputs.mint }}
           MARKET_CAP_SOL: ${{ steps.e2e.outputs.market_cap_sol }}
           PROGRESS_BPS: ${{ steps.e2e.outputs.progress_bps }}
@@ -103,6 +104,7 @@ jobs:
 
           assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
           assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
+          assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the ephemeral PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
           assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'pool list must report the 35 SOL threshold');
           assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
 
