@@ -14,7 +14,7 @@ export const ACTIVE_CLUSTER: SolanaCluster = configuredCluster === 'mainnet-beta
 
 export const DEVNET_DBC_CONFIG = '';
 export const MAINNET_DBC_CONFIG = '';
-export const PARTNER_FEE_CLAIMER = '';
+export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
 export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   return cluster === 'devnet' ? DEVNET_DBC_CONFIG : MAINNET_DBC_CONFIG;
@@ -33,7 +33,14 @@ export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (endpoint) return endpoint;
   const apiKey = process.env.HELIUS_API_KEY?.trim();
   if (apiKey) return 'https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey);
-  throw new Error('Mainnet RPC is unavailable until the existing Helius RPC secret is configured.');
+  return 'https://api.mainnet-beta.solana.com';
+}
+
+/** Public RPC for browser wallet clients; never exposes a Helius secret. */
+export function getPublicRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
+  return cluster === 'devnet'
+    ? 'https://api.devnet.solana.com'
+    : 'https://api.mainnet-beta.solana.com';
 }
 
 // Backwards-compatible alias used by the read-only pool discovery routes.
