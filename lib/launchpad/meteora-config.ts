@@ -82,14 +82,25 @@ export function buildWelpCurveConfig() {
     migrationMarketCap: targets.migrationMarketCapSol.toNumber(),
   });
 
-  // The SDK's derived parameter is overridden to the explicit reviewed factor.
-  config.poolFees.baseFee.thirdFactor = new BN(String(targets.reductionFactor));
+  // The SDK first derives the threshold from the reviewed migration FDV.
+  // Confirm that derivation is within 0.01 SOL of 35 SOL before pinning the
+  // public PoolConfig field to the exact 35,000,000,000-lamport threshold.
+  const expectedThreshold = new Decimal('35000000000');
+  const derivedThreshold = new Decimal(config.migrationQuoteThreshold.toString());
+  if (derivedThreshold.minus(expectedThreshold).abs().gt(10_000_000)) {
+    throw new Error(
+      'The SDK-derived migration quote threshold is not within 0.01 SOL of 35 SOL: ' +
+      derivedThreshold.div(1_000_000_000).toFixed(9) + ' SOL.',
+    );
+  }
   config.migrationQuoteThreshold = new BN('35000000000');
 
-  const expectedThreshold = new Decimal('35000000000');
+  // The SDK-rounded integer factor is overridden to the requested nearest
+  // supported setting; 247 yields approximately 0.9945% after 120 periods.
+  config.poolFees.baseFee.thirdFactor = new BN(String(targets.reductionFactor));
   const actualThreshold = new Decimal(config.migrationQuoteThreshold.toString());
   if (actualThreshold.minus(expectedThreshold).abs().gt(0)) {
-    throw new Error('The SDK-derived migration quote threshold is not exactly 35 SOL.');
+    throw new Error('The final PoolConfig threshold must equal exactly 35 SOL.');
   }
   if (config.poolCreationFee.toString() !== targets.poolCreationFeeLamports) {
     throw new Error('The SDK did not encode the 0.01 SOL pool-creation fee.');
