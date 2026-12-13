@@ -111,6 +111,17 @@ test('no unapproved partner private key is introduced into operator scripts', ()
   assert.match(migrate, /sendAndConfirmTransaction/);
 });
 
+test('Devnet funding falls through to the documented on-chain proof-of-work faucet', () => {
+  const devnet = read('scripts/devnet-e2e.ts');
+  assert.match(devnet, /pow_faucet_only/);
+  assert.match(devnet, /discoverPowFaucets/);
+  assert.match(devnet, /claimPowReward/);
+  assert.match(devnet, /POW_MAX_CLAIMS/);
+  assert.match(devnet, /429|rate.?limit/i);
+  assert.match(devnet, /signer\.secretKey\.fill\(0\)/);
+  assert.match(devnet, /payer\.secretKey\.fill\(0\)/);
+});
+
 test('pool routes use the requested short cache and no database runtime', () => {
   const pools = read('app/api/pools/route.ts');
   const detail = read('app/api/pools/[mint]/route.ts');
