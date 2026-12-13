@@ -63,6 +63,7 @@ jobs:
       - run: npm run test:pump-metadata
       - run: npm run test:meteora-dbc
       - run: npm run test:meteora-wallet
+      - run: npm run test:meteora-dbc-transactions
       - run: npm run test:swap-amount
       - run: npm run test:homepage-contract
       - run: npm run test:vercel-deploy-gate
