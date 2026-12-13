@@ -1,4 +1,4 @@
-import BN from 'bn.js';
+import { BN } from '@coral-xyz/anchor';
 import {
   BaseFeeMode,
   CollectFeeMode,
@@ -244,11 +244,9 @@ export async function buildMeteoraLaunchTransaction(params: {
         currentPoint,
         eligibleForFirstSwapWithMinFee: config.enableFirstSwapWithMinFee === 1,
       });
-      if (!quote.amountLeft.isZero()) {
-        throw new Error('The full first-buy amount cannot be absorbed by this bonding curve. Reduce the amount or choose another configured curve.');
-      }
-      if (!quote.minimumAmountOut || quote.outputAmount.lten(0)) {
-        throw new Error('Meteora did not return a valid first-buy token output quote.');
+      // The SDK's ExactIn quote throws when the full input cannot be absorbed.
+      if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+        throw new Error('Meteora did not return a positive first-buy minimum output quote.');
       }
       expectedTokenAmountRaw = quote.minimumAmountOut.toString(10);
       transaction = await client.creator.createPoolWithFirstBuy({
@@ -368,9 +366,9 @@ export async function buildMeteoraSwapTransaction(params: {
     slippageBps,
     currentPoint,
   });
-  if (!quote.amountLeft.isZero()) throw new Error('The exact-input swap cannot be fully routed by this pool.');
-  if (!quote.minimumAmountOut || quote.outputAmount.lten(0)) {
-    throw new Error('Meteora did not return a valid swap output quote.');
+  // The SDK's ExactIn quote throws if curve liquidity cannot absorb the full input.
+  if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora did not return a positive swap minimum output quote.');
   }
   const transaction = await client.pool.swap2({
     owner: payer,
