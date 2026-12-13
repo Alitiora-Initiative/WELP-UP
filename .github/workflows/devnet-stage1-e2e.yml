@@ -49,7 +49,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Generate in-memory Devnet signer, wait for funding, and run on-chain lifecycle
+      - name: Load persistent Devnet signer, wait for funding, and run on-chain lifecycle
         id: e2e
         shell: bash
         run: node --experimental-strip-types scripts/devnet-e2e.ts
@@ -116,7 +116,7 @@ jobs:
 
           assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
           assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
-          assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the ephemeral PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
+          assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the persistent test PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
           assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'pool list must report the 35 SOL threshold');
           assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
 
