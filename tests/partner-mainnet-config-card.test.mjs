@@ -16,6 +16,10 @@ test('Mainnet config admin is tied to the exact configured partner key and hidde
   assert.match(config, /PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(component, /MAINNET_DBC_CONFIG\.trim\(\)/);
   assert.match(component, /standardAddress === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /trustAddress === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /const activeAddress = standardAddress === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /if \(activeAddress !== PARTNER_FEE_CLAIMER\) return null/);
+  assert.match(component, /if \(MAINNET_DBC_CONFIG\.trim\(\)\) return null/);
   assert.match(component, /getTrustSolanaProvider/);
   assert.match(component, /window\.solana/);
   assert.match(component, /isTrust === true/);
