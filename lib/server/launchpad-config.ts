@@ -109,11 +109,39 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
 
     const effectiveClaimer = configuredClaimer || config.feeClaimer;
     const unsupported: string[] = [];
+    const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
     if (config.quoteMint !== METEORA_DBC_WSOL_MINT) unsupported.push('The current WELP launch profile requires WSOL as quote mint.');
     if (config.migrationOption !== 1) unsupported.push('The PoolConfig does not migrate to DAMM v2.');
+    if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
+    if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
     if (config.tokenDecimals !== LAUNCHPAD_TARGETS.tokenDecimals) unsupported.push('The PoolConfig token decimals do not match the six-decimal launch profile.');
+    if (config.tokenType !== 0) unsupported.push('The PoolConfig base token is not standard SPL Token.');
     if (config.fixedTokenSupplyFlag !== 1) unsupported.push('The PoolConfig does not declare fixed token supply.');
+    if (config.preMigrationTokenSupplyRaw !== targetSupplyRaw || config.postMigrationTokenSupplyRaw !== targetSupplyRaw) {
+      unsupported.push('The PoolConfig pre- and post-migration supplies do not both equal 1,000,000,000 tokens at six decimals.');
+    }
+    if (config.leftoverReceiver === '11111111111111111111111111111111') {
+      unsupported.push('Fixed supply requires a non-default leftover receiver in PoolConfig.');
+    }
+    if (config.tokenUpdateAuthority !== 1) unsupported.push('The PoolConfig token metadata update authority is not set to immutable.');
     if (config.creatorTradingFeePercentage !== LAUNCHPAD_TARGETS.creatorTradingFeeSharePercent) unsupported.push('The creator trading-fee share does not match the configured 50/50 partner split.');
+    if (config.partnerPermanentLockedLiquidityPercentage !== LAUNCHPAD_TARGETS.partnerPermanentLockedLiquidityPercent
+      || config.creatorPermanentLockedLiquidityPercentage !== LAUNCHPAD_TARGETS.creatorPermanentLockedLiquidityPercent
+      || config.partnerLiquidityPercentage !== 0
+      || config.creatorLiquidityPercentage !== 0) {
+      unsupported.push('The PoolConfig does not allocate all migrated LP as 50% permanently locked for the partner and 50% permanently locked for the creator.');
+    }
+    if (config.poolCreationFeeRaw !== BigInt(LAUNCHPAD_TARGETS.poolCreationFeeLamports)) {
+      unsupported.push('The PoolConfig pool-creation fee is not exactly 0.01 SOL.');
+    }
+    if (config.baseFee.mode !== 1
+      || config.baseFee.cliffFeeNumerator !== 200_000_000n
+      || config.baseFee.numberOfPeriods !== LAUNCHPAD_TARGETS.exponentialFeeSlots
+      || config.baseFee.periodFrequency !== 1n
+      || config.baseFee.reductionFactor !== BigInt(LAUNCHPAD_TARGETS.exponentialReductionFactor)
+      || config.baseFee.dynamicFeeInitialized !== 0) {
+      unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 1% terminal fee and disabled volatility fee.');
+    }
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig migration quote threshold is not exactly 35 SOL.');
     }
