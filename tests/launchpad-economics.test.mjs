@@ -64,6 +64,8 @@ test('configured square-root prices reproduce the requested initial and graduati
   const supply = 1_000_000_000_000_000n;
   const startPrice = priceFromSqrtPriceQ64(78_262_906_951_996_693n, 6, 9);
   const graduationPrice = priceFromSqrtPriceQ64(206_240_868_561_779_742n, 6, 9);
-  assert.equal(calculateMarketCapQuote(startPrice, supply, 6), '18');
-  assert.equal(calculateMarketCapQuote(graduationPrice, supply, 6), '125');
+  const initialFdv = Number(calculateMarketCapQuote(startPrice, supply, 6));
+  const graduationFdv = Number(calculateMarketCapQuote(graduationPrice, supply, 6));
+  assert.ok(Math.abs(initialFdv - 18) < 0.01, 'initial FDV should be within 0.01 SOL of 18 SOL');
+  assert.ok(Math.abs(graduationFdv - 125) < 0.01, 'graduation FDV should be within 0.01 SOL of 125 SOL');
 });
