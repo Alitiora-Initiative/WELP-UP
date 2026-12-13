@@ -26,7 +26,7 @@ The main moat is not an LLM response or a single RPC vendor. It is the combinati
 
 ## 2. Current baseline and hard boundaries
 
-The repository currently documents live market reads, deterministic scoring, a read-only AI analyst, a Jupiter order/execute path that remains fee-configuration-gated, and a PumpPortal launch flow that requires the connected wallet to sign. It explicitly keeps autonomous execution and production vault funding disabled pending deployment, verification and independent review.
+The active product direction is now the Meteora DBC launchpad: Helius-backed pool and trade reads, creator metadata pinning, fee telemetry and wallet-owned portfolio views. DBC transaction creation, swaps, claims and migration remain gated pending the SDK security audit and full Devnet lifecycle.
 
 The following are **not** treated as shipped just because a page, scaffold or design exists:
 
@@ -36,7 +36,7 @@ The following are **not** treated as shipped just because a page, scaffold or de
 - A Jito/private bundle route or guaranteed MEV protection.
 - Geyser/gRPC market streaming or a sub-second end-to-end signal guarantee.
 - A reinforcement-learning model trained and validated on real outcomes.
-- WELP-owned bonding-curve trading, Raydium graduation or LP locking.
+- The currently requested DBC transaction lifecycle until the audited SDK bridge and Devnet acceptance tests are complete.
 - Live cross-market brokerage execution or tokenized-equity custody.
 
 Keep these boundaries visible in the product and release notes.
@@ -182,7 +182,7 @@ Develop a launch-risk workspace, not a promise that every new token is safe. For
 - Metadata completeness and change history.
 - Risk flags, unknown fields and source timestamps.
 
-Missing information must display as unknown, not as “passed.” Do not describe AI scoring as an audit or guarantee. A curated launch list should disclose its inclusion criteria, reviewer conflicts and paid promotion policy. PumpPortal creation is a user-signed third-party launch path; it is not a WELP-owned bonding curve or a guarantee of graduation/listing.
+Missing information must display as unknown, not as “passed.” Do not describe AI scoring as an audit or guarantee. A curated launch list should disclose its inclusion criteria, reviewer conflicts and paid promotion policy. Meteora DBC migration and DAMM v2 locking require direct on-chain verification; source configuration or a UI badge is not evidence of a completed lock.
 
 ## 8. Telegram companion and viral distribution
 
