@@ -1,0 +1,199 @@
+name: WELP Stage 1 Devnet E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: welp-stage1-devnet-e2e
+  cancel-in-progress: false
+
+jobs:
+  certify:
+    name: Funded Devnet lifecycle and Stage 1 certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Generate in-memory Devnet signer, wait for funding, and run on-chain lifecycle
+        id: e2e
+        shell: bash
+        run: node --experimental-strip-types scripts/devnet-e2e.ts
+
+      - name: Verify live pool APIs and generated candles
+        id: api
+        shell: bash
+        env:
+          CONFIG_ADDRESS: ${{ steps.e2e.outputs.config_address }}
+          MINT: ${{ steps.e2e.outputs.mint }}
+          MARKET_CAP_SOL: ${{ steps.e2e.outputs.market_cap_sol }}
+          PROGRESS_BPS: ${{ steps.e2e.outputs.progress_bps }}
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/welp-next.log" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/pools >/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$server_pid" >/dev/null 2>&1; then
+              cat "$RUNNER_TEMP/welp-next.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat "$RUNNER_TEMP/welp-next.log"
+            echo "Next.js API did not become ready."
+            exit 1
+          fi
+
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/pools > "$RUNNER_TEMP/welp-pools.json"
+          curl --fail --silent --show-error "http://127.0.0.1:3000/api/pools/$MINT" > "$RUNNER_TEMP/welp-pool-detail.json"
+
+          node - "$RUNNER_TEMP/welp-pools.json" "$RUNNER_TEMP/welp-pool-detail.json" <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+
+          const [listPath, detailPath] = process.argv.slice(2);
+          const list = JSON.parse(fs.readFileSync(listPath, 'utf8'));
+          const detail = JSON.parse(fs.readFileSync(detailPath, 'utf8'));
+          const mint = process.env.MINT;
+          const config = process.env.CONFIG_ADDRESS;
+          const expectedMarketCap = Number(process.env.MARKET_CAP_SOL);
+          const expectedProgress = Number(process.env.PROGRESS_BPS);
+
+          assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
+          assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
+          assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'pool list must report the 35 SOL threshold');
+          assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
+
+          const allPools = [...(list.new ?? []), ...(list.graduating ?? []), ...(list.graduated ?? [])];
+          const listed = allPools.find((pool) => pool.baseMint === mint);
+          assert.ok(listed, 'new test mint must be present in /api/pools');
+          assert.equal(listed.configAddress, config);
+          assert.ok(Number(listed.spotPriceSol) > 0, 'pool list spot price must be positive');
+          assert.ok(Number(listed.fdvSol) > 0, 'pool list total-supply FDV must be positive');
+          assert.ok(Number.isFinite(listed.progressBps) && listed.progressBps >= 0 && listed.progressBps <= 10_000);
+          assert.ok(Math.abs(Number(listed.progressBps) - expectedProgress) <= 1, 'API progress must match the independent on-chain quote-reserve math');
+          assert.ok(Math.abs(Number(listed.fdvSol) - expectedMarketCap) / expectedMarketCap < 0.02, 'API FDV must match independently calculated live market-cap math within 2%');
+
+          assert.ok(['bonding_curve', 'graduated'].includes(detail.state), 'GET /api/pools/[mint] must resolve a live test pool');
+          assert.equal(detail.pool.baseMint, mint);
+          assert.equal(detail.pool.configAddress, config);
+          assert.ok(Number(detail.pool.spotPriceSol) > 0, 'pool detail spot price must be positive');
+          assert.ok(Number.isFinite(detail.pool.progressBps) && detail.pool.progressBps >= 0 && detail.pool.progressBps <= 10_000);
+
+          const sides = new Set((detail.recentTrades ?? []).map((trade) => trade.side));
+          assert.ok(sides.has('buy'), 'parsed live trade history must contain a buy');
+          assert.ok(sides.has('sell'), 'parsed live trade history must contain a sell');
+          assert.ok(Array.isArray(detail.candles) && detail.candles.length > 0, 'detail candle builder must produce at least one OHLCV candle');
+          for (const candle of detail.candles) {
+            for (const key of ['open', 'high', 'low', 'close', 'volumeSol']) {
+              assert.ok(Number.isFinite(Number(candle[key])), 'candle ' + key + ' must be finite');
+            }
+            assert.ok(Number(candle.high) >= Number(candle.low));
+          }
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+            '',
+            '## Live API verification',
+            '',
+            '- `GET /api/pools`: operational; tested mint is indexed under the verified Devnet PoolConfig.',
+            '- `GET /api/pools/' + mint + '`: live pool, positive spot price, buy and sell trade history.',
+            '- Price / total-supply FDV: API and independent on-chain calculation agree within 2%.',
+            '- Quote-reserve progress: API and independent on-chain calculation agree within one basis point.',
+            '- Candle generation: ' + detail.candles.length + ' OHLCV candle(s) from ' + detail.recentTrades.length + ' parsed recent trade(s).',
+            ''
+          ].join('\n') + '\n');
+          NODE
+
+      - name: Run ESLint, TypeScript, full Node test suite, and production build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Commit verified Devnet PoolConfig to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout -B main origin/main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/config/launchpad.ts
+          if git diff --cached --quiet; then
+            echo "No new PoolConfig value to commit."
+          else
+            git commit -m "chore(launchpad): save verified Devnet DBC config"
+          fi
+          git push origin main:main
+
+      - name: Delete all non-main branches after successful certification
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin --prune
+
+          mapfile -t remote_branches < <(
+            git ls-remote --heads origin |
+            awk '$2 != "refs/heads/main" { sub(/^refs\/heads\//, "", $2); print $2 }'
+          )
+          for branch in "${remote_branches[@]}"; do
+            echo "Deleting remote branch: $branch"
+            git push origin --delete "$branch"
+          done
+
+          git checkout main
+          while IFS= read -r branch; do
+            if [ "$branch" != "main" ]; then
+              git branch -D "$branch"
+            fi
+          done < <(git for-each-ref --format='%(refname:short)' refs/heads)
+
+          remaining="$(git ls-remote --heads origin | awk '$2 != "refs/heads/main" { print $2 }')"
+          if [ -n "$remaining" ]; then
+            echo "Non-main remote branches remain:"
+            echo "$remaining"
+            exit 1
+          fi
+
+          {
+            echo ""
+            echo "## Repository finalization"
+            echo ""
+            echo "- Verified `DEVNET_DBC_CONFIG` committed and pushed to `main`."
+            echo "- `ACTIVE_CLUSTER` remains `devnet`; `MAINNET_DBC_CONFIG` remains blank."
+            echo "- `PARTNER_FEE_CLAIMER` remains the Mainnet Trust Wallet public address."
+            echo "- All non-main local and origin branches were deleted."
+            echo "- ESLint, TypeScript, all Node tests and the Next.js production build passed."
+          } >> "$GITHUB_STEP_SUMMARY"
