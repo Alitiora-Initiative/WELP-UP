@@ -18,7 +18,7 @@ export const revalidate = 5;
 const MAX_POOLS = 250;
 const SUPPLY_BATCH_SIZE = 100;
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
-const PRICE_URL = 'https://lite-api.jup.ag/price/v3?ids=' + WSOL_MINT;
+const PRICE_URL = 'https://api.jup.ag/price/v3?ids=' + WSOL_MINT;
 
 type RpcProgramAccount = {
   pubkey: string;
