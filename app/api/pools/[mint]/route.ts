@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  decodeBase58,
   decodeMeteoraPoolTelemetry,
   METEORA_DBC_PROGRAM_ID,
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
@@ -119,6 +120,10 @@ export async function GET(
   context: { params: Promise<{ mint: string }> },
 ) {
   const { mint } = await context.params;
+  const mintBytes = decodeBase58(mint);
+  if (!mintBytes || mintBytes.length !== 32) {
+    return NextResponse.json({ state: 'invalid_mint', error: 'A valid 32-byte Solana mint address is required.' }, { status: 400 });
+  }
   const snapshot = await getLaunchpadConfigSnapshot();
   if (!snapshot.ok) {
     return NextResponse.json({ state: snapshot.state, error: snapshot.error }, {
