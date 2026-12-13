@@ -108,3 +108,24 @@
 @media (max-width: 600px) {
   .wl-rewards-summary { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Readable mobile copy and full-width partner actions. */
+@media (max-width: 640px) {
+  .wl-rewards-head p,
+  .wl-reward-actions p,
+  .wl-rewards-note,
+  .wl-rewards-empty,
+  .wl-rewards-error,
+  .wl-admin-config-head p,
+  .wl-admin-config-status,
+  .wl-admin-config-error { font-size: 14px; line-height: 1.5; }
+  .wl-rewards-summary span,
+  .wl-admin-config-cost span,
+  .wl-admin-config-cost small,
+  .wl-admin-config-footer { font-size: 12px; line-height: 1.5; }
+  .wl-admin-config-economics span { font-size: 12px; }
+  .wl-admin-config-economics b { font-size: 14px; }
+  .wl-admin-create-button,
+  .wl-admin-copy-button { width: 100%; min-height: 48px; }
+}
