@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: meteora-lockfile-${github.ref}
+  group: meteora-lockfile-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - name: Check out the feature branch
         uses: actions/checkout@v4
         with:
-          ref: ${GITHUB_REF_NAME}
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
       - name: Install Node.js 24
         uses: actions/setup-node@v4
