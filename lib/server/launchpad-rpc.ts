@@ -14,7 +14,7 @@ export class LaunchpadRpcError extends Error {
 
 let requestId = 0;
 
-function heliusEndpoint(): string {
+function launchpadEndpoint(): string {
   let endpoint: URL;
   try {
     endpoint = new URL(getRpcUrl());
@@ -43,7 +43,7 @@ export async function launchpadRpc<T>(
   params: unknown[] = [],
   timeoutMs = 12_000,
 ): Promise<T> {
-  const endpoint = heliusEndpoint();
+  const endpoint = launchpadEndpoint();
   const id = ++requestId;
 
   let response: Response;
@@ -56,18 +56,18 @@ export async function launchpadRpc<T>(
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
-    throw new LaunchpadRpcError('Helius RPC could not be reached. Check the configured Helius endpoint and network status.', 503);
+    throw new LaunchpadRpcError('Solana RPC could not be reached. Check the selected cluster endpoint and network status.', 503);
   }
 
   if (!response.ok) {
-    throw new LaunchpadRpcError('Helius RPC returned HTTP ' + response.status + '.', 503);
+    throw new LaunchpadRpcError('Solana RPC returned HTTP ' + response.status + '.', 503);
   }
 
   let payload: { result?: T; error?: { code?: number; message?: string } };
   try {
     payload = await response.json() as typeof payload;
   } catch {
-    throw new LaunchpadRpcError('Helius RPC returned an invalid JSON-RPC response.', 502);
+    throw new LaunchpadRpcError('Solana RPC returned an invalid JSON-RPC response.', 502);
   }
 
   if (payload.error) {
