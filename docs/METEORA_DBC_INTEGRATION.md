@@ -36,7 +36,7 @@ The target values are one billion fixed-supply SPL tokens at six decimals, WSOL 
 
 Meteora takes its protocol fee share before creator/partner division. Thus the intended 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. Actual account layout and on-chain values always take precedence over this target description.
 
-The current PoolConfig decoder checks owner, discriminator, account size and selected fields: quote mint, migration enum, token decimals, fixed-supply flag, creator trading-fee share and migration quote threshold. It does **not yet** independently validate all fee-scheduler, activation, pool-creation fee allocation, mint/metadata authority and DAMM v2 permanent-lock fields. A config passing the selected read-profile checks is not yet approved for launch transactions.
+The current PoolConfig decoder checks owner, discriminator and account size, then validates quote mint, migration option, migration fee fields, migration quote/base thresholds, the 18/125 SOL curve virtual market-cap targets, vesting state, quote-fee collection, slot activation, SPL token type, decimals, fixed supply, token authority, creator trading-fee split, creator/partner permanent-lock percentages, pool-creation fee, the exponential fee scheduler and reduction factor. The protocol's pool-creation fee split is enforced by Meteora's program. Passing these read-profile checks still does not prove the resulting DAMM v2 position/escrow state or enable transaction signing.
 
 ## On-chain history and migration
 
