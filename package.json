@@ -28,6 +28,7 @@
     "test:homepage-contract": "node --test tests/homepage-contract.test.mjs",
     "test:product-contract": "node --test tests/product-docs-contract.test.mjs",
     "launchpad:init": "node --experimental-strip-types scripts/init-config.ts",
+    "launchpad:devnet-keypair:init": "node --experimental-strip-types scripts/bootstrap-devnet-test-keypair.ts",
     "launchpad:claim-scan": "node --experimental-strip-types scripts/claim-fees.ts",
     "launchpad:migrate-check": "node --experimental-strip-types scripts/manual-migrate.ts",
     "test:launchpad-economics": "node --experimental-strip-types --test tests/launchpad-economics.test.mjs",
