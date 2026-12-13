@@ -34,7 +34,9 @@
     "test:launchpad-metadata": "node --experimental-strip-types --test tests/launchpad-metadata.test.mjs",
     "test:launchpad-contract": "node --experimental-strip-types --test tests/launchpad-contract.test.mjs",
     "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "launchpad:claim": "node --experimental-strip-types scripts/claim-fees.ts",
+    "launchpad:migrate": "node --experimental-strip-types scripts/manual-migrate.ts"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
@@ -49,10 +51,11 @@
     "swr": "^2.5.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "2.0.1",
     "@meteora-ag/cp-amm-sdk": "1.5.1",
-    "@solana/web3.js": "^1.99.0",
-    "bn.js": "^5.2.1",
-    "decimal.js": "^10.5.0",
-    "lightweight-charts": "5.4.0"
+    "@solana/web3.js": "1.98.4",
+    "bn.js": "5.2.2",
+    "decimal.js": "10.6.0",
+    "lightweight-charts": "5.4.0",
+    "@solana/spl-token": "0.4.14"
   },
   "optionalDependencies": {
     "@next/swc-win32-x64-msvc": "16.4.6"
