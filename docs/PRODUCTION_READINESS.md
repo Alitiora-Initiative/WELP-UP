@@ -40,7 +40,7 @@ The latest Devnet lifecycle job still fails before any Meteora transaction is se
 
 The real Devnet E2E job fails before any Meteora transaction is sent. Public `requestAirdrop` returned HTTP 500, the optional Solana bootstrap endpoint returned HTTP 429, and the checked official difficulty-3 PoW faucet tiers had zero funded balances. The test wallet remained at zero SOL; no PoolConfig, test mint, buy, sell or fee-claim signature was produced. `DEVNET_DBC_CONFIG` therefore remains blank. No Mainnet transaction was submitted.
 
-Before enabling token transactions, obtain a permitted Devnet test balance without using Mainnet funds or persisting a private key, complete and verify the full Devnet create/buy/sell/creator-claim/partner-claim/migration lifecycle, resolve the SDK dependency audit/Snyk findings with vendor-supported fixed versions, independently review the PoolConfig economics and prove DAMM v2 position/escrow lock state.
+Before enabling token transactions, obtain a permitted Devnet test balance without using Mainnet funds or persisting a private key, complete and verify the full Devnet create/buy/sell/creator-claim/partner-claim/migration lifecycle, independently reconcile the still-failing Snyk required check against the local compatibility fork; do not treat the clean npm audit as a substitute for this approval, independently review the PoolConfig economics and prove DAMM v2 position/escrow lock state.
 
 ## Deployment
 
