@@ -12,7 +12,7 @@ This repository documents the software that is actually present. A roadmap, sour
 
 | Surface | Current implementation |
 |---|---|
-| Markets and signals | Jupiter Tokens API v2 market data with deterministic 80–98 rule scores and explicit hard blockers/warnings. Missing provider data remains unavailable rather than becoming fabricated prices or volume. |
+| Markets and signals | Jupiter Tokens API v2 market data with the versioned `welp-market-quality-v2` weighted score on a 0–100 scale, an 80-point eligibility floor, and separate Watch/Blocked outcomes. Missing trade-count inputs do not receive artificial positive points; unavailable provider data stays unavailable. |
 | Manual swap desk | Jupiter Swap API v2 order review. The selected browser wallet signs; WELP does not take custody of wallet keys or trade unattended. |
 | Buy sizing | No WELP per-buy upper amount is imposed on the manual Jupiter swap field. Input is parsed into exact raw units and must fit Solana's u64 instruction representation. The connected wallet must cover the requested SOL and current 0.003 SOL network-fee reserve; route liquidity, token screening, quote validity, slippage and price impact still apply. |
 | Token research | Public wallet/token information and configured provider data. Third-party availability and indexing are not guaranteed. |
@@ -36,7 +36,7 @@ This repository documents the software that is actually present. A roadmap, sour
 The web application uses Next.js/React/TypeScript and the Solana Kit wallet-standard integration. Server routes proxy/validate provider requests; they must not receive private wallet keys. Solana market data and transactions are distinct boundaries:
 
 1. **Read path:** provider APIs and public RPC account reads, with freshness/error states.
-2. **Decision path:** deterministic scoring and explicit rule outcomes. The AI analyst can explain available data but cannot change eligibility or authorize a transaction.
+2. **Decision path:** the `welp-market-quality-v2` weighted scorer returns 0–100, with an 80-point eligibility floor and distinct Watch/Blocked states. Missing trade counts earn no positive score. The AI analyst can explain available data but cannot change eligibility or authorize a transaction.
 3. **Execution path:** a validated Jupiter order is handed to the connected browser wallet for user approval. Server routes do not sign for the user.
 4. **Launch path:** Meteora DBC configuration/pool discovery is separated from the legacy PumpPortal route. Mainnet transaction enablement requires independently reviewed partner config, audited SDK/dependencies, Devnet lifecycle evidence and explicit release approval.
 5. **On-chain source:** Anchor vault/treasury scaffolds are separately tested and remain undeployed.
