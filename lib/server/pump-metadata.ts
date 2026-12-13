@@ -381,3 +381,107 @@ export async function uploadPumpTokenMetadata(
   }
   return uri;
 }
+
+
+export type MeteoraTokenMetadataInput = {
+  name: string;
+  symbol: string;
+  description: string;
+  website?: string;
+  twitter?: string;
+  telegram?: string;
+};
+
+export type MeteoraMetadataUploadDependencies = {
+  jwt?: string;
+  fetch?: typeof fetch;
+};
+
+function validMeteoraSocialUrl(value: string, label: string): string {
+  const parsed = validHttpsUrl(value, label);
+  return parsed.toString();
+}
+
+export function buildMeteoraTokenMetadata(
+  input: MeteoraTokenMetadataInput,
+  imageUri: string,
+  mimeType: DownloadedImage['mimeType'],
+) {
+  const name = input.name.trim();
+  const symbol = input.symbol.trim().toUpperCase();
+  const description = input.description.trim();
+  if (name.length < 2 || name.length > 32) {
+    throw new PumpMetadataError('Token name must contain 2–32 characters.', 400);
+  }
+  if (!/^[A-Z0-9]{2,10}$/.test(symbol)) {
+    throw new PumpMetadataError('Token ticker must contain 2–10 uppercase letters or numbers.', 400);
+  }
+  if (!description || description.length > 500) {
+    throw new PumpMetadataError('Token description must contain 1–500 characters.', 400);
+  }
+  if (!imageUri.startsWith('https://')) {
+    throw new PumpMetadataError('Pinned token image URI must be HTTPS.', 400);
+  }
+  const metadata: Record<string, unknown> = {
+    name,
+    symbol,
+    description,
+    image: imageUri,
+    external_url: 'https://welpup.fun',
+    properties: {
+      files: [{ uri: imageUri, type: mimeType }],
+      category: 'image',
+    },
+  };
+  if (input.website?.trim()) metadata.website = validMeteoraSocialUrl(input.website.trim(), 'Website');
+  if (input.twitter?.trim()) metadata.twitter = validMeteoraSocialUrl(input.twitter.trim(), 'X profile');
+  if (input.telegram?.trim()) metadata.telegram = validMeteoraSocialUrl(input.telegram.trim(), 'Telegram');
+  return metadata;
+}
+
+/**
+ * Pins a browser-uploaded token logo and Metaplex-compatible metadata JSON to
+ * public IPFS storage. Only the server sees the Pinata JWT. This path is
+ * separate from the Pump.fun metadata adapter and never returns signing data.
+ */
+export async function uploadMeteoraTokenMetadataFromBytes(
+  input: MeteoraTokenMetadataInput,
+  imageBytes: Uint8Array,
+  mimeType: string,
+  dependencies: MeteoraMetadataUploadDependencies = {},
+): Promise<{ metadataUri: string; imageUri: string }> {
+  const jwt = (dependencies.jwt ?? process.env.PINATA_JWT)?.trim();
+  if (!jwt) {
+    throw new PumpMetadataError(
+      'Meteora metadata storage is not configured. Add PINATA_JWT to the Vercel Production environment.',
+      503,
+    );
+  }
+  if (!(imageBytes instanceof Uint8Array) || imageBytes.length === 0 || imageBytes.length > MAX_IMAGE_BYTES) {
+    throw new PumpMetadataError('Token logo must be a non-empty image of 5 MB or smaller.', 400);
+  }
+  const downloaded = validateImageBytes(imageBytes, mimeType);
+  const imageFile = new Blob([Buffer.from(downloaded.bytes)], { type: downloaded.mimeType });
+  const fetchImpl = dependencies.fetch ?? fetch;
+  const safeName = input.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'token';
+  const imageCid = await pinataUpload(
+    imageFile,
+    `welp-up-meteora-${safeName}-logo.${downloaded.extension}`,
+    jwt,
+    fetchImpl,
+  );
+  const imageUri = ipfsUri(imageCid);
+  const metadata = buildMeteoraTokenMetadata(input, imageUri, downloaded.mimeType);
+  const metadataFile = new Blob([JSON.stringify(metadata)], { type: 'application/json' });
+  const metadataCid = await pinataUpload(
+    metadataFile,
+    `welp-up-meteora-${safeName}.json`,
+    jwt,
+    fetchImpl,
+  );
+  const metadataUri = ipfsUri(metadataCid);
+  if (new TextEncoder().encode(metadataUri).length > 200) {
+    throw new PumpMetadataError('The IPFS metadata URI exceeds the 200-byte Meteora on-chain URI limit.', 400);
+  }
+  return { metadataUri, imageUri };
+}
