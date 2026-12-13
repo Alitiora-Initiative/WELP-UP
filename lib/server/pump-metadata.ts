@@ -439,6 +439,82 @@ export function buildMeteoraTokenMetadata(
   return metadata;
 }
 
+function validateMeteoraImageDimensions(bytes: Uint8Array, mimeType: string): void {
+  const buffer = Buffer.from(bytes);
+  let width = 0;
+  let height = 0;
+
+  if (mimeType === 'image/png') {
+    if (buffer.length < 24 || buffer.toString('ascii', 12, 16) !== 'IHDR') {
+      throw new PumpMetadataError('PNG token logos must include a valid IHDR image-dimensions header.', 400);
+    }
+    width = buffer.readUInt32BE(16);
+    height = buffer.readUInt32BE(20);
+  } else if (mimeType === 'image/jpeg') {
+    let offset = 2;
+    while (offset + 4 < buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+      const marker = buffer[offset + 1];
+      offset += 2;
+      if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+        continue;
+      }
+      if (offset + 2 > buffer.length) break;
+      const segmentLength = buffer.readUInt16BE(offset);
+      if (segmentLength < 2 || offset + segmentLength > buffer.length) break;
+      const isStartOfFrame = [
+        0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7,
+        0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+      ].includes(marker);
+      if (isStartOfFrame) {
+        if (segmentLength < 7) break;
+        height = buffer.readUInt16BE(offset + 3);
+        width = buffer.readUInt16BE(offset + 5);
+        break;
+      }
+      offset += segmentLength;
+    }
+    if (width === 0 || height === 0) {
+      throw new PumpMetadataError('JPEG token logos must include a readable start-of-frame dimensions segment.', 400);
+    }
+  } else if (mimeType === 'image/webp') {
+    if (buffer.length < 25 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WEBP') {
+      throw new PumpMetadataError('WebP token logos must include a valid RIFF/WEBP header.', 400);
+    }
+    const chunk = buffer.toString('ascii', 12, 16);
+    if (chunk === 'VP8X') {
+      if (buffer.length < 30) throw new PumpMetadataError('WebP extended image header is truncated.', 400);
+      width = 1 + buffer.readUIntLE(24, 3);
+      height = 1 + buffer.readUIntLE(27, 3);
+    } else if (chunk === 'VP8L') {
+      if (buffer[20] !== 0x2f) throw new PumpMetadataError('WebP lossless image header is invalid.', 400);
+      const b0 = buffer[21];
+      const b1 = buffer[22];
+      const b2 = buffer[23];
+      const b3 = buffer[24];
+      width = 1 + (((b1 & 0x3f) << 8) | b0);
+      height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+    } else if (chunk === 'VP8 ') {
+      if (buffer.length < 30 || buffer[23] !== 0x9d || buffer[24] !== 0x01 || buffer[25] !== 0x2a) {
+        throw new PumpMetadataError('WebP lossy frame header is invalid.', 400);
+      }
+      width = buffer.readUInt16LE(26) & 0x3fff;
+      height = buffer.readUInt16LE(28) & 0x3fff;
+    } else {
+      throw new PumpMetadataError('WebP token logos must use a supported VP8, VP8L or VP8X image frame.', 400);
+    }
+  } else {
+    throw new PumpMetadataError('Token logo must be PNG, JPEG or WebP.', 400);
+  }
+
+  if (width < 1 || height < 1 || width > 4096 || height > 4096 || width * height > 16_777_216) {
+    throw new PumpMetadataError('Token logo dimensions must be between 1×1 and 4096×4096 pixels (16 megapixels maximum).', 400);
+  }
+}
+
 /**
  * Pins a browser-uploaded token logo and Metaplex-compatible metadata JSON to
  * public IPFS storage. Only the server sees the Pinata JWT. This path is
@@ -461,6 +537,7 @@ export async function uploadMeteoraTokenMetadataFromBytes(
     throw new PumpMetadataError('Token logo must be a non-empty image of 5 MB or smaller.', 400);
   }
   const downloaded = validateImageBytes(imageBytes, mimeType);
+  validateMeteoraImageDimensions(downloaded.bytes, downloaded.mimeType);
   const imageFile = new Blob([Buffer.from(downloaded.bytes)], { type: downloaded.mimeType });
   const fetchImpl = dependencies.fetch ?? fetch;
   const safeName = input.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'token';
