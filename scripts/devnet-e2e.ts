@@ -400,8 +400,7 @@ async function fundEphemeralDevnetWallet(
     if (!faucet) {
       throw new Error(
         'The ephemeral Devnet payer has only ' + balance.toString() +
-        ' lamports, and the public proof-of-work faucets with difficulty ≤ ' + POW_DIFFICULTY_LIMIT +
-        ' have no funded reward accounts. No WELP lifecycle transaction was sent.',
+        ' lamports. No funded faucet was found in the completed difficulty scans or bounded fallback checks; oversized tiers, if any, were skipped rather than treated as empty. No WELP lifecycle transaction was sent.',
       );
     }
 
