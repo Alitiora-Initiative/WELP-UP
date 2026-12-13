@@ -149,12 +149,30 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) {
       unsupported.push('The PoolConfig applies an additional migration fee; the WELP launch profile requires the full 35 SOL quote threshold without a migration fee.');
     }
+    if (config.sqrtStartPriceRaw <= 0n || config.migrationSqrtPriceRaw <= 0n) {
+      unsupported.push('The PoolConfig is missing a valid starting or migration square-root price, so the requested market-cap targets cannot be verified.');
+    }
+    if (config.curve.length === 0) {
+      unsupported.push('The PoolConfig has no non-empty liquidity distribution curve.');
+    } else {
+      let priorPrice = config.sqrtStartPriceRaw;
+      for (const [index, point] of config.curve.entries()) {
+        if (point.sqrtPriceRaw <= priorPrice || point.liquidityRaw <= 0n) {
+          unsupported.push('The PoolConfig liquidity curve contains a non-increasing price point or a zero-liquidity segment at point ' + index + '.');
+          break;
+        }
+        priorPrice = point.sqrtPriceRaw;
+      }
+    }
+    if (config.enableFirstSwapWithMinFee !== 0) {
+      unsupported.push('The PoolConfig enables the minimum-fee first-swap override, which conflicts with the 20% anti-sniper first-period fee.');
+    }
     if (config.migrationBaseThresholdRaw !== 0n) {
       unsupported.push('The PoolConfig has a base-token migration threshold as well as the requested 35 SOL quote threshold.');
     }
-    if (config.partnerLiquidityVesting.initialized !== 0 || config.partnerLiquidityVesting.vestingPercentage !== 0
-      || config.creatorLiquidityVesting.initialized !== 0 || config.creatorLiquidityVesting.vestingPercentage !== 0) {
-      unsupported.push('The PoolConfig includes additional time-based liquidity vesting; the requested 100% permanently locked split requires no vested/claimable LP allocation.');
+    if (config.partnerLiquidityVesting.vestingPercentage !== 0
+      || config.creatorLiquidityVesting.vestingPercentage !== 0) {
+      unsupported.push('The PoolConfig includes additional time-based vested LP allocations; the requested 50/50 locked split requires zero vested/claimable LP allocation.');
     }
     if (!matchesSolTarget(curveMarketCaps.initialVirtualMarketCapSol, LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol)) {
       unsupported.push('The PoolConfig sqrt_start_price does not produce the requested approximately 18 SOL initial virtual market cap (±2%).');
