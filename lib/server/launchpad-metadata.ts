@@ -246,7 +246,6 @@ export async function createLaunchpadImageUploadUrl(
     headers: {
       Authorization: 'Bearer ' + jwt,
       'Content-Type': 'application/json',
-      Source: 'welpup-launchpad',
     },
     body: JSON.stringify({
       date: Math.floor(Date.now() / 1000),
