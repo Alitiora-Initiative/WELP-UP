@@ -38,7 +38,7 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   const cliRpc = read('scripts/lib/helius-rpc.ts');
   const shell = read('components/TerminalShell.tsx');
   assert.match(read('src/config/launchpad.ts'), /HELIUS_RPC_URL/);
-  assert.match(rpc, /HELIUS_API_KEY/);
+  assert.match(read('src/config/launchpad.ts'), /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
   assert.match(rpc, /getRpcUrl\(\)/);
   assert.match(read('scripts/lib/helius-rpc.ts'), /getRpcUrl\(\)/);
