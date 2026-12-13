@@ -94,3 +94,52 @@
   .wl-live-chart-canvas { height:280px; }
   .wl-live-chart-foot { flex-direction:column; gap:4px; }
 }
+
+
+/* Stage 1 device grid: 320px swap desk on laptops and 380px on wide desktop. */
+.wl-war-mobile-tabs { display: none; }
+@media (min-width: 901px) and (max-width: 1439px) {
+  .wl-war-room { width: min(100% - 32px, 1440px); }
+  .wl-war-main-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+}
+@media (min-width: 1440px) {
+  .wl-war-room { width: min(100% - 48px, 1440px); }
+  .wl-war-main-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; }
+}
+@media (max-width: 640px) {
+  .wl-war-room { width: calc(100% - 24px); padding-top: 18px; }
+  .wl-war-mobile-tabs {
+    position: sticky; top: 60px; z-index: 50; display: grid;
+    grid-template-columns: .85fr 1.1fr 1.45fr; gap: 4px;
+    margin: 0 0 12px; padding: 4px; border: 1px solid #29362b;
+    border-radius: 9px; background: rgba(9, 15, 10, .97);
+    box-shadow: 0 8px 22px rgba(0,0,0,.28); backdrop-filter: blur(14px);
+  }
+  .wl-war-mobile-tabs button {
+    min-width: 0; min-height: 44px; padding: 0 5px; border: 1px solid transparent;
+    border-radius: 6px; background: transparent; color: #91a08f;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .wl-war-mobile-tabs button.active { border-color: #566d3b; background: #1b2817; color: #d5f79c; }
+  .wl-war-room[data-mobile-view="info"] .wl-war-main-grid { display: none; }
+  .wl-war-room[data-mobile-view="info"] .wl-war-lower-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .wl-war-room[data-mobile-view="chart"] .wl-swap-panel,
+  .wl-war-room[data-mobile-view="chart"] .wl-war-lower-grid,
+  .wl-war-room[data-mobile-view="trade"] .wl-chart-panel,
+  .wl-war-room[data-mobile-view="trade"] .wl-war-lower-grid,
+  .wl-war-room[data-mobile-view="trade"] .wl-war-progress-panel { display: none; }
+  .wl-war-main-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .wl-war-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .wl-war-kpis > div { padding: 10px; }
+  .wl-war-kpis strong { font-size: 13px; }
+  .wl-war-ca { align-items: stretch; flex-direction: column; gap: 8px; }
+  .wl-war-ca button { align-self: stretch; min-height: 44px; }
+  .wl-war-panel, .wl-war-progress-panel { padding: 12px; }
+  .wl-chart-panel .wl-live-chart-canvas { height: 250px; }
+  .wl-trade-amount input { min-height: 44px; font-size: 16px !important; }
+  .wl-side-toggle button, .wl-trade-disabled { min-height: 44px; }
+  .wl-war-hero p, .wl-trade-reason, .wl-audit-note, .wl-war-progress-panel p { font-size: 13px; }
+  .wl-war-lower-grid { grid-template-columns: minmax(0, 1fr); }
+  .wl-trade-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .wl-trade-row a { display: none; }
+}
