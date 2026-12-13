@@ -4,6 +4,29 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
+
+test('manual Stage 1 certification uses a persistent Devnet signer and the 0.05 SOL funding gate', () => {
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  const e2e = read('scripts/devnet-e2e.ts');
+  const bootstrap = read('scripts/bootstrap-devnet-test-keypair.ts');
+  const candles = read('app/api/pools/[mint]/candles/route.ts');
+  assert.match(workflow, /HELIUS_API_KEY:\s*\$\{\{\s*secrets\.HELIUS_API_KEY\s*\}\}/);
+  assert.match(workflow, /DEVNET_TEST_KEYPAIR:\s*\$\{\{\s*secrets\.DEVNET_TEST_KEYPAIR\s*\}\}/);
+  assert.match(workflow, /api\/pools\/\$MINT\/candles/);
+  assert.match(e2e, /process\.env\.DEVNET_TEST_KEYPAIR/);
+  assert.match(e2e, /Keypair\.fromSecretKey/);
+  assert.match(e2e, /MINIMUM_FUNDING_LAMPORTS = 50_000_000n/);
+  assert.match(e2e, /FIRST_BUY_LAMPORTS = 5_000_000n/);
+  assert.match(e2e, /FOLLOW_UP_BUY_LAMPORTS = 5_000_000n/);
+  assert.match(e2e, /new URL\('https:\/\/devnet\.helius-rpc\.com\/'\)/);
+  assert.match(e2e, /new URL\('https:\/\/api\.devnet\.solana\.com\/'\)/);
+  assert.match(e2e, /searchParams\.set\('api-key', apiKey\)/);
+  assert.match(bootstrap, /gh',\s*\['secret',\s*'set',\s*'DEVNET_TEST_KEYPAIR'/);
+  assert.match(bootstrap, /secretBytes|secretKey/);
+  assert.match(candles, /getPoolDetail|detailResponse/);
+  assert.match(candles, /candles/);
+});
+
 test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mainnet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
   const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
