@@ -70,12 +70,12 @@ test('signed direct image uploads are limited by exact size and MIME type', asyn
     fetch: async (url, init) => {
       requests.push({ url, init });
       return new Response(JSON.stringify({
-        data: 'https://uploads.pinata.cloud/v3/files/123?X-Algorithm=PINATA1&X-Signature=test',
+        data: 'https://uploads.pinata.cloud/v3/files?X-Algorithm=PINATA1&X-Signature=test',
       }), { status: 200 });
     },
   });
   assert.equal(result.expiresInSeconds, 300);
-  assert.match(result.uploadUrl, /^https:\/\/uploads\.pinata\.cloud\/v3\/files\//);
+  assert.match(result.uploadUrl, /^https:\/\/uploads\.pinata\.cloud\/v3\/files\?/);
   assert.equal(requests.length, 1);
   const sent = JSON.parse(String(requests[0].init.body));
   assert.equal(sent.network, 'public');
@@ -86,7 +86,7 @@ test('signed direct image uploads are limited by exact size and MIME type', asyn
   await assert.rejects(
     () => createLaunchpadImageUploadUrl(input, 'image/png', 5 * 1024 * 1024 + 1, png(), {
       jwt: 'server-only-test-jwt',
-      fetch: async () => new Response(JSON.stringify({ data: 'https://uploads.pinata.cloud/v3/files/123?sig=x' }), { status: 200 }),
+      fetch: async () => new Response(JSON.stringify({ data: 'https://uploads.pinata.cloud/v3/files?sig=x' }), { status: 200 }),
     }),
     /5 MB/i,
   );
