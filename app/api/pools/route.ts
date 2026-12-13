@@ -90,7 +90,7 @@ function isNewPool(pool: PoolResponse) {
   return !pool.migrated && pool.progressBps < 8_000;
 }
 
-function compareProgress(a: PoolResponse, b: PoolResponse) {
+function compareProgress(a: { progressBps: number }, b: { progressBps: number }) {
   return b.progressBps - a.progressBps;
 }
 
