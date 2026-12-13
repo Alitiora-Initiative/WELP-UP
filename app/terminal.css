@@ -3314,7 +3314,9 @@ html, body { background: #080908 !important; color: #f0f3ec !important; }
   width: 100%;
   overflow-x: clip;
 }
-.command-content,
+.command-content {
+  width: calc(100% - var(--command-sidebar-width));
+}
 .site-main {
   width: 100%;
 }
