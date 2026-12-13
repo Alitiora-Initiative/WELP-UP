@@ -7,9 +7,9 @@ export const metadata = {
 };
 
 const chapters = [
-  ['01', 'Abstract', 'A browser-based Solana market research and wallet-signed trading console with a staged Meteora DBC Launch Studio.'],
+  ['01', 'Abstract', 'A non-custodial Solana memecoin launchpad terminal with live Meteora DBC and DAMM v2 telemetry.'],
   ['02', 'Design principles', 'User-controlled signing, observable inputs, fail-closed behavior, verifiable history, least authority, and transparent economics.'],
-  ['03', 'Current system', 'Live market discovery, deterministic signals, user-signed Jupiter swaps, public wallet reads and read-only Meteora DBC discovery on production main.'],
+  ['03', 'Current system', 'Helius-backed DBC pool discovery, IPFS metadata preparation, parsed on-chain trade history, accrued fees and wallet holdings.'],
   ['04', 'Vault architecture', 'Anchor vault and treasury source exists for engineering, but is not a verified production custody deployment and must not receive deposits.'],
   ['05', 'Agents and copy trading', 'The current analyst is read-only. No autonomous execution, copy trading or unattended signer is enabled.'],
   ['06', 'Fees and governance', 'The 0.50% WELP fee and 60/40 epoch distribution are policy design, not live revenue. A Jupiter referral fee is separate and only active when its server-side account is configured and verified.'],
@@ -24,14 +24,14 @@ export default function WhitepaperPage() {
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
           <div className="editorial-meta"><span>VERSION 1.2</span><span>13 DECEMBER 2026</span><span>SOLANA NETWORK</span></div>
           <h1>WELP UP<span>!</span></h1>
-          <p className="editorial-deck">A browser-based Solana market research and wallet-signed trading console, with a staged Meteora DBC Launch Studio.</p>
+          <p className="editorial-deck">A non-custodial Solana memecoin launchpad and trading terminal, powered by direct Meteora DBC state reads and staged DAMM v2 verification.</p>
         </header>
 
         <section className="editorial-notice" aria-label="Current product status">
           <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
           <div>
             <strong>Current product status</strong>
-            <p>This paper distinguishes available application functionality from gated protocol designs. Meteora DBC is read-only on production main; PumpPortal is a separate legacy launch provider. The vault is not deployed or audited on mainnet, unattended agents are not active, and WELP’s proposed 0.50% fee is not live treasury revenue. This document is not an investment offer or security audit.</p>
+            <p>This paper distinguishes implemented on-chain read paths and metadata preparation from disabled Solana transaction builders. Pool creation, swaps, claims and DAMM v2 migration remain release-gated. This document is not an investment offer or security audit.</p>
           </div>
         </section>
 
@@ -74,13 +74,13 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">03 / CURRENT SYSTEM</span>
           <h2>What the application does today.</h2>
           <div className="editorial-detail-list">
-            <div><strong>Market data and signals</strong><p>The web application reads Solana token and market information from Jupiter Token API v2. Eligibility is calculated from provider fields and explicit risk rules. Missing or stale data should be shown as unavailable, not replaced with fabricated values.</p></div>
-            <div><strong>Wallet and swap flow</strong><p>The interface requests a Jupiter Swap API v2 order only after input validation, Webacy screening and configured referral checks, then hands the transaction to the connected wallet for signing. A quote is not a fill; a confirmed transaction signature is evidence of execution.</p></div>
-            <div><strong>Automation and AI research</strong><p>The AI analyst provides one-request read-only commentary over a bounded market snapshot. It has no signing, order, transaction or wallet tools. No unattended trading agent or persistent background execution service is enabled.</p></div>
+            <div><strong>Market data and signals</strong><p>The launchpad reads Meteora DBC PoolConfig and VirtualPool accounts through Helius RPC. It derives reserves, Q64.64 spot price, FDV and migration progress from chain state. Missing or stale data is unavailable, not replaced with fabricated values.</p></div>
+            <div><strong>Wallet and swap flow</strong><p>The current release exposes real DBC telemetry and wallet holdings, but does not submit DBC or DAMM v2 trade transactions. A later SDK bridge must simulate the exact message and request signing from the connected Wallet Standard provider only.</p></div>
+            <div><strong>Automation and AI research</strong><p>There is no unattended signer, server-side private key or automatic launch/trade process.</p></div>
             <div><strong>Portfolio and activity</strong><p>Public wallet balances and transaction signatures are read from Solana RPC. Local snapshots and preferences are supplemental, may be cleared by the browser, and are not a complete accounting record.</p></div>
             </div>
             <div className="editorial-detail-list">
-            <div><strong>Launch Studio and providers</strong><p>Production Meteora DBC support verifies a partner PoolConfig and discovers real pools; it does not submit create, buy, sell, claim or migration transactions. PumpPortal/Pump.fun remains a separate legacy provider route and is not a Meteora launch.</p></div>
+            <div><strong>Launch Studio and providers</strong><p>The creator studio prepares and pins Metaplex-style image metadata to IPFS. Pool creation, first-buy, DBC swaps, claims and migration remain disabled until dependency audit and end-to-end Devnet lifecycle tests pass.</p></div>
             </div>
         </section>
 
