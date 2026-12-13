@@ -8,7 +8,6 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import BN from 'bn.js';
 import { DynamicBondingCurveClient, MigrationOption } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { ComputeBudgetProgram, Connection, Keypair, PublicKey, sendAndConfirmTransaction } from '@solana/web3.js';
 import { ACTIVE_CLUSTER, getRpcUrl } from '../src/config/launchpad.ts';
