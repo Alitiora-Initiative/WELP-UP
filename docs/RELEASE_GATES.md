@@ -10,6 +10,12 @@
 - Secret scan; no secrets in source, client bundles or logs.
 - Responsive preview checks and current README/docs/limits in the same PR.
 
+## Market scoring
+
+- `welp-market-quality-v2` reports a 0–100 weighted heuristic and returns its model ID, score range and 80-point entry floor from the market API.
+- Regression tests cover Watch versus Blocked, missing-data warnings and the rule that missing trade counts receive no positive buy-pressure points.
+- UI and docs must not describe scores as probabilities of profit or guaranteed safety.
+
 ## Manual Jupiter swaps
 
 - Verified Webacy allow result and configured server-owned Jupiter referral account/fee.
