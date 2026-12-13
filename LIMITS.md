@@ -41,7 +41,7 @@ The `/rewards` Mainnet admin card is enabled solely for creating the reusable DB
 - Quick sell from portfolio.
 - Any 100% LP-locked claim after migration.
 
-These controls stay disabled until the current SDK dependency graph passes the production security audit and the full Devnet lifecycle (create, buy, sell, claims, migration, position-lock verification) passes. No server-side private key is accepted.
+These controls stay disabled until the production dependency audit and Snyk review are both green, the full Devnet lifecycle (create, buy, sell, claims, migration, position-lock verification) passes, and the resulting account state is independently reviewed. The upstream `bigint-buffer@1.1.5` issue is currently handled by the private pure-JavaScript compatibility package at `vendor/bigint-buffer`; CI's npm audit passes for that local dependency graph, but this is not an upstream patch or independent security audit. The separate Snyk required status still reports one failed check. No server-side private key is accepted.
 
 ## Security display rules
 
