@@ -21,6 +21,8 @@ export const POW_FAUCET_PROGRAM_ID = new PublicKey(
   'PoWSNH2hEZogtCg1Zgm51FnkmJperzYDgPK4fvs8taL',
 );
 export const POW_FAUCET_MIN_REWARD_LAMPORTS = 895_880n;
+// The upstream devnet-pow CLI requests an RPC airdrop when its payer has less than 5,000 lamports.
+export const POW_MINIMUM_PAYER_BALANCE_LAMPORTS = 5_000n;
 
 const DIFFICULTY_ACCOUNT_DISCRIMINATOR = createHash('sha256')
   .update('account:Difficulty')

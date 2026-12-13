@@ -118,6 +118,8 @@ test('no unapproved partner private key is introduced into operator scripts', ()
 test('Devnet funding falls through to the documented on-chain proof-of-work faucet', () => {
   const devnet = read('scripts/devnet-e2e.ts');
   assert.match(devnet, /pow_faucet_only/);
+  assert.match(devnet, /POW_MINIMUM_PAYER_BALANCE_LAMPORTS/);
+  assert.match(devnet, /if \(balance < POW_MINIMUM_PAYER_BALANCE_LAMPORTS\)/);
   assert.match(devnet, /discoverPowFaucets/);
   assert.match(devnet, /claimPowReward/);
   assert.match(devnet, /getMultipleAccountsInfo/);

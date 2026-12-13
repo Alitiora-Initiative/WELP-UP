@@ -41,6 +41,7 @@ import {
   encodeBase58,
   POW_FAUCET_DIFFICULTY_DISCRIMINATOR_BASE58,
   POW_FAUCET_PROGRAM_ID,
+  POW_MINIMUM_PAYER_BALANCE_LAMPORTS,
   type PowFaucetCandidate,
   type PowFaucetSpecAccount,
 } from './lib/devnet-pow.ts';
@@ -393,6 +394,14 @@ async function fundEphemeralDevnetWallet(
   const target = BigInt(AIRDROP_LAMPORTS);
   const proofOfWorkClaims: DevnetFundingReport['proofOfWorkClaims'] = [];
   let balance = BigInt(await connection.getBalance(payer.publicKey, 'confirmed'));
+  if (balance < POW_MINIMUM_PAYER_BALANCE_LAMPORTS) {
+    throw new Error(
+      'The ephemeral Devnet payer has ' + balance.toString() +
+      ' lamports; the upstream devnet-pow flow requires at least ' +
+      POW_MINIMUM_PAYER_BALANCE_LAMPORTS.toString() +
+      ' lamports before it can submit a PoW claim transaction. The RPC airdrop/bootstrap did not provide a starter fee balance. No WELP lifecycle transaction was sent.',
+    );
+  }
   let faucets = await discoverPowFaucets(connection);
 
   while (balance < target && proofOfWorkClaims.length < POW_MAX_CLAIMS) {
