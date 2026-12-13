@@ -42,7 +42,7 @@ The portfolio reads a connected wallet's native SOL balance plus SPL Token and T
 
 ## 4. Target economics
 
-The source-controlled profile records a one-billion-token, six-decimal SPL target; WSOL quote token; 35 SOL quote-reserve migration threshold; 0.01 SOL creation fee with the protocol-enforced 90/10 partner/Meteora distribution; exponential anti-sniper fee target from 20% to approximately 0.9945% over 120 one-slot periods (reduction factor 247); quote-token fee collection; 50/50 split of the non-protocol fee share; 50/50 creator/partner permanent-locked LP allocation; and Q64.64 start/migration price targets for approximately 18/125 SOL total-supply FDV.
+The source-controlled profile records a one-billion-token, six-decimal SPL target; WSOL quote token; 35 SOL quote-reserve migration threshold; 0.01 SOL creation fee with the protocol-enforced 90/10 partner/Meteora distribution; exponential anti-sniper fee target from 20% to approximately 0.9945% over 120 one-slot periods (reduction factor 247); quote-token fee collection; 50/50 split of the non-protocol fee share; 50/50 creator/partner permanent-locked LP allocation; and Q64.64 start/migration price targets for approximately 18/128.5243 SOL total-supply FDV.
 
 These are proposed settings. The current PoolConfig decoder checks the supported fields, including the curve prices, token supply, fee scheduler, fee destinations, liquidity vesting and LP allocation; any additional/unrecognized protocol behavior still requires independent review. At period 120, the nearest integer reduction factor yields approximately 0.9945% gross trade fee: around 0.1989% protocol, 0.3978% creator and 0.3978% partner of gross trading volume. All UI displays must use actual on-chain values once configured.
 
