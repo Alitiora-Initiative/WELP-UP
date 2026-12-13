@@ -4,7 +4,7 @@ This document describes the branch implementation, not a guarantee that the requ
 
 ## DBC configuration
 
-- `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` are public constants in `src/config/launchpad.ts`. Both are empty by default.
+- `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` are public constants in `src/config/launchpad.ts` and remain empty until initialized. `PARTNER_FEE_CLAIMER` is set to the supplied public Trust Wallet address.
 - No DBC pool is listed unless a valid PoolConfig account is fetched from Helius and its owner, discriminator, layout and supported profile fields pass checks.
 - Helius and Pinata runtime credentials use only the existing `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT` names. If absent, services show an explicit configuration error.
 - The profile in `LAUNCHPAD_TARGETS` is a requested target, not an assertion that a live PoolConfig matches it.
@@ -31,7 +31,9 @@ This document describes the branch implementation, not a guarantee that the requ
 
 ## Transactions intentionally disabled
 
-- DBC pool creation / mint transaction.
+The `/rewards` Mainnet admin card is enabled solely for creating the reusable DBC PoolConfig. It requires the connected fee-claimer wallet, simulates the exact transaction, and verifies the created account before exposing the public address. It does not create a token mint or pool.
+
+- DBC token pool creation / mint transaction.
 - Atomic initial buy.
 - DBC buy/sell swap.
 - Creator and partner DBC fee claims.
