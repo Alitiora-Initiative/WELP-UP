@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('manual swap documentation does not reintroduce a WELP buy-size ceiling', () => {
+test('manual Jupiter swap documentation does not reintroduce a WELP buy-size ceiling', () => {
   const limits = read('LIMITS.md');
   const safety = read('components/SafetyPage.tsx');
   const readme = read('README.md');
@@ -16,14 +16,17 @@ test('manual swap documentation does not reintroduce a WELP buy-size ceiling', (
   assert.doesNotMatch(readme, /0\.02\s*SOL/);
 });
 
-test('production Meteora is documented as read-only and PumpPortal as a separate path', () => {
+test('launchpad documentation distinguishes actual RPC features from disabled transactions', () => {
   const readme = read('README.md');
-  const docs = read('docs/METEORA_DBC_INTEGRATION.md');
-  assert.match(readme, /read-only for DBC discovery/i);
-  assert.match(readme, /Meteora transaction creation, wallet submission and graduation are not enabled/i);
-  assert.match(readme, /A separate PumpPortal\/Pump\.fun user-signed route/i);
-  assert.match(docs, /No production Meteora transaction submission is enabled/);
-  assert.match(docs, /PumpPortal\/Pump.fun as a separate.*legacy launch integration/i);
+  const limits = read('LIMITS.md');
+  const integration = read('docs/METEORA_DBC_INTEGRATION.md');
+  assert.match(readme, /directly from Solana RPC/i);
+  assert.match(readme, /Metadata.*PINATA_JWT/i);
+  assert.match(readme, /Pool creation.*not enabled|does `not` yet create a DBC pool/i);
+  assert.match(limits, /Claims remain disabled|claim transactions/i);
+  assert.match(integration, /DBC transaction creation, swaps, fee claims and DAMM v2 migration submission remain disabled/i);
+  assert.match(readme, /A DBC.*migrated.*does not prove/i);
+  assert.match(readme, /existing secret names/i);
 });
 
 test('retired standalone Python runner and its controls are removed', () => {
@@ -40,7 +43,7 @@ test('market scoring v2 publishes a 0-100 quality score with separate Watch and 
   const markets = read('components/MarketBoard.tsx');
   const signals = read('components/SignalsBoard.tsx');
   const safety = read('components/SafetyPage.tsx');
-  const docs = [read('README.md'), read('LIMITS.md'), read('ROADMAP.md'), read('WHITEPAPER.md'), read('docs/ARCHITECTURE.md')].join('\\n');
+  const docs = [read('README.md'), read('LIMITS.md'), read('ROADMAP.md'), read('WHITEPAPER.md'), read('docs/ARCHITECTURE.md')].join('\n');
   assert.match(scorer, /id: 'welp-market-quality-v2'/);
   assert.match(scorer, /scoreMin: 0/);
   assert.match(scorer, /scoreMax: 100/);
