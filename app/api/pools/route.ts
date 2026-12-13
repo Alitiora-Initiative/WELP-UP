@@ -18,6 +18,8 @@ export const revalidate = 5;
 const MAX_POOLS = 250;
 const SUPPLY_BATCH_SIZE = 100;
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+const SPL_TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const PRICE_URL = 'https://api.jup.ag/price/v3?ids=' + WSOL_MINT;
 
 type RpcProgramAccount = {
@@ -58,7 +60,8 @@ type PoolResponse = {
 };
 
 function readMintSupply(account: RpcMintAccount): { supply: bigint; decimals: number } | null {
-  if (!account || !Array.isArray(account.data) || typeof account.data[0] !== 'string') return null;
+  if (!account || ![SPL_TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].includes(account.owner)) return null;
+  if (!Array.isArray(account.data) || typeof account.data[0] !== 'string') return null;
   const bytes = Buffer.from(account.data[0], 'base64');
   if (bytes.length < 82) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
