@@ -104,6 +104,15 @@ test('all primary Stage 1 surfaces remain inside every target viewport', async (
       expect(response?.status(), surface.name + ' response status').toBeLessThan(500);
       await page.locator('main').first().waitFor({ state: 'attached' });
 
+      if (viewport.width <= 640) {
+        await expect(page.locator('.command-mobile-bottom-nav'), viewport.name + ' mobile bottom nav').toBeVisible();
+      } else {
+        await expect(page.locator('.command-mobile-bottom-nav'), viewport.name + ' desktop navigation').toBeHidden();
+      }
+      if (surface.name === 'token war room' && viewport.width <= 640) {
+        await expect(page.locator('.wl-war-mobile-tabs'), viewport.name + ' token view switcher').toBeVisible();
+      }
+
       const metrics = await page.evaluate(() => ({
         innerWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
@@ -112,10 +121,24 @@ test('all primary Stage 1 surfaces remain inside every target viewport', async (
           const rect = main.getBoundingClientRect();
           return { left: rect.left, right: rect.right, width: rect.width };
         }),
+        rightEdgeOverflows: Array.from(document.querySelectorAll('body *')).flatMap((element) => {
+          const style = window.getComputedStyle(element);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.position === 'fixed' && style.transform.includes('translateX(-')) return [];
+          const rect = element.getBoundingClientRect();
+          if (rect.width <= 0 || rect.right <= window.innerWidth + 0.01 || rect.left >= window.innerWidth) return [];
+          return [{
+            tag: element.tagName,
+            id: element.id,
+            className: typeof element.className === 'string' ? element.className : '',
+            left: Math.round(rect.left * 100) / 100,
+            right: Math.round(rect.right * 100) / 100,
+          }];
+        }).slice(0, 20),
       }));
 
       expect(metrics.documentWidth, viewport.name + ' ' + surface.name + ' document scrollWidth').toBeLessThanOrEqual(metrics.innerWidth);
       expect(metrics.bodyWidth, viewport.name + ' ' + surface.name + ' body scrollWidth').toBeLessThanOrEqual(metrics.innerWidth);
+      expect(metrics.rightEdgeOverflows, viewport.name + ' ' + surface.name + ' visible element right-edge overflow').toEqual([]);
       for (const rect of metrics.mainRects) {
         expect(rect.left, viewport.name + ' ' + surface.name + ' main left edge').toBeGreaterThanOrEqual(-0.01);
         expect(rect.right, viewport.name + ' ' + surface.name + ' main right edge').toBeLessThanOrEqual(metrics.innerWidth + 0.01);
