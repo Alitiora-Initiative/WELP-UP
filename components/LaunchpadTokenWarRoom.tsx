@@ -100,11 +100,11 @@ function auditState(value: boolean | null | undefined) {
   return value === true ? 'Verified revoked' : value === false ? 'Authority active' : 'Unknown';
 }
 
-export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
+export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; initialBuy: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [buySize, setBuySize] = useState('0.1');
+  const [buySize, setBuySize] = useState(initialBuy);
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
 
   const refresh = useCallback(async () => {
