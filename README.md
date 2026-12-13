@@ -25,8 +25,8 @@ Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Ini
 - **Chain reads:** server-side Helius JSON-RPC using only the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` secret names. No database or indexer is required for this first read model.
 - **Pool discovery:** `getProgramAccounts` filters Meteora's DBC program by the configured PoolConfig. The decoder checks program ownership, published account discriminators, layout and config address before presenting a pool.
 - **Pool detail:** `getSignaturesForAddress` and parsed `getTransaction` results are reconciled against base/quote vault token-balance deltas. Failed transactions, non-pool activity and missing balance deltas are not shown as trades.
-- **Price:** spot price is decoded from the DBC Q64.64 square-root price using integer arithmetic. SOL/USD comes from the existing Jupiter public price feed. Total-supply valuation is labelled FDV, not circulating market cap.
-- **Metadata:** `/api/upload-metadata` validates the image content and metadata fields, then pins the image and metadata JSON through the existing `PINATA_JWT`.
+- **Price:** spot price is decoded from the DBC Q64.64 square-root price using integer arithmetic. SOL/USD comes from a public DEX Screener WSOL pair selected by USD liquidity; if no valid pair is available, USD values remain unavailable. Token names, tickers and image URIs are fetched for the actual DBC mints through Helius DAS `getAssetBatch`. Total-supply valuation is labelled FDV, not circulating market cap.
+- **Metadata:** `/api/upload-metadata` validates image headers and metadata fields, issues a short-lived size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload, then pins the Metaplex JSON server-side through the existing `PINATA_JWT`.
 - **Configuration:** public `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` constants live in `src/config/launchpad.ts`. They are empty by default. No new environment variable or database is required.
 - **Operator scripts:** `launchpad:init`, `launchpad:claim-scan` and `launchpad:migrate-check` are read-only verification/preflight commands. They do not create, claim or migrate transactions.
 
@@ -46,7 +46,7 @@ A DBC state showing `migrated = true` does not prove that 100% of DAMM v2 liquid
 
 ## Existing deployment secrets
 
-The runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. These secret names were **not present in the Vercel project environment inventory at the time this branch was prepared**. Until an operator configures the existing credentials in Vercel, live pool discovery and metadata pinning return an explicit unconfigured/error state. Never paste secret values into source, public config, issues or chat.
+The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. These secret names were **not present in the Vercel project environment inventory at the time this branch was prepared**. Until an operator configures the existing credentials in Vercel, live pool discovery and metadata pinning return an explicit unconfigured/error state. Never paste secret values into source, public config, issues or chat.
 
 Vercel's `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are deployment/CI credentials, not browser/runtime configuration. They must remain in the GitHub/Vercel integration and must not be shipped to client code.
 
