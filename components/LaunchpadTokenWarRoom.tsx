@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CandlestickChart, Clock3, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
 type Trade = { signature: string; timestamp: number; side: 'buy' | 'sell'; amountTokens: string; amountSol: string; priceSol: string; feeLamports: string };
@@ -111,6 +112,18 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
   const [error, setError] = useState('');
   const [buySize, setBuySize] = useState(initialBuy);
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  async function copyMint() {
+    try {
+      await navigator.clipboard.writeText(mint);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+  }
+
+  const solscanCluster = ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '';
 
   const refresh = useCallback(async () => {
     try {
@@ -142,7 +155,15 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
       <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
       <section className="wl-war-hero">
         <div><div className="wl-war-eyebrow">TOKEN WAR ROOM / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Helius RPC. Every balance, reserve, trade and authority status is derived from chain data.</p></div>
-        <a href={'https://solscan.io/token/' + encodeURIComponent(mint)} target="_blank" rel="noreferrer" className="wl-war-explorer">Open mint <ExternalLink size={13} /></a>
+        <a href={'https://solscan.io/token/' + encodeURIComponent(mint) + solscanCluster} target="_blank" rel="noreferrer" className="wl-war-explorer">View on Solscan <ExternalLink size={13} /></a>
+      </section>
+
+      <section className="wl-war-ca" aria-label="Token contract address">
+        <div><span>CONTRACT ADDRESS · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span><code title={mint}>{mint}</code></div>
+        <button type="button" onClick={() => void copyMint()} aria-live="polite">
+          {copyState === 'copied' ? <Check size={13} /> : <Copy size={13} />}
+          {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy CA'}
+        </button>
       </section>
 
       {error ? <div className="wl-war-error" role="alert">{error}</div> : null}
@@ -186,7 +207,7 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
                     <b className={trade.side === 'buy' ? 'is-buy' : 'is-sell'}>{trade.side.toUpperCase()}</b>
                     <span>{trade.amountTokens} tokens</span>
                     <strong>{trade.amountSol} SOL</strong>
-                    <a href={'https://solscan.io/tx/' + encodeURIComponent(trade.signature)} target="_blank" rel="noreferrer" aria-label="View trade transaction"><ExternalLink size={12} /></a>
+                    <a href={'https://solscan.io/tx/' + encodeURIComponent(trade.signature) + solscanCluster} target="_blank" rel="noreferrer" aria-label="View trade transaction"><ExternalLink size={12} /></a>
                   </div>
                 )) : <div className="wl-war-empty">No parsed swaps for this pool yet.</div>}
               </div>
