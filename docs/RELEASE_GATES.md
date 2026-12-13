@@ -32,6 +32,14 @@
 - Zero-trade pools show an empty history state. No fake candles or fills.
 - The DBC migration flag is not used as proof of DAMM v2 LP locking.
 
+## Scoped Mainnet PoolConfig creation
+
+- Mainnet admin card is rendered only while `MAINNET_DBC_CONFIG` is empty.
+- The current connected address must equal `PARTNER_FEE_CLAIMER`; no server-side signer or WalletConnect project ID is used.
+- Build `createConfig2` from the shared target builder, set fee claimer and leftover receiver to the partner key, and obtain the rent/fee estimates from the exact transaction.
+- Simulate before requesting wallet approval; confirm the signature and re-fetch the PoolConfig on Mainnet; verify fee claimer, quote mint, migration threshold, exponential fee schedule, fee split and permanent-lock allocations.
+- Copy the verified public address into `MAINNET_DBC_CONFIG` and redeploy before claiming the active Mainnet config is ready.
+
 ## Transaction enablement
 
 Before enabling pool creation, atomic initial buy, swap, claims or migration:
