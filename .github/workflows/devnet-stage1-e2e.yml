@@ -183,6 +183,7 @@ jobs:
           git push origin main:main
 
       - name: Delete all non-main branches after successful certification
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
