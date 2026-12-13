@@ -136,7 +136,7 @@ export function PartnerMainnetConfigCard() {
   const [createdAddress, setCreatedAddress] = useState('');
   const [rentLamports, setRentLamports] = useState<number | null>(null);
   const [networkFeeLamports, setNetworkFeeLamports] = useState<number | null>(null);
-  const [loadingSaved, setLoadingSaved] = useState(false);
+  const [loadingSaved, setLoadingSaved] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [creating, setCreating] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied'>('idle');
@@ -164,9 +164,12 @@ export function PartnerMainnetConfigCard() {
   const canSignMainnetConfig = standardCanSign || trustCanSign;
 
   useEffect(() => {
-    const provider = window.trustwallet?.solana ?? null;
-    setTrustProvider(provider);
-    if (provider?.publicKey) setTrustAddress(addressString(provider.publicKey));
+    const timer = window.setTimeout(() => {
+      const provider = window.trustwallet?.solana ?? null;
+      setTrustProvider(provider);
+      if (provider?.publicKey) setTrustAddress(addressString(provider.publicKey));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const verifySavedAddress = useCallback(async (address: string) => {
@@ -181,13 +184,21 @@ export function PartnerMainnetConfigCard() {
   }, [partner, rpc]);
 
   useEffect(() => {
-    if (MAINNET_DBC_CONFIG.trim()) return;
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (!saved) return;
-    setLoadingSaved(true);
-    void verifySavedAddress(saved)
-      .catch(() => window.localStorage.removeItem(STORAGE_KEY))
-      .finally(() => setLoadingSaved(false));
+    const timer = window.setTimeout(() => {
+      if (MAINNET_DBC_CONFIG.trim()) {
+        setLoadingSaved(false);
+        return;
+      }
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        setLoadingSaved(false);
+        return;
+      }
+      void verifySavedAddress(saved)
+        .catch(() => window.localStorage.removeItem(STORAGE_KEY))
+        .finally(() => setLoadingSaved(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [verifySavedAddress]);
 
   const connectTrustWallet = useCallback(async () => {
