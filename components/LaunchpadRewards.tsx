@@ -14,7 +14,7 @@ type PoolFee = {
   migrated: boolean;
 };
 
-type Feed = { state?: string; error?: string; total?: number; new?: PoolFee[]; graduating?: PoolFee[]; graduated?: PoolFee[]; updatedAt?: string };
+type Feed = { state?: string; error?: string; total?: number; truncated?: boolean; new?: PoolFee[]; graduating?: PoolFee[]; graduated?: PoolFee[]; updatedAt?: string };
 
 function sum(values: PoolFee[], field: keyof PoolFee) {
   return values.reduce((total, pool) => total + BigInt(String(pool[field] ?? '0')), 0n);
@@ -81,6 +81,7 @@ export function LaunchpadRewards() {
         <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Claim your coin fees</h2><p>Creators claim their accrued quote-token fees from each DBC pool after signing the supported claim instruction.</p><button disabled><LockKeyhole size={13} /> Claim disabled pending SDK security and Devnet verification</button></article>
         <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>Partner fee collection</h2><p>The fee claimer configured in the PoolConfig can claim partner trading fees. Its public key is verified from the config; no private key is stored by WELP.</p><button disabled><LockKeyhole size={13} /> Claim disabled pending SDK security and Devnet verification</button></article>
       </section>
+      {feed?.truncated ? <div className="wl-rewards-error">Fee totals are limited to the first 250 discovered pools. The RPC discovery endpoint returned a truncated pool list; totals below are partial.</div> : null}
       <section className="wl-reward-pools">
         <div className="wl-reward-section-head"><div><span>ON-CHAIN FEE DETAIL</span><h2>Pools and accrued SOL</h2></div><small>{pools.length} pools · updated {updated || '—'}</small></div>
         {pools.length ? pools.map((pool) => (
