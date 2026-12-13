@@ -50,7 +50,7 @@ export type LaunchpadConfigSnapshot =
 const transactionBlockers = [
   'Meteora transaction builders are not enabled: the current DBC SDK dependency graph must pass production dependency and secret-scanning gates.',
   'Pool creation, first-buy, swaps, fee claims and DAMM v2 migration still require end-to-end Devnet simulation with the exact verified PoolConfig.',
-  'The operator must independently verify fee scheduling, token supply, creator/partner fee routing and post-migration permanent-lock allocations.',
+  'The production SDK transaction adapter, exact message simulation, creator/partner claim receipts and resulting DAMM v2 position/escrow state still require Devnet certification and independent review.',
 ];
 
 function fail(
