@@ -49,6 +49,14 @@ const navGroups: NavGroup[] = [
   },
 ];
 
+const mobileNavItems: Array<Pick<NavItem, 'label' | 'href' | 'icon'>> = [
+  { label: 'Home', href: '/', icon: LayoutDashboard },
+  { label: 'Coins', href: '/coins', icon: Coins },
+  { label: 'Launch', href: '/launch', icon: Activity },
+  { label: 'Rewards', href: '/rewards', icon: Wallet },
+  { label: 'Portfolio', href: '/portfolio', icon: Wallet },
+];
+
 function isActivePath(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 }
@@ -58,6 +66,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({});
+  const [solPriceUsd, setSolPriceUsd] = useState<number | null>(null);
 
   const currentPage = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
   const activeGroup = navGroups.find((group) =>
@@ -71,6 +80,24 @@ export function TerminalShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadSolPrice = async () => {
+      try {
+        const response = await fetch('/api/sol-usd', { cache: 'no-store' });
+        if (!response.ok) throw new Error('SOL price endpoint unavailable');
+        const payload = await response.json() as { priceUsd?: unknown };
+        const price = typeof payload.priceUsd === 'number' ? payload.priceUsd : Number(payload.priceUsd);
+        if (active) setSolPriceUsd(Number.isFinite(price) && price > 0 ? price : null);
+      } catch {
+        if (active) setSolPriceUsd(null);
+      }
+    };
+    void loadSolPrice();
+    const interval = window.setInterval(() => void loadSolPrice(), 30_000);
+    return () => { active = false; window.clearInterval(interval); };
   }, []);
 
   function toggleSidebar() {
@@ -161,6 +188,15 @@ export function TerminalShell({ children }: { children: ReactNode }) {
 
       <div className="command-content">
         <header className="command-header">
+          <div className="command-mobile-header-meta">
+            <Link href="/" className="command-mobile-brand" aria-label="WELP UP home">
+              <Image src="/welp-up-logo.svg" alt="WELP UP" width={34} height={34} priority />
+            </Link>
+            <span className="command-mobile-sol-pill" aria-label={solPriceUsd === null ? 'SOL price unavailable' : 'SOL price $' + solPriceUsd.toFixed(2)}>
+              <small>SOL</small>
+              <strong>{solPriceUsd === null ? '—' : '$' + solPriceUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            </span>
+          </div>
           <div className="command-header-left">
             <button
               type="button"
@@ -207,6 +243,18 @@ export function TerminalShell({ children }: { children: ReactNode }) {
           <small>Digital assets can lose all value. Review every wallet transaction.</small>
         </footer>
       </div>
+      <nav className="command-mobile-bottom-nav" aria-label="Primary mobile navigation">
+        {mobileNavItems.map((item) => {
+          const active = isActivePath(pathname, item.href);
+          const Icon = item.icon;
+          return (
+            <Link href={item.href} key={item.href} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={() => setMobileOpen(false)}>
+              <Icon size={18} strokeWidth={1.9} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }
