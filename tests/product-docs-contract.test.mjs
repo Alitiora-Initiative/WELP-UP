@@ -55,7 +55,7 @@ test('legacy WELP custom launch and PumpPortal creation route is not exposed in 
   assert.match(read('app/launch-studio/page.tsx'), /redirect\('\/launch'\)/);
   const nav = read('components/TerminalShell.tsx');
   assert.match(nav, /href: '\/launch'/);
-  assert.doesNotMatch(nav, /PumpPortal|Legacy launch studio|Swap desk/);
+  assert.doesNotMatch(nav, /PumpPortal|Legacy launch studio|Swap desk|href: '\/swap'|href: '\/launch-studio'/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.scripts['test:pump-metadata'], undefined);
   assert.equal(pkg.scripts['test:launchpad-config'], undefined);
