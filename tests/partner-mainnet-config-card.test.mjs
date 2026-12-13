@@ -15,7 +15,7 @@ test('rewards page mounts the partner Mainnet configuration card', () => {
 test('Mainnet config admin is tied to the exact configured partner key and hidden after config is set', () => {
   assert.match(config, /PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(component, /MAINNET_DBC_CONFIG\.trim\(\)/);
-  assert.match(component, /address === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /standardAddress === PARTNER_FEE_CLAIMER/);
   assert.match(component, /feeClaimer: partner/);
 });
 
