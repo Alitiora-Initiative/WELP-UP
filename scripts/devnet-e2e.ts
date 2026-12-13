@@ -422,6 +422,10 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     partnerClaimIncreaseLamports: string;
     creatorClaimIncreaseLamports: string;
     fundingBalanceLamports: string;
+    marketCapSol: string;
+    progressBps: number;
+    priceSol: string;
+    quoteReserveSol: string;
   };
 
   if (outputPath) {
@@ -438,6 +442,10 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
       'funding_balance_lamports=' + result.fundingBalanceLamports,
       'partner_claim_increase_lamports=' + result.partnerClaimIncreaseLamports,
       'creator_claim_increase_lamports=' + result.creatorClaimIncreaseLamports,
+      'market_cap_sol=' + result.marketCapSol,
+      'progress_bps=' + String(result.progressBps),
+      'price_sol=' + result.priceSol,
+      'quote_reserve_sol=' + result.quoteReserveSol,
     ].join('\n') + '\n');
   }
 
@@ -571,6 +579,10 @@ async function main(): Promise<void> {
       creatorClaimIncreaseLamports: creatorClaim.increaseLamports,
       fundingBalanceLamports: balanceLamports.toString(),
       migration,
+      marketCapSol: migration.marketCapSol,
+      progressBps: migration.progressBps,
+      priceSol: migration.priceSol,
+      quoteReserveSol: migration.quoteReserveSol,
       feeSplit: config.feeSplit,
     };
     await writeOutputs(report);
