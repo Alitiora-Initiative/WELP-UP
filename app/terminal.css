@@ -3430,10 +3430,10 @@ html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
   .command-header { gap: 9px; padding-inline: 14px; }
   .command-header-left, .command-header-actions { gap: 8px; }
   .command-top-nav { gap: 0; }
-  .command-nav-trigger { padding-inline: 5px; font-size: 9px; }
-  .command-breadcrumb { gap: 6px; font-size: 8px; }
-  .command-breadcrumb strong { font-size: 11px; }
-  .command-header-network { gap: 5px; font-size: 8px; }
+  .command-nav-trigger { padding-inline: 5px; font-size: 11px; }
+  .command-breadcrumb { gap: 6px; font-size: 10px; }
+  .command-breadcrumb strong { font-size: 12px; }
+  .command-header-network { gap: 5px; font-size: 9px; }
 }
 
 @media (max-width: 640px) {
@@ -3508,3 +3508,4 @@ html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
     margin-left: 0;
   }
 }
+
