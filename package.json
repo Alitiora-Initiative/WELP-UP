@@ -27,7 +27,8 @@
     "test:meteora-wallet": "node --experimental-strip-types --test tests/meteora-wallet.test.mjs",
     "test:swap-amount": "node --experimental-strip-types --test tests/swap-amount.test.mjs",
     "test:homepage-contract": "node --test tests/homepage-contract.test.mjs",
-    "test:meteora-dbc-transactions": "node --experimental-strip-types --test tests/meteora-dbc-transactions.test.mjs"
+    "test:meteora-dbc-transactions": "node --experimental-strip-types --test tests/meteora-dbc-transactions.test.mjs",
+    "test:meteora-metadata": "node --experimental-strip-types --test tests/meteora-metadata.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
