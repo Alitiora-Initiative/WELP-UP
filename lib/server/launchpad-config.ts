@@ -10,7 +10,7 @@ import {
   METEORA_DBC_WSOL_MINT,
   type MeteoraDbcPoolConfig,
 } from '@/lib/meteora-dbc';
-import { DBC_CONFIG_ADDRESS, LAUNCHPAD_TARGETS, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, DBC_CONFIG_ADDRESS, LAUNCHPAD_TARGETS, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
 type RpcAccountInfo = {
@@ -66,7 +66,7 @@ function fail(
     state,
     error,
     address: DBC_CONFIG_ADDRESS,
-    partnerFeeClaimer: PARTNER_FEE_CLAIMER,
+    partnerFeeClaimer: ACTIVE_CLUSTER === 'devnet' ? '' : PARTNER_FEE_CLAIMER,
     launchTransactionsEnabled: false,
     blockers: [...transactionBlockers, ...extra],
   };
@@ -140,7 +140,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       return fail('invalid_account', 'Account owner, discriminator or layout does not match the published Meteora DBC PoolConfig.');
     }
 
-    const effectiveClaimer = configuredClaimer || config.feeClaimer;
+    const effectiveClaimer = ACTIVE_CLUSTER === 'devnet' ? config.feeClaimer : (configuredClaimer || config.feeClaimer);
     const unsupported: string[] = [];
     const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
@@ -218,7 +218,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig migration quote threshold is not exactly 35 SOL.');
     }
-    if (configuredClaimer && configuredClaimer !== config.feeClaimer) {
+    if (ACTIVE_CLUSTER === 'mainnet-beta' && configuredClaimer && configuredClaimer !== config.feeClaimer) {
       unsupported.push('PARTNER_FEE_CLAIMER does not match the fee claimer decoded from PoolConfig.');
     }
     if (unsupported.length) {
