@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
+import { LaunchpadCandlestickChart } from '@/components/LaunchpadCandlestickChart';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
@@ -60,48 +61,6 @@ function amount(value: string | undefined) {
   return Number.isFinite(number) ? number.toLocaleString('en-US', { maximumFractionDigits: 6 }) : value;
 }
 
-function CandleChart({ candles }: { candles: Candle[] }) {
-  const points = useMemo(() => {
-    const rows = candles.filter((candle) =>
-      [candle.open, candle.high, candle.low, candle.close].every(Number.isFinite)
-      && candle.high > 0 && candle.low > 0,
-    ).slice(-70);
-    if (!rows.length) return [];
-    const min = Math.min(...rows.map((row) => row.low));
-    const max = Math.max(...rows.map((row) => row.high));
-    const range = Math.max(max - min, max * 0.000001, 1e-12);
-    return rows.map((row, index) => {
-      const x = 26 + index * (648 / Math.max(1, rows.length - 1));
-      const y = (value: number) => 228 - ((value - min) / range) * 190;
-      return {
-        x,
-        high: y(row.high),
-        low: y(row.low),
-        open: y(row.open),
-        close: y(row.close),
-        rising: row.close >= row.open,
-        time: row.time,
-      };
-    });
-  }, [candles]);
-
-  if (!points.length) {
-    return <div className="wl-chart-empty"><CandlestickChart size={21} /><strong>Awaiting First Trade</strong><span>No parsed swap transaction has been recorded for this pool yet. This is an empty on-chain history state, not demo chart data.</span></div>;
-  }
-
-  return (
-    <svg className="wl-candle-chart" viewBox="0 0 700 260" role="img" aria-label="Real DBC swap history candlestick chart">
-      {[40, 85, 130, 175, 220].map((y) => <line key={y} x1="20" y1={y} x2="680" y2={y} stroke="#27332b" strokeDasharray="3 5" />)}
-      {points.map((point) => (
-        <g key={point.time}>
-          <line x1={point.x} x2={point.x} y1={point.high} y2={point.low} stroke={point.rising ? '#a8d75b' : '#e7857b'} strokeWidth="1.4" />
-          <rect x={point.x - 3.2} y={Math.min(point.open, point.close)} width="6.4" height={Math.max(2, Math.abs(point.close - point.open))} rx="1" fill={point.rising ? '#a8d75b' : '#e7857b'} />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 function auditState(value: boolean | null | undefined) {
   return value === true ? 'Verified revoked' : value === false ? 'Authority active' : 'Unknown';
 }
@@ -140,14 +99,13 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    const interval = window.setInterval(() => { void refresh(); }, 5_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
 
   const pool = detail?.pool;
   const security = detail?.security;
   const trades = detail?.recentTrades ?? [];
-  const candles = detail?.candles ?? [];
   const migrated = Boolean(pool?.migrated);
 
   return (
@@ -178,8 +136,8 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
           <section className="wl-war-main-grid">
             <div className="wl-war-panel wl-chart-panel">
               <div className="wl-war-panel-head"><div><span>LIVE TRADE HISTORY</span><h2>Price action</h2></div><span className="wl-onchain-tag"><i /> RPC VERIFIED</span></div>
-              <CandleChart candles={candles} />
-              <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
+              <LaunchpadCandlestickChart mint={mint} />
+              <div className="wl-chart-foot"><span>5-second poll · multi-interval on-chain OHLCV</span><span>Source: pool vault token balance deltas</span></div>
             </div>
             <aside className="wl-war-panel wl-swap-panel">
               <div className="wl-war-panel-head"><div><span>TRADE TERMINAL</span><h2>{migrated ? 'DAMM v2 route' : 'DBC curve route'}</h2></div><Wallet size={17} /></div>
