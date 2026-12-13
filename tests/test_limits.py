@@ -24,7 +24,10 @@ class LimitsContractTests(unittest.TestCase):
         max_buy = cell("Maximum buy")
         min_equity = cell("Minimum estimated wallet equity to quote")
         fee_reserve = cell("SOL fee reserve check")
+        browser_buy = cell("Buy amount")
 
+        self.assertIn("no WELP per-buy minimum or maximum", browser_buy)
+        self.assertNotIn("0.02", browser_buy)
         self.assertIn("0.001", default_buy)
         self.assertIn("0.001", min_buy)
         self.assertIn("0.02", max_buy)
