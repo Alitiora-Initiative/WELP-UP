@@ -1,4 +1,4 @@
-import { encodeBase58 } from '@/lib/meteora-dbc';
+import { encodeBase58 } from './meteora-dbc.ts';
 
 export type MeteoraWalletAccount = {
   address: string;
