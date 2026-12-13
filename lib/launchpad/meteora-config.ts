@@ -50,7 +50,7 @@ export function buildWelpCurveConfig() {
           totalDuration: targets.feePeriods * targets.periodFrequencySlots,
         },
       },
-      dynamicFeeEnabled: true,
+      dynamicFeeEnabled: false,
       collectFeeMode: CollectFeeMode.QuoteToken,
       creatorTradingFeePercentage: targets.creatorTradingFeePercent,
       poolCreationFee: Number(targets.poolCreationFeeSol),
