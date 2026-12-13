@@ -26,6 +26,10 @@ export const METEORA_DBC_CONFIG_CREATOR_TRADING_FEE_PERCENTAGE_OFFSET = 245;
 export const METEORA_DBC_CONFIG_COLLECT_FEE_MODE_OFFSET = 232;
 export const METEORA_DBC_CONFIG_ACTIVATION_TYPE_OFFSET = 234;
 export const METEORA_DBC_CONFIG_TOKEN_TYPE_OFFSET = 237;
+export const METEORA_DBC_CONFIG_TRANSFER_FEE_BPS_OFFSET = 216;
+export const METEORA_DBC_CONFIG_TRANSFER_FEE_WITHHELD_AUTHORITY_OFFSET = 218;
+export const METEORA_DBC_CONFIG_MIGRATED_TRANSFER_FEE_AUTHORITY_OFFSET = 219;
+export const METEORA_DBC_CONFIG_TRANSFER_FEE_FLAG_OFFSET = 220;
 export const METEORA_DBC_CONFIG_PARTNER_LOCKED_LIQUIDITY_OFFSET = 239;
 export const METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_OFFSET = 240;
 export const METEORA_DBC_CONFIG_CREATOR_LOCKED_LIQUIDITY_OFFSET = 241;
@@ -98,6 +102,10 @@ export type MeteoraDbcPoolConfig = {
   leftoverReceiver: string;
   version: number;
   quoteTokenFlag: number;
+  transferFeeBasisPoints: number;
+  transferFeeWithheldAuthority: number;
+  migratedTransferFeeAuthorityOption: number;
+  transferFeeFlag: number;
   collectFeeMode: number;
   migrationOption: number;
   activationType: number;
@@ -116,6 +124,13 @@ export type MeteoraDbcPoolConfig = {
   migrationQuoteThresholdRaw: bigint;
   migrationBaseThresholdRaw: bigint;
   migrationSqrtPriceRaw: bigint;
+  lockedVestingConfig: {
+    amountPerPeriod: bigint;
+    cliffDurationFromMigrationTime: bigint;
+    frequency: bigint;
+    numberOfPeriods: bigint;
+    cliffUnlockAmount: bigint;
+  };
   sqrtStartPriceRaw: bigint;
   partnerLiquidityVesting: LiquidityVestingSnapshot;
   creatorLiquidityVesting: LiquidityVestingSnapshot;
@@ -283,6 +298,10 @@ export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): Meteor
       leftoverReceiver: readPubkey(data, 72),
       version: data[METEORA_DBC_CONFIG_VERSION_OFFSET],
       quoteTokenFlag: data[METEORA_DBC_CONFIG_QUOTE_TOKEN_FLAG_OFFSET],
+      transferFeeBasisPoints: readU16LE(data, METEORA_DBC_CONFIG_TRANSFER_FEE_BPS_OFFSET),
+      transferFeeWithheldAuthority: data[METEORA_DBC_CONFIG_TRANSFER_FEE_WITHHELD_AUTHORITY_OFFSET],
+      migratedTransferFeeAuthorityOption: data[METEORA_DBC_CONFIG_MIGRATED_TRANSFER_FEE_AUTHORITY_OFFSET],
+      transferFeeFlag: data[METEORA_DBC_CONFIG_TRANSFER_FEE_FLAG_OFFSET],
       collectFeeMode: data[METEORA_DBC_CONFIG_COLLECT_FEE_MODE_OFFSET],
       migrationOption: data[METEORA_DBC_CONFIG_MIGRATION_OPTION_OFFSET],
       activationType: data[METEORA_DBC_CONFIG_ACTIVATION_TYPE_OFFSET],
@@ -301,6 +320,13 @@ export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): Meteor
       migrationQuoteThresholdRaw: readU64LE(data, METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET),
       migrationBaseThresholdRaw: readU64LE(data, METEORA_DBC_CONFIG_MIGRATION_BASE_THRESHOLD_OFFSET),
       migrationSqrtPriceRaw: readU128LE(data, METEORA_DBC_CONFIG_MIGRATION_SQRT_PRICE_OFFSET),
+      lockedVestingConfig: {
+        amountPerPeriod: readU64LE(data, 296),
+        cliffDurationFromMigrationTime: readU64LE(data, 304),
+        frequency: readU64LE(data, 312),
+        numberOfPeriods: readU64LE(data, 320),
+        cliffUnlockAmount: readU64LE(data, 328),
+      },
       sqrtStartPriceRaw: readU128LE(data, METEORA_DBC_CONFIG_SQRT_START_PRICE_OFFSET),
       partnerLiquidityVesting: decodeLiquidityVesting(data, METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_VESTING_OFFSET),
       creatorLiquidityVesting: decodeLiquidityVesting(data, METEORA_DBC_CONFIG_CREATOR_LIQUIDITY_VESTING_OFFSET),
