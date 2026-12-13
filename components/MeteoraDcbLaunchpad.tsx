@@ -116,9 +116,12 @@ export function MeteoraDcbLaunchpad() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 20_000);
-    return () => window.clearInterval(timer);
+    const initial = window.setTimeout(() => { void refresh(); }, 0);
+    const timer = window.setInterval(() => { void refresh(); }, 20_000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   const config = status?.config;
@@ -163,7 +166,7 @@ export function MeteoraDcbLaunchpad() {
       </div>
 
       <div className="dbc-footer"><span>{typeof pools?.total === 'number' ? `${pools.total} matching on-chain account(s)` : loading ? 'Reading Solana RPC…' : 'Pool count unavailable'}</span><span>{pools?.truncated ? 'Showing first 250 accounts' : `Checked ${status?.updatedAt ? new Date(status.updatedAt).toLocaleTimeString() : '—'}`}</span></div>
-      <p className="dbc-disclaimer">An account's migrated flag is not an independent proof of DAMM v2 liquidity quality or LP locking. Verify pool and mint details before acting.</p>
+      <p className="dbc-disclaimer">An account&apos;s migrated flag is not an independent proof of DAMM v2 liquidity quality or LP locking. Verify pool and mint details before acting.</p>
     </section>
   );
 }
