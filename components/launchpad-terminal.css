@@ -133,3 +133,8 @@
   .wl-pool-boards,
   .wl-directory-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+@media (min-width: 1440px) {
+  .wl-launchpad { width: min(100% - 48px, 1440px); }
+}
