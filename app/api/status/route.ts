@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 async function checkSolUsd() {
   try {
     const mint = 'So11111111111111111111111111111111111111112';
-    const response = await fetch('https://lite-api.jup.ag/price/v3?ids=' + mint, {
+    const response = await fetch('https://api.jup.ag/price/v3?ids=' + mint, {
       cache: 'no-store',
       signal: AbortSignal.timeout(7_000),
     });
