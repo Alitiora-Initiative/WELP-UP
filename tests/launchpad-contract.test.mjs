@@ -11,6 +11,8 @@ test('launchpad public config is non-secret and remains empty until on-chain ini
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
+  assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
+  assert.match(config, /graduationMarketCapTargetSol: '125'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
