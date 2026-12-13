@@ -21,7 +21,7 @@ test('manual Stage 1 certification uses a persistent Devnet signer and the 0.05 
   assert.match(e2e, /new URL\('https:\/\/devnet\.helius-rpc\.com\/'\)/);
   assert.match(e2e, /new URL\('https:\/\/api\.devnet\.solana\.com\/'\)/);
   assert.match(e2e, /searchParams\.set\('api-key', apiKey\)/);
-  assert.match(bootstrap, /gh',\s*\['secret',\s*'set',\s*'DEVNET_TEST_KEYPAIR'/);
+  assert.match(bootstrap, /SECRET_NAME = 'DEVNET_TEST_KEYPAIR'/);\n  assert.match(bootstrap, /runGh\(\['secret',\s*'set',\s*SECRET_NAME/);
   assert.match(bootstrap, /secretBytes|secretKey/);
   assert.match(candles, /getPoolDetail|detailResponse/);
   assert.match(candles, /candles/);
