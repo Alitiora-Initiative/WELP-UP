@@ -34,6 +34,8 @@ const STORAGE_KEY = 'welpup:mainnet-dbc-config:' + PARTNER_FEE_CLAIMER;
 const CONFIG_EXPLORER = 'https://explorer.solana.com/address/';
 
 type TrustSolanaProvider = {
+  isTrust?: boolean;
+  isTrustWallet?: boolean;
   publicKey?: PublicKey | string | null;
   connect?: () => Promise<{ publicKey?: PublicKey | string }>;
   signTransaction?: (transaction: Transaction) => Promise<Transaction>;
@@ -48,6 +50,7 @@ declare global {
     trustwallet?: {
       solana?: TrustSolanaProvider;
     };
+    solana?: TrustSolanaProvider;
   }
 }
 
@@ -55,6 +58,16 @@ function addressString(value: PublicKey | string | null | undefined): string {
   if (!value) return '';
   if (typeof value === 'string') return value;
   return typeof value.toBase58 === 'function' ? value.toBase58() : '';
+}
+
+/** Trust's DApp browser and extension can expose different Solana globals. */
+function getTrustSolanaProvider(): TrustSolanaProvider | null {
+  const appProvider = window.trustwallet?.solana;
+  if (appProvider) return appProvider;
+  const browserProvider = window.solana;
+  return browserProvider?.isTrust === true || browserProvider?.isTrustWallet === true
+    ? browserProvider
+    : null;
 }
 
 function formatSol(lamports: number): string {
@@ -166,7 +179,7 @@ export function PartnerMainnetConfigCard() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const provider = window.trustwallet?.solana ?? null;
+      const provider = getTrustSolanaProvider();
       setTrustProvider(provider);
       if (provider?.publicKey) setTrustAddress(addressString(provider.publicKey));
     }, 0);
@@ -206,7 +219,7 @@ export function PartnerMainnetConfigCard() {
     setError('');
     setConnecting(true);
     try {
-      const provider = window.trustwallet?.solana;
+      const provider = getTrustSolanaProvider();
       if (!provider?.connect) {
         throw new Error('Open welpup.fun inside Trust Wallet’s in-app DApp browser, or connect a Mainnet Wallet Standard wallet from the site header.');
       }
@@ -285,6 +298,9 @@ export function PartnerMainnetConfigCard() {
           // Mainnet RPC. This prevents a wallet-side default cluster from
           // changing where this reviewed Mainnet transaction is submitted.
           const signed = await trustProvider.signTransaction(transaction);
+          if (!signed.verifySignatures()) {
+            throw new Error('Trust Wallet returned an invalid or incomplete transaction signature. Nothing was broadcast. Reconnect the partner wallet and try again.');
+          }
           txSignature = await rpc.sendRawTransaction(signed.serialize(), {
             skipPreflight: false,
             preflightCommitment: 'confirmed',
