@@ -20,7 +20,7 @@ export default function AboutPage() {
           <span className="editorial-section-number">01 / WHAT WE BUILD</span>
           <h2>A terminal around deployed protocols.</h2>
           <p>WELP reads DBC PoolConfig and VirtualPool accounts, token supply and authorities, fee accumulators, parsed trades and vault-balance changes. Creators can prepare token metadata; traders can inspect pool state, quotes and supported transactions; creators and partners can inspect on-chain fee balances.</p>
-          <p>Stage 1 integrates Meteora's already-deployed DBC program <code>{METEORA_DBC_PROGRAM_ID}</code> and DAMM v2. WELP does not deploy a custom Rust program to create a bonding curve.</p>
+          <p>Stage 1 integrates Meteora&apos;s already-deployed DBC program <code>{METEORA_DBC_PROGRAM_ID}</code> and DAMM v2. WELP does not deploy a custom Rust program to create a bonding curve.</p>
         </section>
         <section className="editorial-section">
           <span className="editorial-section-number">02 / HOW SIGNING WORKS</span>
