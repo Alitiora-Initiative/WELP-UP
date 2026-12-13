@@ -21,6 +21,8 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   meteoraPoolCreationShareBps: 1000,
   creatorTradingFeeSharePercent: 50,
   feeCollection: 'QUOTE_TOKEN',
+  feeSchedulerMode: 'EXPONENTIAL',
+  activationType: 'SLOT',
   initialFeeBps: 2000,
   steadyFeeBps: 100,
   exponentialFeeSlots: 120,
