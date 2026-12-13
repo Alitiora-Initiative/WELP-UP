@@ -94,3 +94,24 @@ export function quoteReserveProgressBps(quoteReserve: bigint, migrationThreshold
   if (quoteReserve >= migrationThreshold) return 10_000;
   return Number(quoteReserve * 10_000n / migrationThreshold);
 }
+
+/** Multiply a human quote/base price by the exact raw mint supply. */
+export function calculateMarketCapQuote(
+  quotePerToken: string | null,
+  supplyRaw: bigint | null,
+  supplyDecimals: number,
+  precision = 9,
+): string | null {
+  if (!quotePerToken || supplyRaw === null || supplyRaw < 0n) return null;
+  if (!Number.isInteger(supplyDecimals) || supplyDecimals < 0 || supplyDecimals > 18) return null;
+  const [whole, fraction = ''] = quotePerToken.split('.');
+  if (!/^\d+$/.test(whole) || (fraction && !/^\d+$/.test(fraction))) return null;
+  const priceScale = 10n ** BigInt(fraction.length);
+  const outputScale = 10n ** BigInt(precision);
+  const numerator = BigInt(whole + fraction) * supplyRaw * outputScale;
+  const denominator = priceScale * (10n ** BigInt(supplyDecimals));
+  const scaled = numerator / denominator;
+  const integer = scaled / outputScale;
+  const decimal = (scaled % outputScale).toString().padStart(precision, '0').replace(/0+$/, '');
+  return decimal ? (integer.toString() + '.' + decimal) : integer.toString();
+}
