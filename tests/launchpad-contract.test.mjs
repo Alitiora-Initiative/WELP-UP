@@ -117,8 +117,12 @@ test('Devnet funding falls through to the documented on-chain proof-of-work fauc
   assert.match(devnet, /discoverPowFaucets/);
   assert.match(devnet, /claimPowReward/);
   assert.match(devnet, /getMultipleAccountsInfo/);
+  assert.match(devnet, /const difficulties = \[1, 2, 3\]/);
+  assert.match(devnet, /10_000_000n/);
   assert.match(devnet, /20_000_000n/);
+  assert.match(devnet, /50_000_000n/);
   assert.match(devnet, /100_000_000n/);
+  assert.match(devnet, /500_000_000n/);
   assert.doesNotMatch(devnet, /connection\.getProgramAccounts\(/);
   assert.match(devnet, /POW_MAX_CLAIMS/);
   assert.match(devnet, /429|rate.?limit/i);
