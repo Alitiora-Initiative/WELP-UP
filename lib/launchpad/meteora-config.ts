@@ -93,7 +93,8 @@ export function buildWelpCurveConfig() {
   }
   if (config.poolFees.dynamicFee != null) {
     throw new Error('The WELP anti-sniper profile must not add the separate volatility-based dynamic fee.');
-  }\n  const fee = config.poolFees.baseFee;
+  }
+  const fee = config.poolFees.baseFee;
   if (
     fee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential ||
     fee.firstFactor !== targets.feePeriods ||
