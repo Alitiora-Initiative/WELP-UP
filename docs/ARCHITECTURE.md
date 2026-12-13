@@ -7,7 +7,7 @@
 - **Frontend:** Next.js, React and TypeScript. Responsive browser application.
 - **Wallet:** Solana Kit/Wallet Standard. The connected wallet remains the owner of signing decisions.
 - **Market data:** Jupiter Tokens API v2 plus configured providers and public Solana RPC reads.
-- **Scoring:** deterministic market rule engine; scores are not probabilities or promises.
+- **Scoring:** versioned `welp-market-quality-v2` weighted 0–100 heuristic with an 80-point eligibility floor; Watch and hard Blocked outcomes are counted separately. Missing trade counts add no positive score. Scores are not probabilities or promises.
 - **Swap:** server-validated Jupiter Swap API v2 order; explicit browser wallet signature; Solana confirmation and finality reconciliation.
 - **AI:** bounded, one-request, read-only market commentary.
 - **Launch Studio:** main verifies a Meteora DBC partner PoolConfig and discovers real pools. PumpPortal/Pump.fun is a separate legacy route.
