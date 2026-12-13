@@ -10,19 +10,8 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import Decimal from 'decimal.js';
-import {
-  ActivationType,
-  BaseFeeMode,
-  buildCurveWithMarketCap,
-  CollectFeeMode,
-  DynamicBondingCurveClient,
-  MigrationFeeOption,
-  MigrationOption,
-  TokenAuthorityOption,
-  TokenDecimal,
-  TokenType,
-} from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { buildWelpCurveConfig, WELP_CURVE_TARGETS } from '../lib/launchpad/meteora-config.ts';
 import { NATIVE_MINT } from '@solana/spl-token';
 import {
   Connection,
@@ -35,125 +24,6 @@ import {
   PARTNER_FEE_CLAIMER,
   type SolanaCluster,
 } from '../src/config/launchpad.ts';
-
-const TARGET_INITIAL_MARKET_CAP_SOL = new Decimal('18');
-const TARGET_MIGRATION_QUOTE_SOL = new Decimal('35');
-const TOTAL_SUPPLY = 1_000_000_000;
-const EXPECTED_CREATION_FEE_LAMPORTS = 10_000_000n;
-const EXPECTED_REDUCTION_FACTOR = 247n;
-
-function option(name: string, fallback: string): string {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? (process.argv[index + 1] ?? fallback) : fallback;
-}
-
-function hasFlag(name: string): boolean {
-  return process.argv.includes(name);
-}
-
-/**
- * The DBC SDK derives migrationQuoteThreshold from the initial and migration
- * market caps. Solve the inverse relation so the built config lands at 35 SOL.
- */
-function graduationMarketCapForThreshold(initial: Decimal, threshold: Decimal): Decimal {
-  const r = initial.div(threshold);
-  const x = Decimal.sqrt(new Decimal(1).plus(r.mul(4))).minus(1).div(2);
-  if (x.lte(0)) throw new Error('Could not solve the target migration market cap.');
-  return initial.div(x.mul(x));
-}
-
-function buildWelpCurve() {
-  const graduationMarketCap = graduationMarketCapForThreshold(
-    TARGET_INITIAL_MARKET_CAP_SOL,
-    TARGET_MIGRATION_QUOTE_SOL,
-  );
-
-  const config = buildCurveWithMarketCap({
-    token: {
-      tokenType: TokenType.SPLToken,
-      tokenBaseDecimal: TokenDecimal.SIX,
-      tokenQuoteDecimal: 9,
-      tokenAuthorityOption: TokenAuthorityOption.Immutable,
-      totalTokenSupply: TOTAL_SUPPLY,
-      leftover: 0,
-    },
-    fee: {
-      baseFeeParams: {
-        baseFeeMode: BaseFeeMode.FeeSchedulerExponential,
-        feeSchedulerParam: {
-          startingFeeBps: 2_000,
-          endingFeeBps: 100,
-          numberOfPeriod: 120,
-          totalDuration: 120,
-        },
-      },
-      dynamicFeeEnabled: true,
-      collectFeeMode: CollectFeeMode.QuoteToken,
-      creatorTradingFeePercentage: 50,
-      poolCreationFee: 0.01,
-      enableFirstSwapWithMinFee: false,
-    },
-    migration: {
-      migrationOption: MigrationOption.MET_DAMM_V2,
-      migrationFeeOption: MigrationFeeOption.FixedBps200,
-      migrationFee: { feePercentage: 0, creatorFeePercentage: 0 },
-    },
-    liquidityDistribution: {
-      partnerLiquidityPercentage: 0,
-      partnerPermanentLockedLiquidityPercentage: 50,
-      creatorLiquidityPercentage: 0,
-      creatorPermanentLockedLiquidityPercentage: 50,
-    },
-    lockedVesting: {
-      totalLockedVestingAmount: 0,
-      numberOfVestingPeriod: 0,
-      cliffUnlockAmount: 0,
-      totalVestingDuration: 0,
-      cliffDurationFromMigrationTime: 0,
-    },
-    activationType: ActivationType.Slot,
-    initialMarketCap: TARGET_INITIAL_MARKET_CAP_SOL.toNumber(),
-    migrationMarketCap: graduationMarketCap.toNumber(),
-  });
-
-  const threshold = BigInt(config.migrationQuoteThreshold.toString());
-  const difference = threshold > 35_000_000_000n
-    ? threshold - 35_000_000_000n
-    : 35_000_000_000n - threshold;
-  if (difference > 10_000_000n) {
-    throw new Error(
-      'SDK curve math did not produce the 35 SOL threshold. Refusing to deploy. ' +
-      'Derived threshold: ' + threshold.toString() + ' lamports.',
-    );
-  }
-  if (config.poolCreationFee.toString() !== EXPECTED_CREATION_FEE_LAMPORTS.toString()) {
-    throw new Error('SDK config creation fee differs from the 0.01 SOL target.');
-  }
-  if (
-    config.poolFees.baseFee.firstFactor !== 120 ||
-    config.poolFees.baseFee.secondFactor.toString() !== '1' ||
-    config.poolFees.baseFee.thirdFactor.toString() !== EXPECTED_REDUCTION_FACTOR.toString()
-  ) {
-    throw new Error(
-      'SDK exponential fee schedule does not match 120 one-slot periods and reduction factor 247. ' +
-      'Observed: ' + JSON.stringify({
-        periods: config.poolFees.baseFee.firstFactor,
-        periodFrequency: config.poolFees.baseFee.secondFactor.toString(),
-        reductionFactor: config.poolFees.baseFee.thirdFactor.toString(),
-      }),
-    );
-  }
-  if (
-    config.partnerLiquidityPercentage !== 0 ||
-    config.creatorLiquidityPercentage !== 0 ||
-    config.partnerPermanentLockedLiquidityPercentage !== 50 ||
-    config.creatorPermanentLockedLiquidityPercentage !== 50
-  ) {
-    throw new Error('SDK config did not produce a 100% permanently locked 50/50 LP allocation.');
-  }
-
-  return { config, graduationMarketCap };
-}
 
 async function loadKeypair(path: string): Promise<Keypair> {
   const bytes = JSON.parse(await readFile(resolve(path), 'utf8')) as number[];
@@ -179,7 +49,7 @@ async function main(): Promise<void> {
   const connection = new Connection(endpoint, 'confirmed');
 
   try {
-    const built = buildWelpCurve();
+    const built = buildWelpCurveConfig();
     const client = new DynamicBondingCurveClient(connection, 'confirmed');
     const latest = await connection.getLatestBlockhash('confirmed');
     const transaction = await client.partner.createConfig2({
@@ -212,17 +82,17 @@ async function main(): Promise<void> {
       feeClaimer: feeClaimer.toBase58(),
       leftoverReceiver: leftoverReceiver.toBase58(),
       quoteMint: NATIVE_MINT.toBase58(),
-      initialMarketCapSol: TARGET_INITIAL_MARKET_CAP_SOL.toString(),
-      derivedGraduationMarketCapSol: built.graduationMarketCap.toFixed(8),
-      migrationQuoteThresholdSol: new Decimal(built.config.migrationQuoteThreshold.toString()).div(1_000_000_000).toFixed(9),
+      initialMarketCapSol: WELP_CURVE_TARGETS.initialMarketCapSol.toString(),
+      derivedGraduationMarketCapSol: built.migrationMarketCapSol.toFixed(8),
+      migrationQuoteThresholdSol: WELP_CURVE_TARGETS.migrationQuoteThresholdSol.toFixed(9),
       supply: TOTAL_SUPPLY,
       decimals: 6,
       poolCreationFeeSol: '0.01',
       partnerPoolCreationFeeShareSol: '0.009',
       meteoraPoolCreationFeeShareSol: '0.001',
       feeSchedule: {
-        startingFeeBps: 2_000,
-        endingFeeBps: 100,
+        startingFeeBps: WELP_CURVE_TARGETS.startFeeBps,
+        endingFeeBps: WELP_CURVE_TARGETS.endFeeBps,
         periods: feeSchedule.firstFactor,
         periodFrequencySlots: feeSchedule.secondFactor.toString(),
         reductionFactor: feeSchedule.thirdFactor.toString(),
