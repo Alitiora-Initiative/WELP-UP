@@ -5,7 +5,7 @@
 ## Every change
 
 - npm clean install, ESLint with zero warnings, TypeScript strict check, relevant regression tests and Next.js production build.
-- Production dependency audit and Snyk review without unresolved blocking findings.
+- Production dependency audit and Snyk review without unresolved blocking findings; if a vulnerable upstream package is replaced by repository-vendored code, test and review that source as a maintained fork rather than treating `npm audit` output alone as proof of safety.
 - Secret scanning; no keys in source, client chunks, logs or public config.
 - Responsive route checks; README, roadmap, architecture, limits and integration docs updated in the same PR.
 
