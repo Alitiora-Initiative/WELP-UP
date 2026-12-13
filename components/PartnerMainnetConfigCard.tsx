@@ -421,8 +421,8 @@ export function PartnerMainnetConfigCard() {
             <>
               <div className="wl-admin-config-cost">
                 <span>Estimated config rent</span>
-                <strong>{rentLamports === null ? '≈ 0.00819 SOL' : formatSol(rentLamports) + ' SOL'}</strong>
-                <small>{networkFeeLamports === null ? 'Plus the live network transaction fee. The exact rent and fee are shown before wallet approval.' : 'Transaction fee ≈ ' + formatSol(networkFeeLamports) + ' SOL. Rent is refundable only if the account is later closed under program rules.'}</small>
+                <strong>{rentLamports === null ? 'Calculated before approval' : formatSol(rentLamports) + ' SOL'}</strong>
+                <small>{networkFeeLamports === null ? 'Live rent and network fee are calculated from the exact transaction before wallet approval.' : 'Transaction fee ≈ ' + formatSol(networkFeeLamports) + ' SOL. Rent is refundable only if the account is later closed under program rules.'}</small>
               </div>
               {canSignMainnetConfig ? (
                 <button className="wl-admin-create-button" type="button" onClick={() => void createConfig()} disabled={creating || loadingSaved}>
