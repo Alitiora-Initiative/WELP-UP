@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, LockKeyhole, RefreshCw, Wallet } from 'lucide-react';
 import './launchpad-rewards.css';
+import { PartnerMainnetConfigCard } from '@/components/PartnerMainnetConfigCard';
 
 type PoolFee = {
   baseMint: string;
@@ -71,6 +72,7 @@ export function LaunchpadRewards() {
       <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner rewards.</span></h1><p>Accrued fee balances are read from the live DBC PoolState accounts under the configured PoolConfig. No database, estimated balance or demo claim history is used.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
       {feed?.state === 'not_configured' ? <div className="wl-rewards-error">The public PoolConfig address is empty; no fee accounts can be discovered yet.</div> : null}
+      <PartnerMainnetConfigCard />
       <section className="wl-rewards-summary">
         <div><small>CREATOR FEES ACCRUED</small><strong>{sol(creator)} SOL</strong><span>From creatorQuoteFee in on-chain pool state</span></div>
         <div><small>PARTNER FEES ACCRUED</small><strong>{sol(partner)} SOL</strong><span>From partnerQuoteFee in on-chain pool state</span></div>
