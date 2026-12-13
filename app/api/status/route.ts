@@ -1,25 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
+import { getSolUsd } from '@/lib/server/sol-usd';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function checkSolUsd() {
-  try {
-    const mint = 'So11111111111111111111111111111111111111112';
-    const response = await fetch('https://api.jup.ag/price/v3?ids=' + mint, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(7_000),
-    });
-    if (!response.ok) throw new Error('Price provider returned HTTP ' + response.status);
-    const payload = await response.json() as Record<string, { usdPrice?: number | string }>;
-    const price = Number(payload[mint]?.usdPrice);
-    if (!Number.isFinite(price) || price <= 0) throw new Error('SOL/USD price was not returned.');
-    return { name: 'SOL / USD price', state: 'Operational', detail: 'Live price feed reachable.' };
-  } catch (error) {
-    return { name: 'SOL / USD price', state: 'Unavailable', detail: error instanceof Error ? error.message : 'Price feed unavailable.' };
-  }
+  const price = await getSolUsd();
+  return price !== null
+    ? { name: 'SOL / USD price', state: 'Operational', detail: 'Public DEX Screener SOL pair price is available.' }
+    : { name: 'SOL / USD price', state: 'Unavailable', detail: 'No valid liquid SOL/USD pair price is currently available.' };
 }
 
 export async function GET() {
