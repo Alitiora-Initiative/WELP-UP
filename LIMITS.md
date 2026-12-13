@@ -15,7 +15,7 @@ This document describes the branch implementation, not a guarantee that the requ
 - Base/quote reserves and accrued fee fields are decoded from PoolState account bytes.
 - Spot price is calculated from Q64.64 square-root price using integer arithmetic.
 - Supply is read from the mint account. The valuation derived from total minted supply is **FDV / total-supply value**, not circulating market cap.
-- SOL/USD comes from the existing public Jupiter price feed. If missing, USD values show unavailable; SOL/raw values remain.
+- SOL/USD is derived from the deepest public DEX Screener WSOL/USD pool; pairs may have WSOL as the base or quote token. USD values stay unavailable if no valid liquid pair is returned. Token display metadata comes from Helius DAS for the actual DBC mint addresses. If missing, USD values show unavailable; SOL/raw values remain.
 - Migration progress is quote reserve divided by the actual configured migration quote threshold. It is not a market-cap estimate.
 - The PoolConfig read profile compares Q64.64 `sqrt_start_price` and `migration_sqrt_price` valuations with the approximately 18/125 SOL FDV targets (±2%); a missing or mismatched price fails closed.
 - Trade tape and candles are built from recent parsed transaction token-balance deltas for the pool vaults. No trade is invented. Empty history shows “Awaiting First Trade”.
@@ -27,7 +27,7 @@ This document describes the branch implementation, not a guarantee that the requ
 - The creator studio requests a short-lived Pinata signed upload URL from the server, restricted to that file's exact size and MIME type. The browser uploads image bytes directly to Pinata; the server then pins only the Metaplex-style JSON using the existing `PINATA_JWT`.
 - The route also retains a multipart compatibility path for smaller uploads. The direct signed URL path avoids Vercel Function request-body limits for the 5 MB image.
 - Pinning metadata does not create a mint, pool or token. The returned URI is a preparation artifact.
-- Vercel serverless request-size limits may be lower than the 5 MB image cap plus multipart overhead; use the direct upload flow only when the deployed platform accepts the request.
+- The 5 MB Creator Studio path sends image bytes directly from the browser to the short-lived Pinata URL, avoiding the Vercel Function request-body cap. The multipart compatibility path remains subject to Vercel's request-body limit.
 
 ## Transactions intentionally disabled
 
