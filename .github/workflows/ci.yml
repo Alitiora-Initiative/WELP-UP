@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:program-gates
       - run: npm run test:market-scoring
       - run: npm run test:meteora-dbc
+      - run: npm run test:meteora-config-builder
       - run: npm run test:launchpad-economics
       - run: npm run test:launchpad-metadata
       - run: npm run test:launchpad-contract
