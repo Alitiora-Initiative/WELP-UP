@@ -178,6 +178,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run real Devnet create, buy, sell and partner-claim lifecycle
+        env:
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
         run: npm run launchpad:devnet-e2e
       - name: Build the app against the verified Devnet PoolConfig
         run: npm run build
