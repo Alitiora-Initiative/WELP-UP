@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowUpRight, Clock3, ExternalLink, RefreshCw, Search, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { Activity, ArrowUpRight, Clock3, ExternalLink, RefreshCw, Search, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import './launchpad-terminal.css';
 
 type Pool = {
@@ -229,7 +229,6 @@ export function LaunchpadDiscoveryTerminal() {
   }, [allPools]);
   const solUsd = feed?.solUsd;
   const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address);
-  const configState = feed?.state ?? (configured ? 'checking' : 'not_configured');
 
   return (
     <main className="wl-launchpad">
