@@ -43,7 +43,7 @@ Meteora applies a protocol share before the creator/partner split. With a 50/50 
 
 The `/coins` screen is a client-side view over the same verified on-chain pool feed used by `/`. Search and filters never add local sample assets. “Newest” means the DBC activation slot (not a wall-clock creation timestamp); market-cap sorting uses total-supply FDV, not circulating market capitalization.
 
-The shared app shell uses a global border-box model, root overflow containment, min-width resets on grid/flex children, responsive pool-card grids and horizontal containment for wide legacy tables. These CSS safeguards are in place, but a browser/device matrix visual test at 360px, 1024px, 1280px and 1366px remains part of release verification.
+On phones at or below 640px, the app shell uses a compact logo/SOL-price/wallet header and a five-destination bottom navigation; the token war room has a sticky Chart / Buy-Sell / Trades & Info switcher, single-column panels and 16px form inputs to avoid iOS Safari zoom. Small-laptop layouts use a compact header and two-column discovery grids through 1366px; the token swap desk is 320px wide from 901–1439px and 380px on 1440px+ desktops. Discovery grids expand to three columns on wide desktop. The global border-box model, min-width resets and root overflow guard remain active. These are implemented CSS targets, not a claim that a physical-device/browser matrix has passed: scrollWidth checks at 375×667, 1024×768, 1280×720, 1366×768 and 1440×900 still require browser verification.
 
 ## What is deliberately not enabled
 
