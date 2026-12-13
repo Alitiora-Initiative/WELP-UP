@@ -17,7 +17,7 @@ This document describes the branch implementation, not a guarantee that the requ
 - Supply is read from the mint account. The valuation derived from total minted supply is **FDV / total-supply value**, not circulating market cap.
 - SOL/USD is derived from the deepest public DEX Screener WSOL/USD pool; pairs may have WSOL as the base or quote token. USD values stay unavailable if no valid liquid pair is returned. Token display metadata comes from Helius DAS for the actual DBC mint addresses. If missing, USD values show unavailable; SOL/raw values remain.
 - Migration progress is quote reserve divided by the actual configured migration quote threshold. It is not a market-cap estimate.
-- The PoolConfig read profile compares Q64.64 `sqrt_start_price` and `migration_sqrt_price` valuations with the approximately 18/125 SOL FDV targets (±2%); a missing or mismatched price fails closed.
+- The PoolConfig read profile compares Q64.64 `sqrt_start_price` and `migration_sqrt_price` valuations with the approximately 18/128.5243 SOL FDV targets (±2%); a missing or mismatched price fails closed.
 - Trade tape and candles are built from recent parsed transaction token-balance deltas for the pool vaults. No trade is invented. Empty history shows “Awaiting First Trade”.
 - Largest token accounts come from Solana RPC; owner details remain unknown if RPC does not provide them.
 
