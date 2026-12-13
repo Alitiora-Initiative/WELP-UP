@@ -3400,7 +3400,7 @@ html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
 .site-header, .command-header { flex-wrap: wrap; }
 .command-header-left, .command-header-actions { min-width: 0; }
 
-@media (min-width: 901px) and (max-width: 1366px) {
+@media (min-width: 981px) and (max-width: 1366px) {
   .site-header { gap: 10px; padding-inline: clamp(12px, 2vw, 22px); }
   .site-brand strong { font-size: 12px; }
   .site-nav { gap: 0; }
@@ -3490,4 +3490,21 @@ html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
   .command-site .connect-button { padding-inline: 8px !important; font-size: 10px !important; }
   .command-mobile-bottom-nav { padding-inline: 4px; }
   .command-mobile-bottom-nav a { font-size: 8px; }
+}
+
+
+/* The sidebar occupies its own fixed column. Keep the flex content column
+   limited to the remaining viewport width instead of adding 100% beside it. */
+@media (min-width: 981px) {
+  .command-site .command-content {
+    width: calc(100% - var(--command-sidebar-width));
+    max-width: calc(100% - var(--command-sidebar-width));
+  }
+}
+@media (min-width: 901px) and (max-width: 980px) {
+  .command-site .command-content {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
 }
