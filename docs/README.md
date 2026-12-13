@@ -23,7 +23,6 @@ Documentation is maintained against the current Meteora DBC launchpad branch. A 
 - [AI_AGENT_RUNTIME.md](AI_AGENT_RUNTIME.md): read-only market analyst.
 - [WEBACY_INTEGRATION.md](WEBACY_INTEGRATION.md): legacy Jupiter swap token screening.
 - [FEES_AND_TREASURY.md](FEES_AND_TREASURY.md): previous WELP treasury policy versus current DBC fee accounting.
-- [PUMPFUN_METADATA_SETUP.md](PUMPFUN_METADATA_SETUP.md): retired/legacy PumpPortal flow, distinct from Meteora DBC.
 - [PRODUCT_GROWTH_STRATEGY.md](PRODUCT_GROWTH_STRATEGY.md): proposed trust and growth features; plans are not shipped capabilities.
 - [VERCEL_DEPLOYMENT_RUNBOOK.md](VERCEL_DEPLOYMENT_RUNBOOK.md): CI, preview and production release process.
 
