@@ -36,7 +36,8 @@
     "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "launchpad:claim": "node --experimental-strip-types scripts/claim-fees.ts",
-    "launchpad:migrate": "node --experimental-strip-types scripts/manual-migrate.ts"
+    "launchpad:migrate": "node --experimental-strip-types scripts/manual-migrate.ts",
+    "launchpad:devnet-e2e": "node --experimental-strip-types scripts/devnet-e2e.ts"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
