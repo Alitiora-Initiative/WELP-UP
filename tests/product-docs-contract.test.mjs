@@ -30,8 +30,10 @@ test('launchpad routes and runtime use only existing Helius and Pinata secret na
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /DBC_CONFIG_ADDRESS = getActiveDbcConfig\(\)/);
   assert.match(config, /: 'devnet'/);
-  assert.match(rpc, /HELIUS_RPC_URL/);
-  assert.match(rpc, /HELIUS_API_KEY/);
+  // The RPC module delegates endpoint selection to the shared cluster config.
+  assert.match(rpc, /getRpcUrl/);
+  assert.match(config, /HELIUS_RPC_URL/);
+  assert.match(config, /HELIUS_API_KEY/);
   assert.match(metadata, /PINATA_JWT/);
   assert.match(cli, /getRpcUrl\(\)/);
   assert.doesNotMatch(rpc + metadata + cli, /process\.env\.(?:DBC_CONFIG_ADDRESS|PARTNER_FEE_CLAIMER|PARTNER_PRIVATE_KEY|DATABASE_URL)/);
