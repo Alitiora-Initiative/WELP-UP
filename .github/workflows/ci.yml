@@ -160,7 +160,7 @@ jobs:
 
   devnet-e2e:
     name: Meteora DBC Devnet lifecycle + API verification
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     needs: lock-sync
     runs-on: ubuntu-latest
     permissions:
@@ -182,8 +182,6 @@ jobs:
       - name: Build the app against the verified Devnet PoolConfig
         run: npm run build
       - name: Verify live pool and multi-interval candle APIs
-        env:
-          TEST_MINT: ${{ env.WELP_DEVNET_TEST_MINT }}
         run: |
           set -euo pipefail
           npm start > "$RUNNER_TEMP/welp-next.log" 2>&1 &
@@ -203,7 +201,7 @@ jobs:
           fi
           node --input-type=module <<'NODE'
           import { readFile } from 'node:fs/promises';
-          const mint = process.env.TEST_MINT;
+          const mint = process.env.WELP_DEVNET_TEST_MINT;
           if (!mint) throw new Error('Devnet E2E did not export WELP_DEVNET_TEST_MINT.');
           const pools = JSON.parse(await readFile(process.env.RUNNER_TEMP + '/pools.json', 'utf8'));
           if (pools.state !== 'ready') throw new Error('GET /api/pools did not return a verified ready state: ' + pools.state + ' ' + (pools.error ?? ''));
@@ -228,6 +226,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/config/launchpad.ts
           git commit -m "chore(launchpad): record verified Devnet PoolConfig"
-          branch="${GITHUB_HEAD_REF}"
+          branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           git push origin "HEAD:${branch}"
           gh workflow run ci.yml --ref "${branch}"
