@@ -6,6 +6,8 @@ const SOL_PAIRS_URL = 'https://api.dexscreener.com/tokens/v1/solana/' + WSOL_MIN
 type DexScreenerPair = {
   chainId?: string;
   baseToken?: { address?: string };
+  quoteToken?: { address?: string };
+  priceNative?: string | null;
   priceUsd?: string | null;
   liquidity?: { usd?: number | null } | null;
 };
@@ -25,14 +27,22 @@ export async function getSolUsd(): Promise<number | null> {
     const pairs = await response.json() as DexScreenerPair[];
     if (!Array.isArray(pairs)) return null;
     const candidates = pairs
-      .filter((pair) =>
-        pair.chainId === 'solana'
-        && pair.baseToken?.address?.toLowerCase() === WSOL_MINT.toLowerCase(),
-      )
-      .map((pair) => ({
-        price: Number(pair.priceUsd),
-        liquidity: Number(pair.liquidity?.usd ?? 0),
-      }))
+      .filter((pair) => pair.chainId === 'solana')
+      .map((pair) => {
+        const priceUsd = Number(pair.priceUsd);
+        const priceNative = Number(pair.priceNative);
+        const baseIsSol = pair.baseToken?.address?.toLowerCase() === WSOL_MINT.toLowerCase();
+        const quoteIsSol = pair.quoteToken?.address?.toLowerCase() === WSOL_MINT.toLowerCase();
+        const price = baseIsSol
+          ? priceUsd
+          : quoteIsSol && priceNative > 0
+            ? priceUsd / priceNative
+            : Number.NaN;
+        return {
+          price,
+          liquidity: Number(pair.liquidity?.usd ?? 0),
+        };
+      })
       .filter((pair) =>
         Number.isFinite(pair.price)
         && pair.price > 0
