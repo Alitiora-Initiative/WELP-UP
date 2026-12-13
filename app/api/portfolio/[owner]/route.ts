@@ -10,6 +10,7 @@ import {
 import { formatRawUnits } from '@/lib/launchpad-economics';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+import { getSolUsd } from '@/lib/server/sol-usd';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,8 +18,6 @@ export const revalidate = 5;
 
 const TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
-const WSOL_MINT = 'So11111111111111111111111111111111111111112';
-const SOL_PRICE_URL = 'https://api.jup.ag/price/v3?ids=' + WSOL_MINT;
 
 type TokenAccount = {
   pubkey: string;
@@ -62,7 +61,7 @@ export async function GET(
   }
 
   try {
-    const [balance, standardAccounts, token2022Accounts, pools, solPriceResponse] = await Promise.all([
+    const [balance, standardAccounts, token2022Accounts, pools, solUsd] = await Promise.all([
       launchpadRpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }]),
       launchpadRpc<{ value: TokenAccount[] }>('getTokenAccountsByOwner', [
         owner,
@@ -86,15 +85,8 @@ export async function GET(
           dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
         },
       ], 15_000),
-      fetch(SOL_PRICE_URL, { cache: 'no-store', signal: AbortSignal.timeout(5_000) }).catch(() => null),
+      getSolUsd(),
     ]);
-
-    let solUsd: number | null = null;
-    if (solPriceResponse?.ok) {
-      const priceData = await solPriceResponse.json().catch(() => null) as Record<string, { usdPrice?: number | string }> | null;
-      const raw = Number(priceData?.[WSOL_MINT]?.usdPrice);
-      solUsd = Number.isFinite(raw) && raw > 0 ? raw : null;
-    }
 
     const poolByMint = new Map<string, { priceSol: string | null; migrated: boolean }>();
     for (const entry of pools) {
