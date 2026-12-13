@@ -50,6 +50,13 @@ These controls stay disabled until the production dependency audit and Snyk revi
 - No Devnet PoolConfig, mint, buy, sell or fee-claim transaction was submitted. The E2E is not marked successful and the launch/trading controls remain disabled.
 - The Vercel feature preview is available on Devnet, but `DEVNET_DBC_CONFIG` is empty; a ready web deployment is not evidence of a configured on-chain pool.
 
+## Production versus feature preview
+
+- The Stage 1 implementation is on `feat/stage1-complete`, not the current production deployment.
+- The production domain `welpup.fun` still serves Vercel's `main` deployment from commit `cab1681599f63fd77b982a30d077940d8d6f00aa`. Its root page shows the existing MAINNET application; `/rewards` and `/api/pools` return HTTP 404 there.
+- The Stage 1 feature preview is a separate Devnet deployment. Its `/rewards` route returns HTTP 200, while `/api/pools` returns `state: not_configured` and an empty pool list because `DEVNET_DBC_CONFIG` is intentionally blank. This is the expected fail-closed state, not live DBC pool discovery.
+- Do not describe the feature preview as production or infer on-chain readiness from a READY Vercel deployment.
+
 ## Security display rules
 
 - A DBC `migrated` flag proves migration state only. It does not prove DAMM v2 LP position ownership, lock duration or permanent lock.
