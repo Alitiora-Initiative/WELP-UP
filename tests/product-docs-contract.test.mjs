@@ -26,7 +26,12 @@ test('launchpad routes and runtime use only existing Helius and Pinata secret na
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cli = read('scripts/lib/helius-rpc.ts');
-  assert.match(config, /DEVNET_DBC_CONFIG = ''/);
+  const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
+  assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
+  assert.ok(
+    devnetConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetConfig[1]),
+    'DEVNET_DBC_CONFIG must be empty before certification or a valid Base58 public key afterwards',
+  );
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /DBC_CONFIG_ADDRESS = getActiveDbcConfig\(\)/);
   assert.match(config, /: 'devnet'/);
