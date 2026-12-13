@@ -22,7 +22,7 @@ export type PreparedDammV2Swap = {
 };
 
 function validateAmount(value: string): BN {
-  if (!/^[1-9]\\d*$/.test(value)) throw new RangeError('Swap input must be a positive integer in raw token units.');
+  if (!/^[1-9]\d*$/.test(value)) throw new RangeError('Swap input must be a positive integer in raw token units.');
   const amount = BigInt(value);
   if (amount > (1n << 64n) - 1n) throw new RangeError('Swap input exceeds the Solana u64 amount range.');
   return new BN(value, 10);
@@ -62,8 +62,17 @@ export async function buildMeteoraDammV2SwapTransaction(params: {
 
   const inputTokenMint = params.swapBaseForQuote ? dbcPool.poolState.baseMint : config.quoteMint;
   const outputTokenMint = params.swapBaseForQuote ? config.quoteMint : dbcPool.poolState.baseMint;
-  const inputTokenProgram = inputTokenMint.equals(poolState.tokenAMint) ? poolState.tokenAProgram : poolState.tokenBProgram;
-  const outputTokenProgram = outputTokenMint.equals(poolState.tokenAMint) ? poolState.tokenAProgram : poolState.tokenBProgram;
+  const [tokenAAccount, tokenBAccount] = await Promise.all([
+    params.connection.getAccountInfo(poolState.tokenAMint, 'confirmed'),
+    params.connection.getAccountInfo(poolState.tokenBMint, 'confirmed'),
+  ]);
+  if (!tokenAAccount || !tokenBAccount) {
+    throw new Error('One or more DAMM v2 mint accounts are missing from the selected cluster.');
+  }
+  const tokenAProgram = tokenAAccount.owner;
+  const tokenBProgram = tokenBAccount.owner;
+  const inputTokenProgram = inputTokenMint.equals(poolState.tokenAMint) ? tokenAProgram : tokenBProgram;
+  const outputTokenProgram = outputTokenMint.equals(poolState.tokenAMint) ? tokenAProgram : tokenBProgram;
   const [inputMint, outputMint] = await Promise.all([
     getMint(params.connection, inputTokenMint, 'confirmed', inputTokenProgram),
     getMint(params.connection, outputTokenMint, 'confirmed', outputTokenProgram),
@@ -101,8 +110,8 @@ export async function buildMeteoraDammV2SwapTransaction(params: {
     tokenBMint: poolState.tokenBMint,
     tokenAVault: poolState.tokenAVault,
     tokenBVault: poolState.tokenBVault,
-    tokenAProgram: poolState.tokenAProgram,
-    tokenBProgram: poolState.tokenBProgram,
+    tokenAProgram,
+    tokenBProgram,
     referralTokenAccount: null,
     receiver: payer,
     poolState,
