@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('launchpad public config separates cluster configs from the public Trust Wallet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
+  const configReader = read('lib/server/launchpad-config.ts');
   assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
@@ -21,6 +22,9 @@ test('launchpad public config separates cluster configs from the public Trust Wa
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
   assert.match(config, /graduationMarketCapTargetSol: '128.5243'/);
+  assert.match(configReader, /matchesSolTarget\(curveMarketCaps\.graduationMarketCapSol, LAUNCHPAD_TARGETS\.graduationMarketCapTargetSol\)/);
+  assert.match(configReader, /requested approximately 128\.5243 SOL graduation market cap/);
+  assert.doesNotMatch(configReader, /125 SOL graduation market cap/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
