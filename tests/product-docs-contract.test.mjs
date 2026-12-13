@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('manual swap documentation does not reintroduce a WELP buy-size ceiling', () => {
+  const limits = read('LIMITS.md');
+  const safety = read('components/SafetyPage.tsx');
+  const readme = read('README.md');
+  assert.match(limits, /no WELP per-buy upper/i);
+  assert.doesNotMatch(limits, /0\.02\s*SOL|maximum buy.*SOL/i);
+  assert.match(safety, /No WELP max/);
+  assert.doesNotMatch(safety, /0\.02\s*SOL|web buy limit is/i);
+  assert.match(readme, /No WELP per-buy upper amount/);
+});
+
+test('production Meteora is documented as read-only and PumpPortal as a separate path', () => {
+  const readme = read('README.md');
+  const docs = read('docs/METEORA_DBC_INTEGRATION.md');
+  assert.match(readme, /read-only.*pool discovery/i);
+  assert.match(readme, /separate legacy/i);
+  assert.match(docs, /No production Meteora transaction submission is enabled/);
+  assert.match(docs, /PumpPortal\/Pump.fun is a separate legacy/i);
+});
+
+test('retired standalone Python runner and its controls are removed', () => {
+  for (const path of ['welp', 'requirements.txt', 'tests/test_core.py', 'tests/test_limits.py', 'scripts/backup.sh', 'docs/RUNBOOK.md']) {
+    assert.equal(existsSync(new URL('../' + path, import.meta.url)), false, path + ' must remain removed');
+  }
+  const env = read('.env.example');
+  assert.doesNotMatch(env, /WELP_MAX_TRADE_SOL|WELP_MIN_TRADE_SOL|WELP_MAX_POSITIONS|WELP_LOOP_SECONDS|WELP_DATA_DIR/);
+});
