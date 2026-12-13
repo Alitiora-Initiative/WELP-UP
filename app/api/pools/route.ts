@@ -10,6 +10,7 @@ import {
 import { calculateFeeWindow, calculateMarketCapQuote, calculateQuoteUsd, formatExponentialFeePercent } from '@/lib/launchpad-economics';
 import { LAUNCHPAD_TARGETS } from '@/src/config/launchpad';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { getSolUsd } from '@/lib/server/sol-usd';
 import { isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
 export const runtime = 'nodejs';
@@ -21,7 +22,6 @@ const SUPPLY_BATCH_SIZE = 100;
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 const SPL_TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
-const SOL_PAIRS_URL = 'https://api.dexscreener.com/latest/dex/tokens/' + WSOL_MINT;
 
 type RpcProgramAccount = {
   pubkey: string;
@@ -74,35 +74,6 @@ function readMintSupply(account: RpcMintAccount): { supply: bigint; decimals: nu
   if (bytes.length < 82) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return { supply: view.getBigUint64(36, true), decimals: bytes[44] };
-}
-
-type DexScreenerPair = {
-  chainId?: string;
-  priceUsd?: string | null;
-  liquidity?: { usd?: number | null } | null;
-};
-
-async function getSolUsd(): Promise<number | null> {
-  try {
-    const response = await fetch(SOL_PAIRS_URL, {
-      cache: 'force-cache',
-      next: { revalidate: 15 },
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) return null;
-    const payload = await response.json() as { pairs?: DexScreenerPair[] | null };
-    const candidates = (payload.pairs ?? [])
-      .filter((pair) => pair.chainId === 'solana')
-      .map((pair) => ({
-        price: Number(pair.priceUsd),
-        liquidity: Number(pair.liquidity?.usd ?? 0),
-      }))
-      .filter((pair) => Number.isFinite(pair.price) && pair.price > 0 && Number.isFinite(pair.liquidity))
-      .sort((a, b) => b.liquidity - a.liquidity);
-    return candidates[0]?.price ?? null;
-  } catch {
-    return null;
-  }
 }
 
 type DasAsset = {
