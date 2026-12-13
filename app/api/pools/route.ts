@@ -56,6 +56,9 @@ type PoolResponse = {
   poolKind: 'virtual' | 'transfer-hook';
   poolType: 'spl' | 'token-2022' | 'unknown';
   activationPoint: string;
+  antiSniperActive: boolean;
+  antiSniperSlotsRemaining: number;
+  antiSniperSecondsEstimate: number;
   hasSwap: boolean;
 };
 
@@ -132,7 +135,7 @@ export async function GET() {
   }
 
   try {
-    const [accounts, solUsd] = await Promise.all([
+    const [accounts, solUsd, currentSlot] = await Promise.all([
       launchpadRpc<RpcProgramAccount[]>('getProgramAccounts', [
         METEORA_DBC_PROGRAM_ID,
         {
@@ -146,6 +149,7 @@ export async function GET() {
         },
       ], 15_000),
       getSolUsd(),
+      launchpadRpc<number>('getSlot', [{ commitment: 'confirmed' }]),
     ]);
 
     const decoded = accounts.flatMap((entry) => {
@@ -189,6 +193,13 @@ export async function GET() {
       const fdvSol = supplyRaw === null
         ? null
         : calculateMarketCapQuote(pool.spotPriceQuotePerToken, supplyRaw, snapshot.config.tokenDecimals);
+      const activationPoint = BigInt(pool.activationPoint);
+      const elapsedSlotsRaw = BigInt(currentSlot) > activationPoint ? BigInt(currentSlot) - activationPoint : 0n;
+      const periodFrequency = snapshot.config.baseFee.periodFrequency;
+      const elapsedPeriods = periodFrequency > 0n ? elapsedSlotsRaw / periodFrequency : BigInt(snapshot.config.baseFee.numberOfPeriods);
+      const feePeriodsRemaining = BigInt(snapshot.config.baseFee.numberOfPeriods) > elapsedPeriods
+        ? BigInt(snapshot.config.baseFee.numberOfPeriods) - elapsedPeriods : 0n;
+      const antiSniperSlotsRemaining = Number(feePeriodsRemaining * (periodFrequency > 0n ? periodFrequency : 1n));
       return {
         poolAddress: pool.poolAddress,
         configAddress: pool.configAddress,
@@ -218,6 +229,9 @@ export async function GET() {
         poolKind: pool.poolKind,
         poolType: pool.poolType,
         activationPoint: pool.activationPoint,
+        antiSniperActive: !pool.migrated && feePeriodsRemaining > 0n,
+        antiSniperSlotsRemaining,
+        antiSniperSecondsEstimate: antiSniperSlotsRemaining * 0.4,
         hasSwap: pool.hasSwap,
       };
     });
@@ -231,6 +245,16 @@ export async function GET() {
       configAddress: snapshot.address,
       partnerFeeClaimer: snapshot.partnerFeeClaimer,
       migrationQuoteThresholdSol: snapshot.migrationQuoteThresholdSol,
+      currentSlot,
+      feeSchedule: {
+        mode: snapshot.config.baseFee.mode,
+        startFeeNumerator: snapshot.config.baseFee.cliffFeeNumerator.toString(),
+        periods: snapshot.config.baseFee.numberOfPeriods,
+        periodFrequency: snapshot.config.baseFee.periodFrequency.toString(),
+        reductionFactor: snapshot.config.baseFee.reductionFactor.toString(),
+        activationType: snapshot.config.activationType,
+        dynamicFeeEnabled: snapshot.config.baseFee.dynamicFeeInitialized !== 0,
+      },
       solUsd,
       total: decoded.length,
       truncated: decoded.length > MAX_POOLS,
