@@ -29,13 +29,13 @@ test('config creation uses the mainnet RPC and the reviewed WELP Meteora SDK pro
 });
 
 test('exact transaction is simulated before either Wallet Standard or Trust Wallet signing', () => {
-  const simulation = component.indexOf('rpc.simulateTransaction(transaction');
+  const simulation = component.indexOf('simulateMeteoraLegacyTransaction(rpc, transaction)');
   const standardSign = component.indexOf('signAndSendMeteoraTransaction({');
-  const trustSign = component.indexOf('trustProvider.signAndSendTransaction(transaction');
+  const trustSign = component.indexOf('trustProvider.signTransaction(transaction)');
   assert.ok(simulation >= 0);
   assert.ok(standardSign > simulation);
   assert.ok(trustSign > simulation);
-  assert.match(component, /sigVerify: false/);
+  assert.match(component, /await simulateMeteoraLegacyTransaction\(rpc, transaction\)/);
   assert.match(component, /preflightCommitment: 'confirmed'/);
 });
 
