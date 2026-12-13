@@ -19,6 +19,7 @@ jobs:
       contents: write
     env:
       HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+      DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
 
     steps:
       - name: Check out main
@@ -26,6 +27,15 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Verify persistent Devnet test signer secret is available
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DEVNET_TEST_KEYPAIR:-}" ]; then
+            echo "DEVNET_TEST_KEYPAIR is missing. Run npm run launchpad:devnet-keypair:init once from an authenticated local GitHub CLI session, then retry this workflow." >&2
+            exit 1
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -89,14 +99,16 @@ jobs:
 
           curl --fail --silent --show-error http://127.0.0.1:3000/api/pools > "$RUNNER_TEMP/welp-pools.json"
           curl --fail --silent --show-error "http://127.0.0.1:3000/api/pools/$MINT" > "$RUNNER_TEMP/welp-pool-detail.json"
+          curl --fail --silent --show-error "http://127.0.0.1:3000/api/pools/$MINT/candles" > "$RUNNER_TEMP/welp-pool-candles.json"
 
-          node - "$RUNNER_TEMP/welp-pools.json" "$RUNNER_TEMP/welp-pool-detail.json" <<'NODE'
+          node - "$RUNNER_TEMP/welp-pools.json" "$RUNNER_TEMP/welp-pool-detail.json" "$RUNNER_TEMP/welp-pool-candles.json" <<'NODE'
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
 
-          const [listPath, detailPath] = process.argv.slice(2);
+          const [listPath, detailPath, candlesPath] = process.argv.slice(2);
           const list = JSON.parse(fs.readFileSync(listPath, 'utf8'));
           const detail = JSON.parse(fs.readFileSync(detailPath, 'utf8'));
+          const candleResponse = JSON.parse(fs.readFileSync(candlesPath, 'utf8'));
           const mint = process.env.MINT;
           const config = process.env.CONFIG_ADDRESS;
           const expectedMarketCap = Number(process.env.MARKET_CAP_SOL);
@@ -127,8 +139,12 @@ jobs:
           const sides = new Set((detail.recentTrades ?? []).map((trade) => trade.side));
           assert.ok(sides.has('buy'), 'parsed live trade history must contain a buy');
           assert.ok(sides.has('sell'), 'parsed live trade history must contain a sell');
-          assert.ok(Array.isArray(detail.candles) && detail.candles.length > 0, 'detail candle builder must produce at least one OHLCV candle');
-          for (const candle of detail.candles) {
+          assert.ok(Array.isArray(detail.candles) && detail.candles.length > 0, 'pool detail candle builder must produce at least one OHLCV candle');
+          assert.equal(candleResponse.mint, mint, 'dedicated candles endpoint must identify the tested mint');
+          assert.equal(candleResponse.state, detail.state, 'dedicated candles endpoint state must match pool detail');
+          assert.ok(Array.isArray(candleResponse.candles) && candleResponse.candles.length > 0, 'GET /api/pools/[mint]/candles must return actual OHLCV candles');
+          assert.deepEqual(candleResponse.candles, detail.candles, 'dedicated candles endpoint must return the same sourced candles as pool detail');
+          for (const candle of candleResponse.candles) {
             for (const key of ['open', 'high', 'low', 'close', 'volumeSol']) {
               assert.ok(Number.isFinite(Number(candle[key])), 'candle ' + key + ' must be finite');
             }
@@ -143,7 +159,7 @@ jobs:
             '- `GET /api/pools/' + mint + '`: live pool, positive spot price, buy and sell trade history.',
             '- Price / total-supply FDV: API and independent on-chain calculation agree within 2%.',
             '- Quote-reserve progress: API and independent on-chain calculation agree within one basis point.',
-            '- Candle generation: ' + detail.candles.length + ' OHLCV candle(s) from ' + detail.recentTrades.length + ' parsed recent trade(s).',
+            '- `GET /api/pools/' + mint + '/candles`: ' + candleResponse.candles.length + ' real OHLCV candle(s), matching the detail endpoint and parsed trade history.',
             ''
           ].join('\n') + '\n');
           NODE
