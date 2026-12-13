@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  calculateMarketCapQuote,
   calculateQuoteUsd,
   formatBps,
   formatRawUnits,
@@ -23,6 +24,7 @@ test('raw token amounts and Q64.64 spot price retain integer precision', () => {
   assert.equal(formatRawUnits(1_234_567n, 6), '1.234567');
   assert.equal(priceFromSqrtPriceQ64(1n << 64n, 6, 9), '0.001');
   assert.equal(calculateQuoteUsd('0.001', 200), '0.2');
+  assert.equal(calculateMarketCapQuote('0.001', 1_000_000_000_000n, 6), '1000000');
 });
 
 test('progress and creator/partner gross shares preserve the Meteora protocol fee split', () => {
