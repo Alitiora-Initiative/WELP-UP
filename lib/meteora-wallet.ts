@@ -1,5 +1,3 @@
-import { encodeBase58 } from './meteora-dbc.ts';
-
 export type MeteoraWalletAccount = {
   address: string;
   chains?: readonly string[];
@@ -42,6 +40,26 @@ export type MeteoraWalletCapability = {
 };
 
 const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
+
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function encodeSignatureBase58(value: Uint8Array): string {
+  if (value.length === 0) return '';
+  let number = 0n;
+  for (const byte of value) number = (number << 8n) | BigInt(byte);
+
+  let encoded = '';
+  while (number > 0n) {
+    const remainder = Number(number % 58n);
+    encoded = BASE58_ALPHABET[remainder] + encoded;
+    number /= 58n;
+  }
+
+  let leadingZeroes = 0;
+  while (leadingZeroes < value.length && value[leadingZeroes] === 0) leadingZeroes += 1;
+  return '1'.repeat(leadingZeroes) + encoded;
+}
+
 
 export function getMeteoraWalletCapability(
   wallet: MeteoraWallet | null | undefined,
@@ -103,5 +121,5 @@ export async function signAndSendMeteoraTransaction(params: {
   if (!(signature instanceof Uint8Array) || signature.length !== 64) {
     throw new Error('The connected wallet returned an invalid Solana transaction signature.');
   }
-  return { signature: encodeBase58(signature) };
+  return { signature: encodeSignatureBase58(signature) };
 }
