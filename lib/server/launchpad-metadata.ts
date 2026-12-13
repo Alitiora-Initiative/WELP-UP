@@ -160,7 +160,9 @@ export async function uploadLaunchpadMetadata(
     : mimeType === 'image/png' ? 'png'
       : mimeType === 'image/webp' ? 'webp' : 'gif';
   const fetchImpl = dependencies.fetch ?? fetch;
-  const imageBlob = new Blob([imageBytes], { type: mimeType });
+  const imageCopy = new Uint8Array(imageBytes.length);
+  imageCopy.set(imageBytes);
+  const imageBlob = new Blob([imageCopy.buffer], { type: mimeType });
   const imageCid = await pinFile(imageBlob, 'welpup-token-image.' + extension, jwt, fetchImpl);
   const imageUri = 'ipfs://' + imageCid;
   const metadata = buildLaunchpadTokenMetadata(input, imageUri, mimeType);
