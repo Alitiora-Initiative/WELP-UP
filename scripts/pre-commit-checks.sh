@@ -29,6 +29,7 @@ npm run test:meteora-dbc
 npm run test:launchpad-economics
 npm run test:launchpad-metadata
 npm run test:launchpad-contract
+npm run test:sol-usd
 npm run test:meteora-wallet
 npm run test:swap-amount
 npm run test:homepage-contract
