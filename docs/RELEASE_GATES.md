@@ -14,7 +14,7 @@
 - Helius endpoint is HTTPS and uses the existing `HELIUS_RPC_URL` / `HELIUS_API_KEY` names.
 - PoolConfig account exists on the intended cluster, is owned by Meteora DBC program, and matches the published discriminator/layout.
 - PoolConfig public address and the RPC endpoint target the same cluster.
-- Every requested config parameter is independently decoded: quote mint, token standard, decimals, fixed supply, authorities, migration option/threshold, fee scheduler, activation type, quote collection, pool-creation fee and destinations, creator/partner fee split, and both permanent-lock allocations.
+- Every requested config parameter is independently decoded: quote mint, token standard, decimals, fixed supply, authorities, migration option and quote/base thresholds, zero migration fee, start/migration Q64.64 prices and ascending curve liquidity points, fee scheduler and activation type, quote collection, pool-creation fee, creator/partner trading split, permanent-lock and vesting allocations.
 
 ## Metadata upload
 
