@@ -91,7 +91,7 @@ export function buildWelpCurveConfig() {
   if (config.poolCreationFee.toString() !== '10000000') {
     throw new Error('The SDK did not encode the 0.01 SOL pool creation fee.');
   }
-  const fee = config.poolFees.baseFee;
+  if (config.poolFees.dynamicFee !== null) {\n    throw new Error('The WELP anti-sniper profile must not add the separate volatility-based dynamic fee.');\n  }\n  const fee = config.poolFees.baseFee;
   if (
     fee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential ||
     fee.firstFactor !== targets.feePeriods ||
