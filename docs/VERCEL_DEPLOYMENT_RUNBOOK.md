@@ -18,7 +18,7 @@ The project is already linked through Vercel Git integration. Do not create a se
 1. Git integration owns Preview and Production deployment creation.
 2. Pull requests and non-production branches are Preview only.
 3. Merges to `main` are the production release path.
-4. The ignored-build script skips changes confined to documentation, tests, CI workflow files and Anchor/Rust program sources.
+4. The ignored-build script skips changes confined to documentation, tests, CI workflow files and retained Anchor/Rust source.
 5. Next.js app/page/component, library, asset, package/lockfile, build configuration, `vercel.json` or unknown-path changes trigger a build.
 6. If Git SHAs are missing or a diff cannot be read, the script fails open and builds; it never skips on uncertain input.
 7. Do not add Vercel tokens to source, PR bodies or untrusted workflows. This Git integration does not require a Vercel token in application code.
@@ -27,11 +27,8 @@ The project is already linked through Vercel Git integration. Do not create a se
 
 Set secrets as Sensitive server-only Vercel variables. Never use `NEXT_PUBLIC_` for credentials.
 
-- `JUPITER_API_KEY`: Jupiter API access, when required by the configured API plan.
-- `WEBACY_API_KEY`: token screening and legacy creator-link screening.
 - `HELIUS_RPC_URL` and/or `HELIUS_API_KEY`: server-only Helius Solana RPC used by the Meteora DBC launchpad.
 - `PINATA_JWT`: server-only public IPFS pinning used by the DBC creator studio.
-- `WELP_REFERRAL_ACCOUNT` and `WELP_REFERRAL_FEE_BPS`: server-owned Jupiter referral configuration. The order route fails closed if it is not valid.
 - `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER`: public addresses in `src/config/launchpad.ts`, not Vercel environment variables.
 - `WELP_AI_MODEL`: optional Vercel AI Gateway model override; the current handler has a default model and is read-only.
 
