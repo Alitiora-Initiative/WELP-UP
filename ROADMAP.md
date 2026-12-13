@@ -32,7 +32,7 @@ This roadmap separates implemented read paths from future transaction capabiliti
 
 ## Phase 2 — SDK transaction bridge
 
-1. Re-evaluate the current official Meteora DBC SDK and its complete transitive production dependency graph. Do not merge the previous failed dependency tree or suppress vulnerability checks.
+1. [x] Re-evaluate the Meteora DBC SDK and its complete transitive production dependency graph. The inherited upstream `bigint-buffer@1.1.5` advisory has no patched upstream release, so this branch replaces it with the repository-local pure-JavaScript compatibility package at `vendor/bigint-buffer`; the full CI Node job and npm audit pass on commit `280830507a0f651fb87629c893bc6b04626578f2`. Keep the local fork under regression tests and maintenance review; the separate Snyk required status must still pass before transaction enablement.
 2. Integrate an audited, pinned SDK adapter with the current Solana Kit Wallet Standard connection without exporting keys.
 3. Implement in browser memory only: mint signer generation, create-pool builder, optional atomic first-buy, DBC swap quotes, DBC swap, creator and partner fee claims, and DAMM v2 migration.
 4. Simulate the exact serialized message on the intended Devnet before wallet signing; bind payer, wallet, program IDs, accounts, recent blockhash, token decimals, quote mint, slippage and minimum output.
