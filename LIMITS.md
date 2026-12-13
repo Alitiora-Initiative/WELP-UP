@@ -4,7 +4,7 @@ This document describes the branch implementation, not a guarantee that the requ
 
 ## DBC configuration
 
-- `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` are public constants in `src/config/launchpad.ts`. Both are empty by default.
+- `DBC_CONFIG_ADDRESS` and the cluster-specific PoolConfig addresses are public constants in `src/config/launchpad.ts`. Devnet/Mainnet PoolConfig values remain empty until verified; `PARTNER_FEE_CLAIMER` retains the Mainnet Trust Wallet public address.
 - No DBC pool is listed unless a valid PoolConfig account is fetched from Helius and its owner, discriminator, layout and supported profile fields pass checks.
 - Helius and Pinata runtime credentials use only the existing `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT` names. If absent, services show an explicit configuration error.
 - The profile in `LAUNCHPAD_TARGETS` is a requested target, not an assertion that a live PoolConfig matches it.
@@ -17,7 +17,7 @@ This document describes the branch implementation, not a guarantee that the requ
 - Supply is read from the mint account. The valuation derived from total minted supply is **FDV / total-supply value**, not circulating market cap.
 - SOL/USD is derived from the deepest public DEX Screener WSOL/USD pool; pairs may have WSOL as the base or quote token. USD values stay unavailable if no valid liquid pair is returned. Token display metadata comes from Helius DAS for the actual DBC mint addresses. If missing, USD values show unavailable; SOL/raw values remain.
 - Migration progress is quote reserve divided by the actual configured migration quote threshold. It is not a market-cap estimate.
-- The PoolConfig read profile compares Q64.64 `sqrt_start_price` and `migration_sqrt_price` valuations with the approximately 18/125 SOL FDV targets (±2%); a missing or mismatched price fails closed.
+- The PoolConfig read profile compares Q64.64 `sqrt_start_price` and `migration_sqrt_price` valuations with the approximately 18/128.5243 SOL FDV targets (±2%); a missing or mismatched price fails closed.
 - Trade tape and candles are built from recent parsed transaction token-balance deltas for the pool vaults. No trade is invented. Empty history shows “Awaiting First Trade”.
 - Largest token accounts come from Solana RPC; owner details remain unknown if RPC does not provide them.
 
