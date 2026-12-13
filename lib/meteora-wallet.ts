@@ -1,4 +1,4 @@
-import { Connection, PublicKey, Transaction, type Signer } from '@solana/web3.js';
+import { Connection, PublicKey, Transaction, VersionedTransaction, type Signer } from '@solana/web3.js';
 
 export type MeteoraWalletAccount = {
   address: string;
@@ -127,6 +127,43 @@ export async function signAndSendMeteoraTransaction(params: {
 }
 
 
+
+function asVersionedForSimulation(transaction: Transaction): VersionedTransaction {
+  const message = transaction.compileMessage();
+  const versioned = new VersionedTransaction(message);
+  const requiredSigners = message.accountKeys.slice(0, message.header.numRequiredSignatures);
+  for (const partial of transaction.signatures) {
+    if (!partial.signature) continue;
+    const signerIndex = requiredSigners.findIndex((key) => key.equals(partial.publicKey));
+    if (signerIndex >= 0) {
+      versioned.signatures[signerIndex] = new Uint8Array(partial.signature);
+    }
+  }
+  return versioned;
+}
+
+export async function simulateMeteoraLegacyTransaction(
+  connection: Connection,
+  transaction: Transaction,
+): Promise<{ unitsConsumed: number | null; logs: string[] }> {
+  if (!transaction.feePayer || !transaction.recentBlockhash) {
+    throw new Error('The transaction must have a fee payer and fresh blockhash before simulation.');
+  }
+  const simulation = await connection.simulateTransaction(asVersionedForSimulation(transaction), {
+    commitment: 'confirmed',
+    sigVerify: false,
+    replaceRecentBlockhash: false,
+  });
+  const logs = simulation.value.logs ?? [];
+  if (simulation.value.err) {
+    throw new MeteoraSimulationError(
+      'Meteora transaction simulation failed: ' + JSON.stringify(simulation.value.err),
+      logs,
+    );
+  }
+  return { unitsConsumed: simulation.value.unitsConsumed ?? null, logs };
+}
+
 export class MeteoraSimulationError extends Error {
   readonly logs: readonly string[];
 
@@ -166,18 +203,8 @@ export async function simulateAndSignAndSendMeteoraTransaction(params: {
     params.transaction.partialSign(...params.partialSigners);
   }
 
-  const simulation = await params.connection.simulateTransaction(params.transaction, {
-    commitment: 'confirmed',
-    sigVerify: false,
-    replaceRecentBlockhash: false,
-  });
-  const simulationLogs = simulation.value.logs ?? [];
-  if (simulation.value.err) {
-    throw new MeteoraSimulationError(
-      'Meteora transaction simulation failed: ' + JSON.stringify(simulation.value.err),
-      simulationLogs,
-    );
-  }
+  const simulation = await simulateMeteoraLegacyTransaction(params.connection, params.transaction);
+  const simulationLogs = simulation.logs;
 
   const transactionBytes = params.transaction.serialize({
     requireAllSignatures: false,
