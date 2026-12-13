@@ -1,14 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { clusterApiUrl, Connection } from '@solana/web3.js';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { Activity, ArrowDownRight, ArrowUpRight, Check, ChevronRight, CircleDashed, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { client } from '@/components/Providers';
 import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
 import { getMeteoraWalletCapability } from '@/lib/meteora-wallet';
+import {
+  buildMeteoraLaunchTransaction,
+  executeMeteoraLaunch,
+  formatLamports,
+  parseSolToLamports,
+  validateMeteoraSlippageBps,
+  type PreparedMeteoraLaunch,
+} from '@/lib/meteora-dbc-transactions';
 import './meteora-dbc.css';
 
-const WALLET_CHAIN = 'solana:mainnet';
+const SOLANA_CLUSTER = process.env.NEXT_PUBLIC_SOLANA_CLUSTER === 'devnet' ? 'devnet' : 'mainnet-beta';
+const WALLET_CHAIN = SOLANA_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
 
 type Config = {
   quoteMint: string;
@@ -52,7 +62,16 @@ type Pools = {
   graduated?: Pool[];
 };
 
-type Draft = { name: string; symbol: string; uri: string; firstBuySol: string };
+type Draft = {
+  name: string;
+  symbol: string;
+  description: string;
+  website: string;
+  twitter: string;
+  telegram: string;
+  firstBuySol: string;
+};
+type LaunchResult = { signature: string; mint: string; pool: string };
 
 function shortAddress(value: string) {
   return value.length > 15 ? `${value.slice(0, 7)}…${value.slice(-6)}` : value;
@@ -62,8 +81,12 @@ function explorer(kind: 'account' | 'token', value: string) {
   return `https://solscan.io/${kind}/${encodeURIComponent(value)}`;
 }
 
-function isMetadataUri(value: string) {
-  return value.startsWith('ipfs://') || value.startsWith('https://');
+function formatRawTokenAmount(raw: string, decimals: number) {
+  const amount = BigInt(raw);
+  const scale = 10n ** BigInt(decimals);
+  const whole = (amount / scale).toString();
+  const fraction = (amount % scale).toString().padStart(decimals, '0').slice(0, 6).replace(/0+$/, '');
+  return fraction ? whole + '.' + fraction : whole;
 }
 
 function PoolCard({ pool }: { pool: Pool }) {
@@ -109,15 +132,26 @@ function ReadinessItem({ label, detail, state }: { label: string; detail: string
 
 export function MeteoraDcbLaunchpad() {
   const connected = useConnectedWallet(client);
+  const connection = useMemo(() => new Connection(
+    process.env.NEXT_PUBLIC_SOLANA_RPC_URL?.trim() || clusterApiUrl(SOLANA_CLUSTER),
+    'confirmed',
+  ), []);
   const [status, setStatus] = useState<Status | null>(null);
   const [pools, setPools] = useState<Pools | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshError, setRefreshError] = useState('');
   const [activeBoard, setActiveBoard] = useState<'active' | 'graduating' | 'migrated'>('active');
   const [review, setReview] = useState(false);
-  const [draft, setDraft] = useState<Draft>({ name: '', symbol: '', uri: '', firstBuySol: '0' });
+  const [draft, setDraft] = useState<Draft>({ name: '', symbol: '', description: '', website: '', twitter: '', telegram: '', firstBuySol: '0' });
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState('');
+  const [slippageBps, setSlippageBps] = useState(100);
+  const [preparing, setPreparing] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [prepared, setPrepared] = useState<PreparedMeteoraLaunch | null>(null);
   const [formError, setFormError] = useState('');
-  const [reviewDraft, setReviewDraft] = useState<Draft | null>(null);
+  const [reviewDraft, setReviewDraft] = useState<(Draft & { uri: string }) | null>(null);
+  const [txResult, setTxResult] = useState<LaunchResult | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -135,6 +169,11 @@ export function MeteoraDcbLaunchpad() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => () => {
+    if (logoPreview) URL.revokeObjectURL(logoPreview);
+    prepared?.baseMint.secretKey.fill(0);
+  }, [logoPreview, prepared]);
 
   useEffect(() => {
     const initial = window.setTimeout(() => { void refresh(); }, 0);
@@ -159,13 +198,29 @@ export function MeteoraDcbLaunchpad() {
   const migratedPools = pools?.graduated ?? [];
   const visiblePools = activeBoard === 'active' ? activePools : activeBoard === 'graduating' ? graduatingPools : migratedPools;
 
-  function handleReview(event: FormEvent<HTMLFormElement>) {
+  async function handleReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = draft.name.trim();
     const symbol = draft.symbol.trim().toUpperCase();
-    const uri = draft.uri.trim();
-    const firstBuy = Number(draft.firstBuySol);
+    const description = draft.description.trim();
+    const firstBuySol = draft.firstBuySol.trim() || '0';
 
+    if (!connected) {
+      setFormError('Connect a Solana wallet before preparing a launch.');
+      return;
+    }
+    if (!walletCapability.supported) {
+      setFormError(walletCapability.reason);
+      return;
+    }
+    if (!status?.ok || !status.address) {
+      setFormError('A verified Meteora DBC PoolConfig on the selected network is required.');
+      return;
+    }
+    if (!logoFile) {
+      setFormError('Upload a PNG, JPEG or WebP token logo before preparing the launch.');
+      return;
+    }
     if (name.length < 2 || name.length > 32) {
       setFormError('Token name must contain 2–32 characters.');
       return;
@@ -174,21 +229,107 @@ export function MeteoraDcbLaunchpad() {
       setFormError('Ticker must contain 2–10 letters or numbers.');
       return;
     }
-    if (!isMetadataUri(uri)) {
-      setFormError('Metadata URI must use https:// or ipfs://.');
+    if (!description || description.length > 500) {
+      setFormError('Token description must contain 1–500 characters.');
       return;
     }
-    if (!Number.isFinite(firstBuy) || firstBuy < 0 || firstBuy > 100) {
-      setFormError('First-buy planning amount must be between 0 and 100 SOL.');
+    if (logoFile.size <= 0 || logoFile.size > 5 * 1024 * 1024) {
+      setFormError('Token logo must be between 1 byte and 5 MB.');
+      return;
+    }
+    try {
+      parseSolToLamports(firstBuySol, true);
+      validateMeteoraSlippageBps(slippageBps);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'The launch amounts are invalid.');
       return;
     }
 
     setFormError('');
-    setReviewDraft({ name, symbol, uri, firstBuySol: firstBuy.toString() });
-    setReview(true);
+    setPreparing(true);
+    setTxResult(null);
+    try {
+      const metadataForm = new FormData();
+      metadataForm.set('name', name);
+      metadataForm.set('symbol', symbol);
+      metadataForm.set('description', description);
+      metadataForm.set('website', draft.website.trim());
+      metadataForm.set('twitter', draft.twitter.trim());
+      metadataForm.set('telegram', draft.telegram.trim());
+      metadataForm.set('image', logoFile);
+      const metadataResponse = await fetch('/api/meteora-dbc/metadata', {
+        method: 'POST',
+        body: metadataForm,
+        cache: 'no-store',
+      });
+      const metadataBody = await metadataResponse.json() as { metadataUri?: string; error?: string };
+      if (!metadataResponse.ok || !metadataBody.metadataUri) {
+        throw new Error(metadataBody.error || 'The token logo and metadata could not be pinned to IPFS.');
+      }
+
+      const built = await buildMeteoraLaunchTransaction({
+        connection,
+        configAddress: status.address,
+        payerAddress: connected.account.address,
+        name,
+        symbol,
+        metadataUri: metadataBody.metadataUri,
+        firstBuySol,
+        slippageBps,
+      });
+      setPrepared(built);
+      setReviewDraft({
+        ...draft,
+        name,
+        symbol,
+        description,
+        firstBuySol,
+        uri: metadataBody.metadataUri,
+      });
+      setReview(true);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'The Meteora launch transaction could not be prepared.');
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  async function handleSignLaunch() {
+    if (!prepared || !connected || !walletCapability.supported) return;
+    if (!status?.launchEnabled) {
+      setFormError('Wallet signing remains locked until the full Devnet launch-to-graduation release gate is certified.');
+      return;
+    }
+    setFormError('');
+    setSigning(true);
+    try {
+      const result = await executeMeteoraLaunch({
+        connection,
+        prepared,
+        wallet: connected.wallet as unknown as MeteoraWallet,
+        account: connected.account as unknown as MeteoraWalletAccount,
+        chain: WALLET_CHAIN,
+      });
+      setTxResult(result);
+      setPrepared(null);
+      setReview(false);
+      setDraft({ name: '', symbol: '', description: '', website: '', twitter: '', telegram: '', firstBuySol: '0' });
+      setLogoFile(null);
+      setLogoPreview('');
+      await refresh();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Wallet signing or on-chain launch confirmation failed.');
+      setPrepared(null);
+      setReview(false);
+    } finally {
+      prepared.baseMint.secretKey.fill(0);
+      setSigning(false);
+    }
   }
 
   function editDraft() {
+    prepared?.baseMint.secretKey.fill(0);
+    setPrepared(null);
     setReview(false);
     setFormError('');
   }
@@ -201,7 +342,7 @@ export function MeteoraDcbLaunchpad() {
           <div><b>WELP UP</b><small>LAUNCH STUDIO / DBC</small></div>
         </div>
         <div className="dbc-topline-actions">
-          <span className="dbc-network-chip"><i /> SOLANA MAINNET</span>
+          <span className="dbc-network-chip"><i /> {SOLANA_CLUSTER === 'devnet' ? 'SOLANA DEVNET' : 'SOLANA MAINNET'}</span>
           <button className="dbc-refresh" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> {loading ? 'Syncing' : 'Refresh data'}</button>
         </div>
       </div>
@@ -241,8 +382,8 @@ export function MeteoraDcbLaunchpad() {
         </div>
         <div className="dbc-summary-card dbc-summary-card--accent">
           <small>TRANSACTION MODE</small>
-          <strong>Review first</strong>
-          <span>Wallet signing remains gated</span>
+          <strong>{prepared ? 'Simulated' : 'Prepare first'}</strong>
+          <span>{status?.launchEnabled ? 'Wallet signing certified' : 'Signing waits for Devnet certification'}</span>
         </div>
       </div>
 
@@ -250,7 +391,7 @@ export function MeteoraDcbLaunchpad() {
         <section className="dbc-workspace-card">
           <div className="dbc-section-heading">
             <div><span className="dbc-section-kicker">01 / CREATOR WORKSPACE</span><h3>{review ? 'Review your launch' : 'Shape your token'}</h3><p>Prepare the creator details that will be supplied to the DBC pool metadata transaction.</p></div>
-            <span className="dbc-lock-chip"><LockKeyhole size={12} /> PREPARE ONLY</span>
+            <span className="dbc-lock-chip"><ShieldCheck size={12} /> SIMULATE BEFORE SIGNING</span>
           </div>
 
           <div className="dbc-stepper">
@@ -258,7 +399,7 @@ export function MeteoraDcbLaunchpad() {
             <div className="dbc-step-line" />
             <div className={review ? 'dbc-step is-active' : 'dbc-step'}><span>2</span><b>Review</b></div>
             <div className="dbc-step-line" />
-            <div className="dbc-step is-locked"><span>3</span><b>Sign</b></div>
+            <div className={status?.launchEnabled ? 'dbc-step' : 'dbc-step is-locked'}><span>3</span><b>Sign</b></div>
           </div>
 
           {!review ? (
@@ -266,14 +407,24 @@ export function MeteoraDcbLaunchpad() {
               <div className="dbc-form-grid">
                 <label className="dbc-field"><span>Token name</span><input autoComplete="off" maxLength={32} placeholder="e.g. WELP Protocol" value={draft.name} onChange={event => setDraft(value => ({ ...value, name: event.target.value }))} /><small>2–32 characters</small></label>
                 <label className="dbc-field"><span>Ticker</span><input autoComplete="off" maxLength={10} placeholder="e.g. WELP" value={draft.symbol} onChange={event => setDraft(value => ({ ...value, symbol: event.target.value.toUpperCase() }))} /><small>2–10 letters or numbers</small></label>
-                <label className="dbc-field dbc-field--wide"><span>Metadata URI</span><input autoComplete="off" placeholder="https://… or ipfs://…" value={draft.uri} onChange={event => setDraft(value => ({ ...value, uri: event.target.value }))} /><small>Upload your token metadata to IPFS or a permanent HTTPS host before launching.</small></label>
-                <label className="dbc-field"><span>Optional first-buy plan <em>SOL</em></span><input inputMode="decimal" min="0" max="100" step="0.001" type="number" value={draft.firstBuySol} onChange={event => setDraft(value => ({ ...value, firstBuySol: event.target.value }))} /><small>Planning value only. No funds are reserved.</small></label>
-                <div className="dbc-field dbc-field--policy"><span>Launch policy</span><div><b>{config?.fixedTokenSupplyFlag === 1 ? 'Fixed supply' : 'Config pending'}</b><small>{config ? `${config.tokenDecimals} decimals · partner-configured` : 'Supply and decimals will be shown after config verification.'}</small></div></div>
+                <label className="dbc-field dbc-field--wide"><span>Token description</span><textarea maxLength={500} rows={3} placeholder="Tell holders what this token represents." value={draft.description} onChange={event => setDraft(value => ({ ...value, description: event.target.value }))} /><small>1–500 characters, stored in the pinned metadata JSON.</small></label>
+                <label className="dbc-field dbc-field--wide"><span>Token logo <em>PNG / JPEG / WEBP</em></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
+                  const file = event.target.files?.[0] ?? null;
+                  if (logoPreview) URL.revokeObjectURL(logoPreview);
+                  setLogoFile(file);
+                  setLogoPreview(file ? URL.createObjectURL(file) : '');
+                }} /><small>Required · maximum 5 MB. The image and metadata are pinned to IPFS.</small>{logoPreview && <span className="dbc-logo-preview"><img src={logoPreview} alt="Token logo preview" /><b>{logoFile?.name}</b></span>}</label>
+                <label className="dbc-field"><span>Website <em>OPTIONAL</em></span><input autoComplete="url" type="url" placeholder="https://…" value={draft.website} onChange={event => setDraft(value => ({ ...value, website: event.target.value }))} /></label>
+                <label className="dbc-field"><span>X / Twitter <em>OPTIONAL</em></span><input autoComplete="url" type="url" placeholder="https://x.com/…" value={draft.twitter} onChange={event => setDraft(value => ({ ...value, twitter: event.target.value }))} /></label>
+                <label className="dbc-field dbc-field--wide"><span>Telegram <em>OPTIONAL</em></span><input autoComplete="url" type="url" placeholder="https://t.me/…" value={draft.telegram} onChange={event => setDraft(value => ({ ...value, telegram: event.target.value }))} /></label>
+                <label className="dbc-field"><span>Initial buy <em>SOL · OPTIONAL</em></span><input autoComplete="off" inputMode="decimal" type="text" placeholder="0 to skip" value={draft.firstBuySol} onChange={event => setDraft(value => ({ ...value, firstBuySol: event.target.value }))} /><small>No WELP per-buy ceiling. Your balance, the DBC curve quote and Solana u64 bounds still apply.</small></label>
+                <label className="dbc-field"><span>Slippage tolerance</span><select value={slippageBps.toString()} onChange={event => setSlippageBps(Number(event.target.value))}><option value="50">0.5%</option><option value="100">1%</option><option value="200">2%</option><option value="500">5%</option><option value="1000">10%</option><option value="2500">25%</option></select><small>Applied to the first-buy minimum output.</small></label>
+                <div className="dbc-field dbc-field--policy"><span>Launch policy</span><div><b>{config?.fixedTokenSupplyFlag === 1 ? 'Fixed supply' : 'Config pending'}</b><small>{config ? config.tokenDecimals + ' decimals · partner-configured' : 'Supply and decimals will be shown after config verification.'}</small></div></div>
               </div>
               {formError && <p className="dbc-form-error" role="alert">{formError}</p>}
               <div className="dbc-form-foot">
-                <p>Reviewing details does not upload metadata, reserve tokens, or create a transaction.</p>
-                <button className="dbc-primary-action" type="submit">Review launch <ChevronRight size={16} /></button>
+                <p>WELP pins the uploaded logo and metadata, builds the SDK transaction and simulates it before wallet approval.</p>
+                <button className="dbc-primary-action" type="submit" disabled={preparing || !walletCapability.supported || !status?.ok}>{preparing ? 'Uploading & simulating…' : 'Upload & simulate'} <ChevronRight size={16} /></button>
               </div>
             </form>
           ) : (
@@ -284,15 +435,20 @@ export function MeteoraDcbLaunchpad() {
                 <span className="dbc-review-state">DRAFT</span>
               </div>
               <div className="dbc-review-grid">
-                <div><small>METADATA URI</small><b>{reviewDraft?.uri}</b></div>
-                <div><small>FIRST-BUY PLAN</small><b>{reviewDraft?.firstBuySol} SOL</b></div>
+                <div><small>PINNED METADATA URI</small><b>{reviewDraft?.uri}</b></div>
+                <div><small>ATOMIC FIRST BUY</small><b>{reviewDraft?.firstBuySol} SOL</b></div>
+                <div><small>POOL CREATION FEE</small><b>{prepared ? formatLamports(BigInt(prepared.poolCreationFeeLamports)) + ' SOL' : '—'}</b></div>
+                <div><small>MINIMUM TOKEN OUTPUT</small><b>{prepared ? formatRawTokenAmount(prepared.expectedTokenAmountRaw, prepared.tokenDecimals) : '—'} {reviewDraft?.symbol}</b></div>
                 <div><small>QUOTE ASSET</small><b>{config ? 'WSOL' : 'Unverified'}</b></div>
-                <div><small>GRADUATION</small><b>{status?.migrationQuoteThreshold ? `${status.migrationQuoteThreshold} SOL` : 'Config pending'}</b></div>
+                <div><small>GRADUATION</small><b>{status?.migrationQuoteThreshold ? status.migrationQuoteThreshold + ' SOL' : 'Config pending'}</b></div>
               </div>
-              <div className="dbc-review-warning"><LockKeyhole size={15} /><p>This draft is ready for a protocol review, not for signing. WELP has not yet certified the SDK pool-creation transaction or simulated a complete launch on Devnet.</p></div>
+              <div className="dbc-review-warning"><ShieldCheck size={15} /><p>Pre-sign simulation passed on {SOLANA_CLUSTER}. The exact SDK transaction is ready for review. Wallet signing remains disabled until Devnet create, buy, sell, fee-claim and DAMM v2 graduation tests are independently certified.</p></div>
+              {formError && <p className="dbc-form-error" role="alert">{formError}</p>}
               <div className="dbc-form-foot">
-                <button className="dbc-secondary-action" type="button" onClick={editDraft}><ArrowDownRight size={15} /> Edit details</button>
-                <button className="dbc-primary-action" type="button" disabled title="Meteora SDK pool-creation builder and Devnet simulation are not yet certified">Transaction locked <LockKeyhole size={14} /></button>
+                <button className="dbc-secondary-action" type="button" onClick={editDraft} disabled={signing}><ArrowDownRight size={15} /> Edit details</button>
+                <button className="dbc-primary-action" type="button" onClick={() => void handleSignLaunch()} disabled={!prepared || !status?.launchEnabled || !walletCapability.supported || signing}>
+                  {signing ? 'Confirming on Solana…' : status?.launchEnabled ? 'Sign & launch' : 'Signing locked pending Devnet'} <LockKeyhole size={14} />
+                </button>
               </div>
             </div>
           )}
@@ -322,10 +478,10 @@ export function MeteoraDcbLaunchpad() {
             <div className="dbc-readiness-list">
               <ReadinessItem label="Connected wallet" detail={connected ? 'Wallet account detected in Solana Kit.' : 'Wallet connection is required.'} state={connected ? 'ready' : 'waiting'} />
               <ReadinessItem label="Wallet Standard signing" detail={walletCapability.reason} state={walletCapability.supported ? 'ready' : 'waiting'} />
-              <ReadinessItem label="Meteora SDK builder" detail="Pool creation, mint signer and first-buy transaction composition are not yet certified." state="blocked" />
+              <ReadinessItem label="Meteora SDK builder" detail={prepared ? 'Pool creation and optional atomic first-buy transaction built and simulated.' : 'SDK v2.0.1 create-pool and first-buy builders are integrated; prepare a transaction to simulate.'} state={prepared ? 'ready' : 'waiting'} />
               <ReadinessItem label="Devnet lifecycle test" detail="Create, buy, sell and account-state checks must pass before mainnet signing." state="blocked" />
             </div>
-            <p className="dbc-wallet-note">The wallet bridge sends only the exact serialized transaction supplied by the reviewed SDK builder. No private key is stored by WELP.</p>
+            <p className="dbc-wallet-note">The browser creates and clears the temporary mint signer locally. Only the prepared transaction is passed to Wallet Standard. WELP never requests or stores a wallet seed phrase or wallet private key.</p>
           </section>
         </aside>
       </div>
@@ -346,6 +502,8 @@ export function MeteoraDcbLaunchpad() {
         </div>
         <div className="dbc-footer"><span>{typeof pools?.total === 'number' ? `${pools.total} matching on-chain account(s)` : loading ? 'Synchronizing account data' : 'Pool count unavailable'}</span><span>{pools?.truncated ? 'Showing the first 250 accounts' : `Last checked ${status?.updatedAt ? new Date(status.updatedAt).toLocaleTimeString() : '—'}`}</span></div>
       </div>
+
+      {txResult && <div className="dbc-launch-success"><ShieldCheck size={18} /><div><b>Token launch confirmed</b><span>Mint {shortAddress(txResult.mint)} · Pool {shortAddress(txResult.pool)}</span><a href={explorer('account', txResult.signature)} target="_blank" rel="noreferrer">View confirmed transaction <ExternalLink size={12} /></a></div></div>}
 
       {!!status?.blockers?.length && <details className="dbc-gates">
         <summary><LockKeyhole size={14} /> Open remaining release gates</summary>
