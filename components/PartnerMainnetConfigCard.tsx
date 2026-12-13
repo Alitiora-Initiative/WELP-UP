@@ -289,20 +289,23 @@ export function PartnerMainnetConfigCard() {
         });
         txSignature = result.signature;
       } else if (trustAddress === PARTNER_FEE_CLAIMER && trustProvider) {
-        if (trustProvider.signAndSendTransaction) {
-          const result = await trustProvider.signAndSendTransaction(transaction, {
-            skipPreflight: false,
-            preflightCommitment: 'confirmed',
-            maxRetries: 3,
-          });
-          txSignature = result.signature;
-        } else if (trustProvider.signTransaction) {
+        if (trustProvider.signTransaction) {
+          // Sign in Trust Wallet, then broadcast through the explicitly selected
+          // Mainnet RPC. This prevents a wallet-side default cluster from
+          // changing where this reviewed Mainnet transaction is submitted.
           const signed = await trustProvider.signTransaction(transaction);
           txSignature = await rpc.sendRawTransaction(signed.serialize(), {
             skipPreflight: false,
             preflightCommitment: 'confirmed',
             maxRetries: 3,
           });
+        } else if (trustProvider.signAndSendTransaction) {
+          const result = await trustProvider.signAndSendTransaction(transaction, {
+            skipPreflight: false,
+            preflightCommitment: 'confirmed',
+            maxRetries: 3,
+          });
+          txSignature = result.signature;
         } else {
           throw new Error('Trust Wallet does not expose a Solana transaction signing method in this browser.');
         }
