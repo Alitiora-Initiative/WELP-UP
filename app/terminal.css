@@ -2683,40 +2683,6 @@ html, body { background: #080908 !important; color: #f0f3ec !important; }
 .home-quick-card small { color: #85927d; font-size: 8px; line-height: 1.5; }
 .home-quick-arrow { flex: 0 0 auto; margin-left: auto; color: #879b6e; }
 
-.home-development-fund {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(260px,.55fr);
-  gap: 24px;
-  align-items: center;
-  margin-top: 35px;
-  padding: 19px 21px;
-  border: 1px solid #34432c;
-  border-radius: 12px;
-  background: linear-gradient(110deg,#171d13,#10150f 70%);
-}
-.home-development-copy h2 { margin: 0; color: #e8f1df; font: 600 20px var(--terminal-display); letter-spacing: -.035em; }
-.home-development-copy .eyebrow { margin-bottom: 8px; }
-.home-development-copy p { max-width: 730px; margin: 8px 0 0; color: #8d9a83; font-size: 9px; line-height: 1.7; }
-.home-development-balance {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid #34452d;
-  border-radius: 9px;
-  background: rgba(7,11,7,.32);
-}
-.home-development-balance > span { color: #8d9a81; font: 8px var(--terminal-mono); letter-spacing: .09em; }
-.home-development-balance > strong { color: #eaf3df; font: 650 24px var(--terminal-display); }
-.home-development-balance > small { color: #84917b; font-size: 8px; }
-.home-fund-progress { width: 100%; height: 5px; overflow: hidden; border-radius: 10px; background: #293326; }
-.home-fund-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#8ebf4e,#d4f58a); }
- .home-fund-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
- .home-fund-bottom { display: flex; justify-content: space-between; gap: 10px; color: #809078; font: 8px var(--terminal-mono); }
- .home-fund-bottom a { display: inline-flex; align-items: center; gap: 4px; color: #badb8e; text-decoration: none; }
- .home-fund-bottom a:hover { color: #e4ffc2; }
- .home-copy-wallet { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: #b9f36d; font: 10px var(--terminal-mono); cursor: pointer; }
- .home-copy-wallet:hover { color: #e4ffc2; }
  .asset-avatar-image { object-fit: cover; }
 
 .home-operating-note {
@@ -3230,8 +3196,6 @@ html, body { background: #080908 !important; color: #f0f3ec !important; }
   .home-quick-card { min-height: 88px; padding: 11px; gap: 8px; }
   .home-quick-icon { width: 30px; height: 30px; }
   .home-quick-card small { font-size: 8px; }
-  .home-development-fund { grid-template-columns: 1fr; gap: 14px; padding: 15px; }
-  .home-development-copy h2 { font-size: 18px; }
   .home-operating-note { flex-wrap: wrap; }
   .home-operating-note > a { margin-left: 40px; }
   .home-page-updated { flex-direction: column; }
@@ -3326,4 +3290,99 @@ html, body { background: #080908 !important; color: #f0f3ec !important; }
 @media (max-width: 680px) {
   .dexscreener-chart-frame { min-height: 420px; }
   .trade-terminal-content .swap-workspace-grid .chart-panel-live { padding: 14px; }
+}
+
+
+/* Responsive containment: keep trading surfaces inside the available viewport. */
+.command-site,
+.command-content,
+.site-main,
+.command-header,
+.terminal-page,
+.home-command,
+.home-overview-grid,
+.home-kpi-grid,
+.home-section-terminal,
+.home-candidate-table,
+.trade-terminal-content,
+.launchpad-page-v2 {
+  min-width: 0;
+  max-width: 100%;
+}
+.command-site {
+  width: 100%;
+  overflow-x: clip;
+}
+.command-content,
+.site-main {
+  width: 100%;
+}
+.home-overview-grid > *,
+.home-kpi-grid > *,
+.home-quick-grid > *,
+.home-candidate-table-row > * {
+  min-width: 0;
+}
+.home-candidate-table-row strong,
+.home-candidate-table-row small,
+.home-quick-card small {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .command-header,
+  .command-header-left,
+  .command-header-actions {
+    min-width: 0;
+  }
+  .command-header-actions {
+    gap: 6px;
+    flex: 0 1 auto;
+  }
+  .command-header-network {
+    display: none;
+  }
+  .command-site .terminal-page {
+    width: calc(100% - 24px);
+    max-width: 1500px;
+    margin-inline: auto;
+  }
+  .home-candidate-table-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .command-header {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .command-breadcrumb strong {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .command-header-actions {
+    gap: 4px;
+  }
+  .command-site .terminal-page {
+    width: calc(100% - 20px);
+  }
+  .home-market-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .home-market-metrics strong {
+    font-size: 15px;
+  }
+  .home-kpi-card {
+    min-width: 0;
+    padding: 10px;
+  }
+  .home-kpi-card > strong {
+    font-size: 18px;
+  }
+  .home-quick-card small {
+    overflow-wrap: anywhere;
+  }
 }

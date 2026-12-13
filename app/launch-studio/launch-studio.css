@@ -735,3 +735,50 @@
   .lp-phase-bar { align-items: flex-start; flex-direction: column; }
   .lp-section-head-v2 { align-items: flex-start; flex-direction: column; }
 }
+
+
+@media (max-width: 380px) {
+  .launchpad-page-v2 {
+    padding-inline: 10px;
+  }
+  .lp-hero-v2 h1 {
+    font-size: clamp(34px, 10.5vw, 42px);
+    overflow-wrap: anywhere;
+  }
+  .lp-hero-art {
+    aspect-ratio: 1.12;
+    border-radius: 17px;
+  }
+  .lp-art-core {
+    width: 70px;
+    height: 70px;
+  }
+  .lp-art-node {
+    min-width: 0;
+    max-width: 108px;
+    padding: 7px 8px;
+  }
+  .lp-art-node b {
+    font-size: 10px;
+  }
+  .lp-art-node small {
+    font-size: 6px;
+    overflow-wrap: anywhere;
+  }
+  .lp-phase-bar {
+    padding: 10px;
+  }
+  .lp-phase-bar > div {
+    flex-wrap: wrap;
+  }
+  .lp-phase-status {
+    flex-wrap: wrap;
+    font-size: 8px;
+  }
+  .lp-phase-card {
+    padding: 12px;
+  }
+  .lp-legacy-launch-copy {
+    padding-inline: 10px;
+  }
+}

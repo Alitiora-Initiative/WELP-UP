@@ -64,6 +64,7 @@ jobs:
       - run: npm run test:meteora-dbc
       - run: npm run test:meteora-wallet
       - run: npm run test:swap-amount
+      - run: npm run test:homepage-contract
       - run: npm run test:vercel-deploy-gate
       - run: npm run build
       - name: Report dependency audit findings
