@@ -18,7 +18,7 @@ export const revalidate = 5;
 const TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
-const SOL_PRICE_URL = 'https://lite-api.jup.ag/price/v3?ids=' + WSOL_MINT;
+const SOL_PRICE_URL = 'https://api.jup.ag/price/v3?ids=' + WSOL_MINT;
 
 type TokenAccount = {
   pubkey: string;
