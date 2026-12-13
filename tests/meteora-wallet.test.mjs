@@ -5,7 +5,7 @@ import {
   signAndSendMeteoraTransaction,
 } from '../lib/meteora-wallet.ts';
 
-const chain = 'solana:mainnet';
+const chain = 'solana:devnet';
 const account = {
   address: 'Vote111111111111111111111111111111111111111',
   chains: [chain],
