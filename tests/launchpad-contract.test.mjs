@@ -4,11 +4,11 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('launchpad public config is non-secret and remains empty until on-chain initialization', () => {
+test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mainnet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
   assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
-  assert.match(config, /export const PARTNER_FEE_CLAIMER = ''/);
+  assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getRpcUrl/);
@@ -17,7 +17,7 @@ test('launchpad public config is non-secret and remains empty until on-chain ini
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
-  assert.match(config, /graduationMarketCapTargetSol: '125'/);
+  assert.match(config, /graduationMarketCapTargetSol: '128\\.5243'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
