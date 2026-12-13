@@ -1,32 +1,35 @@
 # WELP UP documentation index
 
-Documentation is maintained against the current product and the main branch. Experimental branches do not describe production capability.
+Documentation is maintained against the current Meteora DBC launchpad branch. A documented target is not a live PoolConfig assertion.
 
 ## Start here
 
-- README: product map, setup and release boundaries.
-- docs/ARCHITECTURE.md: current request, data and signing boundaries.
-- docs/RELEASE_GATES.md: evidence required before a feature can be enabled or deployed.
-- ROADMAP.md: staged work and acceptance criteria.
-- LIMITS.md: manual swap sizing, risk checks and Launch Studio state.
-- WHITEPAPER.md: product design and risk disclosures.
+- [README.md](../README.md): product map, setup and release boundaries.
+- [ROADMAP.md](../ROADMAP.md): delivered work and ordered release phases.
+- [LIMITS.md](../LIMITS.md): current controls, missing prerequisites and disabled transactions.
+- [WHITEPAPER.md](../WHITEPAPER.md): protocol design, economics and risk.
+- [WELPUP_BUILD_BLUEPRINT.md](../WELPUP_BUILD_BLUEPRINT.md): runtime architecture and invariants.
 
-## Product and integrations
+## Application architecture
 
-- METEORA_DBC_INTEGRATION.md: current read-only production integration and transaction release gates.
-- PRODUCT_GROWTH_STRATEGY.md: proposed trust, signal history and product expansion strategy; planned capabilities are not claims of shipped functionality.
-- AI_AGENT_RUNTIME.md: one-request, read-only market analysis.
-- WEBACY_INTEGRATION.md: token screening and fail-closed provider behavior.
-- PUMPFUN_METADATA_SETUP.md: separate legacy PumpPortal provider path.
-- FEES_AND_TREASURY.md: WELP fee proposal versus Jupiter referral mechanics.
+- [ARCHITECTURE.md](ARCHITECTURE.md): read/write boundaries, Helius RPC, wallet control and no-database data flow.
+- [METEORA_DBC_INTEGRATION.md](METEORA_DBC_INTEGRATION.md): PoolConfig layout validation, DBC pool decoding, current target profile and release gates.
+- [RELEASE_GATES.md](RELEASE_GATES.md): tests and evidence required before transactions are enabled.
+- [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md): current environment, deployment and external provider readiness.
 
-## Operations and security
+## Other product components
 
-- PRODUCTION_READINESS.md: current operational checklist.
-- VERCEL_DEPLOYMENT_RUNBOOK.md: preview/production release process.
-- programs/README.md: Anchor source and deployment status.
-- VAULT_PROGRAM_SECURITY_REVIEW.md: internal review, not an independent audit.
-- vault/ARCHITECTURE.md and vault/THREAT_MODEL.md: unreleased source design.
-- FULL_SITE_UX_SYSTEM.md: visual patterns, not feature availability.
+- [AI_AGENT_RUNTIME.md](AI_AGENT_RUNTIME.md): read-only market analyst.
+- [WEBACY_INTEGRATION.md](WEBACY_INTEGRATION.md): legacy Jupiter swap token screening.
+- [FEES_AND_TREASURY.md](FEES_AND_TREASURY.md): previous WELP treasury policy versus current DBC fee accounting.
+- [PUMPFUN_METADATA_SETUP.md](PUMPFUN_METADATA_SETUP.md): retired/legacy PumpPortal flow, distinct from Meteora DBC.
+- [PRODUCT_GROWTH_STRATEGY.md](PRODUCT_GROWTH_STRATEGY.md): proposed trust and growth features; plans are not shipped capabilities.
+- [VERCEL_DEPLOYMENT_RUNBOOK.md](VERCEL_DEPLOYMENT_RUNBOOK.md): CI, preview and production release process.
 
-Legal documents: Terms and Privacy are at the repository root. Historical drafts and superseded custom-bonding-curve/Raydium proposals have been removed; source-level vault designs remain explicitly unreleased.
+## Security and programs
+
+- [programs/README.md](../programs/README.md): Anchor source status.
+- [VAULT_PROGRAM_SECURITY_REVIEW.md](VAULT_PROGRAM_SECURITY_REVIEW.md): internal source review, not an independent audit.
+- [vault/ARCHITECTURE.md](vault/ARCHITECTURE.md) and [vault/THREAT_MODEL.md](vault/THREAT_MODEL.md): unreleased source designs.
+
+No database, mock pool catalogue or private-key operator service is part of the launchpad read model.
