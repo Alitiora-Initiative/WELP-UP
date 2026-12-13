@@ -16,6 +16,7 @@ Documentation is maintained against the current Meteora DBC launchpad branch. A 
 - [METEORA_DBC_INTEGRATION.md](METEORA_DBC_INTEGRATION.md): PoolConfig layout validation, DBC pool decoding, current target profile and release gates.
 - [RELEASE_GATES.md](RELEASE_GATES.md): tests and evidence required before transactions are enabled.
 - [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md): current environment, deployment and external provider readiness.
+- [SECURITY_DEPENDENCIES.md](SECURITY_DEPENDENCIES.md): audited dependency chain, local `bigint-buffer` compatibility fork and its regression/maintenance requirements.
 
 ## Other product components
 
