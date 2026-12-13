@@ -109,6 +109,9 @@ export function buildWelpCurveConfig() {
   ) {
     throw new Error('The SDK config does not encode a 50/50 creator/partner fee split and 100% permanent LP lock.');
   }
+  if (!config.tokenSupply) {
+    throw new Error('The SDK curve builder did not return a fixed-token-supply record.');
+  }
   if (
     config.tokenDecimal !== TokenDecimal.SIX ||
     config.tokenSupply.preMigrationTokenSupply.toString() !== '1000000000000000' ||
