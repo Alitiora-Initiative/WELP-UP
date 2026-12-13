@@ -9,7 +9,6 @@ import { getMeteoraWalletCapability } from '@/lib/meteora-wallet';
 import './meteora-dbc.css';
 
 const WALLET_CHAIN = 'solana:mainnet';
-const SDK_TRANSACTION_BUILDER_READY = false;
 
 type Config = {
   quoteMint: string;
@@ -93,20 +92,6 @@ function PoolCard({ pool }: { pool: Pool }) {
         <a href={explorer('token', pool.baseMint)} target="_blank" rel="noreferrer">Mint <ArrowUpRight size={12} /></a>
       </footer>
     </article>
-  );
-}
-
-function PoolColumn({ title, hint, pools, tone }: { title: string; hint: string; pools: Pool[]; tone: 'orange' | 'gold' | 'neutral' }) {
-  return (
-    <section className="dbc-column">
-      <div className="dbc-column-head">
-        <div><h3>{title}</h3><p>{hint}</p></div>
-        <span className={`dbc-column-count dbc-column-count--${tone}`}>{pools.length}</span>
-      </div>
-      {pools.length
-        ? <div className="dbc-card-list">{pools.map(pool => <PoolCard key={pool.poolAddress} pool={pool} />)}</div>
-        : <div className="dbc-empty"><CircleDashed size={19} /><strong>Nothing to show yet</strong><p>No verified DBC pools match this section for the configured partner account.</p></div>}
-    </section>
   );
 }
 
@@ -366,7 +351,7 @@ export function MeteoraDcbLaunchpad() {
         <summary><LockKeyhole size={14} /> Open remaining release gates</summary>
         <ul>{status.blockers.map(item => <li key={item}>{item}</li>)}</ul>
       </details>}
-      <p className="dbc-disclaimer">A pool's migrated flag is not proof of locked liquidity or a security audit. Verify DAMM v2 position and lock accounts independently before relying on graduation state.</p>
+      <p className="dbc-disclaimer">A pool&apos;s migrated flag is not proof of locked liquidity or a security audit. Verify DAMM v2 position and lock accounts independently before relying on graduation state.</p>
     </section>
   );
 }
