@@ -217,9 +217,12 @@ jobs:
             if (!response.ok || candles.state !== 'ready' || candles.interval !== interval || !Array.isArray(candles.candles) || candles.candles.length === 0) {
               throw new Error('Candle API failed for ' + interval + ': ' + JSON.stringify(candles));
             }
-            candlesByInterval[interval] = { candlesByInterval };
+            candlesByInterval[interval] = {
+              candleCount: candles.candles.length,
+              tradeCount: candles.tradeCount ?? null,
+            };
           }
-          console.log(JSON.stringify({ pools: pools.total, mint, candleCount: candles.candles.length, tradeCount: candles.tradeCount }, null, 2));
+          console.log(JSON.stringify({ pools: pools.total, mint, candlesByInterval }, null, 2));
           NODE
       - name: Commit the verified Devnet PoolConfig address to the feature branch
         env:
