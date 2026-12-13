@@ -18,7 +18,7 @@ The PumpPortal rail can prepare a user-signed Pump.fun launch transaction. The W
 ## Current release
 
 - [x] Open new buys at 0.001 SOL while leaving the input adjustable.
-- [x] Keep the browser buy range between 0.001 and 0.02 SOL per buy.
+- [x] Let users enter custom SOL buy amounts without a WELP-defined per-buy ceiling or arbitrary minimum; enforce wallet-balance, fee-reserve, quote and Solana u64 checks.
 - [x] Add separate Home, Overview, Live signals, Swap, Safety, Portfolio activity, Profile, Terms, and Privacy routes.
 - [x] Present the current flow on Home: connect wallet, analyze candidates, review a quote, and sign a swap.
 - [x] Keep each current swap under the connected user's wallet signature.
@@ -55,7 +55,7 @@ The browser app can request a Jupiter Swap API v2 order and have a connected wal
 - [ ] Connect a real market-data feed and strategy service; clearly separate generated signals from deterministic paper rules.
 - [ ] Before the agent can trade, the user chooses a SOL allocation and explicitly confirms a transaction that funds the isolated vault.
 - [ ] The vault enforces the user's total allocation cap on-chain. The browser or a database value alone is not sufficient.
-- [ ] Each new position is limited to at most 0.02 SOL, subject to the user choosing a smaller size.
+- [ ] Each new position uses the wallet owner's explicitly configured allocation and risk policy; no fixed 0.02 SOL product ceiling is intended.
 - [ ] The trade executor can act only through the vault's narrowly scoped authority, and only after the website wallet session approves that authority.
 - [ ] The agent monitors only the user's opted-in vault positions and attempts configured take-profit, loss-limit, or exit actions. The UI must show the policy and explain that execution and target prices are not guaranteed.
 - [ ] The user can pause or revoke the agent's authority and withdraw available vault assets to their wallet at any time. Withdrawal behavior for open token positions must be explicit and verified.

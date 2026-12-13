@@ -26,6 +26,7 @@ import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { type AppClient } from '@/components/Providers';
 import { ChartPanel } from '@/components/ChartPanel';
 import { SOL_MINT } from '@/lib/constants';
+import { validateRawSwapAmount } from '@/lib/swap-amount';
 import { addWalletEvent } from '@/lib/activity';
 import { currentTime } from '@/lib/time';
 import type { Signal } from '@/lib/signals';
@@ -121,7 +122,7 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
   const appClient = useClient<AppClient>();
   const connected = useConnectedWallet(appClient);
   const [summary, setSummary] = useState<WalletSummary | null>(null);
-  const [solBalance, setSolBalance] = useState<{ owner: string; value: number } | null>(null);
+  const [solBalance, setSolBalance] = useState<{ owner: string; value: number; lamports: string | null } | null>(null);
   const [signals, setSignals] = useState<Signal[]>([]);
   const [signalsOwner, setSignalsOwner] = useState('');
   const [signalsLoading, setSignalsLoading] = useState(false);
@@ -142,6 +143,7 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
   const currentSignals = signalsOwner === walletAddress ? signals : EMPTY_SIGNALS;
   const activeSummary = summary?.owner === walletAddress ? summary : null;
   const activeSolBalance = solBalance?.owner === walletAddress ? solBalance.value : null;
+  const activeSolBalanceLamports = solBalance?.owner === walletAddress ? solBalance.lamports : null;
   const defaultSignal = currentSignals.find((signal) => signal.eligible) ?? currentSignals[0] ?? null;
   const activeToken = token ?? (defaultSignal ? {
     mint: defaultSignal.mint,
@@ -160,9 +162,10 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
     setSummary({ ...data as Omit<WalletSummary, 'owner'>, owner: walletAddress });
     try {
       const balance = await appClient.rpc.getBalance(address(walletAddress)).send();
-      setSolBalance({ owner: walletAddress, value: Number(balance.value) / 1_000_000_000 });
+      setSolBalance({ owner: walletAddress, value: Number(balance.value) / 1_000_000_000, lamports: balance.value.toString() });
     } catch {
-      setSolBalance({ owner: walletAddress, value: Number(data.sol) });
+      const fallbackLamports = typeof data.lamports === 'string' && /^\d+$/.test(data.lamports) ? data.lamports : null;
+      setSolBalance({ owner: walletAddress, value: Number(data.sol), lamports: fallbackLamports });
     }
   }, [appClient, walletAddress]);
 
@@ -252,26 +255,24 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
       setTradeError('The site wallet session is not active, or no token is selected.');
       return;
     }
-    if (direction === 'buy' && (!activeSummary || activeSummary.equityUsd < 0.5)) {
-      setTradeError('WELP only opens a position when wallet equity is at least $0.50.');
-      return;
-    }
+
     const rawAmount = parseUnits(amount, direction === 'buy' ? 9 : activeToken.decimals);
     if (!rawAmount || BigInt(rawAmount) <= BigInt(0)) {
       setTradeError(`Enter a valid ${direction === 'buy' ? 'SOL' : activeToken.symbol} amount.`);
       return;
     }
-    if (direction === 'buy' && BigInt(rawAmount) < BigInt(1_000_000)) {
-      setTradeError('The minimum buy is 0.001 SOL.');
-      return;
-    }
-    if (direction === 'buy' && BigInt(rawAmount) > BigInt(20_000_000)) {
-      setTradeError('WELP limits each buy to 0.02 SOL.');
-      return;
-    }
-    if (direction === 'buy' && activeSolBalance !== null && Number(amount) + 0.003 > activeSolBalance) {
-      setTradeError('Keep at least 0.003 SOL in the wallet for fees.');
-      return;
+    const amountError = validateRawSwapAmount(rawAmount);
+    if (amountError) { setTradeError(amountError); return; }
+    if (direction === 'buy') {
+      if (activeSolBalanceLamports === null) {
+        setTradeError('WELP could not verify the connected wallet SOL balance. Refresh the wallet before requesting a quote.');
+        return;
+      }
+      const requiredLamports = BigInt(rawAmount) + 3_000_000n;
+      if (requiredLamports > BigInt(activeSolBalanceLamports)) {
+        setTradeError('The buy amount plus the 0.003 SOL network-fee reserve exceeds the available wallet balance.');
+        return;
+      }
     }
     setPending('security');
     setOrder(null);
@@ -442,8 +443,8 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
               </div>
               <div className="swap-box">
                 <div className="swap-box-top"><span>You {direction === 'buy' ? 'pay' : 'sell'}</span><span>{direction === 'buy' && activeSolBalance !== null ? `Balance ${activeSolBalance.toFixed(4)} SOL` : 'Mainnet'}</span></div>
-                <div className="amount-row"><input type="number" min={direction === 'buy' ? '0.001' : '0'} max={direction === 'buy' ? '0.02' : undefined} step={direction === 'buy' ? '0.001' : 'any'} aria-label={`Amount in ${formToken}`} inputMode="decimal" value={amount} onChange={(event) => { setAmount(event.target.value); setOrder(null); }} /><span className="asset-pill"><TokenLogo symbol={formToken} logo={direction === 'buy' ? 'https://img.jup.ag/tokens/So11111111111111111111111111111111111111112.png' : activeToken?.logo} size={18} />{formToken}</span></div>
-                {direction === 'buy' ? <p className="amount-hint">Minimum 0.001 SOL · editable up to 0.02 SOL</p> : null}
+                <div className="amount-row"><input type="number" min="0" step="any" aria-label={`Amount in ${formToken}`} inputMode="decimal" value={amount} onChange={(event) => { setAmount(event.target.value); setOrder(null); }} /><span className="asset-pill"><TokenLogo symbol={formToken} logo={direction === 'buy' ? 'https://img.jup.ag/tokens/So11111111111111111111111111111111111111112.png' : activeToken?.logo} size={18} />{formToken}</span></div>
+                {direction === 'buy' ? <p className="amount-hint">Custom SOL amount · no WELP per-buy cap · wallet balance and route liquidity apply</p> : null}
               </div>
               <div className="swap-connector"><span><ArrowDownUp size={14} /></span></div>
               <div className="swap-box receive-box">

@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
       }
     }
     const sol = balance.value / 1_000_000_000;
-    return NextResponse.json({ sol, solPrice, stableUsd, equityUsd: sol * solPrice + stableUsd }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ sol, lamports: String(balance.value), solPrice, stableUsd, equityUsd: sol * solPrice + stableUsd }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not read wallet balance.';
     return NextResponse.json({ error: message }, { status: 502 });
