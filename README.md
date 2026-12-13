@@ -1,64 +1,70 @@
-# WELP UP
+# WELP UP — Solana Meme Launchpad & Trading Terminal
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana](https://img.shields.io/badge/Solana-wallet--signed-111111)](https://solana.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana](https://img.shields.io/badge/Solana-mainnet%20wallet--signed-111111)](https://solana.com)
 
-**WELP UP is a browser-based Solana market research and wallet-signed trading console.** It brings live market discovery, deterministic signal screening, token research, Jupiter swap review, public wallet/portfolio reads and a staged Meteora Launch Studio into one interface.
+**WELP UP is a non-custodial Solana meme-token launchpad interface built around Meteora Dynamic Bonding Curve (DBC) discovery and DAMM v2 graduation telemetry.** The current implementation combines live DBC pool discovery, creator metadata preparation, a token war room, real parsed trade history, accrued-fee visibility and wallet-owned token portfolio reads.
 
-Production: https://welpup.fun · Source: https://github.com/Alitiora-Initiative/WELP-UP
+Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Initiative/WELP-UP](https://github.com/Alitiora-Initiative/WELP-UP)
 
-This repository documents the software that is actually present. A roadmap, source scaffold, preview branch or protocol design is not proof that a feature is live.
+> The application is designed so that a connected wallet controls signing. The repository does not receive a user's seed phrase or private key. Code, UI targets and a successful preview build are not proof that a PoolConfig is initialized, that a protocol transaction is executable, or that liquidity is permanently locked.
 
-## Product map
+## Product surfaces
 
-| Surface | Current implementation |
+| Route | Current implementation |
 |---|---|
-| Markets and signals | Jupiter Tokens API v2 market data with the versioned `welp-market-quality-v2` weighted score on a 0–100 scale, an 80-point eligibility floor, and separate Watch/Blocked outcomes. Missing trade-count inputs do not receive artificial positive points; unavailable provider data stays unavailable. |
-| Manual swap desk | Jupiter Swap API v2 order review. The selected browser wallet signs; WELP does not take custody of wallet keys or trade unattended. |
-| Buy sizing | No WELP per-buy upper amount is imposed on the manual Jupiter swap field. Input is parsed into exact raw units and must fit Solana's u64 instruction representation. The connected wallet must cover the requested SOL and current 0.003 SOL network-fee reserve; route liquidity, token screening, quote validity, slippage and price impact still apply. |
-| Token research | Public wallet/token information and configured provider data. Third-party availability and indexing are not guaranteed. |
-| AI market analyst | A one-request, read-only market explanation surface. It receives a bounded market snapshot and has no wallet, signer or transaction tools. |
-| Meteora Launch Studio | On main, verified DBC PoolConfig and pool discovery plus a creator draft/review surface. Meteora transaction creation, wallet submission and graduation are not enabled in the production branch. |
-| Legacy Pump launch | A separate PumpPortal/Pump.fun user-signed route. It is not Meteora DBC and does not use Meteora's partner PoolConfig or DAMM v2 migration. |
-| Vault and on-chain programs | Anchor source, tests and policy design are present. The programs are not deployed/audited as a production custody product; deposits and automated swaps must remain unavailable. |
+| `/` | Launchpad discovery terminal. Reads configured DBC pools from Solana RPC, separates new/near-graduation/migrated pools, displays real reserves, Q64.64 prices, total-supply FDV, quote-reserve progress and fee-state fields. King of the Hill currently means the most advanced active curve with an observed swap, not a predictive momentum ranking. |
+| `/launch` | Creator studio for token identity, image validation and Metaplex-style metadata JSON. The server issues a short-lived, size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload; the server pins the Metaplex JSON via the existing `PINATA_JWT`. It is a metadata-preparation flow; it does not yet create a DBC pool or perform an initial buy. |
+| `/token/[mint]` | Token war room. Reads the DBC VirtualPool, quote/base vaults, on-chain accrued fees, recent signatures and parsed transactions, mint authorities and largest token accounts. Candles are built only from parsed swaps; a new pool shows “Awaiting First Trade”. |
+| `/rewards` | Aggregates real creator, partner and protocol quote-fee fields decoded from the DBC PoolState. Claim controls are intentionally disabled pending SDK security and Devnet claim verification. |
+| `/portfolio` | Reads the connected wallet's SOL balance and SPL Token / Token-2022 accounts, then filters them to mints found under the configured WELP DBC PoolConfig. Quick-sell is not enabled. |
+| `/launch-studio` | Redirects to `/launch`. The old external PumpPortal/Pump.fun studio is no longer the primary launch interface. |
 
-## Important release boundaries
+## Current architecture
 
-- **Wallet control:** supported transfers require the connected wallet's own signature. Never request, upload or log a seed phrase or private key.
-- **Manual swaps:** the order API fails closed when Webacy cannot clear a token or when the server-owned Jupiter referral configuration is absent/invalid. The exact returned transaction, fee details and quote must be reviewed before signing.
-- **No hidden buy ceiling:** the manual Jupiter swap path does not impose an arbitrary fixed WELP per-buy ceiling. This is not permission to spend beyond the wallet balance, Solana amount representation, price-impact gate, configured risk checks or available route liquidity.
-- **Fee distinction:** a configured Jupiter referral fee is not the proposed WELP on-chain treasury fee. The 0.50% WELP fee and 60/40 14-day distribution are policy design only until a deployed, verified instruction actually collects and settles them.
-- **Meteora:** the production main branch is read-only for DBC discovery. The separate SDK transaction engineering branch is experimental, has not passed its security/dependency release gate or full Devnet lifecycle certification, and is not a production launch path.
-- **Vault:** the Anchor source is not a verified Mainnet program. Do not send funds to sample program IDs or derived addresses.
-- **Provider truth:** no mock prices, synthetic volume, fabricated balances, fake fills or placeholder market data may be represented as live.
+- **Wallet:** existing Solana Kit + Wallet Standard connection remains the client signing boundary.
+- **Chain reads:** server-side Helius JSON-RPC using only the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` secret names. No database or indexer is required for this first read model.
+- **Pool discovery:** `getProgramAccounts` filters Meteora's DBC program by the configured PoolConfig. The decoder checks program ownership, published account discriminators, layout and config address before presenting a pool.
+- **Pool detail:** `getSignaturesForAddress` and parsed `getTransaction` results are reconciled against base/quote vault token-balance deltas. Failed transactions, non-pool activity and missing balance deltas are not shown as trades.
+- **Price:** spot price is decoded from the DBC Q64.64 square-root price using integer arithmetic. SOL/USD comes from a public DEX Screener WSOL pair selected by USD liquidity, whether WSOL is the base or quote token; if no valid pair is available, USD values remain unavailable. Token names, tickers and image URIs are fetched for the actual DBC mints through Helius DAS `getAssetBatch`. Total-supply valuation is labelled FDV, not circulating market cap.
+- **Metadata:** `/api/upload-metadata` validates image headers and metadata fields, issues a short-lived size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload, then pins the Metaplex JSON server-side through the existing `PINATA_JWT`.
+- **Configuration:** public `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` constants live in `src/config/launchpad.ts`. They are empty by default. No new environment variable or database is required.
+- **Operator scripts:** `launchpad:init`, `launchpad:claim-scan` and `launchpad:migrate-check` are read-only verification/preflight commands. They do not create, claim or migrate transactions.
 
-## Architecture
+## Launch profile — targets, not verified deployment facts
 
-The web application uses Next.js/React/TypeScript and the Solana Kit wallet-standard integration. Server routes proxy/validate provider requests; they must not receive private wallet keys. Solana market data and transactions are distinct boundaries:
+The public config file records the requested launch profile for review: standard SPL, one billion tokens, six decimals, DAMM v2 migration, a 35 SOL quote-reserve threshold, a 0.01 SOL creation fee with 90/10 partner/Meteora allocation, quote-token fee collection, exponential 20% fee decaying over 120 slot periods to approximately 0.9945% (nearest integer reduction factor 247), and intended creator/partner permanent-lock allocations of 50/50.
 
-1. **Read path:** provider APIs and public RPC account reads, with freshness/error states.
-2. **Decision path:** the `welp-market-quality-v2` weighted scorer returns 0–100, with an 80-point eligibility floor and distinct Watch/Blocked states. Missing trade counts earn no positive score. The AI analyst can explain available data but cannot change eligibility or authorize a transaction.
-3. **Execution path:** a validated Jupiter order is handed to the connected browser wallet for user approval. Server routes do not sign for the user.
-4. **Launch path:** Meteora DBC configuration/pool discovery is separated from the legacy PumpPortal route. Mainnet transaction enablement requires independently reviewed partner config, audited SDK/dependencies, Devnet lifecycle evidence and explicit release approval.
-5. **On-chain source:** Anchor vault/treasury scaffolds are separately tested and remain undeployed.
+These values are **targets**. The current PoolConfig decoder verifies the owner, discriminator and published account layout, then checks WSOL quote mint, DAMM v2 migration, zero migration fee, no base-token migration threshold, the requested approximate 18/125 SOL virtual market caps, no extra vesting, quote-token fee collection, slot activation, SPL Token, six decimals, one-billion fixed supply, non-default leftover receiver, immutable token/metadata authority, 50/50 creator/partner trading-fee split, 50/50 permanent-lock LP allocation, 0.01 SOL pool-creation fee, the 20% exponential scheduler over 120 one-slot periods with the 247 reduction factor, and the 35 SOL quote migration threshold. These account-level checks still do not prove a migrated DAMM v2 position is permanently locked; that requires reading the resulting position/escrow accounts. Do not display the target as a live or audited configuration.
 
-See docs/README.md for the authoritative documentation index, docs/ARCHITECTURE.md for the system map and docs/RELEASE_GATES.md for the release contract.
+Meteora applies a protocol share before the creator/partner split. With a 50/50 split of the remaining 80%, the period-120 fee of approximately 0.9945% gross yields about 0.1989% protocol and 0.3978% each to creator and partner of gross trade volume. Actual account state and the active PoolConfig govern; UI targets do not override them.
 
-## Local development
+## What is deliberately not enabled
 
-Requirements: Node.js 24, npm, Rust/Cargo and an Anchor-compatible Solana toolchain for on-chain source work.
+The current branch does **not** enable DBC pool creation, atomic first-buy, DBC swaps/sells, creator or partner claim transactions, manual DAMM v2 migration, or post-migration LP lock claims. The official DBC SDK transaction branch previously failed production dependency/security checks, and its full Devnet create/buy/sell/claim/migrate lifecycle was not certified. The UI therefore keeps all signing actions disabled. There is no bypass switch.
 
-    npm ci
-    npm run lint
-    npm run typecheck
-    npm run test:product-contract
-    npm run build
+A DBC state showing `migrated = true` does not prove that 100% of DAMM v2 liquidity is permanently locked. The app labels LP-lock status unverified until the resulting DAMM v2 position/escrow accounts are fetched and their locked allocations decoded.
 
-Project CI runs the Node checks plus secret scanning, dependency audit, and Rust formatting/Clippy/unit/host-integration compilation. A passing web build does not prove that a wallet transaction succeeds on Devnet or Mainnet.
+## Existing deployment secrets
 
-For Solana local/Devnet work, configure matching wallet-chain and RPC variables using .env.example. Keep private RPC/provider credentials server-side. Never commit secrets.
+The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. These secret names were **not present in the Vercel project environment inventory at the time this branch was prepared**. Until an operator configures the existing credentials in Vercel, live pool discovery and metadata pinning return an explicit unconfigured/error state. Never paste secret values into source, public config, issues or chat.
 
-## Contributions
+Vercel's `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are deployment/CI credentials, not browser/runtime configuration. They must remain in the GitHub/Vercel integration and must not be shipped to client code.
 
-Open a focused pull request with a clear scope, source links for protocol/API assumptions, regression tests and updated documentation. Do not merge merely to close a PR: release checks must pass, security findings must be resolved or explicitly gated, and a feature must not be described as live before its production evidence exists.
+## Development
+
+Requirements: Node.js 24 and npm.
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run test:meteora-dbc
+npm run test:launchpad-economics
+npm run test:launchpad-metadata
+npm run test:launchpad-contract
+npm run build
+```
+
+Read [docs/README.md](docs/README.md), [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) and [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md) before modifying protocol paths.
 
 Digital assets can lose all value. WELP UP is software, not an investment adviser, broker, custodian or guarantee of execution.

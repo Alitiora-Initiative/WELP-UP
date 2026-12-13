@@ -1,121 +1,67 @@
 import { NextResponse } from 'next/server';
-import { WELP_FEE_POLICY } from '@/lib/server/fee-policy';
-import { WELP_LAUNCHPAD_PROGRAM_ID } from '@/lib/launch-program';
-import { EXECUTION_POLICY, executionReadiness } from '@/lib/server/execution-policy';
+import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
+import { getSolUsd } from '@/lib/server/sol-usd';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ACCEPTED_PROGRAM_LOADERS = new Set([
-  'BPFLoaderUpgradeab1e11111111111111111111111',
-  'BPFLoader2111111111111111111111111111111111',
-]);
-
-async function checkSolana() {
-  const endpoint = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getHealth' }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error('RPC returned ' + response.status);
-  const data = await response.json();
-  if (data.error || data.result !== 'ok') throw new Error('RPC did not report healthy');
-  return { name: 'Solana mainnet RPC', state: 'Operational', detail: 'Mainnet RPC health check passed.' };
-}
-async function checkJupiter() {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (process.env.JUPITER_API_KEY) headers['x-api-key'] = process.env.JUPITER_API_KEY;
-  const response = await fetch('https://api.jup.ag/tokens/v2/toporganicscore/24h?limit=100', {
-    headers, next: { revalidate: 30 }, signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error('Jupiter returned ' + response.status);
-  const data = await response.json();
-  if (!Array.isArray(data) || !data.length) throw new Error('Jupiter returned no token data');
-  return { name: 'Jupiter Tokens API v2', state: 'Operational', detail: 'Live token feed reachable' };
-}
-async function checkVault() {
-  const programId = process.env.WELP_VAULT_PROGRAM_ID || '';
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(programId)) {
-    return { name: 'Vault program', state: 'Not configured', detail: 'No mainnet program address is configured. Funding remains disabled.' };
-  }
-  try {
-    const response = await fetch(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [programId, { encoding: 'base64', commitment: 'confirmed' }] }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error('RPC returned ' + response.status);
-    const data = await response.json();
-    if (data?.error) throw new Error('RPC could not verify the program account.');
-    const value = data?.result?.value;
-    const executable = value?.executable === true && ACCEPTED_PROGRAM_LOADERS.has(value?.owner ?? '');
-    return { name: 'Vault program', state: executable ? 'Executable · audit still required' : 'Not deployed', detail: executable ? 'Program account is executable under a supported loader; this does not establish an independent audit or enable funding.' : 'Configured address did not return a supported executable program. Funding remains disabled.' };
-  } catch {
-    return { name: 'Vault program', state: 'Unable to verify', detail: 'Program status could not be confirmed. Funding remains disabled.' };
-  }
-}
-
-/** Live mainnet deployment status of the WELP custom launchpad program. */
-async function checkCustomLaunchProgram() {
-  const programId = WELP_LAUNCHPAD_PROGRAM_ID;
-  try {
-    const response = await fetch(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [programId, { encoding: 'base64', commitment: 'confirmed' }] }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error('RPC returned ' + response.status);
-    const data = await response.json();
-    if (data?.error) throw new Error('RPC could not verify the program account.');
-    const value = data?.result?.value;
-    const executable = value?.executable === true;
-    const allowedLoader = ['BPFLoaderUpgradeab1e11111111111111111111111', 'BPFLoader2111111111111111111111111111111111'].includes(value?.owner ?? '');
-    const securityReviewed = process.env.WELP_LAUNCHPAD_SECURITY_REVIEWED === 'true';
-    const enabled = executable && allowedLoader &&
-      process.env.WELP_LAUNCHPAD_ENABLED === 'true' && securityReviewed;
-    return {
-      name: 'Custom launch program',
-      state: enabled ? 'Enabled by operator gate' : executable ? 'Executable; disabled' : 'Undeployed',
-      detail: enabled
-        ? 'Executable program and explicit operator gate detected. This is not an independent audit.'
-        : 'Custom launch is disabled until an executable program, deployment gate, and independent security-review gate are verified.',
-    };
-  } catch {
-    return { name: 'Custom launch program', state: 'Unable to verify', detail: 'Custom launch program status could not be confirmed.' };
-  }
+async function checkSolUsd() {
+  const price = await getSolUsd();
+  return price !== null
+    ? { name: 'SOL / USD price', state: 'Operational', detail: 'Public DEX Screener SOL pair price is available.' }
+    : { name: 'SOL / USD price', state: 'Unavailable', detail: 'No valid liquid SOL/USD pair price is currently available.' };
 }
 
 export async function GET() {
-  const checks = await Promise.all([
-    checkSolana().catch((error) => ({ name: 'Solana mainnet RPC', state: 'Unavailable', detail: error instanceof Error ? error.message : 'RPC check failed' })),
-    checkJupiter().catch((error) => ({ name: 'Jupiter Tokens API v2', state: 'Unavailable', detail: error instanceof Error ? error.message : 'Feed check failed' })),
-    checkVault(),
-    checkCustomLaunchProgram(),
-    Promise.resolve({
-      name: 'Execution safety rails',
-      state: executionReadiness().ready ? 'Ready for operator review' : 'Blocked by safety prerequisites',
-      detail: executionReadiness().blockers.join(' ') || `Private RPC configured; max slippage ${(EXECUTION_POLICY.maxSlippageBps / 100).toFixed(2)}%; max daily drawdown ${(EXECUTION_POLICY.maxDailyDrawdownBps / 100).toFixed(2)}%.`,
-    }),
-    Promise.resolve({ name: 'Autonomous agents', state: 'Not enabled', detail: 'No production executor or unattended trading runtime is configured.' }),
-    Promise.resolve({
-      name: 'Fee routing',
-      state: WELP_FEE_POLICY.collectionEnabled ? 'Referral account configured · order validation required' : 'Not configured · swap routes disabled',
-      detail: WELP_FEE_POLICY.collectionEnabled
-        ? `Jupiter orders must include a ${(WELP_FEE_POLICY.referralFeeBps / 100).toFixed(2)}% referral fee before a quote is returned. Configuration shape is checked here; this is not WELP-program fee enforcement or 60/40 treasury settlement.`
-        : WELP_FEE_POLICY.collectionDisabledReason,
-    }),
+  const [config, price] = await Promise.all([
+    getLaunchpadConfigSnapshot(),
+    checkSolUsd(),
   ]);
-  const overall = checks.some((item) => item.state === 'Unavailable')
-    ? 'Degraded · some checks unavailable'
-    : checks.some((item) => item.state.includes('Blocked') || item.state.includes('Not configured') || item.state.includes('Undeployed'))
-      ? 'Operational · execution blocked by safety gates'
-      : 'Operational · limited features';
-  return NextResponse.json({ updatedAt: new Date().toISOString(), overall, checks }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=45' } });
+  const checks = [
+    {
+      name: 'Helius RPC',
+      state: isLaunchpadRpcConfigured() ? 'Configured' : 'Not configured',
+      detail: isLaunchpadRpcConfigured()
+        ? 'Existing Helius RPC credential name detected; account reads are verified per request.'
+        : 'Configure the existing HELIUS_RPC_URL or HELIUS_API_KEY secret in Vercel.',
+    },
+    {
+      name: 'Meteora DBC PoolConfig',
+      state: config.ok ? 'Verified read profile' : config.state === 'not_configured' ? 'Not configured' : 'Unavailable',
+      detail: config.ok
+        ? 'PoolConfig owner, discriminator and supported read-profile fields passed validation. Transaction signing remains disabled.'
+        : config.error,
+    },
+    {
+      name: 'Pinata IPFS',
+      state: process.env.PINATA_JWT?.trim() ? 'Configured' : 'Not configured',
+      detail: process.env.PINATA_JWT?.trim()
+        ? 'Existing PINATA_JWT secret name detected; upload endpoint validates each file and metadata payload.'
+        : 'Configure the existing PINATA_JWT secret in Vercel to enable metadata pinning.',
+    },
+    price,
+    {
+      name: 'Solana transaction actions',
+      state: 'Disabled pending SDK and Devnet gates',
+      detail: 'Pool creation, initial buy, swaps, fee claims and DAMM v2 migration are not enabled in this release.',
+    },
+    {
+      name: 'DAMM v2 LP lock',
+      state: 'Unverified',
+      detail: 'A DBC migration flag alone is not proof of the resulting DAMM v2 position or permanent lock.',
+    },
+  ];
+  const unavailable = checks.some((item) => item.state === 'Unavailable');
+  const missing = checks.some((item) => item.state === 'Not configured');
+  const overall = unavailable
+    ? 'Some launchpad services unavailable'
+    : missing ? 'Launchpad awaiting operator configuration' : 'Launchpad read services operational';
+  return NextResponse.json({
+    provider: 'Meteora Dynamic Bonding Curve',
+    updatedAt: new Date().toISOString(),
+    overall,
+    checks,
+    launchTransactionsEnabled: false,
+  }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=45' } });
 }

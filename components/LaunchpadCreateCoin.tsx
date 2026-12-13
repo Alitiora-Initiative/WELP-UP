@@ -1,0 +1,215 @@
+'use client';
+
+import { useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 'lucide-react';
+import Link from 'next/link';
+import Image from 'next/image';
+import './launchpad-studio.css';
+
+type UploadResult = { state: string; imageUri: string; metadataUri: string };
+
+export function LaunchpadCreateCoin() {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [name, setName] = useState('');
+  const [symbol, setSymbol] = useState('');
+  const [description, setDescription] = useState('');
+  const [twitter, setTwitter] = useState('');
+  const [telegram, setTelegram] = useState('');
+  const [website, setWebsite] = useState('');
+  const [initialBuy, setInitialBuy] = useState('0');
+  const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState('');
+  const [pinned, setPinned] = useState<UploadResult | null>(null);
+
+  function chooseFile(selected: File | null) {
+    setError('');
+    setPinned(null);
+    setFile(null);
+    setPreview('');
+    if (!selected) return;
+    if (selected.size > 5 * 1024 * 1024) {
+      setError('Image must be 5 MB or smaller.');
+      return;
+    }
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(selected.type)) {
+      setError('Choose a PNG, JPG, WEBP or GIF image.');
+      return;
+    }
+    setFile(selected);
+    setPreview(URL.createObjectURL(selected));
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragging(false);
+    chooseFile(event.dataTransfer.files?.[0] ?? null);
+  }
+
+  async function pinMetadata(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setPinned(null);
+    if (!file) {
+      setError('Choose a token logo before pinning metadata.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const details = {
+        name,
+        symbol,
+        description,
+        twitter,
+        telegram,
+        website,
+      };
+      setUploadStage('Requesting a restricted Pinata upload URL…');
+      const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const imageHeaderHex = Array.from(headerBytes, (value) => value.toString(16).padStart(2, '0')).join('');
+      const authorizeResponse = await fetch('/api/upload-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sign-image',
+          ...details,
+          imageSize: file.size,
+          imageMimeType: file.type,
+          imageHeaderHex,
+        }),
+      });
+      const authorization = await authorizeResponse.json() as { uploadUrl?: string; error?: string };
+      if (!authorizeResponse.ok || !authorization.uploadUrl) {
+        throw new Error(authorization.error || 'Pinata did not authorize the image upload.');
+      }
+
+      setUploadStage('Uploading image directly to Pinata…');
+      const imageForm = new FormData();
+      imageForm.set('network', 'public');
+      imageForm.set('name', 'welpup-token-image');
+      const fileExtension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+      imageForm.append('file', file, 'welpup-token-image.' + fileExtension);
+      const imageResponse = await fetch(authorization.uploadUrl, {
+        method: 'POST',
+        body: imageForm,
+      });
+      const imagePayload = await imageResponse.json().catch(() => null) as { data?: { cid?: string }; error?: string } | null;
+      const imageCid = imagePayload?.data?.cid;
+      if (!imageResponse.ok || typeof imageCid !== 'string') {
+        throw new Error(imagePayload?.error || 'Pinata image upload failed.');
+      }
+
+      setUploadStage('Pinning Metaplex metadata JSON…');
+      const completeResponse = await fetch('/api/upload-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'complete',
+          ...details,
+          imageCid,
+          imageMimeType: file.type,
+        }),
+      });
+      const result = await completeResponse.json() as UploadResult & { error?: string };
+      if (!completeResponse.ok || !result.metadataUri) {
+        throw new Error(result.error || 'Metaplex metadata JSON could not be pinned.');
+      }
+      setPinned(result);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Metadata upload failed.');
+    } finally {
+      setUploading(false);
+      setUploadStage('');
+    }
+  }
+
+  return (
+    <main className="wl-studio-page">
+      <div className="wl-studio-head">
+        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Create your <span>coin identity.</span></h1><p>Prepare the Metaplex metadata and pin the image and JSON to public IPFS. Pool creation remains locked until the DBC configuration and transaction release gates are verified.</p></div>
+        <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
+      </div>
+
+      <div className="wl-studio-grid">
+        <form className="wl-studio-form" onSubmit={pinMetadata}>
+          <section className="wl-studio-panel">
+            <div className="wl-studio-panel-head"><div><span>01 / TOKEN IDENTITY</span><h2>Tell the story</h2></div><FileImage size={18} /></div>
+            <div
+              className={'wl-upload-zone' + (dragging ? ' is-dragging' : '')}
+              onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInput.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
+            >
+              {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
+              <strong>{file ? file.name : 'Drop your token logo here'}</strong>
+              <span>PNG / JPG / WEBP / GIF · Maximum 5 MB</span>
+              <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
+            </div>
+            <div className="wl-studio-fields">
+              <label><span>Token name</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={32} required placeholder="Your coin name" /></label>
+              <label><span>Ticker</span><input value={symbol} onChange={(event) => setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} maxLength={10} required placeholder="TICKER" /></label>
+              <label className="is-wide"><span>Description</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} required rows={4} placeholder="What is this coin about?" /></label>
+            </div>
+          </section>
+
+          <section className="wl-studio-panel">
+            <div className="wl-studio-panel-head"><div><span>02 / COMMUNITY</span><h2>Social links</h2></div><ArrowUpRight size={18} /></div>
+            <div className="wl-studio-fields">
+              <label><span>X / Twitter</span><input value={twitter} onChange={(event) => setTwitter(event.target.value)} type="url" placeholder="https://x.com/..." /></label>
+              <label><span>Telegram</span><input value={telegram} onChange={(event) => setTelegram(event.target.value)} type="url" placeholder="https://t.me/..." /></label>
+              <label className="is-wide"><span>Website</span><input value={website} onChange={(event) => setWebsite(event.target.value)} type="url" placeholder="https://..." /></label>
+            </div>
+          </section>
+
+          <section className="wl-studio-panel">
+            <div className="wl-studio-panel-head"><div><span>03 / LAUNCH PLAN</span><h2>First-buy preference</h2></div><LockKeyhole size={18} /></div>
+            <label className="wl-initial-buy"><span>Optional initial buy (SOL)</span><input value={initialBuy} onChange={(event) => setInitialBuy(event.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,9})?" /><small>Planning value only. Atomic create-and-buy is not active in this release.</small></label>
+            <div className="wl-cost-summary">
+              <div><span>Token supply target</span><b>1,000,000,000</b></div>
+              <div><span>Decimals target</span><b>6</b></div>
+              <div><span>Pool creation fee target</span><b>0.01 SOL</b></div>
+              <div><span>Network rent estimate</span><b>~0.015 SOL</b></div>
+              <p>These are requested launch targets, not verified against a live partner PoolConfig. Actual rent and fees must be read from the transaction/config before any wallet approval.</p>
+            </div>
+          </section>
+
+          {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
+          <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
+            {uploading ? (uploadStage || 'Uploading…') : 'Pin image and metadata'} <UploadCloud size={15} />
+          </button>
+        </form>
+
+        <aside className="wl-studio-side">
+          <section className="wl-studio-panel wl-protocol-card">
+            <div className="wl-studio-panel-head"><div><span>PROTOCOL PROFILE</span><h2>DBC launch target</h2></div><CheckCircle2 size={18} /></div>
+            <dl>
+              <div><dt>Bonding curve</dt><dd>Meteora DBC</dd></div>
+              <div><dt>Graduation</dt><dd>DAMM v2</dd></div>
+              <div><dt>Quote token</dt><dd>Native SOL / WSOL</dd></div>
+              <div><dt>Migration target</dt><dd>35 SOL quote reserve</dd></div>
+              <div><dt>Fee schedule target</dt><dd>20% → ~0.9945% / 120 slots</dd></div>
+              <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
+            </dl>
+            <p>The 247/10,000 reduction factor is the nearest integer schedule parameter to a 1.00% terminal fee: it produces approximately 0.9945% after 120 periods. Targets are not live until a matching PoolConfig is decoded from the Meteora program and its fee, curve and DAMM v2 lock settings are verified.</p>
+          </section>
+
+          <section className="wl-studio-panel wl-studio-result">
+            <div className="wl-studio-panel-head"><div><span>METADATA RESULT</span><h2>Public IPFS record</h2></div><FileImage size={18} /></div>
+            {pinned ? (
+              <div className="wl-pinned-result"><CheckCircle2 size={20} /><strong>Metadata pinned</strong><small>Image</small><code>{pinned.imageUri}</code><small>Metaplex JSON metadata</small><code>{pinned.metadataUri}</code></div>
+            ) : <p className="wl-studio-muted">After uploading, the image and metadata JSON will be pinned separately. The metadata URI can then be used by a supported DBC create-pool transaction.</p>}
+          </section>
+
+          <div className="wl-studio-lock"><LockKeyhole size={17} /><div><strong>Pool creation is not enabled yet</strong><span>The SDK build has to clear its production dependency audit and complete the full Devnet create, buy, sell and graduation lifecycle before any signing control is enabled. Your wallet adapter is preserved.</span></div></div>
+        </aside>
+      </div>
+    </main>
+  );
+}

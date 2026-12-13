@@ -1,107 +1,97 @@
-# WELP UP — full-site UX and visual system
+# WELP UP — launchpad UX and visual system
 
 **Updated:** 13 December 2026  
-**Scope:** the current Next.js Solana market console, wallet-signed swap desk, staged Meteora Launch Studio, account/status pages and legal/documentation surfaces.
+**Scope:** the active Next.js Meteora DBC launchpad, creator metadata studio, token telemetry, accrued-fee dashboard, wallet portfolio, status, documentation and legal pages.
 
-This is an experience specification, not a claim that every route or protocol capability is active. Each page must make its real provider state and release boundary clear.
+This is an interface specification, not a claim that every protocol capability is active. Every page must reveal its actual data source and release boundary.
 
-## Product design direction
+## Product direction
 
-WELP UP is a Solana market research and wallet-signed trading console, not a generic token launch site or an autonomous trading service. The interface should feel like a precise market workspace: clear data provenance, readable numbers, obvious wallet state and explicit transaction boundaries.
+WELP UP is a non-custodial Solana meme-token launchpad and trading terminal built around Meteora Dynamic Bonding Curve discovery and DAMM v2 graduation telemetry. Its interface should communicate real chain state, transparent economics, wallet ownership and clear transaction availability.
 
-### Visual system
+## Visual system
 
-- **Application shell:** near-black/charcoal surfaces, green/lime primary actions, high-contrast text and quiet borders.
-- **Numerical data:** tabular figures and monospaced addresses, signatures, timestamps and token quantities.
-- **Launch Studio:** a distinct warm beige workspace with orange actions and gold accents. Its visual language should not be mistaken for a separate production protocol.
-- **Typography:** clear display headings and restrained UI text; labels and helper text remain legible at phone widths.
-- **Controls:** primary actions are visually obvious; dangerous/unavailable actions use explicit blocked states and a reason.
-- **Responsive:** desktop uses the wider workspace; tablet reduces columns; small screens stack cards/forms and never force page-wide horizontal overflow.
+- Near-black and charcoal surfaces, green/lime primary actions, high-contrast text and quiet borders.
+- Tabular figures and monospaced addresses, signatures, timestamps and token quantities.
+- Clear display headings; labels and helper text remain legible on mobile.
+- Responsive card layouts: desktop columns, tablet reductions, mobile stacked forms and columns.
+- Semantic headings, labelled fields, keyboard operation, visible focus and reduced-motion support.
 
 ## Design principles
 
-1. **Data before decoration.** Prices, balances, fees, reserves and timestamps must come from identified sources and carry loading/stale/unavailable/error states.
-2. **No synthetic financial content.** Never present fabricated prices, volume, market cap, holdings, P&L, fills, TVL, user counts, agent activity or token launches as live.
-3. **Separate concepts.** A market signal is not a trade recommendation; a wallet balance is not a vault balance; a provider quote is not a fill; source code is not a deployed program.
-4. **One clear action.** Each task surface has one primary action or an explicit disabled reason.
-5. **Explicit signing.** A supported swap shows the exact asset, amount, route, slippage, impact, fee and minimum output before the wallet prompt.
-6. **Useful empty states.** Explain missing data/dependencies and the safe next step. Unknown is not zero and must not become allow.
-7. **Responsive by default.** Cards wrap, grids collapse, forms stack, and tables use bounded local horizontal scrolling only where necessary.
-8. **Accessible by default.** Semantic headings, labelled fields, keyboard navigation, visible focus, reduced motion and readable contrast.
-9. **Honest feature labels.** Production Meteora is read-only; PumpPortal is a separate legacy route; vault/agent/strategy/governance surfaces must show their actual status.
+1. **Data before decoration.** Prices, balances, fees, reserves and timestamps come from identified sources.
+2. **No synthetic financial content.** Do not fabricate tokens, prices, volume, trades, candles, balances, P&L, fee accrual or liquidity.
+3. **Unknown is not passed.** Missing RPC fields, authorities, metadata and lock state remain unknown or unavailable.
+4. **State the source.** Pool data comes from Helius RPC, token display metadata from Helius DAS, SOL/USD reference from public DEX Screener WSOL pairs, and creator metadata from Pinata/IPFS.
+5. **Separate status from execution.** Reading a PoolState, pinning metadata or preparing a quote is not a signed or confirmed Solana transaction.
+6. **Explicit signing.** A future transaction UI must show the exact instructions, payer, amount, fee, slippage, min output and simulation result before wallet approval.
+7. **No false lock guarantees.** DBC migration state alone does not prove DAMM v2 LP locking.
+8. **Accessible empty states.** Loading, unavailable, stale and no-activity states must be visually and semantically distinct.
 
-## Current route map
+## Active route map
 
-| Route | Current page purpose | Release boundary |
+| Route | Purpose | Release boundary |
 |---|---|---|
-| `/` | Overview and market pulse | Provider-sourced information only. |
-| `/markets` | Live Solana market board | Missing/stale values remain explicit. |
-| `/signals` | Deterministic rule outcomes | 80–98 score is a filter, not profit probability. |
-| `/swap` | Jupiter order review and wallet handoff | User signs; screening/fee/quote/risk checks apply. |
-| `/launch-studio` | Meteora DBC config/pool discovery and staged creator workspace | DBC transactions are not enabled on production main. |
-| `/token-explorer` | Token/mint information | Public/provider data; not a safety guarantee. |
-| `/risk-dashboard` | Risk and provider status | Risk indicators are not audits. |
-| `/portfolio` | Connected wallet holdings snapshot | Wallet assets only; not a verified P&L ledger. |
-| `/history` | Public on-chain transaction history | Does not represent a complete internal ledger. |
-| `/activity`, `/activity-logs` | Activity feed and browser-local activity | Clearly label local-only records. |
-| `/automation` | Browser-local market watch policies | No persistent unattended trading service. |
-| `/agent` | AI market analyst | One-request read-only commentary; no wallet/tools. |
-| `/autonomous` | Agent/runtime permission status | No autonomous swap execution enabled. |
-| `/leaderboard` | Tracked market/activity view | No fabricated ROI, P&L or copier statistics. |
-| `/strategy-marketplace` | Strategy listing/status surface | No verified performance or settlement implied. |
-| `/vault` | Vault source/readiness status | Funding and automated execution remain disabled. |
-| `/governance`, `/referral` | Governance/referral information | No live voting or reward settlement claimed. |
-| `/api-keys` | API access/status information | No insecure client-side secret storage. |
-| `/profile`, `/settings` | Wallet profile and local preferences | Public wallet identity and supported local preferences. |
-| `/dashboard` | Compatibility route to markets | Keep redirect behavior clear. |
-| `/agent-monitor` | Agent/status information | Status only, not proof of a running execution process. |
-| `/system-status`, `/support` | Dependency status and assistance | Show explicit provider errors. |
-| `/docs`, `/whitepaper` | Product and protocol documentation | Implemented vs planned must be separate. |
-| `/safety` | Current controls and risk disclosures | Must match current code and `LIMITS.md`. |
-| `/terms`, `/privacy` | User-facing legal documents | Preserve legal content; obtain legal review independently. |
+| `/` | DBC launchpad discovery: new, graduating and migrated pools | Only verified pools from configured PoolConfig; no sample assets. |
+| `/launch` | Creator identity and IPFS metadata preparation | Does not mint a token or create a pool. |
+| `/token/[mint]` | Token war room with actual parsed swap history, candles, holders, authorities and fees | DBC/DAMM trading signing remains disabled; LP lock unverified. |
+| `/rewards` | Creator, partner and protocol fee telemetry | Fee claims disabled. |
+| `/portfolio` | Connected wallet SOL and configured WELP DBC holdings | Quick-sell disabled. |
+| `/system-status` | Helius, Pinata, PoolConfig and price-source status | Shows missing configuration and disabled transactions. |
+| `/docs`, `/whitepaper` | Product architecture and protocol disclosures | Must match source and release gates. |
+| `/safety`, `/terms`, `/privacy` | Safety and legal information | Does not replace independent legal review. |
+| `/launch-studio` | Compatibility redirect to `/launch` | No legacy PumpPortal launch flow. |
 
 ## Shared page anatomy
 
 1. Breadcrumb, page title and concise purpose.
-2. A source/status label beside live data.
+2. Source/status label beside live data.
 3. Primary action or explicit disabled reason.
-4. Metrics only when supported by actual data.
-5. Main task surface: table, form, chart, policy list or transaction list.
+4. Metrics only when supported by chain or named provider data.
+5. Main task surface: cards, form, chart, fee ledger or token account table.
 6. Provenance, limitations and contextual warnings.
 7. Stable loading, empty, stale and error states.
 
-## Interaction contracts
+## Discovery terminal
 
-### Markets and signals
-- Show provider/source and last update time.
-- Preserve stale data only with a visible stale label.
-- Distinguish zero from unknown/unavailable.
-- Filters and sorting must be keyboard-accessible and composable.
-- Deterministic scores display their blockers/warnings; no score guarantees a successful trade.
+- Uses only `/api/pools`; do not depend on generic market-board data for launchpad card identity.
+- Shows Helius DAS name/symbol/image only for the mint address belonging to the decoded DBC pool.
+- Search covers token mint, symbol, creator and pool account.
+- “King of the Hill” means the most advanced active curve with an observed swap. It is not a price or return prediction.
+- New-creation anti-sniper data comes from the configured on-chain fee schedule and current Solana slot. Slot count is authoritative; seconds are approximate.
+- Graduated pools display migration state only. “100% LP locked” remains hidden until DAMM v2 position/escrow proof exists.
 
-### Manual Jupiter swap
-- A quote is not a transaction or fill.
-- Wallet/network changes invalidate a prepared quote.
-- Review shows pay/receive, minimum received, fee, route, slippage, price impact and quote age.
-- Manual SOL amount has no WELP per-buy maximum. Wallet balance, 0.003 SOL fee reserve, u64 representation, Webacy, route liquidity and current impact/slippage checks remain.
-- The connected wallet signs; no automatic retry after uncertain submission.
+## Creator studio
 
-### Launch Studio
-- Production Meteora DBC status is read-only discovery.
-- Do not enable create, first-buy, swap, fee claim or migration buttons without their own release evidence.
-- PumpPortal/Pump.fun is a separate legacy provider route, not a Meteora pool.
-- The beige/orange/gold design indicates the creator workspace; it does not indicate that signing is enabled.
+- Logo accepts PNG, JPG, WEBP or GIF up to 5 MB.
+- Metadata fields are validated before Pinata upload.
+- Image uploads use a short-lived size/MIME-restricted signed URL and go directly from browser to Pinata; the server pins only the metadata JSON.
+- Pool creation, mint signing and atomic first-buy are visibly disabled until their transaction release gates pass.
 
-### Vault and agent
-- Missing program IDs, unverified authority or incomplete provider configuration must fail closed.
-- The AI analyst has no wallet, signer, transaction or agent-execution tools.
-- Vault funding, withdrawal, delegation and automated execution remain disabled until separately deployed and audited.
+## Token war room
 
-### Navigation
-- Keep current workspace grouping and direct routes clear.
-- Desktop menus are pointer/keyboard operable and Escape dismisses overlays.
-- Mobile navigation has explicit expanded state and sufficiently large tap targets.
+- Price chart and tape use parsed transaction history with actual base/quote vault token-balance deltas.
+- Zero valid swaps show “Awaiting First Trade”, never mock candles.
+- Mint/freeze authority state must distinguish revoked, active and unknown.
+- Largest token accounts are not represented as unique owners if owner resolution is unavailable.
+- Accrued quote fee fields are not represented as claimed or withdrawable balances.
+- Buy/sell forms explain that transaction building is disabled.
 
-## Implementation note
+## Rewards and portfolio
 
-This UX specification describes the intended/implemented presentation. It does not enable any protocol capability. Every route must show the actual state from its API and must never imply that a planned feature is live.
+- Fee totals are decoded from the live PoolState fields. A truncated discovery list must disclose partial aggregate totals.
+- A creator or partner claim is not advertised as available until a valid claim transaction is simulated and confirmed.
+- Portfolio holdings are wallet-owned SPL and Token-2022 accounts matched to discovered DBC mints.
+- Migrated-token USD values remain unavailable until a DAMM v2 price source is implemented and verified.
+- Quick-sell is disabled.
+
+## Release contract
+
+Pool creation, atomic first-buy, DBC swaps, creator/partner claims and DAMM v2 migration submission remain disabled until:
+- the pinned Meteora SDK dependency graph passes production security audit;
+- the Solana Kit Wallet Standard signing bridge is verified;
+- exact transactions are simulated on the intended cluster;
+- Devnet create, buy, sell, claims and migration lifecycle tests pass; and
+- resulting DAMM v2 position/escrow allocations and lock conditions are decoded.
+
+The connected wallet remains the only future user-signing authority. The server must not receive a wallet or partner private key.

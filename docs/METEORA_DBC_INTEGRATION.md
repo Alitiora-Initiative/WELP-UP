@@ -1,47 +1,67 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Production status on main:** read-only partner configuration verification and pool discovery. No production Meteora transaction submission is enabled.
+**Current branch status:** direct Helius-backed read-only PoolConfig/VirtualPool discovery, token telemetry, metadata pinning and UI. DBC transaction creation, swaps, fee claims and DAMM v2 migration submission remain disabled.
 
-## Implemented on main
+## Public configuration
 
-- Decode a configured Meteora DBC PoolConfig only when the account owner, discriminator, size and expected published layout match.
-- Fail closed when the config address is absent/invalid, the RPC is unavailable or the config does not match the supported read profile.
-- Discover real matching standard VirtualPool and Token-2022 transfer-hook pool accounts from Solana RPC.
-- Decode reserves and migration state using integer-safe raw amounts and report actual values only.
-- Present DBC status and pools in the Launch Studio.
-- Retain PumpPortal/Pump.fun as a separate, collapsed legacy launch integration.
+The only public launchpad configuration is in `src/config/launchpad.ts`:
 
-## Not enabled on main
+- `DBC_CONFIG_ADDRESS`: partner-owned DBC PoolConfig address.
+- `PARTNER_FEE_CLAIMER`: expected partner fee claimer public key.
+- `LAUNCHPAD_TARGETS`: proposed launch profile and economics.
 
-- Meteora pool creation or browser mint signer submission.
-- Atomic first-buy, DBC swap or sell.
-- Creator or partner fee claims.
-- DAMM v2 migration and position/LP locking.
+Both public addresses default to empty strings. A blank config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
 
-A separate engineering branch contains SDK transaction-builder and IPFS-metadata experiments. That branch is not the production release. It must not be advertised as an active launchpad or merged while the dependency security gate and Devnet lifecycle evidence are incomplete.
+## Existing runtime credentials
 
-## Network configuration
+The runtime uses the existing secret names only:
 
-Use matching values for browser wallet chain, browser RPC, server RPC and the PoolConfig address:
+- `HELIUS_RPC_URL`: server-only HTTPS JSON-RPC endpoint.
+- `HELIUS_API_KEY`: server-only key, used when the URL is an API-keyless Helius host.
+- `PINATA_JWT`: server-only token for public image/metadata pinning.
 
-- NEXT_PUBLIC_SOLANA_CLUSTER: mainnet-beta or devnet.
-- NEXT_PUBLIC_SOLANA_RPC_URL: browser RPC for the same cluster.
-- SOLANA_RPC_URL: server-side RPC for the same cluster.
-- METEORA_DBC_CONFIG_ADDRESS: public PoolConfig address on that same cluster.
+No new secret name, database or server-side signing key is introduced. At the time this branch was prepared, the Vercel project inventory did not contain the Helius or Pinata secret names. Without them, RPC-backed discovery and metadata pinning report a configuration error. Configure the existing credentials in Vercel's Sensitive environment settings before expecting these APIs to operate.
 
-Never place wallet secret material in environment variables. Provider credentials remain server-only.
+## Implemented read paths
 
-## Supported discovery profile
+- `GET /api/pools`: fetches DBC VirtualPool accounts by program ID, config memcmp and published account size. Decodes reserves, Q64.64 spot price, mint supply, FDV, migration progress and fee accumulators. Edge cache: `s-maxage=5, stale-while-revalidate=10`.
+- `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, one-minute OHLC candles, mint/freeze authority state, largest token accounts and accrued fee fields.
+- `POST /api/upload-metadata`: validates image metadata, creates a five-minute Pinata signed URL restricted to the image's declared byte count and MIME type, and pins the Metaplex JSON after the browser uploads the image directly to Pinata. A small multipart compatibility path is retained.
+- SOL/USD reference prices are taken from public DEX Screener WSOL pairs (handling WSOL as either base or quote); token names, symbols and images use Helius DAS `getAssetBatch` for the actual pool mints.
+- `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
+- `GET /api/meteora-dbc/status` and `/api/meteora-dbc/pools`: compatibility routes now delegate to the canonical launchpad config/read APIs.
 
-The discovery profile is intentionally constrained to the verified WSOL quote mint, DAMM v2 migration enum and fixed-token-supply flag. A valid config is not automatic approval: independently review token program, decimals, base-fee scheduler, partner/creator claims, migration threshold, pool allocation and DAMM v2 lock behavior before building any transaction.
+## Requested target profile — not fully verified
 
-## API
+The target values are one billion fixed-supply SPL tokens at six decimals, WSOL quote token, 35 SOL migration quote-reserve threshold, 0.01 SOL pool creation fee with intended 90/10 partner/Meteora split, exponential anti-sniper fee starting at 20% and decaying to approximately 0.9945% over 120 one-slot periods (reduction factor 247), quote-token fee collection, 50/50 creator/partner split of the non-protocol share, and intended 50/50 permanent-lock allocation.
 
-- GET /api/meteora-dbc/status: PoolConfig verification and blockers.
-- GET /api/meteora-dbc/pools: matching pools from Solana RPC, grouped by active/near-graduation/migrated state.
+Meteora takes its protocol fee share before creator/partner division. Thus the intended 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. Actual account layout and on-chain values always take precedence over this target description.
 
-These endpoints are read paths. They do not mint a token, quote a swap, submit a transaction or create liquidity.
+The current PoolConfig decoder checks Meteora program ownership, discriminator and the published 1,048-byte layout. It validates WSOL quote mint, DAMM v2 migration, zero migration-fee percentages and base-token graduation threshold, the approximate 18 SOL initial and 125 SOL graduation FDV derived from the configured Q64.64 start/migration prices, a non-empty ascending liquidity curve, no additional liquidity vesting, quote-token fee collection, slot activation, standard SPL token type, six decimals, fixed one-billion-token supply before and after migration, a non-default leftover receiver, immutable token authority, 50/50 creator trading-fee split, 50/50 permanently locked LP percentages with no unlocked LP share, 0.01 SOL pool-creation fee, and the 20% exponential fee schedule over 120 one-slot periods with reduction factor 247. Meteora enforces the pool-creation fee split (90% partner / 10% protocol). Passing these read-profile checks still does not prove the resulting DAMM v2 position/escrow state or enable transaction signing.
 
-## Release gate
+## On-chain history and migration
 
-Follow RELEASE_GATES.md. Production enablement requires a secure/pinned dependency graph, independent PoolConfig review, browser-only signers, simulation, full Devnet lifecycle, confirmed account state and independent security sign-off.
+Trade tape and candles are derived from parsed transactions by comparing the DBC base/quote vault token balances before and after a successful transaction. If no valid trades are found, the UI reports “Awaiting First Trade”. Total mint supply is shown as FDV; it must not be described as circulating market cap.
+
+The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/escrow accounts and lock parameters must be read and verified separately before displaying any locked-liquidity badge.
+
+## Transaction release gate
+
+All these transactions remain disabled:
+
+- Pool creation and mint signer submission.
+- Atomic first-buy.
+- DBC buy/sell swaps.
+- Creator/partner fee claims.
+- Manual DAMM v2 migration.
+- Portfolio quick-sell.
+
+The earlier Meteora SDK transaction branch failed its dependency/security release checks and did not complete the end-to-end Devnet lifecycle. Reintegrate only after reviewing a clean SDK dependency graph, Wallet Standard bridge, browser-only mint signer, exact transaction simulation and all Devnet lifecycle states. Do not bypass npm audit or Snyk.
+
+## Operator scripts
+
+- `npm run launchpad:init`: validates a public PoolConfig address. It does not create an account or use `PARTNER_PRIVATE_KEY`.
+- `npm run launchpad:claim-scan`: prints on-chain partner/creator/protocol accrued fee totals. It submits no claim transaction.
+- `npm run launchpad:migrate-check -- <base-mint>`: reads quote reserve and threshold. It submits no migration transaction.
+
+PoolConfig creation and future fee claims require the partner's authorized signing environment, which is intentionally not implemented as a server-side secret.

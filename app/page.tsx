@@ -1,3 +1,7 @@
-import { TerminalHome } from '@/components/TerminalHome';
+import { LaunchpadDiscoveryTerminal } from '@/components/LaunchpadDiscoveryTerminal';
 
-export default function Home() { return <TerminalHome />; }
+export const dynamic = 'force-dynamic';
+
+export default function Home() {
+  return <LaunchpadDiscoveryTerminal />;
+}

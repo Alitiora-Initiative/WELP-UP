@@ -1,45 +1,51 @@
-# Release gates
+# WELP UP launchpad release gates
 
-**Updated:** 13 December 2026. A preview, code branch or local transaction build is not evidence that a protocol feature is live.
+**Updated:** 13 December 2026. A page, draft or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
-- npm clean install, zero-warning ESLint, strict TypeScript, relevant tests and production build.
-- Production dependency audit without unresolved blocking vulnerabilities.
-- Rust format/Clippy/unit/host integration checks for on-chain changes.
-- Secret scan; no secrets in source, client bundles or logs.
-- Responsive preview checks and current README/docs/limits in the same PR.
+- npm clean install, ESLint with zero warnings, TypeScript strict check, relevant regression tests and Next.js production build.
+- Production dependency audit and Snyk review without unresolved blocking findings.
+- Secret scanning; no keys in source, client chunks, logs or public config.
+- Responsive route checks; README, roadmap, architecture, limits and integration docs updated in the same PR.
 
-## Market scoring
+## RPC and configuration
 
-- `welp-market-quality-v2` reports a 0–100 weighted heuristic and returns its model ID, score range and 80-point entry floor from the market API.
-- Regression tests cover Watch versus Blocked, missing-data warnings and the rule that missing trade counts receive no positive buy-pressure points.
-- UI and docs must not describe scores as probabilities of profit or guaranteed safety.
+- Helius endpoint is HTTPS and uses the existing `HELIUS_RPC_URL` / `HELIUS_API_KEY` names.
+- PoolConfig account exists on the intended cluster, is owned by Meteora DBC program, and matches the published discriminator/layout.
+- PoolConfig public address and the RPC endpoint target the same cluster.
+- Every requested config parameter is independently decoded: quote mint, token standard, decimals, fixed supply, authorities, migration option and quote/base thresholds, zero migration fee, start/migration Q64.64 prices and ascending curve liquidity points, fee scheduler and activation type, quote collection, pool-creation fee, creator/partner trading split, permanent-lock and vesting allocations.
 
-## Manual Jupiter swaps
+## Metadata upload
 
-- Verified Webacy allow result and configured server-owned Jupiter referral account/fee.
-- Exact positive raw amount within u64; wallet has funds plus 0.003 SOL reserve.
-- Fresh Jupiter order and minimum output/fee details are visible.
-- Current connected wallet matches taker and transaction version is supported.
-- Slippage and 2.5% price-impact checks pass.
-- User signs; provider result and Solana signature are reconciled.
+- Server-side signature/size validation confirms PNG/JPEG/WEBP/GIF and size no more than 5 MB before creating a signed URL restricted to that MIME and size.
+- Browser uploads the image directly to Pinata with the short-lived signed URL; no Pinata JWT is returned to the client.
+- Server pins the Metaplex-style JSON with the existing `PINATA_JWT`; metadata fields and social URLs are revalidated.
+- Returned CIDs are valid and metadata URI is within Metaplex token-metadata length limits.
+- Pinning a URI is not described as mint or pool creation.
 
-## Meteora DBC
+## Pool and trade data
 
-Production main remains read-only. Before enabling create-pool, first-buy, swap, claims or DAMM v2 migration:
-1. Resolve SDK dependency security findings; no audit bypass.
-2. Independently inspect the actual partner PoolConfig and fee/curve/migration/lock parameters.
-3. Build signer material in the browser only.
-4. Simulate the exact message with fresh blockhash and wallet/payer checks.
-5. Complete Devnet create, buy, sell, fee claims, threshold and migration lifecycle.
-6. Verify mint, pool, position NFT and locked liquidity from chain state.
-7. Complete independent security review and explicit operator approval.
+- Pool accounts pass owner/discriminator/config validation.
+- Reserve, price and FDV arithmetic is tested with integer fixtures.
+- Trades require a successful parsed transaction and actual vault token-balance deltas.
+- Zero-trade pools show an empty history state. No fake candles or fills.
+- The DBC migration flag is not used as proof of DAMM v2 LP locking.
 
-## Vault and treasury
+## Transaction enablement
 
-Verify deployed program IDs, binary/source hash, upgrade authority, instruction/account invariants, independent audit, recovery and settlement before deposits or fee claims.
+Before enabling pool creation, atomic initial buy, swap, claims or migration:
+1. The current DBC SDK dependency graph passes audit and Snyk.
+2. SDK calls are mapped to the current Solana Kit Wallet Standard bridge.
+3. Any mint/position signer is generated in browser memory only.
+4. The exact serialized transaction is simulated on the intended cluster before wallet approval.
+5. Devnet create, first buy, subsequent buy, sell, creator claim, partner claim, migration and resulting account/position verification pass.
+6. Post-migration DAMM v2 position/escrow proves creator and partner lock amounts and unlock conditions.
+7. Independent security review and explicit production operator approval are recorded.
 
 ## Production promotion
 
-Merge only green, reviewed changes. Verify the exact main SHA in the Vercel production deployment and confirm the welpup.fun alias resolves to that READY deployment. Record rollback target and remaining disabled surfaces.
+- CI green at the exact merge commit; secret and dependency scans pass.
+- Existing Helius/Pinata secrets are configured in the production/preview environments in which the feature is being tested.
+- Preview route checks pass; Vercel daily deployment quota permits the build.
+- Verify the exact main SHA behind `welpup.fun`, record rollback target and list remaining disabled transaction surfaces.

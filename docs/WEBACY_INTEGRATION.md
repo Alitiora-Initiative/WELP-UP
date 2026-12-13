@@ -1,6 +1,6 @@
 # Webacy security controls in WELP UP
 
-**Updated:** 13 December 2026. Webacy is a server-side risk dependency in the live manual swap and legacy creator-link flows. It is not an independent audit or a guarantee that an asset or URL is safe.
+**Updated:** 13 December 2026. Webacy is not part of the new Meteora DBC launchpad's authoritative PoolConfig, RPC, metadata or transaction-safety path. This file documents the retained legacy swap/security integration only. It is not an independent audit or a guarantee that an asset or URL is safe.
 
 ## Solana pre-swap screening
 
@@ -18,20 +18,6 @@ The current policy in `lib/server/webacy-policy.ts` is:
 
 Only after Webacy clears the token does the order route check server-owned Jupiter referral fee configuration and request an order. This is token screening, not simulation of the serialized Solana transaction. Webacy's EVM transaction simulation examples do not prove a Solana Jupiter transaction is safe.
 
-## Legacy PumpPortal creator-link screening
-
-Before a separate PumpPortal/Pump.fun launch transaction is prepared, creator website, X and Telegram links can be checked through:
-
-`POST https://api.webacy.com/url/check`
-
-Current URL policy in `lib/server/webacy-policy.ts`:
-
-- Block if `isPhishing === true` or `isMalware === true`.
-- Treat missing/invalid indicators as unknown and fail closed.
-- Block a URL risk score above 40.
-- A user may omit optional links instead of publishing unverified links.
-
-This is the legacy Pump.fun integration. It is not the Meteora DBC transaction path.
 
 ## Boundaries
 
