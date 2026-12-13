@@ -53,6 +53,8 @@ function makeConfig() {
   data[130] = 1;
   data[136] = 0;
   view.setBigUint64(264, 35_000_000_000n, true);
+  view.setBigUint64(280, 206_240_868_561_779_742n, true);
+  view.setBigUint64(392, 78_262_906_951_996_693n, true);
   view.setBigUint64(344, 1_000_000_000_000_000n, true);
   view.setBigUint64(352, 1_000_000_000_000_000n, true);
   view.setBigUint64(368, 10_000_000n, true);
@@ -114,6 +116,12 @@ test('PoolConfig decoding verifies owner, discriminator and fields', () => {
   assert.equal(config.preMigrationTokenSupplyRaw, 1_000_000_000_000_000n);
   assert.equal(config.postMigrationTokenSupplyRaw, 1_000_000_000_000_000n);
   assert.equal(config.poolCreationFeeRaw, 10_000_000n);
+  assert.equal(config.migrationSqrtPriceRaw, 206_240_868_561_779_742n);
+  assert.equal(config.sqrtStartPriceRaw, 78_262_906_951_996_693n);
+  assert.equal(config.migrationFeePercentage, 0);
+  assert.equal(config.creatorMigrationFeePercentage, 0);
+  assert.equal(config.partnerLiquidityVesting.vestingPercentage, 0);
+  assert.equal(config.creatorLiquidityVesting.vestingPercentage, 0);
   assert.equal(config.baseFee.cliffFeeNumerator, 200_000_000n);
   assert.equal(config.baseFee.periodFrequency, 1n);
   assert.equal(config.baseFee.reductionFactor, 247n);
