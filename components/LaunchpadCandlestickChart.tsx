@@ -33,7 +33,7 @@ type CandleResponse = {
 
 const INTERVALS: Interval[] = ['1m', '5m', '15m', '1h'];
 
-export function LaunchpadCandlestickChart({ mint }: { mint: string }) {
+export function LaunchpadCandlestickChart({ mint, refreshKey = 0 }: { mint: string; refreshKey?: number }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -147,7 +147,7 @@ export function LaunchpadCandlestickChart({ mint }: { mint: string }) {
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [mint, interval]);
+  }, [mint, interval, refreshKey]);
 
   useEffect(() => {
     const candles = (data?.candles ?? []).filter((candle) =>
@@ -205,15 +205,16 @@ export function LaunchpadCandlestickChart({ mint }: { mint: string }) {
       </div>
       <div className="wl-live-chart-canvas">
         <div ref={containerRef} className="wl-live-chart-container" />
-        {#if data?.candles?.length === 0}
+        {!loading && !error && (data?.candles?.length ?? 0) === 0 ? (
           <div className="wl-live-chart-empty">
             <CandlestickChart size={20} />
             <strong>Awaiting first trade</strong>
             <span>The pool has no parsed DBC swaps for this interval. No sample or generated candles are shown.</span>
           </div>
-        {:else if loading}
+        ) : null}
+        {loading ? (
           <div className="wl-live-chart-loading"><RefreshCw size={15} className="wl-chart-spin" /> Reading verified swap history…</div>
-        {/if}
+        ) : null}
       </div>
       {error ? <p className="wl-live-chart-error" role="alert">{error}</p> : null}
       <div className="wl-live-chart-foot">
