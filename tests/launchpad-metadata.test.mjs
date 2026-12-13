@@ -41,7 +41,7 @@ test('image validation accepts PNG JPEG WEBP and GIF signatures', () => {
 
 test('Pinata pins image before JSON and returns public IPFS URIs using only supplied JWT', async () => {
   const uploaded = [];
-  const cids = ['bafyimage000000000000000000000000000000000000', 'bafymeta000000000000000000000000000000000000'];
+  const cids = ['bafybeigdyrzt' + 'a'.repeat(35), 'bafybeigdyrzt' + 'b'.repeat(35)];
   const result = await uploadLaunchpadMetadata(input, png(), 'image/png', {
     jwt: 'test-token',
     fetch: async (_url, init) => {
