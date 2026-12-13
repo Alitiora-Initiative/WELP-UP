@@ -43,6 +43,13 @@ The `/rewards` Mainnet admin card is enabled solely for creating the reusable DB
 
 These controls stay disabled until the production dependency audit and Snyk review are both green, the full Devnet lifecycle (create, buy, sell, claims, migration, position-lock verification) passes, and the resulting account state is independently reviewed. The upstream `bigint-buffer@1.1.5` issue is currently handled by the private pure-JavaScript compatibility package at `vendor/bigint-buffer`; CI's npm audit passes for that local dependency graph, but this is not an upstream patch or independent security audit. The separate Snyk required status still reports one failed check. No server-side private key is accepted.
 
+## Current Devnet E2E funding limitation
+
+- The GitHub Actions Devnet runner has no starter balance. Its direct RPC `requestAirdrop` returned HTTP 500 and the optional bootstrap endpoint returned HTTP 429.
+- The upstream `devnet-pow` CLI requires at least 5,000 lamports in its payer before it can send a proof-of-work claim transaction. CI now fails early when the ephemeral payer is below that threshold instead of scanning faucet accounts pointlessly.
+- No Devnet PoolConfig, mint, buy, sell or fee-claim transaction was submitted. The E2E is not marked successful and the launch/trading controls remain disabled.
+- The Vercel feature preview is available on Devnet, but `DEVNET_DBC_CONFIG` is empty; a ready web deployment is not evidence of a configured on-chain pool.
+
 ## Security display rules
 
 - A DBC `migrated` flag proves migration state only. It does not prove DAMM v2 LP position ownership, lock duration or permanent lock.
