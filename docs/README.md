@@ -14,6 +14,7 @@ Documentation is maintained against the current product and the main branch. Exp
 ## Product and integrations
 
 - METEORA_DBC_INTEGRATION.md: current read-only production integration and transaction release gates.
+- PRODUCT_GROWTH_STRATEGY.md: proposed trust, signal history and product expansion strategy; planned capabilities are not claims of shipped functionality.
 - AI_AGENT_RUNTIME.md: one-request, read-only market analysis.
 - WEBACY_INTEGRATION.md: token screening and fail-closed provider behavior.
 - PUMPFUN_METADATA_SETUP.md: separate legacy PumpPortal provider path.
