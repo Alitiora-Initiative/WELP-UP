@@ -42,9 +42,9 @@ The portfolio reads a connected wallet's native SOL balance plus SPL Token and T
 
 ## 4. Target economics
 
-The source-controlled profile records a one-billion-token, six-decimal SPL target; WSOL quote token; 35 SOL quote-reserve migration threshold; 0.01 SOL creation fee with intended 90/10 partner/Meteora distribution; exponential anti-sniper fee target from 20% to approximately 0.9945% over 120 slot periods (reduction factor 247); quote-token fee collection; 50/50 split of the non-protocol fee share; and intended 50/50 creator/partner permanent-lock allocation.
+The source-controlled profile records a one-billion-token, six-decimal SPL target; WSOL quote token; 35 SOL quote-reserve migration threshold; 0.01 SOL creation fee with the protocol-enforced 90/10 partner/Meteora distribution; exponential anti-sniper fee target from 20% to approximately 0.9945% over 120 one-slot periods (reduction factor 247); quote-token fee collection; 50/50 split of the non-protocol fee share; 50/50 creator/partner permanent-locked LP allocation; and Q64.64 start/migration price targets for approximately 18/125 SOL total-supply FDV.
 
-These are proposed settings. The current PoolConfig decoder validates only a subset of them. Before launch, the actual account must be decoded for all fields and independently reviewed. With Meteora's protocol share of the trading fee accounted for first, a 50/50 split of the remaining 80% yields 40% creator and 40% partner of gross trading fees. All UI displays must use actual on-chain values once configured.
+These are proposed settings. The current PoolConfig decoder checks the supported fields, including the curve prices, token supply, fee scheduler, fee destinations, liquidity vesting and LP allocation; any additional/unrecognized protocol behavior still requires independent review. At period 120, the nearest integer reduction factor yields approximately 0.9945% gross trade fee: around 0.1989% protocol, 0.3978% creator and 0.3978% partner of gross trading volume. All UI displays must use actual on-chain values once configured.
 
 ## 5. Transaction security boundary
 
