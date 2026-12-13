@@ -12,6 +12,8 @@ test('manual Stage 1 certification uses a persistent Devnet signer and the 0.05 
   const candles = read('app/api/pools/[mint]/candles/route.ts');
   assert.match(workflow, /HELIUS_API_KEY:\s*\$\{\{\s*secrets\.HELIUS_API_KEY\s*\}\}/);
   assert.match(workflow, /DEVNET_TEST_KEYPAIR:\s*\$\{\{\s*secrets\.DEVNET_TEST_KEYPAIR\s*\}\}/);
+  assert.match(workflow, /id: e2e[\s\S]*?env:[\s\S]*?DEVNET_TEST_KEYPAIR:\s*\$\{\{\s*secrets\.DEVNET_TEST_KEYPAIR\s*\}\}/);
+  assert.doesNotMatch(workflow.match(/jobs:[\s\S]*?steps:/)?.[0] ?? '', /DEVNET_TEST_KEYPAIR/);
   assert.match(workflow, /api\/pools\/\$MINT\/candles/);
   assert.match(e2e, /process\.env\.DEVNET_TEST_KEYPAIR/);
   assert.match(e2e, /Keypair\.fromSecretKey/);
