@@ -11,7 +11,7 @@ WELP UP is a non-custodial interface. It reads public market/on-chain data, eval
 
 - **Frontend:** Next.js/React/TypeScript, responsive application shell and Solana Kit/Wallet Standard connection.
 - **Market data:** Jupiter Tokens API v2 and configured third-party market data; public RPC for on-chain state.
-- **Signals:** deterministic 80–98 rule score and hard blockers/warnings; scoring never signs or submits.
+- **Signals:** versioned `welp-market-quality-v2` weighted heuristic from 0–100, an 80-point eligibility floor, separate Watch and Blocked states, and explicit missing-data warnings; scoring never signs or submits.
 - **Swap service:** server validates inputs, screening status and WELP-owned referral settings before requesting a Jupiter v2 order. The connected browser wallet signs the exact order transaction. The manual amount has no WELP maximum, but wallet balance, network reserve, u64, slippage and price-impact requirements remain.
 - **AI analyst:** one-request read-only market snapshot. No tools, keys or transaction capability.
 - **Launch Studio:** main verifies Meteora DBC config and reads pools; no Meteora transaction is enabled in production main. PumpPortal/Pump.fun is a separate legacy provider integration.
