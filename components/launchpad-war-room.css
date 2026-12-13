@@ -55,3 +55,8 @@
 .wl-war-loading { display:flex; align-items:center; justify-content:center; gap:8px; min-height:200px; color:#91a08f; font-size:10px; }
 @media(max-width:1000px) { .wl-war-main-grid { grid-template-columns:1fr; } }
 @media(max-width:760px) { .wl-war-room { width:calc(100% - 28px); } .wl-war-kpis { grid-template-columns:1fr 1fr; } .wl-war-lower-grid { grid-template-columns:1fr; } .wl-war-hero { align-items:flex-start; flex-direction:column; } }
+
+.wl-anti-sniper-banner { display:flex; align-items:center; gap:10px; margin-top:11px; padding:12px 14px; border:1px solid #65512d; border-radius:8px; background:#1b170e; color:#e2c27c; }
+.wl-anti-sniper-banner>div { display:grid; gap:4px; }
+.wl-anti-sniper-banner strong { color:#f0dfb4; font-size:10px; }
+.wl-anti-sniper-banner span { color:#b6a174; font-size:8px; line-height:1.55; }
