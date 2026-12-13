@@ -40,54 +40,19 @@ const navGroups: NavGroup[] = [
   {
     label: 'WORKSPACE',
     items: [
-      { label: 'Launchpad', href: '/', description: 'Discover live Meteora DBC pools and graduation', icon: LayoutDashboard },
-      { label: 'Create coin', href: '/launch', description: 'Prepare token metadata and launch details', icon: Coins },
-      { label: 'Launch rewards', href: '/rewards', description: 'Review creator and partner fee balances', icon: Wallet },
-      { label: 'Markets', href: '/markets', description: 'Browse live Solana markets', icon: BarChart3 },
-      { label: 'Signals', href: '/signals', description: 'Review rule-based opportunities', icon: Activity },
-      { label: 'Swap desk', href: '/swap', description: 'Review and approve a Jupiter swap', icon: ArrowDownUp },
-      { label: 'Legacy launch studio', href: '/launch-studio', description: 'Legacy external Pump.fun workflow', icon: Coins },
-    ],
-  },
-  {
-    label: 'INTELLIGENCE',
-    items: [
-      { label: 'Automation policies', href: '/automation', description: 'Configure browser-local market watches', icon: Gauge },
-      { label: 'AI analyst', href: '/agent', description: 'Read-only market analysis', icon: Bot },
-      { label: 'Agent monitor', href: '/autonomous', description: 'Runtime and execution permissions', icon: Activity },
-      { label: 'Strategy marketplace', href: '/strategy-marketplace', description: 'Explore strategy listings and status', icon: Search },
-      { label: 'Token explorer', href: '/token-explorer', description: 'Inspect token and mint information', icon: Search },
-      { label: 'Risk dashboard', href: '/risk-dashboard', description: 'Review risk checks and exposure', icon: ShieldCheck },
-      { label: 'Leaderboard', href: '/leaderboard', description: 'Compare tracked market activity', icon: Trophy },
-    ],
-  },
-  {
-    label: 'ASSETS',
-    items: [
-      { label: 'Vault console', href: '/vault', description: 'Vault authority and release gates', icon: Vault },
-      { label: 'Portfolio', href: '/portfolio', description: 'Wallet balances and WELP launchpad holdings', icon: Wallet },
-      { label: 'Transaction history', href: '/history', description: 'Public on-chain transaction records', icon: ArrowUpRight },
-      { label: 'Activity logs', href: '/activity-logs', description: 'Browser-local activity records', icon: FileText },
-    ],
-  },
-  {
-    label: 'ACCOUNT',
-    items: [
-      { label: 'Profile', href: '/profile', description: 'Wallet profile and preferences', icon: UserRound },
-      { label: 'Settings', href: '/settings', description: 'Appearance and account settings', icon: Settings },
-      { label: 'API keys', href: '/api-keys', description: 'API access information', icon: Search },
-      { label: 'Referral programme', href: '/referral', description: 'Referral programme information', icon: Coins },
-      { label: 'Governance', href: '/governance', description: 'Governance information', icon: ShieldCheck },
+      { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
+      { label: 'Create coin', href: '/launch', description: 'Prepare token identity and IPFS metadata', icon: Coins },
+      { label: 'Launch rewards', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
+      { label: 'Portfolio', href: '/portfolio', description: 'View your wallet and DBC holdings', icon: Wallet },
     ],
   },
   {
     label: 'RESOURCES',
     items: [
-      { label: 'System status', href: '/system-status', description: 'Live service checks', icon: Activity },
-      { label: 'Support centre', href: '/support', description: 'Help and troubleshooting', icon: CircleHelp },
-      { label: 'Documentation', href: '/docs', description: 'Architecture, limits and runbook', icon: BookOpen },
-      { label: 'Whitepaper', href: '/whitepaper', description: 'Technical design and disclosures', icon: FileText },
-      { label: 'Safety rules', href: '/safety', description: 'Transaction checks and risk limits', icon: ShieldCheck },
+      { label: 'System status', href: '/system-status', description: 'Launchpad RPC, config and metadata status', icon: Activity },
+      { label: 'Documentation', href: '/docs', description: 'Architecture, integration and release gates', icon: BookOpen },
+      { label: 'Whitepaper', href: '/whitepaper', description: 'Protocol design and launch disclosures', icon: FileText },
+      { label: 'Safety rules', href: '/safety', description: 'Non-custodial and transaction boundaries', icon: ShieldCheck },
       { label: 'Terms', href: '/terms', description: 'Service terms', icon: FileText },
       { label: 'Privacy', href: '/privacy', description: 'Privacy policy', icon: ShieldCheck },
     ],
@@ -209,7 +174,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         <div className="command-brand">
           <Link href="/" className="command-brand-link" aria-label="WELP UP overview">
             <Image src="/welp-up-logo.svg" alt="" width={38} height={38} priority />
-            <span><strong>WELP UP!</strong><small>MARKET INTELLIGENCE</small></span>
+            <span><strong>WELP UP!</strong><small>SOLANA LAUNCH TERMINAL</small></span>
           </Link>
           <span className="command-network"><i /> MAINNET</span>
         </div>
