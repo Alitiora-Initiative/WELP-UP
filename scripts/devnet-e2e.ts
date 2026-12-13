@@ -219,7 +219,7 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
     if (!account || !account.owner.equals(POW_FAUCET_PROGRAM_ID)) return false;
     const data = Buffer.from(account.data);
     return data.length === 17
-      && data[8] === difficulty
+      && data[8] === candidate.difficulty
       && data.readBigUInt64LE(9) === candidate.amount;
   });
 
