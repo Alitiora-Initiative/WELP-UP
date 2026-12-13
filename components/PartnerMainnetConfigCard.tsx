@@ -383,7 +383,7 @@ export function PartnerMainnetConfigCard() {
       <div className="wl-admin-config-economics">
             <div><span>Graduation target</span><b>35 SOL quote reserve</b></div>
             <div><span>Pool creation fee</span><b>0.01 SOL (0.009 / 0.001)</b></div>
-            <div><span>Anti-sniper schedule</span><b>20% → ~0.9945% / 120 slots</b></div>
+            <div><span>Anti-sniper schedule</span><b>20% → ~1.0068% / 120 slots</b></div>
             <div><span>Creator / partner fees</span><b>50% / 50% of net fees</b></div>
             <div><span>DAMM v2 LP allocation</span><b>100% permanently locked (50/50)</b></div>
             <div><span>Fee claimer</span><b>{PARTNER_FEE_CLAIMER}</b></div>
