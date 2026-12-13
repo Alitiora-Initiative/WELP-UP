@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import bigintBuffer from 'bigint-buffer';
 
-const require = createRequire(import.meta.url);
-const { toBigIntBE, toBigIntLE, toBufferBE, toBufferLE } = require('bigint-buffer');
+const { toBigIntBE, toBigIntLE, toBufferBE, toBufferLE } = bigintBuffer;
 
 test('big-endian and little-endian byte arrays decode to the expected unsigned BigInt', () => {
   const be = Buffer.from('deadbeef', 'hex');
@@ -58,11 +58,10 @@ test('conversion helpers reject malformed inputs before allocation or native cal
 });
 
 test('the vendored compatibility package has no native N-API build or loader', () => {
-  const pkg = require('../vendor/bigint-buffer/package.json');
-  const fs = require('node:fs');
+  const pkg = JSON.parse(readFileSync(new URL('../vendor/bigint-buffer/package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.version, '1.1.6');
   assert.equal(pkg.scripts, undefined);
-  assert.equal(fs.existsSync(new URL('../vendor/bigint-buffer/build/Release/bigint_buffer.node', import.meta.url)), false);
-  const source = fs.readFileSync(new URL('../vendor/bigint-buffer/index.js', import.meta.url), 'utf8');
+  assert.equal(existsSync(new URL('../vendor/bigint-buffer/build/Release/bigint_buffer.node', import.meta.url)), false);
+  const source = readFileSync(new URL('../vendor/bigint-buffer/index.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /node-gyp|bindings\(|bigint_buffer\.node/);
 });
