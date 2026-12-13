@@ -41,7 +41,7 @@ test('wallet capability rejects a missing connection', () => {
 });
 
 test('wallet capability rejects a wallet that does not support the target chain', () => {
-  const capability = getMeteoraWalletCapability({ ...makeWallet(), chains: ['solana:devnet'] }, account, chain);
+  const capability = getMeteoraWalletCapability({ ...makeWallet(), chains: ['solana:mainnet'] }, account, chain);
   assert.equal(capability.supported, false);
   assert.match(capability.reason, /does not support/);
 });
