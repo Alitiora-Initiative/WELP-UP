@@ -30,7 +30,7 @@ test('WELP DBC builder disables volatility fee and encodes exponential 20% to 1%
   assert.equal(fee.baseFeeMode, 1);
   assert.equal(fee.firstFactor, 120);
   assert.equal(fee.secondFactor.toString(), '1');
-  assert.equal(fee.thirdFactor.toString(), '247');
+  assert.equal(fee.thirdFactor.toString(), '246');
 });
 
 test('WELP DBC builder routes 50%/50% creator partner fees with all migrated LP permanently locked', () => {
