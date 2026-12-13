@@ -6,8 +6,12 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('launchpad public config is non-secret and remains empty until on-chain initialization', () => {
   const config = read('src/config/launchpad.ts');
-  assert.match(config, /export const DBC_CONFIG_ADDRESS = ''/);
+  assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = ''/);
+  assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\\s\\S]*'devnet'/);
+  assert.match(config, /export function getActiveDbcConfig/);
+  assert.match(config, /export function getRpcUrl/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
@@ -30,6 +34,8 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   const cliRpc = read('scripts/lib/helius-rpc.ts');
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
+  assert.match(rpc, /getRpcUrl\\(\\)/);
+  assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
   assert.match(metadata, /PINATA_JWT/);
   assert.match(env, /HELIUS_RPC_URL=/);
   assert.match(env, /HELIUS_API_KEY=/);

@@ -89,3 +89,36 @@
 @media(max-width:460px) { .wl-hero-stats { grid-template-columns:1fr; } .wl-quickbuy { width:100%; } .wl-quickbuy button { flex:1; } .wl-toolbar label { width:100%; } }
 
 .wl-anti-sniper { color:#d5a95c; font:8px var(--terminal-mono,monospace); }
+
+
+/* /coins directory and contract-address interaction. */
+.wl-pool-card[role=link] { cursor: pointer; transition: border-color .16s ease, transform .16s ease, background .16s ease; }
+.wl-pool-card[role=link]:hover { border-color: #52683c; background: #151d17; transform: translateY(-1px); }
+.wl-pool-card[role=link]:focus-visible { outline: 2px solid #c6ff3e; outline-offset: 3px; }
+.wl-pool-ca { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; margin:10px 0; padding:7px 8px; border:1px solid #202a23; border-radius:6px; background:#0c110e; }
+.wl-pool-ca code { min-width:0; overflow:hidden; color:#a7b4a8; font:8px var(--terminal-mono,monospace); text-overflow:ellipsis; white-space:nowrap; }
+.wl-pool-ca button { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; min-height:27px; padding:0 8px; border:1px solid #39482f; border-radius:5px; background:#172015; color:#c6ff3e; cursor:pointer; font-size:8px; }
+.wl-directory .wl-launchpad-hero, .wl-directory .wl-king-card, .wl-directory .wl-pool-boards { display:none; }
+.wl-directory-intro { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; padding:14px 0 22px; }
+.wl-directory-intro h1 { margin:12px 0 7px; color:#f3f7f1; font:800 clamp(30px,4vw,48px)/1.05 var(--terminal-display,sans-serif); letter-spacing:-.05em; }
+.wl-directory-intro p { max-width:660px; margin:0; color:#94a095; font-size:11px; line-height:1.7; }
+.wl-directory-intro > strong { flex:0 0 auto; color:#c6ff3e; font:700 24px var(--terminal-display,sans-serif); text-align:right; }
+.wl-directory-intro > strong span { display:block; color:#879488; font:8px var(--terminal-mono,monospace); text-transform:uppercase; letter-spacing:.08em; }
+.wl-directory .wl-quickbuy { display:none; }
+.wl-directory-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 13px; }
+.wl-directory-tabs { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+.wl-directory-tabs button { min-height:32px; padding:0 10px; border:1px solid #29352d; border-radius:6px; background:#0e1410; color:#9ba89d; cursor:pointer; font-size:9px; }
+.wl-directory-tabs button.active { border-color:#68863f; background:#1b2815; color:#c6ff3e; }
+.wl-directory-sort { display:flex; flex:0 0 auto; align-items:center; gap:7px; color:#869387; font-size:9px; }
+.wl-directory-sort select { max-width:190px; min-height:33px; padding:0 8px; border:1px solid #303b32; border-radius:6px; background:#101612; color:#d9e4d9; font-size:9px; }
+.wl-directory-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:10px; min-width:0; }
+.wl-directory-empty { grid-column:1/-1; min-height:190px; }
+@media(max-width:760px) {
+  .wl-directory-intro { align-items:flex-start; flex-direction:column; }
+  .wl-directory-intro > strong { text-align:left; }
+  .wl-directory-controls { align-items:stretch; flex-direction:column; }
+  .wl-directory-sort { justify-content:space-between; }
+  .wl-directory-sort select { flex:1; max-width:none; }
+  .wl-directory-tabs button { flex:1 1 145px; }
+  .wl-directory-results { grid-template-columns:minmax(0,1fr); }
+}

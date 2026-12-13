@@ -2,11 +2,14 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
   Clock3,
+  Copy,
+  Check,
   ExternalLink,
   RefreshCw,
   Search,
@@ -15,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import './launchpad-terminal.css';
+import { filterLaunchpadDirectory, sortLaunchpadDirectory, type LaunchpadDirectoryFilter, type LaunchpadDirectorySort } from '@/lib/launchpad-directory';
 
 type Pool = {
   poolAddress: string;
@@ -97,8 +101,43 @@ function sol(value: string | null) {
 }
 
 function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
+  const router = useRouter();
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const destination = '/token/' + pool.baseMint + '?buy=' + encodeURIComponent(buySize);
+
+  async function copyMint(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(pool.baseMint);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+    window.setTimeout(() => setCopyState('idle'), 1800);
+  }
+
+  function openToken() {
+    router.push(destination);
+  }
+
   return (
-    <article className="wl-pool-card">
+    <article
+      className="wl-pool-card"
+      role="link"
+      tabIndex={0}
+      aria-label={'Open ' + (pool.tokenName || pool.tokenSymbol || shortAddress(pool.baseMint)) + ' trading room'}
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('a,button')) return;
+        openToken();
+      }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openToken();
+        }
+      }}
+    >
       <div className="wl-pool-card-top">
         <div className="wl-pool-token-mark">
           {pool.tokenImage
@@ -126,6 +165,14 @@ function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
         </div>
       ) : null}
 
+      <div className="wl-pool-ca">
+        <code>{shortAddress(pool.baseMint)}</code>
+        <button type="button" onClick={copyMint} aria-label="Copy token contract address">
+          {copyState === 'copied' ? <Check size={12} /> : <Copy size={12} />}
+          {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy CA'}
+        </button>
+      </div>
+
       <div className="wl-pool-values">
         <div><small>SPOT PRICE</small><b>{usd(pool.spotPriceUsd)}</b></div>
         <div><small>FDV / TOTAL SUPPLY</small><b>{usd(pool.fdvUsd)}</b></div>
@@ -150,8 +197,8 @@ function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
       </div>
 
       <div className="wl-pool-card-actions">
-        <Link href={'/token/' + pool.baseMint + '?buy=' + encodeURIComponent(buySize)} className="wl-pool-primary">
-          Open trading room <ArrowUpRight size={13} />
+        <Link href={destination} className="wl-pool-primary">
+          View Chart &amp; Trade <ArrowUpRight size={13} />
         </Link>
         <a
           href={'https://solscan.io/account/' + encodeURIComponent(pool.poolAddress)}
@@ -210,13 +257,15 @@ function PoolColumn({
   );
 }
 
-export function LaunchpadDiscoveryTerminal() {
+export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: boolean }) {
   const [feed, setFeed] = useState<PoolFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [buySize, setBuySize] = useState<string>('0.1');
   const [refreshedAt, setRefreshedAt] = useState('');
+  const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
+  const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
 
   const refresh = useCallback(async () => {
     try {
@@ -281,6 +330,11 @@ export function LaunchpadDiscoveryTerminal() {
     };
   }, [feed, query]);
 
+  const directoryPools = useMemo(
+    () => sortLaunchpadDirectory(filterLaunchpadDirectory(allPools, query, directoryFilter), directorySort),
+    [allPools, query, directoryFilter, directorySort],
+  );
+
   const leader = useMemo(() => {
     const candidates = allPools.filter((pool) =>
       !pool.migrated && pool.hasSwap && pool.spotPriceSol !== null,
@@ -291,17 +345,28 @@ export function LaunchpadDiscoveryTerminal() {
   const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address);
 
   return (
-    <main className="wl-launchpad">
+    <main className={directory ? 'wl-launchpad wl-directory' : 'wl-launchpad'}>
+      {directory ? (
+        <section className="wl-directory-intro">
+          <div>
+            <div className="wl-eyebrow"><i /> LIVE ON-CHAIN DIRECTORY</div>
+            <h1>All launched coins</h1>
+            <p>Coins are discovered from the configured Meteora DBC PoolConfig. No sample listings or manually entered token cards are used.</p>
+          </div>
+          <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
+        </section>
+      ) : null}
       <section className="wl-launchpad-hero">
         <div className="wl-hero-copy">
-          <div className="wl-eyebrow"><i /> SOLANA / METEORA DBC / MAINNET</div>
+          <div className="wl-eyebrow"><i /> SOLANA / METEORA DBC / ON-CHAIN POOLS</div>
           <h1>Launch on-chain.<br /><span>Trade the curve.</span></h1>
           <p>
             Live Meteora Dynamic Bonding Curve discovery. Token reserves, prices,
             fee accrual and migration state are read directly from Solana RPC.
           </p>
           <div className="wl-hero-actions">
-            <Link href="/launch" className="wl-hero-primary">Create coin <ArrowUpRight size={15} /></Link>
+            <Link href="/launch" className="wl-hero-primary">Launch a coin <ArrowUpRight size={15} /></Link>
+            <Link href="/coins" className="wl-hero-secondary">Explore All Launched Coins <ArrowUpRight size={14} /></Link>
             <Link href="/rewards" className="wl-hero-secondary">Creator rewards <ArrowUpRight size={14} /></Link>
           </div>
         </div>
@@ -381,7 +446,7 @@ export function LaunchpadDiscoveryTerminal() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search token mint, symbol, creator or pool"
+            placeholder={directory ? 'Search coin name, ticker, or contract address' : 'Search token mint, symbol, creator or pool'}
           />
         </label>
         <div className="wl-quickbuy">
@@ -399,6 +464,31 @@ export function LaunchpadDiscoveryTerminal() {
         </div>
       </section>
 
+      {directory ? (
+        <section className="wl-directory-controls" aria-label="Coin directory filters and sorting">
+          <div className="wl-directory-tabs" role="group" aria-label="Filter coins">
+            {([
+              ['all', 'All coins'],
+              ['live', 'Live bonding curve'],
+              ['near-graduation', 'About to graduate'],
+              ['graduated', 'Graduated (DAMM v2)'],
+            ] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={directoryFilter === value}
+                className={directoryFilter === value ? 'active' : ''}
+                onClick={() => setDirectoryFilter(value)}>{label}</button>
+            ))}
+          </div>
+          <label className="wl-directory-sort">
+            <span>Sort</span>
+            <select value={directorySort} onChange={(event) => setDirectorySort(event.target.value as LaunchpadDirectorySort)}>
+              <option value="newest">Newest first</option>
+              <option value="market-cap">Highest market cap (FDV)</option>
+              <option value="graduation">Closest to graduation</option>
+            </select>
+          </label>
+        </section>
+      ) : null}
+
       {error ? <div className="wl-error" role="alert">{error}</div> : null}
       {feed?.state === 'not_configured' ? (
         <div className="wl-config-notice">
@@ -412,6 +502,22 @@ export function LaunchpadDiscoveryTerminal() {
             </p>
           </div>
         </div>
+      ) : null}
+
+      {directory ? (
+        <section className="wl-directory-results" aria-label="Launched coins">
+          {directoryPools.length ? directoryPools.map((pool) => (
+            <PoolCard key={pool.baseMint} pool={pool} buySize={buySize} />
+          )) : (
+            <div className="wl-empty-pools wl-directory-empty">
+              <Activity size={20} />
+              <strong>{loading ? 'Loading on-chain pools…' : 'No coins match this view'}</strong>
+              <span>{feed?.state === 'not_configured'
+                ? 'The directory will populate once a verified DBC PoolConfig is configured and RPC discovery is available.'
+                : 'Try another search or filter. This directory does not insert demo coins.'}</span>
+            </div>
+          )}
+        </section>
       ) : null}
 
       <section className="wl-pool-boards">

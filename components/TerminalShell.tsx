@@ -29,6 +29,7 @@ const navGroups: NavGroup[] = [
     label: 'WORKSPACE',
     items: [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
+      { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
       { label: 'Create coin', href: '/launch', description: 'Prepare token identity and IPFS metadata', icon: Coins },
       { label: 'Launch rewards', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
       { label: 'Portfolio', href: '/portfolio', description: 'View your wallet and DBC holdings', icon: Wallet },

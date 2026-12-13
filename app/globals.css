@@ -20,9 +20,9 @@
   --text-scale: 1;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: calc(1rem * var(--text-scale)); -webkit-font-smoothing: antialiased; }
+*, *::before, *::after { box-sizing: border-box; }
+html { width: 100%; max-width: 100vw; overflow-x: hidden; scroll-behavior: smooth; background: var(--bg); }
+body { width: 100%; max-width: 100vw; overflow-x: hidden; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: calc(1rem * var(--text-scale)); -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; }
 button { color: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -1514,4 +1514,30 @@ h2 { margin: 0; font: 600 17px var(--display); letter-spacing: -.02em; }
   .analyst-submit-row { align-items: stretch; flex-direction: column; }
   .analyst-submit { width: 100%; }
   .analyst-counter { order: 2; }
+}
+
+
+/* Stage 1 responsive containment: prevent intrinsic flex/grid sizing from widening the viewport. */
+.command-site, .command-content, .command-main, .command-header, .command-header-left,
+.command-header-actions, .terminal-page, .workspace, .workspace .page-content,
+.wl-launchpad, .wl-pool-column, .wl-pool-card, .studio-page, .profile-grid,
+.content-grid, .portfolio-summary-grid { min-width: 0; max-width: 100%; }
+.command-content, .command-main, .workspace .page-content { width: 100%; }
+.wl-launchpad, .studio-page { overflow-wrap: anywhere; }
+.wl-pool-card code, .profile-address-box code, .wallet-address, .command-header-network { overflow-wrap: anywhere; }
+.studio-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+
+@media (min-width: 901px) and (max-width: 1366px) {
+  .command-site { --command-sidebar-width: 216px; }
+  .command-content, .command-main, .command-header, .command-main > * { min-width: 0; }
+  .command-header { gap: 10px; }
+  .command-header-actions { gap: 8px; }
+  .wl-launchpad { width: min(100% - 28px, 1280px); }
+  .wl-pool-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-grid, .content-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  html, body { max-width: 100vw; overflow-x: hidden; }
+  .command-site, .command-content, .command-main { min-width: 0; max-width: 100%; }
+  .wl-launchpad { width: min(100% - 24px, 1280px); }
 }
