@@ -75,7 +75,7 @@ export function LaunchpadRewards() {
         <div><small>CREATOR FEES ACCRUED</small><strong>{sol(creator)} SOL</strong><span>From creatorQuoteFee in on-chain pool state</span></div>
         <div><small>PARTNER FEES ACCRUED</small><strong>{sol(partner)} SOL</strong><span>From partnerQuoteFee in on-chain pool state</span></div>
         <div><small>PROTOCOL FEES</small><strong>{sol(protocol)} SOL</strong><span>Protocol share; not partner claimable</span></div>
-        <div><small>TRADING FEES TOTAL</small><strong>{sol(total)} SOL</strong><span>Lifetime DBC trading fee metric</span></div>
+        <div><small>LP FEES TOTAL</small><strong>{sol(total)} SOL</strong><span>Lifetime DBC partner/creator fee metric (net of protocol share)</span></div>
       </section>
       <section className="wl-reward-actions">
         <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Claim your coin fees</h2><p>Creators claim their accrued quote-token fees from each DBC pool after signing the supported claim instruction.</p><button disabled><LockKeyhole size={13} /> Claim disabled pending SDK security and Devnet verification</button></article>
