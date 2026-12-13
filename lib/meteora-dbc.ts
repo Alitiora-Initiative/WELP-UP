@@ -23,7 +23,24 @@ export const METEORA_DBC_CONFIG_MIGRATION_OPTION_OFFSET = 233;
 export const METEORA_DBC_CONFIG_TOKEN_DECIMALS_OFFSET = 235;
 export const METEORA_DBC_CONFIG_FIXED_SUPPLY_FLAG_OFFSET = 244;
 export const METEORA_DBC_CONFIG_CREATOR_TRADING_FEE_PERCENTAGE_OFFSET = 245;
+export const METEORA_DBC_CONFIG_COLLECT_FEE_MODE_OFFSET = 232;
+export const METEORA_DBC_CONFIG_ACTIVATION_TYPE_OFFSET = 234;
+export const METEORA_DBC_CONFIG_TOKEN_TYPE_OFFSET = 237;
+export const METEORA_DBC_CONFIG_PARTNER_LOCKED_LIQUIDITY_OFFSET = 239;
+export const METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_OFFSET = 240;
+export const METEORA_DBC_CONFIG_CREATOR_LOCKED_LIQUIDITY_OFFSET = 241;
+export const METEORA_DBC_CONFIG_CREATOR_LIQUIDITY_OFFSET = 242;
+export const METEORA_DBC_CONFIG_TOKEN_AUTHORITY_OFFSET = 246;
 export const METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET = 264;
+export const METEORA_DBC_CONFIG_PRE_MIGRATION_SUPPLY_OFFSET = 344;
+export const METEORA_DBC_CONFIG_POST_MIGRATION_SUPPLY_OFFSET = 352;
+export const METEORA_DBC_CONFIG_POOL_CREATION_FEE_OFFSET = 368;
+export const METEORA_DBC_CONFIG_BASE_FEE_CLIFF_OFFSET = 104;
+export const METEORA_DBC_CONFIG_BASE_FEE_SECOND_FACTOR_OFFSET = 112;
+export const METEORA_DBC_CONFIG_BASE_FEE_THIRD_FACTOR_OFFSET = 120;
+export const METEORA_DBC_CONFIG_BASE_FEE_FIRST_FACTOR_OFFSET = 128;
+export const METEORA_DBC_CONFIG_BASE_FEE_MODE_OFFSET = 130;
+export const METEORA_DBC_CONFIG_DYNAMIC_FEE_INITIALIZED_OFFSET = 136;
 export const METEORA_DBC_POOL_CONFIG_DATA_SIZE = 1048;
 
 // PoolState bytemuck offsets include the 8-byte Anchor discriminator.
@@ -50,11 +67,31 @@ const BASE58_INDEX = new Map<string, bigint>(Array.from(BASE58_ALPHABET, (charac
 export type MeteoraDbcPoolConfig = {
   quoteMint: string;
   feeClaimer: string;
+  leftoverReceiver: string;
+  collectFeeMode: number;
   migrationOption: number;
+  activationType: number;
   tokenDecimals: number;
+  tokenType: number;
+  partnerPermanentLockedLiquidityPercentage: number;
+  partnerLiquidityPercentage: number;
+  creatorPermanentLockedLiquidityPercentage: number;
+  creatorLiquidityPercentage: number;
   fixedTokenSupplyFlag: number;
   creatorTradingFeePercentage: number;
+  tokenUpdateAuthority: number;
   migrationQuoteThresholdRaw: bigint;
+  preMigrationTokenSupplyRaw: bigint;
+  postMigrationTokenSupplyRaw: bigint;
+  poolCreationFeeRaw: bigint;
+  baseFee: {
+    cliffFeeNumerator: bigint;
+    periodFrequency: bigint;
+    reductionFactor: bigint;
+    numberOfPeriods: number;
+    mode: number;
+    dynamicFeeInitialized: number;
+  };
 };
 
 export type MeteoraDbcPool = {
@@ -176,11 +213,31 @@ export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): Meteor
     return {
       quoteMint: readPubkey(data, METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET),
       feeClaimer: readPubkey(data, METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET),
+      leftoverReceiver: readPubkey(data, 72),
+      collectFeeMode: data[METEORA_DBC_CONFIG_COLLECT_FEE_MODE_OFFSET],
       migrationOption: data[METEORA_DBC_CONFIG_MIGRATION_OPTION_OFFSET],
+      activationType: data[METEORA_DBC_CONFIG_ACTIVATION_TYPE_OFFSET],
       tokenDecimals: data[METEORA_DBC_CONFIG_TOKEN_DECIMALS_OFFSET],
+      tokenType: data[METEORA_DBC_CONFIG_TOKEN_TYPE_OFFSET],
+      partnerPermanentLockedLiquidityPercentage: data[METEORA_DBC_CONFIG_PARTNER_LOCKED_LIQUIDITY_OFFSET],
+      partnerLiquidityPercentage: data[METEORA_DBC_CONFIG_PARTNER_LIQUIDITY_OFFSET],
+      creatorPermanentLockedLiquidityPercentage: data[METEORA_DBC_CONFIG_CREATOR_LOCKED_LIQUIDITY_OFFSET],
+      creatorLiquidityPercentage: data[METEORA_DBC_CONFIG_CREATOR_LIQUIDITY_OFFSET],
       fixedTokenSupplyFlag: data[METEORA_DBC_CONFIG_FIXED_SUPPLY_FLAG_OFFSET],
       creatorTradingFeePercentage: data[METEORA_DBC_CONFIG_CREATOR_TRADING_FEE_PERCENTAGE_OFFSET],
+      tokenUpdateAuthority: data[METEORA_DBC_CONFIG_TOKEN_AUTHORITY_OFFSET],
       migrationQuoteThresholdRaw: readU64LE(data, METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET),
+      preMigrationTokenSupplyRaw: readU64LE(data, METEORA_DBC_CONFIG_PRE_MIGRATION_SUPPLY_OFFSET),
+      postMigrationTokenSupplyRaw: readU64LE(data, METEORA_DBC_CONFIG_POST_MIGRATION_SUPPLY_OFFSET),
+      poolCreationFeeRaw: readU64LE(data, METEORA_DBC_CONFIG_POOL_CREATION_FEE_OFFSET),
+      baseFee: {
+        cliffFeeNumerator: readU64LE(data, METEORA_DBC_CONFIG_BASE_FEE_CLIFF_OFFSET),
+        periodFrequency: readU64LE(data, METEORA_DBC_CONFIG_BASE_FEE_SECOND_FACTOR_OFFSET),
+        reductionFactor: readU64LE(data, METEORA_DBC_CONFIG_BASE_FEE_THIRD_FACTOR_OFFSET),
+        numberOfPeriods: new DataView(data.buffer, data.byteOffset, data.byteLength).getUint16(METEORA_DBC_CONFIG_BASE_FEE_FIRST_FACTOR_OFFSET, true),
+        mode: data[METEORA_DBC_CONFIG_BASE_FEE_MODE_OFFSET],
+        dynamicFeeInitialized: data[METEORA_DBC_CONFIG_DYNAMIC_FEE_INITIALIZED_OFFSET],
+      },
     };
   } catch {
     return null;
