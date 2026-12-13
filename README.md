@@ -28,7 +28,7 @@ Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Ini
 - **Pool detail:** `getSignaturesForAddress` and parsed `getTransaction` results are reconciled against base/quote vault token-balance deltas. Failed transactions, non-pool activity and missing balance deltas are not shown as trades.
 - **Price:** spot price is decoded from the DBC Q64.64 square-root price using integer arithmetic. SOL/USD comes from a public DEX Screener WSOL pair selected by USD liquidity, whether WSOL is the base or quote token; if no valid pair is available, USD values remain unavailable. Token names, tickers and image URIs are fetched for the actual DBC mints through Helius DAS `getAssetBatch`. Total-supply valuation is labelled FDV, not circulating market cap.
 - **Metadata:** `/api/upload-metadata` validates image headers and metadata fields, issues a short-lived size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload, then pins the Metaplex JSON server-side through the existing `PINATA_JWT`.
-- **Configuration:** public `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` constants live in `src/config/launchpad.ts`. They are empty by default. No new environment variable or database is required.
+- **Configuration:** `ACTIVE_CLUSTER` defaults to `devnet` and accepts the existing `NEXT_PUBLIC_SOLANA_CLUSTER` override. Public `DEVNET_DBC_CONFIG`, `MAINNET_DBC_CONFIG` and `PARTNER_FEE_CLAIMER` addresses live in `src/config/launchpad.ts`; all remain empty until the corresponding account and fee claimer are verified. `DBC_CONFIG_ADDRESS` is a compatibility alias for the active cluster's config. Devnet RPC uses `HELIUS_API_KEY` when present or the public Solana Devnet endpoint; Mainnet requires the existing `HELIUS_RPC_URL` or `HELIUS_API_KEY`. No extra RPC environment variable or database is required.
 - **Operator scripts:** `launchpad:init`, `launchpad:claim-scan` and `launchpad:migrate-check` are read-only verification/preflight commands. They do not create, claim or migrate transactions.
 
 ## Launch profile — targets, not verified deployment facts
@@ -53,7 +53,7 @@ A DBC state showing `migrated = true` does not prove that 100% of DAMM v2 liquid
 
 ## Existing deployment secrets
 
-The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. These secret names were **not present in the Vercel project environment inventory at the time this branch was prepared**. Until an operator configures the existing credentials in Vercel, live pool discovery and metadata pinning return an explicit unconfigured/error state. Never paste secret values into source, public config, issues or chat.
+The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. The Vercel project environment inventory checked on **13 December 2026** did not contain these three names. Devnet public RPC can serve ordinary chain reads without Helius, but Helius DAS metadata and Pinata uploads require their respective existing credentials; Mainnet RPC also requires the existing Helius endpoint/key. Never paste secret values into source, public config, issues or chat.
 
 Vercel's `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are deployment/CI credentials, not browser/runtime configuration. They must remain in the GitHub/Vercel integration and must not be shipped to client code.
 
