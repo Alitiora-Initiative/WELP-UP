@@ -94,6 +94,7 @@ jobs:
       - run: npm run test:homepage-contract
       - run: npm run test:product-contract
       - run: npm run test:vercel-deploy-gate
+      - run: npm test
       - run: npm run build
       - name: Report dependency audit findings
         run: |
