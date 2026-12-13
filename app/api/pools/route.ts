@@ -41,8 +41,8 @@ type PoolResponse = {
   sqrtPriceRaw: string;
   spotPriceSol: string | null;
   spotPriceUsd: string | null;
-  marketCapSol: string | null;
-  marketCapUsd: string | null;
+  fdvSol: string | null;
+  fdvUsd: string | null;
   supplyRaw: string | null;
   supplyTokens: string | null;
   creatorQuoteFeeRaw: string;
@@ -186,7 +186,7 @@ export async function GET() {
       const supply = supplyByMint.get(pool.baseMint) ?? null;
       const supplyMatchesConfig = supply?.decimals === snapshot.config.tokenDecimals;
       const supplyRaw = supplyMatchesConfig && supply ? supply.supply : null;
-      const marketCapSol = supplyRaw === null
+      const fdvSol = supplyRaw === null
         ? null
         : calculateMarketCapQuote(pool.spotPriceQuotePerToken, supplyRaw, snapshot.config.tokenDecimals);
       return {
@@ -203,8 +203,8 @@ export async function GET() {
         sqrtPriceRaw: pool.sqrtPriceRaw,
         spotPriceSol: pool.spotPriceQuotePerToken,
         spotPriceUsd: calculateQuoteUsd(pool.spotPriceQuotePerToken, solUsd),
-        marketCapSol,
-        marketCapUsd: calculateQuoteUsd(marketCapSol, solUsd),
+        fdvSol,
+        fdvUsd: calculateQuoteUsd(fdvSol, solUsd),
         supplyRaw: supplyRaw?.toString() ?? null,
         supplyTokens: supplyRaw === null ? null : formatBaseUnits(supplyRaw, snapshot.config.tokenDecimals),
         creatorQuoteFeeRaw: pool.creatorQuoteFeeRaw,
