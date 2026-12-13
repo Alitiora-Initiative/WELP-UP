@@ -81,8 +81,8 @@ function solToLamports(value: string | null): bigint | null {
 
 function matchesSolTarget(actual: string | null, targetSol: string, toleranceBps = 200): boolean {
   const actualLamports = solToLamports(actual);
-  const targetLamports = BigInt(targetSol) * 1_000_000_000n;
-  if (actualLamports === null || actualLamports <= 0n) return false;
+  const targetLamports = solToLamports(targetSol);
+  if (actualLamports === null || actualLamports <= 0n || targetLamports === null || targetLamports <= 0n) return false;
   const difference = actualLamports > targetLamports
     ? actualLamports - targetLamports
     : targetLamports - actualLamports;
