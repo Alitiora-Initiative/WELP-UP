@@ -1,6 +1,6 @@
 'use strict';
 
-const { Buffer } = require('buffer');
+// Node provides Buffer globally; avoid a runtime loader/native addon dependency.
 
 function assertBuffer(value) {
   if (!Buffer.isBuffer(value)) {
