@@ -7,9 +7,8 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import BN from 'bn.js';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { ComputeBudgetProgram, Connection, Keypair, PublicKey, sendAndConfirmTransaction, Transaction } from '@solana/web3.js';
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, sendAndConfirmTransaction } from '@solana/web3.js';
 import { ACTIVE_CLUSTER, getRpcUrl, PARTNER_FEE_CLAIMER } from '../src/config/launchpad.ts';
 import { launchpadPools } from './lib/launchpad.ts';
 
@@ -57,6 +56,7 @@ async function main(): Promise<void> {
   let submitted = 0;
 
   try {
+    if (submit) await confirmMainnet();
     for (const discovered of pools) {
       const poolAddress = new PublicKey(discovered.poolAddress);
       const metrics = await client.state.getPoolFeeMetrics(poolAddress);
@@ -111,10 +111,6 @@ async function main(): Promise<void> {
           logs: (simulation.value.logs ?? []).slice(-5),
         });
       }
-    }
-
-    if (submit) {
-      await confirmMainnet();
     }
 
     console.log(JSON.stringify({
