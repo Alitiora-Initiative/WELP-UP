@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { WalletConnectionControl } from '@/components/WalletConnectionControl';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type NavItem = { label: string; href: string; description: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
@@ -95,7 +96,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <Image src="/welp-up-logo.svg" alt="" width={38} height={38} priority />
             <span><strong>WELP UP!</strong><small>SOLANA LAUNCH TERMINAL</small></span>
           </Link>
-          <span className="command-network"><i /> MAINNET</span>
+          <span className="command-network"><i /> {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
         </div>
 
         <nav className="command-nav" aria-label="Application navigation">
@@ -177,13 +178,14 @@ export function TerminalShell({ children }: { children: ReactNode }) {
           </div>
           <nav className="command-top-nav" aria-label="Primary navigation">
             <Link href="/" className="command-nav-trigger">Discover</Link>
+            <Link href="/coins" className="command-nav-trigger">All coins</Link>
             <Link href="/launch" className="command-nav-trigger">Create coin</Link>
             <Link href="/rewards" className="command-nav-trigger">Rewards</Link>
             <Link href="/portfolio" className="command-nav-trigger">Portfolio</Link>
             <Link href="/docs" className="command-nav-trigger">Docs</Link>
           </nav>
           <div className="command-header-actions">
-            <span className="command-header-network"><i /> SOLANA MAINNET</span>
+            <span className="command-header-network"><i /> SOLANA {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
             <WalletConnectionControl />
           </div>
         </header>
