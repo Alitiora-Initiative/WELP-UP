@@ -40,11 +40,13 @@ const navGroups: NavGroup[] = [
   {
     label: 'WORKSPACE',
     items: [
-      { label: 'Overview', href: '/', description: 'Command centre and live market pulse', icon: LayoutDashboard },
+      { label: 'Launchpad', href: '/', description: 'Discover live Meteora DBC pools and graduation', icon: LayoutDashboard },
+      { label: 'Create coin', href: '/launch', description: 'Prepare token metadata and launch details', icon: Coins },
+      { label: 'Launch rewards', href: '/rewards', description: 'Review creator and partner fee balances', icon: Wallet },
       { label: 'Markets', href: '/markets', description: 'Browse live Solana markets', icon: BarChart3 },
       { label: 'Signals', href: '/signals', description: 'Review rule-based opportunities', icon: Activity },
       { label: 'Swap desk', href: '/swap', description: 'Review and approve a Jupiter swap', icon: ArrowDownUp },
-      { label: 'Launch Studio', href: '/launch-studio', description: 'Create and inspect token launches', icon: Coins },
+      { label: 'Legacy launch studio', href: '/launch-studio', description: 'Legacy external Pump.fun workflow', icon: Coins },
     ],
   },
   {
@@ -63,7 +65,7 @@ const navGroups: NavGroup[] = [
     label: 'ASSETS',
     items: [
       { label: 'Vault console', href: '/vault', description: 'Vault authority and release gates', icon: Vault },
-      { label: 'Portfolio', href: '/portfolio', description: 'Wallet balances and snapshots', icon: Wallet },
+      { label: 'Portfolio', href: '/portfolio', description: 'Wallet balances and WELP launchpad holdings', icon: Wallet },
       { label: 'Transaction history', href: '/history', description: 'Public on-chain transaction records', icon: ArrowUpRight },
       { label: 'Activity logs', href: '/activity-logs', description: 'Browser-local activity records', icon: FileText },
     ],
