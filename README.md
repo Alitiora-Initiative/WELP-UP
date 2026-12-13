@@ -81,3 +81,12 @@ npm run build
 Read [docs/README.md](docs/README.md), [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) and [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md) before modifying protocol paths.
 
 Digital assets can lose all value. WELP UP is software, not an investment adviser, broker, custodian or guarantee of execution.
+
+
+## Devnet Stage 1 certification
+
+Stage 1 must be certified on Devnet before any Mainnet configuration is enabled. The public app remains read-only for transaction signing; the isolated manual workflow tests the live Meteora DBC lifecycle on Devnet only.
+
+Before the first run, authenticate GitHub CLI for this repository and run `npm run launchpad:devnet-keypair:init` once. It creates the repository secret `DEVNET_TEST_KEYPAIR` without writing a local key file, refuses to overwrite an existing secret, and prints only the public funding address. The workflow reuses this same signer on reruns; never send Mainnet SOL to it.
+
+Fund that Devnet address with at least **0.05 Devnet SOL (50,000,000 lamports)**. The workflow waits for that minimum, then performs PoolConfig creation, an atomic 0.005 SOL first buy, a 0.005 SOL `swap2` buy, a `swap2` sell, live `/api/pools` and `/api/pools/[mint]/candles` checks, and partner/creator fee claims. It writes the verified Devnet PoolConfig to `src/config/launchpad.ts` only on successful completion. `ACTIVE_CLUSTER` remains `devnet`; `MAINNET_DBC_CONFIG` remains empty. The DAMM v2 migration builder is checked but no migration is submitted.

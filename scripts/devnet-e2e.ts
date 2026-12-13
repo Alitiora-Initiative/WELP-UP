@@ -2,8 +2,9 @@
 /**
  * Manual Devnet-only Stage 1 lifecycle certification.
  *
- * The payer is generated in memory and is never written to disk, artifacts,
- * workflow outputs, or repository files. Only its public address is printed.
+ * The persistent Devnet payer is loaded from DEVNET_TEST_KEYPAIR. Secret
+ * material stays in process memory, is never written to disk/artifacts/outputs,
+ * and is zeroed before exit. Only the public address is printed.
  */
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import BN from 'bn.js';
@@ -39,14 +40,56 @@ import {
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 
 const LAMPORTS_PER_SOL = 1_000_000_000n;
-const MINIMUM_FUNDING_LAMPORTS = 150_000_000;
+const MINIMUM_FUNDING_LAMPORTS = 50_000_000n;
 const FUNDING_TIMEOUT_MS = 10 * 60 * 1000;
 const FUNDING_POLL_MS = 5_000;
-const FIRST_BUY_LAMPORTS = 30_000_000n;
-const FOLLOW_UP_BUY_LAMPORTS = 10_000_000n;
+const FIRST_BUY_LAMPORTS = 5_000_000n;
+const FOLLOW_UP_BUY_LAMPORTS = 5_000_000n;
 const SLIPPAGE_BPS = 500;
 const CONFIG_PATH = new URL('../src/config/launchpad.ts', import.meta.url);
 const MAINNET_PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
+
+function safeErrorMessage(error: unknown): string {
+  let message = error instanceof Error ? error.message : 'Unknown RPC error.';
+  const apiKey = process.env.HELIUS_API_KEY?.trim();
+  if (apiKey) message = message.replaceAll(apiKey, '[redacted]');
+  return message
+    .replace(/https?:\/\/[^\s"'\x60]+/g, '[RPC URL]')
+    .replace(/([?&]api-key=)[^&\s"'\x60)]+/gi, '$1[redacted]')
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 500);
+}
+
+function loadPersistentDevnetPayer(): { payer: Keypair; secretBytes: Uint8Array } {
+  const raw = process.env.DEVNET_TEST_KEYPAIR?.trim();
+  if (!raw) {
+    throw new Error(
+      'DEVNET_TEST_KEYPAIR is missing. Run npm run launchpad:devnet-keypair:init once from an authenticated local GitHub CLI session.',
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('DEVNET_TEST_KEYPAIR must contain a Solana JSON keypair array (64 byte values).');
+  }
+  if (
+    !Array.isArray(parsed) ||
+    parsed.length !== 64 ||
+    parsed.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
+  ) {
+    throw new Error('DEVNET_TEST_KEYPAIR must contain a Solana JSON keypair array (64 byte values).');
+  }
+
+  const secretBytes = Uint8Array.from(parsed as number[]);
+  try {
+    return { payer: Keypair.fromSecretKey(secretBytes), secretBytes };
+  } catch {
+    secretBytes.fill(0);
+    throw new Error('DEVNET_TEST_KEYPAIR is not a valid Solana signer keypair.');
+  }
+}
 
 function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -66,15 +109,33 @@ function explorerAddress(address: string): string {
   return 'https://solscan.io/account/' + address + '?cluster=devnet';
 }
 
-function getDevnetConnections(): Connection[] {
+type DevnetRpcConnection = { hostname: string; connection: Connection };
+
+function getDevnetConnections(): DevnetRpcConnection[] {
   const apiKey = process.env.HELIUS_API_KEY?.trim();
-  const endpoints = [
-    ...(apiKey ? ['https://devnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey)] : []),
-    'https://api.devnet.solana.com',
-  ];
-  return endpoints.map((endpoint) => new Connection(endpoint, {
-    commitment: 'confirmed',
-    confirmTransactionInitialTimeout: 60_000,
+  const endpoints: URL[] = [];
+
+  if (apiKey) {
+    const primary = new URL('https://devnet.helius-rpc.com/');
+    primary.protocol = 'https:';
+    primary.hostname = 'devnet.helius-rpc.com';
+    primary.pathname = '/';
+    primary.searchParams.set('api-key', apiKey);
+    endpoints.push(primary);
+  }
+
+  const fallback = new URL('https://api.devnet.solana.com/');
+  fallback.protocol = 'https:';
+  fallback.hostname = 'api.devnet.solana.com';
+  fallback.pathname = '/';
+  endpoints.push(fallback);
+
+  return endpoints.map((endpoint) => ({
+    hostname: endpoint.hostname,
+    connection: new Connection(endpoint.toString(), {
+      commitment: 'confirmed',
+      confirmTransactionInitialTimeout: 60_000,
+    }),
   }));
 }
 
@@ -82,28 +143,33 @@ async function waitForFunding(payer: Keypair): Promise<{ connection: Connection;
   const connections = getDevnetConnections();
   const deadline = Date.now() + FUNDING_TIMEOUT_MS;
   let highestBalance = 0n;
-  let lastRpcError = 'No RPC endpoint responded to getBalance.';
+  let lastRpcError = 'No Devnet RPC endpoint responded to getBalance.';
+  let lastLoggedFailure = '';
 
   while (Date.now() < deadline) {
-    for (const connection of connections) {
+    for (const endpoint of connections) {
       try {
-        const balance = BigInt(await connection.getBalance(payer.publicKey, 'confirmed'));
+        const balance = BigInt(await endpoint.connection.getBalance(payer.publicKey, 'confirmed'));
         if (balance > highestBalance) highestBalance = balance;
-        if (balance >= BigInt(MINIMUM_FUNDING_LAMPORTS)) {
-          return { connection, balanceLamports: balance };
+        if (balance >= MINIMUM_FUNDING_LAMPORTS) {
+          return { connection: endpoint.connection, balanceLamports: balance };
         }
       } catch (error) {
-        // Never log the RPC URL: it may contain the existing Helius API key.
-        lastRpcError = error instanceof Error ? error.name + ': ' + error.message.replace(/https?:\/\/[^\s]+/g, '[RPC endpoint]') : 'Unknown RPC error.';
+        const failure = endpoint.hostname + ': ' + safeErrorMessage(error);
+        lastRpcError = failure;
+        if (failure !== lastLoggedFailure) {
+          process.stderr.write('[Devnet RPC ' + failure + ']\n');
+          lastLoggedFailure = failure;
+        }
       }
     }
     await sleep(FUNDING_POLL_MS);
   }
 
   throw new Error(
-    'Timed out after 10 minutes waiting for at least 150000000 lamports (0.15 SOL). ' +
-    'Highest balance observed: ' + highestBalance.toString() + ' lamports. ' +
-    'Last RPC error: ' + lastRpcError,
+    'Timed out after 10 minutes waiting for at least ' + MINIMUM_FUNDING_LAMPORTS.toString() +
+    ' lamports (0.05 Devnet SOL). Highest balance observed: ' + highestBalance.toString() +
+    ' lamports. Last RPC error: ' + lastRpcError,
   );
 }
 
@@ -157,7 +223,7 @@ async function createAndVerifyDbcConfig(
 
     const confirmed = await client.state.getPoolConfig(configKeypair.publicKey);
     if (!confirmed) throw new Error('The newly created Meteora PoolConfig could not be read back from Devnet.');
-    if (!confirmed.feeClaimer.equals(payer.publicKey)) throw new Error('The on-chain PoolConfig fee claimer is not the ephemeral test signer.');
+    if (!confirmed.feeClaimer.equals(payer.publicKey)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
     if (!confirmed.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
     if (confirmed.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
     if (confirmed.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
@@ -461,14 +527,15 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '',
     '- **Status:** on-chain lifecycle checks passed',
     '- **Cluster:** Devnet',
-    '- **Ephemeral test signer / Devnet fee claimer:** [' + result.payerAddress + '](' + explorerAddress(result.payerAddress) + ')',
+    '- **Persistent Devnet test signer / Devnet fee claimer:** [' + result.payerAddress + '](' + explorerAddress(result.payerAddress) + ')',
+    '- **Minimum funding gate:** 0.05 Devnet SOL (50,000,000 lamports); no Mainnet funds are used.',
     '- **Funding at start:** ' + solString(BigInt(result.fundingBalanceLamports)) + ' SOL',
     '- **PoolConfig:** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
     '- **PoolConfig creation:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')',
     '- **Pool mint:** [' + result.mint + '](' + explorerAddress(result.mint) + ')',
     '- **DBC pool:** [' + result.pool + '](' + explorerAddress(result.pool) + ')',
-    '- **Atomic first buy:** [' + result.firstBuySignature + '](' + explorerTx(result.firstBuySignature) + ')',
-    '- **Follow-up buy:** [' + result.buySignature + '](' + explorerTx(result.buySignature) + ')',
+    '- **Atomic first buy (0.005 Devnet SOL):** [' + result.firstBuySignature + '](' + explorerTx(result.firstBuySignature) + ')',
+    '- **Follow-up swap2 buy (0.005 Devnet SOL):** [' + result.buySignature + '](' + explorerTx(result.buySignature) + ')',
     '- **Sell:** [' + result.sellSignature + '](' + explorerTx(result.sellSignature) + ')',
     '- **Partner fee claim:** [' + result.partnerClaimSignature + '](' + explorerTx(result.partnerClaimSignature) + '); net SOL increase ' + solString(BigInt(result.partnerClaimIncreaseLamports)) + ' SOL',
     '- **Creator fee claim:** [' + result.creatorClaimSignature + '](' + explorerTx(result.creatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.creatorClaimIncreaseLamports)) + ' SOL',
@@ -482,7 +549,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **DAMM v2 migration builder:** ' + (migration.migrationBuilderReady ? 'ready; ' + migration.migrationInstructionCount + ' instructions constructed' : 'not ready'),
     '- **DAMM v2 migration transaction:** not submitted; pool remains below the 35 SOL threshold',
     '',
-    'All signer private material remained in process memory and was zeroed in the finally block. No keypair file or artifact was created.',
+    'The payer keypair was loaded from the DEVNET_TEST_KEYPAIR GitHub Actions secret, used only in process memory, and zeroed before exit. No keypair file or artifact was created.',
     '',
   ].join('\n');
   if (summaryPath) await appendFile(summaryPath, markdown + '\n');
@@ -490,13 +557,12 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const payer = Keypair.generate();
+  const { payer, secretBytes } = loadPersistentDevnetPayer();
 
-  // This is the only signer-identifying value written to the job log.
+  // The public address is safe to display; private key material is never logged.
   process.stdout.write(payer.publicKey.toBase58() + '\n');
 
   try {
-    const { connection, balanceLamports } = await waitForFunding(payer);
     const source = await readFile(CONFIG_PATH, 'utf8');
     if (!/export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';/.test(source)) {
       throw new Error("ACTIVE_CLUSTER must be the fixed 'devnet' value before running Stage 1.");
@@ -511,6 +577,7 @@ async function main(): Promise<void> {
       throw new Error('DEVNET_DBC_CONFIG must remain a public string constant before creating a fresh Stage 1 test config.');
     }
 
+    const { connection, balanceLamports } = await waitForFunding(payer);
     const config = await createAndVerifyDbcConfig(connection, payer);
     await saveVerifiedDevnetConfig(config.address);
 
@@ -589,11 +656,12 @@ async function main(): Promise<void> {
     await writeOutputs(report);
   } finally {
     payer.secretKey.fill(0);
+    secretBytes.fill(0);
   }
 }
 
 main().catch(async (error) => {
-  const message = error instanceof Error ? error.message : 'Unknown Devnet Stage 1 failure.';
+  const message = safeErrorMessage(error);
   if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, '\n## WELP-UP Stage 1 result\n\n**FAILED:** ' + message.replace(/[\r\n]+/g, ' ') + '\n');
   }
