@@ -38,6 +38,8 @@ import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import {
   decodePowFaucetSpecAccounts,
   decodePowFaucetV2Page,
+  encodeBase58,
+  POW_FAUCET_DIFFICULTY_DISCRIMINATOR_BASE58,
   POW_FAUCET_PROGRAM_ID,
   type PowFaucetCandidate,
   type PowFaucetSpecAccount,
@@ -178,6 +180,7 @@ async function requestInitialDevnetFunding(
 
 async function fetchPowFaucetSpecAccountsV2(
   connection: Connection,
+  difficulty: number,
 ): Promise<PowFaucetSpecAccount[]> {
   const pageLimit = 5_000;
   const maxPages = 20;
@@ -191,14 +194,18 @@ async function fetchPowFaucetSpecAccountsV2(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         jsonrpc: '2.0',
-        id: 'welp-devnet-pow-' + String(page + 1),
+        id: 'welp-devnet-pow-' + String(difficulty) + '-' + String(page + 1),
         method: 'getProgramAccountsV2',
         params: [
           POW_FAUCET_PROGRAM_ID.toBase58(),
           {
             commitment: 'confirmed',
             encoding: 'base64',
-            filters: [{ dataSize: 17 }],
+            filters: [
+              { dataSize: 17 },
+              { memcmp: { offset: 0, bytes: POW_FAUCET_DIFFICULTY_DISCRIMINATOR_BASE58 } },
+              { memcmp: { offset: 8, bytes: encodeBase58(Buffer.from([difficulty])) } },
+            ],
             limit: pageLimit,
             ...(paginationKey ? { paginationKey } : {}),
           },
@@ -218,14 +225,14 @@ async function fetchPowFaucetSpecAccountsV2(
     if (paginationKey && page >= maxPages) {
       throw new Error(
         'Helius getProgramAccountsV2 exceeded the safe ' + maxPages +
-        '-page Devnet faucet scan limit; refusing a partial discovery result.',
+        '-page limit for difficulty ' + difficulty + '; refusing a partial discovery result.',
       );
     }
   } while (paginationKey);
 
   console.info(
     'Helius Devnet PoW scan: ' + accounts.length +
-    ' registered 17-byte Difficulty account(s) across ' + page + ' page(s).',
+    ' Difficulty=' + difficulty + ' account(s) across ' + page + ' page(s).',
   );
   return accounts;
 }
@@ -236,11 +243,14 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
     throw new Error('The documented Solana proof-of-work faucet program is not executable on Devnet.');
   }
 
-  let specAccounts;
+  let specAccounts: PowFaucetSpecAccount[];
   try {
     // Match the official devnet-pow CLI: discover every 17-byte Anchor
     // Difficulty account instead of guessing a short list of reward tiers.
-    specAccounts = await fetchPowFaucetSpecAccountsV2(connection);
+    specAccounts = [];
+    for (const difficulty of [1, 2, 3]) {
+      specAccounts.push(...await fetchPowFaucetSpecAccountsV2(connection, difficulty));
+    }
   } catch (error) {
     // Some public RPC nodes disable program-account scans. Retain a bounded
     // fallback probe for common tiers, but never treat a scan error as proof

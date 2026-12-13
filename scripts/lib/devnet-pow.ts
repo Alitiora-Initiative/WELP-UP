@@ -1,6 +1,22 @@
 import { createHash } from 'node:crypto';
 import { PublicKey } from '@solana/web3.js';
 
+export function encodeBase58(bytes: Uint8Array): string {
+  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let leadingZeroes = 0;
+  while (leadingZeroes < bytes.length && bytes[leadingZeroes] === 0) leadingZeroes += 1;
+
+  let value = 0n;
+  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+  let encoded = '';
+  while (value > 0n) {
+    const remainder = Number(value % 58n);
+    encoded = alphabet[remainder] + encoded;
+    value /= 58n;
+  }
+  return '1'.repeat(leadingZeroes) + encoded;
+}
+
 export const POW_FAUCET_PROGRAM_ID = new PublicKey(
   'PoWSNH2hEZogtCg1Zgm51FnkmJperzYDgPK4fvs8taL',
 );
@@ -10,6 +26,7 @@ const DIFFICULTY_ACCOUNT_DISCRIMINATOR = createHash('sha256')
   .update('account:Difficulty')
   .digest()
   .subarray(0, 8);
+export const POW_FAUCET_DIFFICULTY_DISCRIMINATOR_BASE58 = encodeBase58(DIFFICULTY_ACCOUNT_DISCRIMINATOR);
 
 export type PowFaucetCandidate = {
   spec: PublicKey;

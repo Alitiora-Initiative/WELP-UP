@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import {
   decodePowFaucetSpecAccounts,
+  encodeBase58,
   decodePowFaucetV2Page,
   POW_FAUCET_MIN_REWARD_LAMPORTS,
   POW_FAUCET_PROGRAM_ID,
@@ -125,4 +126,10 @@ test('rejects malformed V2 account data and RPC errors', () => {
     () => decodePowFaucetV2Page({ error: { code: -32601, message: 'Method not found' } }),
     /Method not found/,
   );
+});
+
+test('base58 encodes the leading-zero prefix needed by Solana memcmp filters', () => {
+  assert.equal(encodeBase58(Buffer.from([3])), '4');
+  assert.equal(encodeBase58(Buffer.from([0, 0, 3])), '114');
+  assert.equal(encodeBase58(Buffer.from([0, 0, 0])), '111');
 });
