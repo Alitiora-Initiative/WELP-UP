@@ -37,14 +37,25 @@ function toBigIntLE(buf) {
 function toBufferBE(num, width) {
   assertUnsignedBigInt(num);
   assertWidth(width);
-  const hex = num.toString(16);
-  return Buffer.from(hex.padStart(width * 2, '0').slice(0, width * 2), 'hex');
+  const output = Buffer.alloc(width);
+  let remaining = num;
+  for (let index = width - 1; index >= 0 && remaining > 0n; index -= 1) {
+    output[index] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return output;
 }
 
 function toBufferLE(num, width) {
-  const buffer = toBufferBE(num, width);
-  buffer.reverse();
-  return buffer;
+  assertUnsignedBigInt(num);
+  assertWidth(width);
+  const output = Buffer.alloc(width);
+  let remaining = num;
+  for (let index = 0; index < width && remaining > 0n; index += 1) {
+    output[index] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return output;
 }
 
 module.exports = {
