@@ -40,8 +40,10 @@ test('large 257-byte non-aligned conversion is safe and round-trips', () => {
   assert.equal(le.length, 257);
   assert.equal(toBigIntBE(be), value);
   assert.equal(toBigIntLE(le), value);
-  assert.deepEqual(be.subarray(0, 245), Buffer.alloc(245));
-  assert.deepEqual(le.subarray(value.toString(16).length / 2), Buffer.alloc(0));
+  const valueBytes = Math.ceil(value.toString(16).length / 2);
+  const paddingBytes = 257 - valueBytes;
+  assert.deepEqual(be.subarray(0, paddingBytes), Buffer.alloc(paddingBytes));
+  assert.deepEqual(le.subarray(valueBytes), Buffer.alloc(paddingBytes));
 });
 
 test('conversion helpers reject malformed inputs before allocation or native calls', () => {
