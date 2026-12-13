@@ -63,7 +63,7 @@ test('token war room exposes accessible mobile Chart, Buy/Sell and Trades/Info v
 });
 
 test('discovery grids use one, two and three columns at the defined responsive breakpoints', () => {
-  assert.match(discoveryStyles, /@media \(min-width: 761px\) and \(max-width: 1366px\)/);
+  assert.match(discoveryStyles, /@media \(min-width: 640px\) and \(max-width: 1366px\)/);
   assert.match(discoveryStyles, /@media \(min-width: 1367px\)/);
   assert.match(discoveryStyles, /repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(discoveryStyles, /repeat\(3, minmax\(0, 1fr\)\)/);
