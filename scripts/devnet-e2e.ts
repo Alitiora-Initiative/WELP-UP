@@ -182,13 +182,21 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
     throw new Error('The documented Solana proof-of-work faucet program is not executable on Devnet.');
   }
 
-  // Avoid getProgramAccounts: the Helius Devnet endpoint can return a
-  // pagination-limit error for broad program scans. Solana's current official
-  // AI-agent instructions publish the difficulty-3 / 0.02 SOL tier explicitly.
-  // The CLI also documents a 0.1 SOL example, so check that PDA as a fallback.
-  const difficulty = 3;
-  const rewardLamports = [20_000_000n, 100_000_000n];
-  const candidates = rewardLamports.map((amount) => {
+  // Avoid getProgramAccounts: broad scans can exceed RPC pagination limits.
+  // The official Solana faucet currently documents difficulty 3 / 0.02 SOL;
+  // other public faucet instances have advertised additional small tiers.
+  // Probe a bounded grid of low-cost tiers by deterministic PDA, never a
+  // whole-program scan and never a high-difficulty vanity search.
+  const difficulties = [1, 2, 3];
+  const rewardLamports = [
+    10_000_000n,
+    20_000_000n,
+    50_000_000n,
+    100_000_000n,
+    200_000_000n,
+    500_000_000n,
+  ];
+  const candidates = difficulties.flatMap((difficulty) => rewardLamports.map((amount) => {
     const amountBytes = Buffer.alloc(8);
     amountBytes.writeBigUInt64LE(amount);
     const [spec] = PublicKey.findProgramAddressSync(
@@ -200,7 +208,7 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
       POW_FAUCET_PROGRAM_ID,
     );
     return { spec, source, difficulty, amount };
-  });
+  }));
 
   const specAccounts = await connection.getMultipleAccountsInfo(
     candidates.map((item) => item.spec),
