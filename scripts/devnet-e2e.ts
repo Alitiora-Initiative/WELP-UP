@@ -42,7 +42,7 @@ import {
 } from '../src/config/launchpad.ts';
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
-const AIRDROP_LAMPORTS = 2 * LAMPORTS_PER_SOL;
+const AIRDROP_LAMPORTS = 1 * LAMPORTS_PER_SOL;
 const POW_FAUCET_PROGRAM_ID = new PublicKey('PoWSNH2hEZogtCg1Zgm51FnkmJperzYDgPK4fvs8taL');
 const POW_DIFFICULTY_LIMIT = 3;
 const POW_MAX_CLAIMS = 160;
@@ -318,7 +318,7 @@ async function fundEphemeralDevnetWallet(
   }
 
   if (balance < target) {
-    throw new Error('The Devnet proof-of-work funding path stopped below the required 2 SOL test balance.');
+    throw new Error('The Devnet proof-of-work funding path stopped below the required 1 SOL test balance.');
   }
   return {
     initialFunding,
