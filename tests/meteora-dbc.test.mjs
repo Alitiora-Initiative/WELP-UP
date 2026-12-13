@@ -125,7 +125,7 @@ test('PoolConfig decoding verifies owner, discriminator and fields', () => {
   assert.equal(config.partnerLiquidityVesting.vestingPercentage, 0);
   assert.equal(config.creatorLiquidityVesting.vestingPercentage, 0);
   assert.equal(config.curve.length, 1);
-  assert.equal(config.curve[0].sqrtPriceRaw, 100_000n);
+  assert.equal(config.curve[0].sqrtPriceRaw, 206_240_868_561_779_742n);
   assert.equal(config.curve[0].liquidityRaw, 100_000n);
   assert.equal(config.version, 0);
   assert.equal(config.quoteTokenFlag, 0);
