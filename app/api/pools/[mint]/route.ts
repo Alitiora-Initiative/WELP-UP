@@ -1,0 +1,283 @@
+import { Buffer } from 'node:buffer';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  decodeMeteoraPoolTelemetry,
+  METEORA_DBC_PROGRAM_ID,
+  METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
+  METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
+} from '@/lib/meteora-dbc';
+import { formatRawUnits, priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
+import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const revalidate = 5;
+
+type RpcProgramAccount = { pubkey: string; account: { owner: string; executable: boolean; data: [string, string] } };
+type TokenBalance = { accountIndex: number; mint: string; uiTokenAmount?: { amount?: string; decimals?: number } };
+type ParsedTransaction = {
+  blockTime?: number | null;
+  transaction?: { message?: { accountKeys?: Array<string | { pubkey?: string }> } };
+  meta?: {
+    err?: unknown;
+    fee?: number;
+    preTokenBalances?: TokenBalance[];
+    postTokenBalances?: TokenBalance[];
+  } | null;
+};
+type AccountInfo = {
+  owner: string;
+  executable: boolean;
+  data: { parsed?: { info?: Record<string, unknown> } } | [string, string];
+};
+
+function accountKeyString(value: string | { pubkey?: string }) {
+  return typeof value === 'string' ? value : String(value.pubkey ?? '');
+}
+
+function amountAt(
+  balances: TokenBalance[] | undefined,
+  accountIndex: number,
+  mint: string,
+): bigint {
+  const balance = balances?.find((item) => item.accountIndex === accountIndex && item.mint === mint);
+  return BigInt(balance?.uiTokenAmount?.amount ?? '0');
+}
+
+function tokenAmountDelta(transaction: ParsedTransaction, vault: string, mint: string): bigint | null {
+  const keys = transaction.transaction?.message?.accountKeys ?? [];
+  const accountIndex = keys.findIndex((key) => accountKeyString(key) === vault);
+  if (accountIndex < 0) return null;
+  const pre = amountAt(transaction.meta?.preTokenBalances, accountIndex, mint);
+  const post = amountAt(transaction.meta?.postTokenBalances, accountIndex, mint);
+  return post - pre;
+}
+
+function abs(value: bigint) {
+  return value < 0n ? -value : value;
+}
+
+function decimalRatio(
+  numeratorRaw: bigint,
+  numeratorDecimals: number,
+  denominatorRaw: bigint,
+  denominatorDecimals: number,
+): string | null {
+  if (numeratorRaw <= 0n || denominatorRaw <= 0n) return null;
+  const scale = 1_000_000_000_000n;
+  const numerator = numeratorRaw * (10n ** BigInt(denominatorDecimals)) * scale;
+  const denominator = denominatorRaw * (10n ** BigInt(numeratorDecimals));
+  const price = numerator / denominator;
+  const whole = price / scale;
+  const fraction = (price % scale).toString().padStart(12, '0').replace(/0+$/, '');
+  return fraction ? (whole.toString() + '.' + fraction) : whole.toString();
+}
+
+async function getParsedTransactions(signatures: string[]): Promise<Array<{ signature: string; transaction: ParsedTransaction | null }>> {
+  return Promise.all(signatures.map(async (signature) => {
+    try {
+      const transaction = await launchpadRpc<ParsedTransaction | null>('getTransaction', [
+        signature,
+        { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+      ], 10_000);
+      return { signature, transaction };
+    } catch {
+      return { signature, transaction: null };
+    }
+  }));
+}
+
+function buildCandles(trades: Array<{ timestamp: number; priceSol: string; amountSol: string }>) {
+  const buckets = new Map<number, { open: number; high: number; low: number; close: number; volumeSol: number }>();
+  for (const trade of [...trades].sort((a, b) => a.timestamp - b.timestamp)) {
+    const price = Number(trade.priceSol);
+    const volume = Number(trade.amountSol);
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(volume) || volume <= 0) continue;
+    const bucket = Math.floor(trade.timestamp / 60) * 60;
+    const current = buckets.get(bucket);
+    if (!current) {
+      buckets.set(bucket, { open: price, high: price, low: price, close: price, volumeSol: volume });
+    } else {
+      current.high = Math.max(current.high, price);
+      current.low = Math.min(current.low, price);
+      current.close = price;
+      current.volumeSol += volume;
+    }
+  }
+  return [...buckets.entries()].map(([time, candle]) => ({ time, ...candle }));
+}
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ mint: string }> },
+) {
+  const { mint } = await context.params;
+  const snapshot = await getLaunchpadConfigSnapshot();
+  if (!snapshot.ok) {
+    return NextResponse.json({ state: snapshot.state, error: snapshot.error }, {
+      status: snapshot.state === 'not_configured' ? 200 : 503,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
+  try {
+    const accounts = await launchpadRpc<RpcProgramAccount[]>('getProgramAccounts', [
+      METEORA_DBC_PROGRAM_ID,
+      {
+        commitment: 'confirmed',
+        encoding: 'base64',
+        filters: [
+          { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+          { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
+          { memcmp: { offset: 136, bytes: mint } },
+        ],
+        dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+      },
+    ], 15_000);
+
+    const entry = accounts.find((item) => !item.account.executable);
+    if (!entry) {
+      return NextResponse.json({ state: 'not_found', error: 'No DBC pool for this mint was found under the configured WELP PoolConfig.' }, {
+        status: 404,
+        headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },
+      });
+    }
+
+    const pool = decodeMeteoraPoolTelemetry(
+      entry.pubkey,
+      entry.account.owner,
+      new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
+      snapshot.address,
+      snapshot.config.migrationQuoteThresholdRaw,
+      snapshot.config.tokenDecimals,
+    );
+    if (!pool || pool.baseMint !== mint) {
+      return NextResponse.json({ state: 'invalid_account', error: 'The matching DBC account failed owner, discriminator or config validation.' }, { status: 502 });
+    }
+
+    const [signatureRows, largestAccounts, mintResponse] = await Promise.all([
+      launchpadRpc<Array<{ signature: string; blockTime?: number | null }>>('getSignaturesForAddress', [
+        pool.poolAddress,
+        { limit: 40, commitment: 'confirmed' },
+      ], 12_000),
+      launchpadRpc<{ value: Array<{ address: string; amount: string; decimals: number }> }>('getTokenLargestAccounts', [
+        mint,
+        { commitment: 'confirmed' },
+      ], 12_000),
+      launchpadRpc<{ value: AccountInfo | null }>('getAccountInfo', [
+        mint,
+        { encoding: 'jsonParsed', commitment: 'confirmed' },
+      ], 12_000),
+    ]);
+
+    const signatures = signatureRows.map((row) => row.signature);
+    const parsed = await getParsedTransactions(signatures);
+    const trades: Array<{
+      signature: string;
+      timestamp: number;
+      side: 'buy' | 'sell';
+      amountTokens: string;
+      amountSol: string;
+      priceSol: string;
+      feeLamports: string;
+    }> = [];
+
+    for (const item of parsed) {
+      const transaction = item.transaction;
+      if (!transaction || transaction.meta?.err) continue;
+      const baseDelta = tokenAmountDelta(transaction, pool.baseVault, pool.baseMint);
+      const quoteDelta = tokenAmountDelta(transaction, pool.quoteVault, snapshot.config.quoteMint);
+      if (baseDelta === null || quoteDelta === null || baseDelta === 0n || quoteDelta === 0n) continue;
+      const isBuy = baseDelta < 0n && quoteDelta > 0n;
+      const isSell = baseDelta > 0n && quoteDelta < 0n;
+      if (!isBuy && !isSell) continue;
+      const baseAmount = abs(baseDelta);
+      const quoteAmount = abs(quoteDelta);
+      const timestamp = transaction.blockTime ?? 0;
+      if (timestamp <= 0) continue;
+      trades.push({
+        signature: item.signature,
+        timestamp,
+        side: isBuy ? 'buy' : 'sell',
+        amountTokens: formatRawUnits(baseAmount, snapshot.config.tokenDecimals),
+        amountSol: formatRawUnits(quoteAmount, 9),
+        priceSol: decimalRatio(quoteAmount, 9, baseAmount, snapshot.config.tokenDecimals) ?? '',
+        feeLamports: String(transaction.meta?.fee ?? 0),
+      });
+    }
+
+    const largest = largestAccounts.value ?? [];
+    const largestInfo = largest.length
+      ? await launchpadRpc<{ value: Array<{ data: { parsed?: { info?: { owner?: string } } } | [string, string] } | null> }>('getMultipleAccounts', [
+          largest.map((item) => item.address),
+          { commitment: 'confirmed', encoding: 'jsonParsed', dataSlice: { offset: 0, length: 165 } },
+        ], 12_000)
+      : { value: [] };
+
+    const topHolders = largest.map((item, index) => {
+      const accountInfo = largestInfo.value[index];
+      const data = accountInfo && !Array.isArray(accountInfo.data) ? accountInfo.data : null;
+      const owner = data?.parsed?.info?.owner;
+      return {
+        tokenAccount: item.address,
+        owner: typeof owner === 'string' ? owner : null,
+        amountRaw: item.amount,
+        amountTokens: formatRawUnits(BigInt(item.amount), item.decimals),
+      };
+    });
+
+    const parsedMint = mintResponse.value && !Array.isArray(mintResponse.value.data)
+      ? mintResponse.value.data.parsed?.info
+      : null;
+    const mintAuthority = typeof parsedMint?.mintAuthority === 'string' ? parsedMint.mintAuthority : null;
+    const freezeAuthority = typeof parsedMint?.freezeAuthority === 'string' ? parsedMint.freezeAuthority : null;
+    const mintInfoKnown = Boolean(parsedMint);
+
+    const sortedTrades = trades.sort((a, b) => b.timestamp - a.timestamp);
+    const creatorQuoteFees = pool.creatorQuoteFeeRaw;
+    const partnerQuoteFees = pool.partnerQuoteFeeRaw;
+
+    return NextResponse.json({
+      state: pool.migrated ? 'graduated' : 'bonding_curve',
+      pool: {
+        poolAddress: pool.poolAddress,
+        configAddress: pool.configAddress,
+        creator: pool.creator,
+        baseMint: pool.baseMint,
+        baseVault: pool.baseVault,
+        quoteVault: pool.quoteVault,
+        poolType: pool.poolType,
+        migrated: pool.migrated,
+        migrationProgress: pool.migrationProgress,
+        quoteReserveSol: pool.quoteReserve,
+        baseReserveTokens: formatRawUnits(pool.baseReserveRaw, snapshot.config.tokenDecimals),
+        spotPriceSol: pool.spotPriceQuotePerToken,
+        progressBps: pool.progressBps,
+        progressPercent: (pool.progressBps / 100).toFixed(2),
+        hasSwap: pool.hasSwap,
+        creatorQuoteFeesSol: formatRawUnits(BigInt(creatorQuoteFees), 9),
+        partnerQuoteFeesSol: formatRawUnits(BigInt(partnerQuoteFees), 9),
+        protocolQuoteFeesSol: formatRawUnits(BigInt(pool.protocolQuoteFeeRaw), 9),
+        totalTradingQuoteFeesSol: formatRawUnits(BigInt(pool.totalTradingQuoteFeeRaw), 9),
+      },
+      security: {
+        mintAuthority: mintInfoKnown ? mintAuthority : 'unknown',
+        freezeAuthority: mintInfoKnown ? freezeAuthority : 'unknown',
+        mintRevoked: mintInfoKnown ? mintAuthority === null : null,
+        freezeRevoked: mintInfoKnown ? freezeAuthority === null : null,
+        lpLock: pool.migrated ? 'unverified' : 'not_applicable',
+        note: pool.migrated
+          ? 'The DBC pool is migrated. DAMM v2 permanent-lock positions require independent DAMM v2 position/escrow verification; no lock is claimed from DBC state alone.'
+          : 'DBC curve liquidity is not a DAMM v2 LP position.',
+      },
+      recentTrades: sortedTrades,
+      candles: buildCandles(sortedTrades),
+      topHolders,
+      updatedAt: new Date().toISOString(),
+    }, { headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' } });
+  } catch (error) {
+    const message = error instanceof LaunchpadRpcError ? error.message : error instanceof Error ? error.message : 'Pool telemetry unavailable.';
+    return NextResponse.json({ state: 'rpc_unavailable', error: message }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+}
