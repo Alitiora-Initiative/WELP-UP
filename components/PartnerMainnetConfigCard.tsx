@@ -25,6 +25,7 @@ import {
   type MeteoraWalletAccount,
 } from '@/lib/meteora-wallet';
 import { buildWelpCurveConfig, WELP_CURVE_TARGETS } from '@/lib/launchpad/meteora-config';
+import { METEORA_DBC_POOL_CONFIG_DATA_SIZE } from '@/lib/meteora-dbc';
 import { getRpcUrl, MAINNET_DBC_CONFIG, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 const MAINNET_CHAIN = 'solana:mainnet';
@@ -223,9 +224,10 @@ export function PartnerMainnetConfigCard() {
       transaction.lastValidBlockHeight = latest.lastValidBlockHeight;
       transaction.partialSign(configSigner);
 
-      const rent = getConfigRent(transaction, configSigner.publicKey);
-      if (rent === null) {
-        throw new Error('The SDK transaction did not contain a verifiable PoolConfig rent allocation. No wallet prompt was opened.');
+      const rent = getConfigRent(transaction, configSigner.publicKey)
+        ?? await rpc.getMinimumBalanceForRentExemption(METEORA_DBC_POOL_CONFIG_DATA_SIZE, 'confirmed');
+      if (!Number.isSafeInteger(rent) || rent <= 0) {
+        throw new Error('Mainnet RPC did not return a valid PoolConfig rent-exemption amount. No wallet prompt was opened.');
       }
       setRentLamports(rent);
 
