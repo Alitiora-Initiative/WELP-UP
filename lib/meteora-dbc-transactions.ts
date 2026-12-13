@@ -23,7 +23,7 @@ import {
   signAndSendMeteoraTransaction,
   type MeteoraWallet,
   type MeteoraWalletAccount,
-} from '@/lib/meteora-wallet';
+} from './meteora-wallet';
 
 const LAMPORTS_PER_SOL = 1_000_000_000n;
 const U64_MAX = (1n << 64n) - 1n;
