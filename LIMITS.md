@@ -24,7 +24,8 @@ This document describes the branch implementation, not a guarantee that the requ
 ## Metadata upload
 
 - POST `/api/upload-metadata` accepts a PNG, JPEG, WEBP or GIF logo, maximum 5 MB, plus name, symbol, description and optional HTTPS links.
-- The route checks file signatures, validates metadata values, pins the image and then pins Metaplex-style JSON via `PINATA_JWT`.
+- The creator studio requests a short-lived Pinata signed upload URL from the server, restricted to that file's exact size and MIME type. The browser uploads image bytes directly to Pinata; the server then pins only the Metaplex-style JSON using the existing `PINATA_JWT`.
+- The route also retains a multipart compatibility path for smaller uploads. The direct signed URL path avoids Vercel Function request-body limits for the 5 MB image.
 - Pinning metadata does not create a mint, pool or token. The returned URI is a preparation artifact.
 - Vercel serverless request-size limits may be lower than the 5 MB image cap plus multipart overhead; use the direct upload flow only when the deployed platform accepts the request.
 
