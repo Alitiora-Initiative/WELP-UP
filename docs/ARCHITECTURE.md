@@ -1,33 +1,29 @@
-# WELP UP system architecture
+# WELP UP launchpad architecture
 
 **Updated:** 13 December 2026.
 
-## Current system
+## System map
 
-- **Frontend:** Next.js, React and TypeScript. Responsive browser application.
-- **Wallet:** Solana Kit/Wallet Standard. The connected wallet remains the owner of signing decisions.
-- **Market data:** Jupiter Tokens API v2 plus configured providers and public Solana RPC reads.
-- **Scoring:** versioned `welp-market-quality-v2` weighted 0–100 heuristic with an 80-point eligibility floor; Watch and hard Blocked outcomes are counted separately. Missing trade counts add no positive score. Scores are not probabilities or promises.
-- **Swap:** server-validated Jupiter Swap API v2 order; explicit browser wallet signature; Solana confirmation and finality reconciliation.
-- **AI:** bounded, one-request, read-only market commentary.
-- **Launch Studio:** main verifies a Meteora DBC partner PoolConfig and discovers real pools. PumpPortal/Pump.fun is a separate legacy route.
-- **Programs:** Anchor vault/treasury source remains unreleased and must not be treated as deployed custody or fee settlement.
+- **Frontend:** Next.js, React, TypeScript and existing Solana Kit / Wallet Standard adapter.
+- **Public configuration:** `src/config/launchpad.ts`, containing only public keys and target profile values.
+- **RPC:** server-only Helius JSON-RPC helper, HTTPS-only. No database or external indexer is a source of truth for the first release.
+- **Market price:** existing Jupiter SOL/USD public price endpoint.
+- **Metadata storage:** Pinata public IPFS pin API using the existing server-only JWT.
+- **State:** Meteora DBC PoolConfig, VirtualPool, mint, token accounts and parsed transaction state returned by Solana RPC.
 
-## Manual swap path
+## Request flow
 
-The browser converts the entered amount to an exact raw-unit integer. Positive amounts must fit u64. For SOL buys, the connected wallet's observed balance must cover the amount plus a 0.003 SOL reserve. The server checks the token with Webacy and requires the configured Jupiter referral account/rate before requesting an order. The dashboard validates quote age, wallet match, 50-bps slippage and 2.5% maximum price impact before asking the wallet to sign.
+1. `/api/pools` verifies the configured PoolConfig, discovers matching DBC pool accounts and reads mint supply.
+2. DBC pool telemetry decoder verifies Meteora program ownership, account discriminator, config association and account layout.
+3. Spot price is derived from the Q64.64 square-root price with integer arithmetic. FDV uses total mint supply; quote-reserve progress uses the configured quote threshold.
+4. Token details read recent signatures and parsed transactions, then reconcile pre/post base and quote vault token balances to determine actual buy/sell deltas.
+5. The frontend uses only returned chain data; missing RPC fields remain unavailable.
+6. The portfolio uses the connected public wallet address to read SOL and SPL/Token-2022 token accounts, filtered to mints discovered from the configured DBC PoolConfig.
 
-No WELP per-buy upper cap is imposed on this manual form. Wallet funds, protocol data types, provider route/liquidity, screening and quote rules are still enforced.
+## Wallet and signing boundaries
 
-## Trust boundaries
+The browser wallet remains the signing authority. Server API routes do not receive seed phrases, wallet private keys or partner private keys. Metadata uploads are the only write operation in the server runtime, and they write to public IPFS rather than Solana. The current implementation has no DBC create/swap/claim/migrate transaction builder enabled.
 
-- No private keys or seed phrases are accepted by server routes.
-- Provider credentials remain server-side.
-- Provider response data and metadata are untrusted input.
-- Unknown/failed risk results fail closed for transaction preparation.
-- AI cannot call transaction tools or modify scoring outcomes.
-- A prepared order is not a signed transaction; a submitted transaction is not finalized until chain state supports it.
+## Release status
 
-## Launch paths
-
-Production Meteora DBC integration is currently read-only. No DBC create, first-buy, swap, claim or migration transaction is enabled on main. PumpPortal is a separate legacy public Pump.fun provider route and must never be labelled as Meteora.
+Read-only chain data and token metadata preparation are implemented. The SDK transaction bridge, full Devnet lifecycle, actual PoolConfig economics validation and DAMM v2 permanent-lock verification remain release gates.
