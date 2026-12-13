@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import {
   decodePowFaucetSpecAccounts,
+  decodePowFaucetV2Page,
   POW_FAUCET_MIN_REWARD_LAMPORTS,
   POW_FAUCET_PROGRAM_ID,
 } from '../scripts/lib/devnet-pow.ts';
@@ -76,4 +77,52 @@ test('keeps faucet mining bounded and rejects unprofitable or over-limit specs',
 
   assert.equal(decoded.length, 1);
   assert.equal(decoded[0].amount, POW_FAUCET_MIN_REWARD_LAMPORTS);
+});
+
+test('decodes a paginated Helius V2 base64 response and preserves its cursor', () => {
+  const entry = makeSpec(3, 100_000_000n);
+  const payload = {
+    jsonrpc: '2.0',
+    id: 'test',
+    result: {
+      accounts: [{
+        pubkey: entry.pubkey.toBase58(),
+        account: {
+          lamports: 1_000_000,
+          owner: POW_FAUCET_PROGRAM_ID.toBase58(),
+          data: [entry.account.data.toString('base64'), 'base64'],
+          executable: false,
+          rentEpoch: 0,
+          space: 17,
+        },
+      }],
+      paginationKey: 'next-page-cursor',
+    },
+  };
+  const decoded = decodePowFaucetV2Page(payload);
+
+  assert.equal(decoded.accounts.length, 1);
+  assert.equal(decoded.accounts[0].pubkey.toBase58(), entry.pubkey.toBase58());
+  assert.equal(Buffer.from(decoded.accounts[0].account.data).toString('hex'), entry.account.data.toString('hex'));
+  assert.equal(decoded.paginationKey, 'next-page-cursor');
+});
+
+test('treats a null V2 pagination cursor as the end of the scan', () => {
+  const decoded = decodePowFaucetV2Page({
+    jsonrpc: '2.0',
+    id: 'test',
+    result: { accounts: [], paginationKey: null },
+  });
+  assert.deepEqual(decoded, { accounts: [], paginationKey: null });
+});
+
+test('rejects malformed V2 account data and RPC errors', () => {
+  assert.throws(
+    () => decodePowFaucetV2Page({ result: { accounts: [{ pubkey: 'bad', account: {} }] } }),
+    /unsupported account data/,
+  );
+  assert.throws(
+    () => decodePowFaucetV2Page({ error: { code: -32601, message: 'Method not found' } }),
+    /Method not found/,
+  );
 });

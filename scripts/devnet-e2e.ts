@@ -37,8 +37,10 @@ import {
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import {
   decodePowFaucetSpecAccounts,
+  decodePowFaucetV2Page,
   POW_FAUCET_PROGRAM_ID,
   type PowFaucetCandidate,
+  type PowFaucetSpecAccount,
 } from './lib/devnet-pow.ts';
 import {
   DEVNET_DBC_CONFIG,
@@ -174,6 +176,60 @@ async function requestInitialDevnetFunding(
   };
 }
 
+async function fetchPowFaucetSpecAccountsV2(
+  connection: Connection,
+): Promise<PowFaucetSpecAccount[]> {
+  const pageLimit = 5_000;
+  const maxPages = 20;
+  const accounts: PowFaucetSpecAccount[] = [];
+  let paginationKey: string | null = null;
+  let page = 0;
+
+  do {
+    const response = await fetch(connection.rpcEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'welp-devnet-pow-' + String(page + 1),
+        method: 'getProgramAccountsV2',
+        params: [
+          POW_FAUCET_PROGRAM_ID.toBase58(),
+          {
+            commitment: 'confirmed',
+            encoding: 'base64',
+            filters: [{ dataSize: 17 }],
+            limit: pageLimit,
+            ...(paginationKey ? { paginationKey } : {}),
+          },
+        ],
+      }),
+    });
+    const payload: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error('Helius getProgramAccountsV2 returned HTTP ' + response.status + '.');
+    }
+    const result = decodePowFaucetV2Page(payload);
+    accounts.push(...result.accounts);
+    paginationKey = result.paginationKey;
+    page += 1;
+
+    // The cursor, not the number of returned accounts, determines completion.
+    if (paginationKey && page >= maxPages) {
+      throw new Error(
+        'Helius getProgramAccountsV2 exceeded the safe ' + maxPages +
+        '-page Devnet faucet scan limit; refusing a partial discovery result.',
+      );
+    }
+  } while (paginationKey);
+
+  console.info(
+    'Helius Devnet PoW scan: ' + accounts.length +
+    ' registered 17-byte Difficulty account(s) across ' + page + ' page(s).',
+  );
+  return accounts;
+}
+
 async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> {
   const program = await connection.getAccountInfo(POW_FAUCET_PROGRAM_ID, 'confirmed');
   if (!program?.executable) {
@@ -184,10 +240,7 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
   try {
     // Match the official devnet-pow CLI: discover every 17-byte Anchor
     // Difficulty account instead of guessing a short list of reward tiers.
-    specAccounts = await connection.getProgramAccounts(POW_FAUCET_PROGRAM_ID, {
-      commitment: 'confirmed',
-      filters: [{ dataSize: 17 }],
-    });
+    specAccounts = await fetchPowFaucetSpecAccountsV2(connection);
   } catch (error) {
     // Some public RPC nodes disable program-account scans. Retain a bounded
     // fallback probe for common tiers, but never treat a scan error as proof
