@@ -6,7 +6,7 @@
 export const MAX_RAW_SWAP_AMOUNT = (1n << 64n) - 1n;
 
 export function validateRawSwapAmount(amount: string): string | null {
-  if (!/^\\d{1,20}$/.test(amount)) {
+  if (!/^\d{1,20}$/.test(amount)) {
     return 'Enter a valid positive amount in the token’s smallest units.';
   }
 
