@@ -1,3 +1,5 @@
+import { priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
+
 /**
  * Read-only decoders for Meteora Dynamic Bonding Curve (DBC) v0.2.2 accounts.
  * Layout constants are derived from the published Meteora DBC IDL. These
@@ -31,7 +33,18 @@ const VIRTUAL_POOL_CREATOR_OFFSET = 104;
 const VIRTUAL_POOL_BASE_MINT_OFFSET = 136;
 const VIRTUAL_POOL_BASE_RESERVE_OFFSET = 232;
 const VIRTUAL_POOL_QUOTE_RESERVE_OFFSET = 240;
+const VIRTUAL_POOL_PROTOCOL_QUOTE_FEE_OFFSET = 256;
+const VIRTUAL_POOL_PARTNER_QUOTE_FEE_OFFSET = 272;
+const VIRTUAL_POOL_SQRT_PRICE_OFFSET = 280;
+const VIRTUAL_POOL_ACTIVATION_POINT_OFFSET = 296;
+const VIRTUAL_POOL_POOL_TYPE_OFFSET = 304;
 const VIRTUAL_POOL_IS_MIGRATED_OFFSET = 305;
+const VIRTUAL_POOL_MIGRATION_PROGRESS_OFFSET = 308;
+const VIRTUAL_POOL_METRICS_TOTAL_TRADING_QUOTE_FEE_OFFSET = 336;
+const VIRTUAL_POOL_CREATOR_QUOTE_FEE_OFFSET = 360;
+const VIRTUAL_POOL_HAS_SWAP_OFFSET = 370;
+const VIRTUAL_POOL_BASE_VAULT_OFFSET = 168;
+const VIRTUAL_POOL_QUOTE_VAULT_OFFSET = 200;
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const BASE58_INDEX = new Map<string, bigint>(Array.from(BASE58_ALPHABET, (character, index): [string, bigint] => [character, BigInt(index)]));
@@ -57,6 +70,21 @@ export type MeteoraDbcPool = {
   migrated: boolean;
   poolKind: 'virtual' | 'transfer-hook';
   progressBps: number;
+};
+
+export type MeteoraDbcPoolTelemetry = MeteoraDbcPool & {
+  baseVault: string;
+  quoteVault: string;
+  sqrtPriceRaw: string;
+  spotPriceQuotePerToken: string | null;
+  activationPoint: string;
+  poolType: 'spl' | 'token-2022' | 'unknown';
+  migrationProgress: number;
+  protocolQuoteFeeRaw: string;
+  partnerQuoteFeeRaw: string;
+  creatorQuoteFeeRaw: string;
+  totalTradingQuoteFeeRaw: string;
+  hasSwap: boolean;
 };
 
 export function decodeBase58(value: string): Uint8Array | null {
@@ -108,6 +136,11 @@ function readU64LE(data: Uint8Array, offset: number): bigint {
   return view.getBigUint64(offset, true);
 }
 
+function readU128LE(data: Uint8Array, offset: number): bigint {
+  if (offset < 0 || offset + 16 > data.length) throw new RangeError('DBC account data is shorter than its published u128 field.');
+  return readU64LE(data, offset) | (readU64LE(data, offset + 8) << 64n);
+}
+
 function readPubkey(data: Uint8Array, offset: number): string {
   if (offset < 0 || offset + 32 > data.length) throw new RangeError('DBC account pubkey is outside the account data.');
   return encodeBase58(data.slice(offset, offset + 32));
@@ -142,6 +175,44 @@ export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): Meteor
   } catch {
     return null;
   }
+}
+
+export function decodeMeteoraPoolTelemetry(
+  poolAddress: string,
+  owner: string,
+  data: Uint8Array,
+  expectedConfigAddress: string,
+  migrationQuoteThresholdRaw: bigint,
+  tokenDecimals: number,
+): MeteoraDbcPoolTelemetry | null {
+  const pool = decodeMeteoraVirtualPool(
+    poolAddress,
+    owner,
+    data,
+    expectedConfigAddress,
+    migrationQuoteThresholdRaw,
+  );
+  if (!pool || data.length < METEORA_DBC_VIRTUAL_POOL_DATA_SIZE) return null;
+
+  const sqrtPriceRaw = readU128LE(data, VIRTUAL_POOL_SQRT_PRICE_OFFSET);
+  const poolTypeFlag = data[VIRTUAL_POOL_POOL_TYPE_OFFSET];
+  const migrationProgress = data[VIRTUAL_POOL_MIGRATION_PROGRESS_OFFSET];
+
+  return {
+    ...pool,
+    baseVault: readPubkey(data, VIRTUAL_POOL_BASE_VAULT_OFFSET),
+    quoteVault: readPubkey(data, VIRTUAL_POOL_QUOTE_VAULT_OFFSET),
+    sqrtPriceRaw: sqrtPriceRaw.toString(),
+    spotPriceQuotePerToken: priceFromSqrtPriceQ64(sqrtPriceRaw, tokenDecimals, 9),
+    activationPoint: readU64LE(data, VIRTUAL_POOL_ACTIVATION_POINT_OFFSET).toString(),
+    poolType: poolTypeFlag === 0 ? 'spl' : poolTypeFlag === 1 ? 'token-2022' : 'unknown',
+    migrationProgress,
+    protocolQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_PROTOCOL_QUOTE_FEE_OFFSET).toString(),
+    partnerQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_PARTNER_QUOTE_FEE_OFFSET).toString(),
+    creatorQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_CREATOR_QUOTE_FEE_OFFSET).toString(),
+    totalTradingQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_METRICS_TOTAL_TRADING_QUOTE_FEE_OFFSET).toString(),
+    hasSwap: data[VIRTUAL_POOL_HAS_SWAP_OFFSET] === 1,
+  };
 }
 
 export function decodeMeteoraVirtualPool(
