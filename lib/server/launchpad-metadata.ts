@@ -1,5 +1,3 @@
-import 'server-only';
-
 const PINATA_UPLOAD_URL = 'https://uploads.pinata.cloud/v3/files';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
