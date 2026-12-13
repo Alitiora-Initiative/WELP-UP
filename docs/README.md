@@ -41,7 +41,7 @@ No database, mock pool catalogue or private-key operator service is part of the 
 - `/coins` — searchable/sortable directory over the same on-chain pool feed (up to the API's 250-pool response cap).
 - `/token/[mint]` — read-only token war room with real parsed swap history.
 - `/launch` — metadata preparation only; DBC pool creation is not enabled.
-- `/rewards` — accrued-fee visibility only; claim transactions are not enabled.
+- `/rewards` — on-chain fee telemetry plus a partner-only Mainnet DBC PoolConfig initializer while `MAINNET_DBC_CONFIG` is empty; creator/partner fee claims are not enabled.
 - `/portfolio` — wallet-derived balances for discovered WELP pools.
 
 Pool creation, swaps, claims and migration remain fail-closed until the SDK dependency/security review, a real Devnet PoolConfig, and complete Devnet transaction simulations are independently verified.
