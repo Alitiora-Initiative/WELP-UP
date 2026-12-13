@@ -22,7 +22,7 @@ This roadmap separates implemented read paths from future transaction capabiliti
 
 1. Configure the existing Helius and Pinata credentials in the Vercel project (no new secret names).
 2. Initialize a partner-owned PoolConfig using a partner-authorized signing flow outside this no-private-key CLI. Set only its public address in `src/config/launchpad.ts`.
-3. Independently verify every required PoolConfig field: SPL token type, six decimals, fixed-supply setting, mint/metadata authority policy, quote mint, migration option and threshold, creation fee and its 90/10 destination split, exponential fee scheduler and activation point, quote collection mode, creator/partner fee split, and both permanent-lock allocations.
+3. Independently verify every required PoolConfig field: SPL token type, six decimals, fixed-supply setting, mint/metadata authority policy, zero transfer-fee configuration, quote mint, migration option and threshold, 18/125 SOL Q64.64 start/migration FDV, non-empty monotonic curve, creation fee and its program-enforced 90/10 destination split, exponential fee scheduler and activation point, quote collection mode, creator/partner fee split, LP vesting configuration and both permanent-lock allocations.
 4. Confirm mainnet and preview cluster configuration are not mixed. The public config must point at the same network as the server RPC.
 5. Validate pool pagination/rate usage and compare sampled reads against an independent Solana explorer/provider.
 
