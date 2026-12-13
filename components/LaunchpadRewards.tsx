@@ -95,7 +95,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Fee balances shown here are accrued in DBC pool accounts, not proof that a claim can be submitted. All claim actions remain disabled until the SDK dependency audit passes and claim simulations are verified on Devnet.</p>
+      <p className="wl-rewards-note">Fee balances shown here are accrued in DBC pool accounts, not proof that a claim can be submitted. All claim actions remain disabled pending an independent SDK security review, full Devnet claim verification and transaction-state reconciliation.</p>
     </main>
   );
 }
