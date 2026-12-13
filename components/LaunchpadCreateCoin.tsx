@@ -145,10 +145,10 @@ export function LaunchpadCreateCoin() {
               <div><dt>Graduation</dt><dd>DAMM v2</dd></div>
               <div><dt>Quote token</dt><dd>Native SOL / WSOL</dd></div>
               <div><dt>Migration target</dt><dd>35 SOL quote reserve</dd></div>
-              <div><dt>Fee schedule target</dt><dd>20% → 1% / 120 slots</dd></div>
+              <div><dt>Fee schedule target</dt><dd>20% → ~0.9945% / 120 slots</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
-            <p>Target parameters are not live until a matching PoolConfig is decoded from the Meteora program and its fee, curve and DAMM v2 lock settings are verified.</p>
+            <p>The 247/10,000 reduction factor is the nearest integer schedule parameter to a 1.00% terminal fee: it produces approximately 0.9945% after 120 periods. Targets are not live until a matching PoolConfig is decoded from the Meteora program and its fee, curve and DAMM v2 lock settings are verified.</p>
           </section>
 
           <section className="wl-studio-panel wl-studio-result">
