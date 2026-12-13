@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Wallet, X } from 'lucide-react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
-const MAINNET_CHAIN = 'solana:mainnet';
+const ACTIVE_CHAIN = ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
 
 export function WalletConnectionControl() {
   const connected = useConnectedWallet(client);
-  const wallets = useWallets(client).filter((wallet) => wallet.chains.includes(MAINNET_CHAIN));
+  const wallets = useWallets(client).filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
   const connect = useConnect(client);
   const disconnect = useDisconnect(client);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -46,7 +47,7 @@ export function WalletConnectionControl() {
     const shortAddress = `${address.slice(0, 4)}…${address.slice(-4)}`;
 
     return (
-      <div className="connect-wrap" aria-label="Wallet connected on Solana mainnet">
+      <div className="connect-wrap" aria-label={'Wallet connected on Solana ' + (ACTIVE_CLUSTER === 'devnet' ? 'Devnet' : 'Mainnet')}>
         <div className="wallet-connected">
           <span className="wallet-pip" />
           <span className="wallet-name">{connected.wallet.name}</span>
@@ -107,7 +108,7 @@ export function WalletConnectionControl() {
                       <img src={wallet.icon} alt="" width={24} height={24} />
                     ) : <span className="wallet-picker-glyph"><Wallet size={15} /></span>}
                     <span>{wallet.name}</span>
-                    <small>Solana mainnet</small>
+                    <small>Solana {ACTIVE_CLUSTER === 'devnet' ? 'Devnet' : 'Mainnet'}</small>
                   </button>
                 ))}
               </div>

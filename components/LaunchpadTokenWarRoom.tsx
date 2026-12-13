@@ -1,9 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Connection } from '@solana/web3.js';
+import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
+import { client } from '@/components/Providers';
+import { getPublicRpcUrl } from '@/src/config/launchpad';
+import { buildMeteoraSwapTransaction, executeMeteoraTransaction, type PreparedMeteoraTransaction } from '@/lib/meteora-dbc-transactions';
+import { buildMeteoraDammV2SwapTransaction, type PreparedDammV2Swap } from '@/lib/meteora-damm-v2';
+import { getMeteoraWalletCapability, getTrustWalletAddress, getTrustWalletSolanaProvider, signAndSendWithTrustWallet, type MeteoraWallet, type MeteoraWalletAccount, type TrustWalletSolanaProvider } from '@/lib/meteora-wallet';
+import { ArrowLeft, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
+import { LaunchpadCandlestickChart } from '@/components/LaunchpadCandlestickChart';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
@@ -15,6 +23,8 @@ type Detail = {
   pool?: {
     poolAddress: string;
     creator: string;
+    tokenDecimals: number;
+    fdvSol: string | null;
     baseMint: string;
     baseVault: string;
     quoteVault: string;
@@ -50,6 +60,24 @@ type Detail = {
   updatedAt?: string;
 };
 
+function amountToRaw(value: string, decimals: number): string {
+  const normalized = value.trim();
+  if (!/^(?:0|[1-9]\\d*)(?:\\.\\d+)?$/.test(normalized)) throw new RangeError('Enter a valid positive amount.');
+  const [whole, fraction = ''] = normalized.split('.');
+  if (fraction.length > decimals) throw new RangeError('This amount supports at most ' + decimals + ' decimal places.');
+  const raw = BigInt(whole) * (10n ** BigInt(decimals)) + BigInt((fraction + '0'.repeat(decimals)).slice(0, decimals) || '0');
+  if (raw <= 0n) throw new RangeError('The swap input must be greater than zero.');
+  return raw.toString();
+}
+
+function formatRaw(value: string, decimals: number): string {
+  const raw = BigInt(value);
+  const scale = 10n ** BigInt(decimals);
+  const whole = raw / scale;
+  const fraction = (raw % scale).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return fraction ? whole.toString() + '.' + fraction : whole.toString();
+}
+
 function short(value: string) {
   return value.length > 16 ? value.slice(0, 7) + '…' + value.slice(-6) : value;
 }
@@ -60,59 +88,146 @@ function amount(value: string | undefined) {
   return Number.isFinite(number) ? number.toLocaleString('en-US', { maximumFractionDigits: 6 }) : value;
 }
 
-function CandleChart({ candles }: { candles: Candle[] }) {
-  const points = useMemo(() => {
-    const rows = candles.filter((candle) =>
-      [candle.open, candle.high, candle.low, candle.close].every(Number.isFinite)
-      && candle.high > 0 && candle.low > 0,
-    ).slice(-70);
-    if (!rows.length) return [];
-    const min = Math.min(...rows.map((row) => row.low));
-    const max = Math.max(...rows.map((row) => row.high));
-    const range = Math.max(max - min, max * 0.000001, 1e-12);
-    return rows.map((row, index) => {
-      const x = 26 + index * (648 / Math.max(1, rows.length - 1));
-      const y = (value: number) => 228 - ((value - min) / range) * 190;
-      return {
-        x,
-        high: y(row.high),
-        low: y(row.low),
-        open: y(row.open),
-        close: y(row.close),
-        rising: row.close >= row.open,
-        time: row.time,
-      };
-    });
-  }, [candles]);
-
-  if (!points.length) {
-    return <div className="wl-chart-empty"><CandlestickChart size={21} /><strong>Awaiting First Trade</strong><span>No parsed swap transaction has been recorded for this pool yet. This is an empty on-chain history state, not demo chart data.</span></div>;
-  }
-
-  return (
-    <svg className="wl-candle-chart" viewBox="0 0 700 260" role="img" aria-label="Real DBC swap history candlestick chart">
-      {[40, 85, 130, 175, 220].map((y) => <line key={y} x1="20" y1={y} x2="680" y2={y} stroke="#27332b" strokeDasharray="3 5" />)}
-      {points.map((point) => (
-        <g key={point.time}>
-          <line x1={point.x} x2={point.x} y1={point.high} y2={point.low} stroke={point.rising ? '#a8d75b' : '#e7857b'} strokeWidth="1.4" />
-          <rect x={point.x - 3.2} y={Math.min(point.open, point.close)} width="6.4" height={Math.max(2, Math.abs(point.close - point.open))} rx="1" fill={point.rising ? '#a8d75b' : '#e7857b'} />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 function auditState(value: boolean | null | undefined) {
   return value === true ? 'Verified revoked' : value === false ? 'Authority active' : 'Unknown';
 }
 
 export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; initialBuy: string }) {
+  const connected = useConnectedWallet(client);
+  const standardWallet = connected?.wallet as unknown as MeteoraWallet | undefined;
+  const standardAccount = connected?.account as unknown as MeteoraWalletAccount | undefined;
+  const standardAddress = connected?.account.address ?? '';
+  const chain = ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
+  const standardCapability = getMeteoraWalletCapability(standardWallet, standardAccount, chain);
+  const [trustProvider, setTrustProvider] = useState<TrustWalletSolanaProvider | null>(null);
+  const [trustAddress, setTrustAddress] = useState('');
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [buySize, setBuySize] = useState(initialBuy);
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [mobileView, setMobileView] = useState<'chart' | 'trade' | 'info'>('chart');
+  const [preparingSwap, setPreparingSwap] = useState(false);
+  const [executingSwap, setExecutingSwap] = useState(false);
+  const [preparedSwap, setPreparedSwap] = useState<PreparedMeteoraTransaction | PreparedDammV2Swap | null>(null);
+  const [swapQuoteText, setSwapQuoteText] = useState('');
+  const [swapStatus, setSwapStatus] = useState('');
+  const [swapError, setSwapError] = useState('');
+  const activeAddress = standardCapability.supported ? standardAddress : (trustAddress || standardAddress);
+  const walletCanSign = (standardCapability.supported && Boolean(standardWallet && standardAccount))
+    || Boolean(trustProvider?.signTransaction && trustAddress && trustAddress === activeAddress);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const provider = getTrustWalletSolanaProvider();
+      setTrustProvider(provider);
+      setTrustAddress(getTrustWalletAddress(provider));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  async function connectTrustWallet() {
+    setSwapError('');
+    try {
+      const provider = getTrustWalletSolanaProvider();
+      if (!provider?.connect) throw new Error('Open WELP UP in Trust Wallet’s iOS DApp browser to connect.');
+      const result = await provider.connect();
+      const address = result.publicKey ? (typeof result.publicKey === 'string' ? result.publicKey : result.publicKey.toBase58()) : getTrustWalletAddress(provider);
+      if (!address) throw new Error('Trust Wallet did not return a Solana account address.');
+      setTrustProvider(provider);
+      setTrustAddress(address);
+    } catch (caught) {
+      setSwapError(caught instanceof Error ? caught.message : 'Trust Wallet connection failed.');
+    }
+  }
+
+  async function prepareSwap() {
+    setSwapError('');
+    setSwapStatus('');
+    setPreparedSwap(null);
+    setSwapQuoteText('');
+    if (ACTIVE_CLUSTER !== 'devnet') {
+      setSwapError('Stage 1 trade execution is restricted to the active Devnet cluster.');
+      return;
+    }
+    if (!pool || !activeAddress || !walletCanSign) {
+      setSwapError('Connect a Devnet Wallet Standard or Trust Wallet account with legacy transaction signing.');
+      return;
+    }
+    setPreparingSwap(true);
+    try {
+      const inputDecimals = migrated ? (side === 'buy' ? 9 : pool.tokenDecimals) : (side === 'buy' ? 9 : pool.tokenDecimals);
+      const amountInRaw = amountToRaw(buySize, inputDecimals);
+      const connection = new Connection(getPublicRpcUrl('devnet'), 'confirmed');
+      const prepared = migrated
+        ? await buildMeteoraDammV2SwapTransaction({
+            connection,
+            dbcPoolAddress: pool.poolAddress,
+            payerAddress: activeAddress,
+            amountInRaw,
+            swapBaseForQuote: side === 'sell',
+            slippageBps: 500,
+          })
+        : await buildMeteoraSwapTransaction({
+            connection,
+            poolAddress: pool.poolAddress,
+            payerAddress: activeAddress,
+            amountInRaw,
+            swapBaseForQuote: side === 'sell',
+            slippageBps: 500,
+          });
+      setPreparedSwap(prepared);
+      const outputDecimals = migrated
+        ? (prepared as PreparedDammV2Swap).outputDecimals
+        : (side === 'buy' ? pool.tokenDecimals : 9);
+      const minimumOut = prepared.minimumAmountOutRaw;
+      setSwapQuoteText(minimumOut ? formatRaw(minimumOut, outputDecimals) + (side === 'buy' ? ' tokens' : ' SOL') : 'Minimum output verified by SDK');
+      setSwapStatus('Exact transaction simulated successfully. Review the minimum output, then sign in your wallet.');
+    } catch (caught) {
+      setSwapError(caught instanceof Error ? caught.message : 'The swap quote or simulation failed.');
+    } finally {
+      setPreparingSwap(false);
+    }
+  }
+
+  async function executeSwap() {
+    if (!preparedSwap || !pool) return;
+    setExecutingSwap(true);
+    setSwapError('');
+    setSwapStatus('');
+    try {
+      const connection = new Connection(getPublicRpcUrl('devnet'), 'confirmed');
+      let signature: string;
+      if (standardCapability.supported && standardWallet && standardAccount && standardAddress === activeAddress) {
+        signature = await executeMeteoraTransaction({
+          connection,
+          wallet: standardWallet,
+          account: standardAccount,
+          chain,
+          prepared: preparedSwap,
+        });
+      } else if (trustProvider?.signTransaction && trustAddress === activeAddress) {
+        signature = await signAndSendWithTrustWallet({
+          connection,
+          provider: trustProvider,
+          expectedAddress: trustAddress,
+          transaction: preparedSwap.transaction,
+          lastValidBlockHeight: preparedSwap.lastValidBlockHeight,
+        });
+      } else {
+        throw new Error('The active wallet no longer exposes the required signing feature. Reconnect and prepare a fresh quote.');
+      }
+      setSwapStatus('Swap confirmed on Devnet: ' + signature);
+      setPreparedSwap(null);
+      setSwapQuoteText('');
+      await refresh();
+    } catch (caught) {
+      setSwapError(caught instanceof Error ? caught.message : 'The swap transaction failed.');
+    } finally {
+      setExecutingSwap(false);
+    }
+  }
 
   async function copyMint() {
     try {
@@ -140,18 +255,17 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    const interval = window.setInterval(() => { void refresh(); }, 5_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
 
   const pool = detail?.pool;
   const security = detail?.security;
   const trades = detail?.recentTrades ?? [];
-  const candles = detail?.candles ?? [];
   const migrated = Boolean(pool?.migrated);
 
   return (
-    <main className="wl-war-room">
+    <main className="wl-war-room" data-mobile-view={mobileView}>
       <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
       <section className="wl-war-hero">
         <div><div className="wl-war-eyebrow">TOKEN WAR ROOM / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Helius RPC. Every balance, reserve, trade and authority status is derived from chain data.</p></div>
@@ -166,6 +280,12 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
         </button>
       </section>
 
+      <div className="wl-war-mobile-tabs" role="tablist" aria-label="Token terminal views">
+        <button type="button" role="tab" aria-selected={mobileView === 'chart'} className={mobileView === 'chart' ? 'active' : ''} onClick={() => setMobileView('chart')}>Chart</button>
+        <button type="button" role="tab" aria-selected={mobileView === 'trade'} className={mobileView === 'trade' ? 'active' : ''} onClick={() => setMobileView('trade')}>Buy / Sell</button>
+        <button type="button" role="tab" aria-selected={mobileView === 'info'} className={mobileView === 'info' ? 'active' : ''} onClick={() => setMobileView('info')}>Trades &amp; Info</button>
+      </div>
+
       {error ? <div className="wl-war-error" role="alert">{error}</div> : null}
       {pool ? (
         <>
@@ -178,16 +298,21 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
           <section className="wl-war-main-grid">
             <div className="wl-war-panel wl-chart-panel">
               <div className="wl-war-panel-head"><div><span>LIVE TRADE HISTORY</span><h2>Price action</h2></div><span className="wl-onchain-tag"><i /> RPC VERIFIED</span></div>
-              <CandleChart candles={candles} />
-              <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
+              <LaunchpadCandlestickChart mint={mint} />
+              <div className="wl-chart-foot"><span>5-second poll · multi-interval on-chain OHLCV</span><span>Source: pool vault token balance deltas</span></div>
             </div>
             <aside className="wl-war-panel wl-swap-panel">
               <div className="wl-war-panel-head"><div><span>TRADE TERMINAL</span><h2>{migrated ? 'DAMM v2 route' : 'DBC curve route'}</h2></div><Wallet size={17} /></div>
               <div className="wl-side-toggle"><button type="button" className={side === 'buy' ? 'active' : ''} onClick={() => setSide('buy')}>Buy</button><button type="button" className={side === 'sell' ? 'active' : ''} onClick={() => setSide('sell')}>Sell</button></div>
               <label className="wl-trade-amount"><span>{side === 'buy' ? 'Spend SOL' : 'Token amount'}</span><input value={buySize} onChange={(event) => setBuySize(event.target.value)} inputMode="decimal" /></label>
-              <div className="wl-trade-meta"><span>Quote mode</span><b>{migrated ? 'DAMM v2 / Jupiter routing required' : 'Meteora DBC quote required'}</b></div>
-              <button type="button" className="wl-trade-disabled" disabled>{side === 'buy' ? 'Buy disabled' : 'Sell disabled'} <LockKeyhole size={14} /></button>
-              <p className="wl-trade-reason">The SDK transaction dependency set has unresolved production security findings and the full Devnet lifecycle has not been certified. No transaction is signed or submitted by this screen.</p>
+              <div className="wl-trade-meta"><span>Quote mode</span><b>{migrated ? 'Meteora DAMM v2 quote and swap' : 'Meteora DBC quote required'}</b></div>
+              <button type="button" className="wl-trade-disabled" onClick={() => void prepareSwap()} disabled={preparingSwap || executingSwap || !pool || !activeAddress}>{preparingSwap ? 'Building & simulating…' : 'Get quote & simulate'} <RefreshCw size={14} /></button>
+              {swapQuoteText ? <div className="wl-trade-meta"><span>Minimum output (after 5% slippage bound)</span><b>{swapQuoteText}</b></div> : null}
+              {swapStatus ? <p className="wl-trade-reason" role="status">{swapStatus}</p> : null}
+              {swapError ? <p className="wl-war-error" role="alert">{swapError}</p> : null}
+              {preparedSwap ? <button type="button" className="wl-trade-disabled is-ready" onClick={() => void executeSwap()} disabled={executingSwap}>{executingSwap ? 'Waiting for wallet / confirmation…' : (side === 'buy' ? 'Sign & buy' : 'Sign & sell')} <Wallet size={14} /></button> : null}
+              {!activeAddress && trustProvider?.connect ? <button type="button" className="wl-trade-disabled" onClick={() => void connectTrustWallet()}>Connect Trust Wallet <Wallet size={14} /></button> : null}
+              <p className="wl-trade-reason">{migrated ? 'Graduated liquidity is traded through the DAMM v2 SDK pool derived from the migrated DBC configuration. The route is simulated before wallet approval.' : 'Trades are quoted and built using Meteora DBC swapQuote2 / swap2. The exact transaction is simulated before wallet approval. No server-side private key is used.'}</p>
             </aside>
           </section>
 

@@ -1,14 +1,11 @@
+import { getRpcUrl } from '../../src/config/launchpad.ts';
+
 let nextId = 0;
 
 function endpoint(): string {
-  const url = process.env.HELIUS_RPC_URL?.trim();
-  const key = process.env.HELIUS_API_KEY?.trim();
-  if (!url && !key) throw new Error('Set the existing HELIUS_RPC_URL or HELIUS_API_KEY deployment secret.');
-  const parsed = new URL(url || 'https://mainnet.helius-rpc.com/');
-  if (parsed.protocol !== 'https:') throw new Error('HELIUS_RPC_URL must use HTTPS.');
-  if (key && /(^|\.)helius-rpc\.com$/i.test(parsed.hostname) && !parsed.searchParams.has('api-key')) {
-    parsed.searchParams.set('api-key', key);
-  }
+  const url = getRpcUrl();
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:') throw new Error('The configured Solana RPC endpoint must use HTTPS.');
   return parsed.toString();
 }
 
@@ -20,9 +17,9 @@ export async function heliusRpc<T>(method: string, params: unknown[] = []): Prom
     signal: AbortSignal.timeout(15_000),
     cache: 'no-store',
   });
-  if (!response.ok) throw new Error('Helius RPC returned HTTP ' + response.status);
+  if (!response.ok) throw new Error('Solana RPC returned HTTP ' + response.status);
   const payload = await response.json() as { result?: T; error?: { code?: number; message?: string } };
   if (payload.error) throw new Error('Solana RPC ' + payload.error.code + ': ' + payload.error.message);
-  if (!('result' in payload)) throw new Error('Helius RPC response did not contain a result.');
+  if (!('result' in payload)) throw new Error('Solana RPC response did not contain a result.');
   return payload.result as T;
 }

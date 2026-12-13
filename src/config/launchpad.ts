@@ -1,8 +1,8 @@
 /**
  * Public, non-secret launchpad configuration.
  *
- * Stage 1 is deliberately pinned to Devnet. The Mainnet PoolConfig remains
- * empty until a separate, manually approved Mainnet initialization.
+ * Stage 1 defaults to Devnet. Public PoolConfig addresses stay empty until an
+ * operator initializes the matching Meteora account and verifies it on-chain.
  * Helius credentials are read only by server-side callers of getRpcUrl().
  */
 export type SolanaCluster = 'devnet' | 'mainnet-beta';
@@ -17,7 +17,7 @@ export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): str
   return cluster === 'devnet' ? DEVNET_DBC_CONFIG : MAINNET_DBC_CONFIG;
 }
 
-/** Resolve an HTTPS JSON-RPC endpoint for the selected cluster. */
+/** Resolve an HTTPS RPC endpoint without requiring a new environment variable. */
 export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
     const apiKey = process.env.HELIUS_API_KEY?.trim();
@@ -30,7 +30,7 @@ export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (endpoint) return endpoint;
   const apiKey = process.env.HELIUS_API_KEY?.trim();
   if (apiKey) return 'https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey);
-  throw new Error('Mainnet RPC is unavailable until the existing Helius RPC secret is configured.');
+  return 'https://api.mainnet-beta.solana.com';
 }
 
 /** Public RPC for browser wallet clients; never exposes a Helius secret. */

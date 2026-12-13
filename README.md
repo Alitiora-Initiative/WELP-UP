@@ -1,83 +1,125 @@
-# WELP UP — Solana Meme Launchpad & Trading Terminal
+# WELP UP
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana](https://img.shields.io/badge/Solana-mainnet%20wallet--signed-111111)](https://solana.com)
+**Non-custodial Solana token launchpad and trading terminal built on Meteora Dynamic Bonding Curve (DBC) and DAMM v2.**
 
-**WELP UP is a non-custodial Solana meme-token launchpad interface built around Meteora Dynamic Bonding Curve (DBC) discovery and DAMM v2 graduation telemetry.** The current implementation combines live DBC pool discovery, a dedicated searchable `/coins` directory, creator metadata preparation, a token war room, real parsed trade history, accrued-fee visibility and wallet-owned token portfolio reads.
+WELP UP is a browser application for creating and exploring SPL tokens on Meteora DBC, trading on the DBC curve, reading fee balances, and verifying DAMM v2 graduation and position locks. Transactions are assembled with the official Meteora SDKs, simulated against the selected Solana cluster, and signed by the connected Wallet Standard wallet or Trust Wallet. WELP does not hold wallet private keys.
 
-Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Initiative/WELP-UP](https://github.com/Alitiora-Initiative/WELP-UP)
+> **Stage 1 network:** Devnet. `ACTIVE_CLUSTER` is hard-set to `devnet`. `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` are intentionally blank until a PoolConfig is created and independently verified on its own cluster. No Devnet address, token mint, pool, or transaction is claimed in this README before the real Devnet lifecycle has produced one.
 
-> The application is designed so that a connected wallet controls signing. The repository does not receive a user's seed phrase or private key. Code, UI targets and a successful preview build are not proof that a PoolConfig is initialized, that a protocol transaction is executable, or that liquidity is permanently locked.
+## Protocol architecture
 
-## Product surfaces
+- **Curve program:** Meteora Dynamic Bonding Curve, already deployed at `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN`.
+- **Graduation:** Meteora DAMM v2. WELP uses Meteora's deployed programs and SDKs; Stage 1 does not deploy a custom Rust program.
+- **Client transaction flow:** build the exact Meteora SDK transaction → simulate it on the active cluster → show a wallet approval → confirm on-chain → re-read the affected accounts. There is no server-side signer.
+- **Wallet adapters:** Solana Wallet Standard (including Trust Wallet when exposed through its supported provider) and Trust Wallet's iOS DApp-browser Solana provider.
+- **Data:** DBC PoolConfig/VirtualPool accounts, SPL token accounts, parsed successful swap transactions, real vault-balance deltas, and DAMM v2 Position/NFT-custody accounts. Empty or unavailable data stays empty or unverified; sample transactions/candles/addresses are not invented.
 
-| Route | Current implementation |
-|---|---|
-| `/coins` | Searchable on-chain directory with live-curve, near-graduation and graduated filters, sort controls, and copyable mint addresses. Shares the same bounded `/api/pools` feed as the homepage. |
-| `/` | Launchpad discovery terminal. Reads configured DBC pools from Solana RPC, separates new/near-graduation/migrated pools, displays real reserves, Q64.64 prices, total-supply FDV, quote-reserve progress and fee-state fields. King of the Hill currently means the most advanced active curve with an observed swap, not a predictive momentum ranking. |
-| `/launch` | Creator studio for token identity, image validation and Metaplex-style metadata JSON. The server issues a short-lived, size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload; the server pins the Metaplex JSON via the existing `PINATA_JWT`. It is a metadata-preparation flow; it does not yet create a DBC pool or perform an initial buy. |
-| `/token/[mint]` | Token war room. Reads the DBC VirtualPool, quote/base vaults, on-chain accrued fees, recent signatures and parsed transactions, mint authorities and largest token accounts. Candles are built only from parsed swaps; a new pool shows “Awaiting First Trade”. |
-| `/rewards` | Aggregates real creator, partner and protocol quote-fee fields decoded from the DBC PoolState. Claim controls are intentionally disabled pending SDK security and Devnet claim verification. |
-| `/portfolio` | Reads the connected wallet's SOL balance and SPL Token / Token-2022 accounts, then filters them to mints found under the configured WELP DBC PoolConfig. Quick-sell is not enabled. |
-| `/launch-studio` | Redirects to `/launch`. The old external PumpPortal/Pump.fun studio is no longer the primary launch interface. |
+### Launch economics configured for Stage 1
 
-## Current architecture
+| Setting | Target |
+|---|---:|
+| Quote token | Native SOL / WSOL |
+| Token standard and supply | SPL · 1,000,000,000 tokens · 6 decimals |
+| Initial virtual market-cap target | 18 SOL |
+| Graduation quote-reserve threshold | **35 SOL** |
+| Pool-creation fee | **0.01 SOL** |
+| Meteora protocol part of creation fee | **0.001 SOL (10%)** |
+| Partner part of creation fee | **0.009 SOL (90%)** |
+| Starting / ending base fee | 20% / approximately 1% |
+| Exponential scheduler | reduction factor **247**, 120 one-slot periods |
+| Trading-fee collection mode | QuoteToken |
+| Creator / partner trading-fee allocation | 50% / 50% of the creator/partner fee share |
+| Intended permanent DAMM v2 liquidity allocation | 50% creator / 50% partner |
 
-- **Wallet:** existing Solana Kit + Wallet Standard connection remains the client signing boundary.
-- **Chain reads:** server-side Helius JSON-RPC using only the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` secret names. No database or indexer is required for this first read model.
-- **Pool discovery:** `getProgramAccounts` filters Meteora's DBC program by the configured PoolConfig. `/coins` reuses this same chain-derived feed, applies name/ticker/mint search, and sorts newest-first by activation slot, by total-supply FDV, or by curve progress. The API currently caps the visible result set at 250 pools per refresh and reports when capped; it is not an unbounded history index. The decoder checks program ownership, published account discriminators, layout and config address before presenting a pool.
-- **Pool detail:** `getSignaturesForAddress` and parsed `getTransaction` results are reconciled against base/quote vault token-balance deltas. Failed transactions, non-pool activity and missing balance deltas are not shown as trades.
-- **Price:** spot price is decoded from the DBC Q64.64 square-root price using integer arithmetic. SOL/USD comes from a public DEX Screener WSOL pair selected by USD liquidity, whether WSOL is the base or quote token; if no valid pair is available, USD values remain unavailable. Token names, tickers and image URIs are fetched for the actual DBC mints through Helius DAS `getAssetBatch`. Total-supply valuation is labelled FDV, not circulating market cap.
-- **Metadata:** `/api/upload-metadata` validates image headers and metadata fields, issues a short-lived size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload, then pins the Metaplex JSON server-side through the existing `PINATA_JWT`.
-- **Configuration:** `ACTIVE_CLUSTER` is pinned to `devnet` for Stage 1. `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` live in `src/config/launchpad.ts` and stay empty until their on-chain PoolConfig accounts are independently verified. `PARTNER_FEE_CLAIMER` retains the Mainnet Trust Wallet public address; the manual Devnet E2E workflow assigns the ephemeral test signer as the Devnet config's fee claimer without changing that Mainnet constant. `DBC_CONFIG_ADDRESS` is a compatibility alias for the active cluster's config. Devnet RPC uses the existing `HELIUS_API_KEY` or the official Solana Devnet RPC endpoint. Mainnet requires the existing `HELIUS_RPC_URL` or `HELIUS_API_KEY`. No additional secret or database is required.
-- **Operator scripts:** `launchpad:init`, `launchpad:claim-scan` and `launchpad:migrate-check` are read-only verification/preflight commands. The separate `scripts/devnet-e2e.ts` runs only from the manual Devnet workflow and uses a fresh in-memory test signer; it never stores or prints private key material.
+The 35 SOL target is a quote-reserve migration threshold, not a promise about market capitalization or the amount a creator must personally contribute. Meteora's protocol share is applied according to its deployed DBC fee rules; the 0.01 SOL creation-fee split is 90% partner and 10% protocol. The on-chain PoolConfig is authoritative and the app refuses a config that fails its expected fields.
 
-## Manual Devnet Stage 1 certification
+## Network and public configuration
 
-Run [WELP Stage 1 Devnet E2E](https://github.com/Alitiora-Initiative/WELP-UP/actions/workflows/devnet-stage1-e2e.yml) from the `main` branch using **Run workflow**. After dependency installation, the job creates a fresh in-memory signer and prints only its public address in the E2E step log. Send at least **0.15 Devnet SOL** to that address within ten minutes; **0.5 Devnet SOL is the recommended test funding amount**. The workflow uses the existing `HELIUS_API_KEY` secret when available and the official Solana Devnet RPC fallback. It adds no new secret and does not use airdrop or faucet endpoints.
+File: `src/config/launchpad.ts`
 
-The operator-only test creates and verifies a Meteora DBC PoolConfig, launches a test SPL token with an atomic first buy, performs buy/sell swaps, checks live pool APIs and parsed trade candles, claims partner and creator quote fees, and builds (but does not submit) the DAMM v2 migration transaction while the test pool remains below its 35 SOL quote-reserve threshold. The workflow then runs ESLint, TypeScript, the Node test suite and the production build. On success it commits the verified Devnet PoolConfig address, leaves Mainnet configuration unchanged, deletes non-main branches and writes a certification report with Devnet Solscan links to the Actions summary. Private signer material is never written to disk, uploaded as an artifact or committed. This operator test does not enable browser wallet transaction signing or establish a permanent DAMM v2 LP lock.
+- `ACTIVE_CLUSTER = 'devnet'`
+- `PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'`
+- `DEVNET_DBC_CONFIG = ''` until the live Devnet script creates and verifies the account.
+- `MAINNET_DBC_CONFIG = ''` until the founder initializes the reusable Mainnet PoolConfig from the Rewards page and the verified public address is explicitly added to source.
+- Browser reads and wallet transactions use the public RPC for the selected cluster. Server-side read/Devnet operations use existing configured RPC credentials when present.
 
-## Launch profile — targets, not verified deployment facts
+A blank PoolConfig address is a real configuration state, not an invitation to fabricate demo pools. The API returns a not-configured response until the cluster has a verified address. Do not copy a Devnet address into the Mainnet field or vice versa.
 
-The public config file records the requested launch profile for review: standard SPL, one billion tokens, six decimals, DAMM v2 migration, a 35 SOL quote-reserve threshold, a 0.01 SOL creation fee with 90/10 partner/Meteora allocation, quote-token fee collection, exponential 20% fee decaying over 120 slot periods to approximately 0.9945% (nearest integer reduction factor 247), and intended creator/partner permanent-lock allocations of 50/50.
+## Mainnet PoolConfig activation
 
-These values are **targets**. The current PoolConfig decoder verifies the owner, discriminator and published account layout, then checks WSOL quote mint, DAMM v2 migration, zero migration fee, no base-token migration threshold, the requested approximate 18/128.5243 SOL virtual market caps, no extra vesting, quote-token fee collection, slot activation, SPL Token, six decimals, one-billion fixed supply, non-default leftover receiver, immutable token/metadata authority, 50/50 creator/partner trading-fee split, 50/50 permanent-lock LP allocation, 0.01 SOL pool-creation fee, the 20% exponential scheduler over 120 one-slot periods with the 247 reduction factor, and the 35 SOL quote migration threshold. These account-level checks still do not prove a migrated DAMM v2 position is permanently locked; that requires reading the resulting position/escrow accounts. Do not display the target as a live or audited configuration.
+The `/rewards` page contains **Admin: Initialize Mainnet DBC Config** only while `MAINNET_DBC_CONFIG` is blank and the connected wallet matches the partner public key above. The founder can use Trust Wallet on an iPhone 8:
 
-Meteora applies a protocol share before the creator/partner split. With a 50/50 split of the remaining 80%, the period-120 fee of approximately 0.9945% gross yields about 0.1989% protocol and 0.3978% each to creator and partner of gross trade volume. Actual account state and the active PoolConfig govern; UI targets do not override them.
+1. Open the official WELP UP site inside Trust Wallet's iOS DApp browser.
+2. Select the Solana account whose address is exactly `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`.
+3. Open **Rewards**. Connect Trust Wallet if the partner connect prompt is shown.
+4. Confirm the card title **Admin: Initialize Mainnet DBC Config** appears. A different address does not get the admin card.
+5. Tap **Create Mainnet DBC Config**. WELP builds `createConfig2`, reads rent and transaction-fee estimates from Mainnet, and simulates the exact transaction before Trust Wallet presents the signing prompt.
+6. Review the address, transaction and network in Trust Wallet. Sign only if the request is the expected Meteora DBC PoolConfig creation.
+7. After confirmation, the card verifies the on-chain config and shows its public address. Add that address to `MAINNET_DBC_CONFIG` in `src/config/launchpad.ts`, then commit/deploy the public config update to activate Mainnet reads.
 
-## Directory and responsive behaviour
+Planning reserve: approximately **0.008185 SOL** PoolConfig account rent plus a **0.005 SOL** gas buffer, or about **0.013185 SOL** total before live transaction-fee variance. The planning budget is approximately **US$0.86 with headroom**; SOL price and network fees fluctuate. The card uses the exact Mainnet rent and fee estimate before the user approves. Rent is account funding, not a WELP fee. Pool-creation fees are separate and are not charged just for creating the reusable PoolConfig.
 
-The `/coins` screen is a client-side view over the same verified on-chain pool feed used by `/`. Search and filters never add local sample assets. “Newest” means the DBC activation slot (not a wall-clock creation timestamp); market-cap sorting uses total-supply FDV, not circulating market capitalization.
+No seed phrase, private key, `PARTNER_PRIVATE_KEY`, or new secret is required. The generated config-account keypair exists only in browser memory and is wiped after the confirmed transaction.
 
-The shared app shell uses a global border-box model, root overflow containment, min-width resets on grid/flex children, responsive pool-card grids and horizontal containment for wide legacy tables. These CSS safeguards are in place, but a browser/device matrix visual test at 360px, 1024px, 1280px and 1366px remains part of release verification.
+## Live transaction paths
 
-## What is deliberately not enabled
+- **Create + first buy:** Meteora DBC SDK `createPoolWithFirstBuy`; the new mint keypair is generated locally, partially signs the prepared legacy transaction, and is cleared from memory after the wallet flow.
+- **Curve trades:** DBC `swapQuote2` and `swap2`; the quote and exact message are simulated before the wallet prompt.
+- **Graduated trades:** derive and verify the official DAMM v2 pool for the migrated DBC pool, then build an exact-in DAMM v2 quote/swap. DBC swap is refused after migration.
+- **Fee claims:** creator and configured partner claim builders use Meteora's DBC SDK and require the exact creator or fee-claimer authority.
+- **Migration:** Meteora's DBC migration builder creates the DAMM v2 migration transaction; it is submitted only when the on-chain quote reserve meets the config's threshold.
+- **LP-lock status:** a migrated flag alone never means "locked". The API decodes DAMM v2 Position accounts, checks permanent/unlocked/vested liquidity and verifies the canonical position-NFT custody account. Incomplete evidence is labeled **unverified**.
 
-The user-facing UI does **not** enable DBC pool creation, atomic first-buy, DBC swaps/sells, creator or partner claim transactions, manual DAMM v2 migration, or post-migration LP lock claims. A separate manual GitHub Actions workflow performs a funded, ephemeral-signer Devnet certification of the protocol lifecycle; it does not enable browser signing or provide a production release gate by itself. Until that workflow completes successfully and the migration position/escrow state receives independent review, all user-facing signing actions remain disabled. There is no bypass switch.
+The Devnet E2E script is designed to create a permanent WELP test config with the public partner claimer and a separate isolated temporary config whose fee claimer/creator is the ephemeral test wallet. The separate config lets the test sign both creator and partner claims without changing the public partner address. The script generates its payer in memory and erases all temporary keypairs on exit.
 
-A DBC state showing `migrated = true` does not prove that 100% of DAMM v2 liquidity is permanently locked. The app labels LP-lock status unverified until the resulting DAMM v2 position/escrow accounts are fetched and their locked allocations decoded.
+## Devnet certification status
 
-## Existing deployment secrets
+No verified Devnet PoolConfig, test mint, pool address or transaction signature is published here yet. The live lifecycle must complete successfully before addresses are written into this section. The script records the actual airdrop/faucet response, config creation, create-with-first-buy, later buy, sell, creator claim, partner claim, API/candle checks and migration readiness. A faucet error is an explicit blocker—not a synthetic address or a skipped success.
 
-The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. The Vercel project environment inventory checked on **13 December 2026** did not contain these three names. Devnet public RPC can serve ordinary chain reads without Helius, but Helius DAS metadata and Pinata uploads require their respective existing credentials; Mainnet RPC also requires the existing Helius endpoint/key. Never paste secret values into source, public config, issues or chat.
-
-Vercel's `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are deployment/CI credentials, not browser/runtime configuration. They must remain in the GitHub/Vercel integration and must not be shipped to client code.
-
-## Development
-
-Requirements: Node.js 24 and npm.
+Run:
 
 ```bash
 npm ci
 npm run lint
 npm run typecheck
-npm run test:meteora-dbc
-npm run test:launchpad-economics
-npm run test:launchpad-metadata
-npm run test:launchpad-contract
+npm test
 npm run build
+npm run launchpad:devnet-e2e
 ```
 
-Read [docs/README.md](docs/README.md), [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) and [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md) before modifying protocol paths.
+The GitHub Actions pipeline additionally runs focused regression tests, browser viewport checks and dependency audits. The full live Devnet lifecycle requires an available, funded public faucet. A successful local unit suite is not proof of a successful on-chain lifecycle.
 
-Digital assets can lose all value. WELP UP is software, not an investment adviser, broker, custodian or guarantee of execution.
+## Responsive UI targets
+
+- **iPhone 8:** 375 × 667 CSS pixels; no horizontal overflow and reachable wallet actions.
+- **Small laptops:** 1024–1366 px; launch, trading and rewards layouts collapse to readable columns.
+- **Desktop:** 1440 px and wider; wide data views with bounded readable content.
+
+The Rewards admin card and wallet controls have dedicated responsive coverage in the browser test suite. Test real Trust Wallet iOS DApp-browser behaviour separately from Chromium viewport simulation.
+
+## Existing environment secrets only
+
+- `HELIUS_API_KEY` — optional existing server-side Devnet/Mainnet RPC credential.
+- `HELIUS_RPC_URL` — optional existing Mainnet server-side HTTPS RPC endpoint.
+- `PINATA_JWT` — existing server-only metadata-pinning credential.
+
+Do not add or request `PARTNER_PRIVATE_KEY`, a server signer, a wallet-connect project secret, or new environment variables for Stage 1. Public addresses and config values are not secrets.
+
+## Repository structure
+
+- `src/config/launchpad.ts` — cluster, public config addresses, program ID and targets.
+- `lib/launchpad/meteora-config.ts` — canonical config builder and parameter validation.
+- `lib/meteora-dbc-transactions.ts` — DBC create, swap, claim and migration transaction builders.
+- `lib/meteora-damm-v2.ts` — post-graduation DAMM v2 swap builder.
+- `lib/meteora-wallet.ts` — Wallet Standard and Trust Wallet signing/simulation helpers.
+- `lib/server/damm-v2-lock.ts` — independent DAMM v2 position and NFT custody verifier.
+- `scripts/devnet-e2e.ts` — ephemeral-key Devnet lifecycle.
+- `app/api/pools/` — live pool, detail, trade and candle APIs.
+
+See [Meteora integration](docs/METEORA_DBC_INTEGRATION.md), [architecture](docs/ARCHITECTURE.md), [release checks](docs/RELEASE_GATES.md), and [operations](docs/VERCEL_DEPLOYMENT_RUNBOOK.md).
+
+## Risk and status disclosures
+
+WELP is a non-custodial interface, not a guarantee of token safety or liquidity. Transactions on Solana are irreversible after finalization. A token mint, metadata URI, DBC curve, DAMM v2 pool, permanent LP lock, and audited protocol are distinct things and must not be conflated. Token screens, prices, market cap, quotes and historical trade data can be incomplete or stale. Users must review the actual signing prompt and use funds they can afford to lose.
+
+The app does not autonomously trade or claim that a transaction succeeded before on-chain confirmation. No custom Stage 1 Rust program is deployed.

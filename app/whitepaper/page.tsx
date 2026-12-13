@@ -1,20 +1,29 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ACTIVE_CLUSTER, DEVNET_DBC_CONFIG, MAINNET_DBC_CONFIG, METEORA_DBC_PROGRAM_ID, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 export const metadata = {
-  title: 'WELP UP Whitepaper',
-  description: 'Technical design, on-chain data boundaries and release status of the WELP UP Meteora DBC launchpad.',
+  title: 'WELP UP Technical Whitepaper',
+  description: 'Stage 1 design for the non-custodial Meteora DBC and DAMM v2 launchpad.',
 };
 
 const chapters = [
-  ['01', 'Abstract', 'A non-custodial Solana meme-token launchpad terminal using Meteora DBC and DAMM v2 migration telemetry.'],
-  ['02', 'Non-custodial architecture', 'Connected-wallet authority, public on-chain reads, no database and no server-side signing keys.'],
-  ['03', 'On-chain data model', 'PoolConfig validation, VirtualPool reserves, Q64.64 prices, mint supply, parsed trades and accrued fee state.'],
-  ['04', 'Creator metadata', 'Image validation, short-lived Pinata signed uploads and Metaplex-style IPFS metadata.'],
-  ['05', 'Target economics', 'The proposed 18/128.5243 SOL virtual FDV profile, 35 SOL quote migration threshold and fee schedule.'],
-  ['06', 'Graduation and liquidity', 'DAMM v2 migration state is distinct from verified permanent LP locking.'],
-  ['07', 'Transaction release gates', 'Why create, swap, claim and migration signing are disabled until security and Devnet validation.'],
-  ['08', 'Risks', 'Smart-contract, liquidity, token, RPC, wallet and irreversible transaction risks.'],
+  ['01', 'Abstract', 'A non-custodial Solana launchpad and token-trading terminal using Meteora DBC and DAMM v2.'],
+  ['02', 'Protocol architecture', 'The deployed Meteora DBC program, DAMM v2 migration and Solana account model.'],
+  ['03', 'Launch economics', '35 SOL quote-reserve threshold, creation-fee allocation and exponential fee schedule.'],
+  ['04', 'Wallet signing', 'Meteora SDK transaction building, simulation and connected-wallet approval.'],
+  ['05', 'Market data', 'Pool state, Q64.64 prices, live trades, supply-based FDV and OHLCV candles.'],
+  ['06', 'Graduation and LP verification', 'DAMM v2 Position accounts, liquidity fields and position-NFT custody.'],
+  ['07', 'Mainnet activation', 'Partner-only createConfig2 flow and live rent/transaction-fee estimate.'],
+  ['08', 'Risk and certification', 'Real Devnet receipts, external faucet availability and irreversible transaction risk.'],
+];
+
+const values = [
+  ['Program', METEORA_DBC_PROGRAM_ID],
+  ['Active cluster', ACTIVE_CLUSTER.toUpperCase()],
+  ['Devnet PoolConfig', DEVNET_DBC_CONFIG || 'Empty — awaiting live verified creation'],
+  ['Mainnet PoolConfig', MAINNET_DBC_CONFIG || 'Empty — founder initializes from /rewards'],
+  ['Partner fee claimer', PARTNER_FEE_CLAIMER],
 ];
 
 export default function WhitepaperPage() {
@@ -22,108 +31,39 @@ export default function WhitepaperPage() {
     <main className="terminal-page editorial-page whitepaper-page">
       <article className="editorial-article">
         <header className="editorial-hero">
-          <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 2.0</span><span>13 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
+          <div className="eyebrow"><i className="eyebrow-dot" /> WELP UP / TECHNICAL PAPER</div>
+          <div className="editorial-meta"><span>STAGE 1</span><span>13 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
           <h1>WELP UP<span>!</span></h1>
-          <p className="editorial-deck">A non-custodial Solana meme-token launchpad and trading terminal built around live Meteora Dynamic Bonding Curve state and staged DAMM v2 verification.</p>
+          <p className="editorial-deck">A non-custodial Solana launchpad using Meteora Dynamic Bonding Curve and DAMM v2, with on-chain state as the source of truth.</p>
         </header>
-
         <section className="editorial-notice" aria-label="Current product status">
-          <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
-          <div>
-            <strong>Current product status</strong>
-            <p>This document distinguishes working RPC read paths and IPFS metadata preparation from disabled Solana transaction builders. Pool creation, first buy, swaps, fee claims and DAMM v2 migration submission are not enabled. This is a technical design document, not an investment offer or independent audit.</p>
-          </div>
+          <div className="editorial-notice-icon"><ShieldCheck size={18} /></div>
+          <div><strong>Current network state</strong><p>WELP is configured for {ACTIVE_CLUSTER.toUpperCase()}. Devnet PoolConfig: {DEVNET_DBC_CONFIG || 'not yet verified'}. Mainnet PoolConfig: {MAINNET_DBC_CONFIG || 'intentionally empty until partner initialization'}. No address or transaction is invented to fill an empty state.</p></div>
         </section>
-
-        <section className="editorial-section editorial-contents">
-          <div className="editorial-section-heading">
-            <div><span className="editorial-section-number">CONTENTS</span><h2>Inside the paper</h2></div>
-            <span className="editorial-muted">8 sections</span>
-          </div>
-          <div className="editorial-chapter-list">
-            {chapters.map(([number, title, summary]) => (
-              <a className="editorial-chapter" href={'#chapter-' + number} key={number}>
-                <span>{number}</span>
-                <span><strong>{title}</strong><small>{summary}</small></span>
-                <span className="editorial-chapter-arrow">↗</span>
-              </a>
-            ))}
-          </div>
-        </section>
-
-        <section className="editorial-section" id="chapter-01">
-          <span className="editorial-section-number">01 / ABSTRACT</span>
-          <h2>Launch on-chain. Inspect the state.</h2>
-          <p>WELP UP is a non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve (DBC) pools and DAMM v2 graduation. Its current release discovers configured DBC pools, reads reserves and fees from Solana RPC, derives prices from the published Q64.64 pool price, parses actual swap activity, prepares creator metadata and displays wallet-owned balances.</p>
-          <p>A visible token card is not a trade. An IPFS metadata URI is not a mint or pool. A migration flag is not proof of permanent liquidity locking.</p>
-        </section>
-
-        <section className="editorial-section" id="chapter-02">
-          <span className="editorial-section-number">02 / NON-CUSTODIAL ARCHITECTURE</span>
-          <h2>The wallet remains the signing authority.</h2>
-          <div className="editorial-principle-grid">
-            <article><strong>Connected-wallet control</strong><p>WELP does not request seed phrases or wallet private keys. Future transaction approval must remain inside the user&apos;s connected Wallet Standard provider.</p></article>
-            <article><strong>Server read-only boundary</strong><p>Helius server routes read Solana state; they do not sign pool, swap, claim or migration transactions.</p></article>
-            <article><strong>No database dependency</strong><p>Pool state, mint supply, wallet balances and transaction history are read from Solana RPC. No database is required for the current read model.</p></article>
-            <article><strong>Fail closed</strong><p>Missing PoolConfig, RPC failures, invalid accounts and unknown authority state remain unavailable rather than being replaced with demo data.</p></article>
-          </div>
-        </section>
-
-        <section className="editorial-section" id="chapter-03">
-          <span className="editorial-section-number">03 / ON-CHAIN DATA MODEL</span>
-          <h2>Pool telemetry comes from Solana.</h2>
+        <section className="editorial-section">
+          <span className="editorial-section-number">SYSTEM / VERIFIED DESIGN TARGETS</span>
+          <h2>Protocol configuration</h2>
           <div className="editorial-detail-list">
-            <div><strong>Pool discovery</strong><p>The server verifies the configured Meteora DBC PoolConfig owner, discriminator, byte layout and supported launch profile, then discovers its matching VirtualPool accounts.</p></div>
-            <div><strong>Price and valuation</strong><p>Spot price is derived from DBC Q64.64 square-root price using integer arithmetic. FDV uses actual mint supply; it is not circulating market capitalization. SOL/USD uses a public DEX Screener WSOL pair, and USD values remain unavailable if a valid liquid pair is missing.</p></div>
-            <div><strong>Token identity</strong><p>Names, tickers and image references come from Helius DAS for the DBC mint addresses. Missing token metadata falls back to the mint address rather than an invented name.</p></div>
-            <div><strong>Trade history</strong><p>Recent signatures are parsed and reconciled against base/quote vault token-balance deltas. Candles are built from actual trades. A zero-trade pool shows “Awaiting First Trade”.</p></div>
+            {values.map(([label, value]) => <div key={label}><strong>{label}</strong><p>{value}</p></div>)}
+            <div><strong>Curve and fees</strong><p>35 SOL quote-reserve graduation threshold · 0.01 SOL pool-creation fee (0.009 partner / 0.001 protocol) · 20% opening fee, reduction factor 247 over 120 one-slot periods, approximately 0.9945% at the end · QuoteToken collection · 50/50 creator/partner split of the fee share · intended 50/50 permanent LP allocation.</p></div>
           </div>
         </section>
-
-        <section className="editorial-section" id="chapter-04">
-          <span className="editorial-section-number">04 / CREATOR METADATA</span>
-          <h2>Prepare the token identity before a launch.</h2>
-          <p>The creator studio validates PNG, JPEG, WEBP or GIF image details and token metadata. For images up to 5 MB it requests a short-lived Pinata signed URL restricted to the declared size and MIME type, then uploads the image directly from the browser to Pinata. The server pins Metaplex-style JSON with the existing server-only PINATA_JWT. The returned IPFS URI does not create a token mint or DBC pool.</p>
-        </section>
-
-        <section className="editorial-section" id="chapter-05">
-          <span className="editorial-section-number">05 / TARGET ECONOMICS</span>
-          <h2>Configuration targets are not deployment facts.</h2>
-          <p>The source-controlled launch profile targets standard SPL Token, one billion fixed supply, six decimals, WSOL quote, an initial virtual FDV near 18 SOL, graduation FDV near 128.5243 SOL and graduation after 35 SOL of quote reserve. It also records a 0.01 SOL pool-creation fee, 20% exponential opening trade fee over 120 one-slot periods, quote-token fee collection and a 50/50 creator/partner split of the non-protocol fee share.</p>
-          <p>The configured integer reduction factor 247 yields an approximate 0.9945% fee after 120 periods, the nearest supported integer setting to the requested 1.00% target. Meteora&apos;s protocol fee share is deducted first: a 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. The actual verified PoolConfig always takes precedence over UI targets.</p>
-        </section>
-
-        <section className="editorial-section" id="chapter-06">
-          <span className="editorial-section-number">06 / GRADUATION AND LIQUIDITY</span>
-          <h2>Migration is not proof of a permanent lock.</h2>
-          <p>The DBC account&apos;s migrated flag indicates curve migration. It does not prove who owns the resulting DAMM v2 positions, how much LP is locked, the escrow address, the lock duration or withdrawal conditions. WELP shows the LP-lock state as unverified until DAMM v2 position and escrow accounts are independently decoded. No “100% LP locked” badge is inferred from DBC state alone.</p>
-        </section>
-
-        <section className="editorial-section" id="chapter-07">
-          <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
-          <h2>Signing stays disabled until the protocol path is verified.</h2>
-          <p>The earlier Meteora SDK transaction dependency tree did not pass the production dependency/security gate, and the full Devnet lifecycle has not been completed. Therefore DBC pool creation, atomic first buy, buy/sell swaps, creator and partner fee claims, and DAMM v2 migration submission remain disabled. Operator scripts currently verify public config, scan fee accumulators and check migration thresholds only; they do not use a partner private key or submit transactions.</p>
-          <p>Before enabling any transaction, WELP requires a clean pinned SDK dependency graph, Wallet Standard integration, exact transaction simulation, Devnet create/buy/sell/claim/migrate testing, resulting account verification and an independent check of DAMM v2 permanent-lock state.</p>
-        </section>
-
-        <section className="editorial-section" id="chapter-08">
-          <span className="editorial-section-number">08 / RISKS</span>
-          <h2>Digital assets remain high risk.</h2>
-          <p>Solana transactions may fail, be delayed or be irreversible once confirmed. Liquidity can be thin or disappear, prices can move sharply, token authorities and metadata can change, and wallets, providers, RPC infrastructure or smart contracts can fail or be compromised. Users may lose some or all assets. WELP does not guarantee execution, price, liquidity, returns, listings or capital protection.</p>
-          <div className="editorial-bottom-actions">
-            <Link href="/safety" className="primary-action">Review safety limits <ArrowUpRight size={14} /></Link>
-            <Link href="/docs" className="home-outline-action">Read product documentation <ArrowUpRight size={14} /></Link>
-            <a href="https://github.com/Alitiora-Initiative/WELP-UP/blob/main/WHITEPAPER.md" target="_blank" rel="noreferrer" className="editorial-source-link">Read source whitepaper <ArrowUpRight size={13} /></a>
+        <section className="editorial-section editorial-contents">
+          <div className="editorial-section-heading"><div><span className="editorial-section-number">CONTENTS</span><h2>Read the design</h2></div><span className="editorial-muted">8 sections</span></div>
+          <div className="editorial-chapter-list">
+            {chapters.map(([number, title, summary]) => <a className="editorial-chapter" href={'#chapter-' + number} key={number}><span>{number}</span><span><strong>{title}</strong><small>{summary}</small></span><span className="editorial-chapter-arrow">↗</span></a>)}
           </div>
         </section>
-
-        <footer className="editorial-document-footer">WELP UP! · Alitiora Initiative · Technical whitepaper · Digital assets can lose all value.</footer>
+        <section className="editorial-section" id="chapter-01"><span className="editorial-section-number">01 / ABSTRACT</span><h2>Launch on-chain. Inspect the state.</h2><p>WELP UP is a wallet-controlled interface for discovering Meteora DBC pools, preparing token metadata, reading on-chain price/reserve/fee data and preparing user-approved transactions. Stage 1 uses deployed third-party Meteora programs; it does not deploy a custom WELP Rust bonding-curve program.</p></section>
+        <section className="editorial-section" id="chapter-02"><span className="editorial-section-number">02 / PROTOCOL ARCHITECTURE</span><h2>Curve first, DAMM v2 after graduation.</h2><p>Before graduation, DBC VirtualPool state and \`swapQuote2\` / \`swap2\` drive curve quotes and swaps. At graduation, the DBC pool can migrate into Meteora DAMM v2. The graduated pool must be derived from the on-chain migration config and verified before a DAMM swap is prepared.</p><p>The configured DBC program is <code>{METEORA_DBC_PROGRAM_ID}</code>. Quote is native SOL / WSOL. See the <Link href="/docs">maintained integration docs</Link> for the current account layout and SDK boundaries.</p></section>
+        <section className="editorial-section" id="chapter-03"><span className="editorial-section-number">03 / LAUNCH ECONOMICS</span><h2>Configured numbers are not deployment proof.</h2><p>Stage 1 targets a one-billion supply SPL token with six decimals and a 35 SOL quote reserve migration threshold. The 0.01 SOL creation fee uses the DBC program's 90/10 partner/protocol allocation. The exponential scheduler starts at 20%, approaches approximately 0.9945% after 120 one-slot periods with factor 247, and collects fees in QuoteToken. Creator and partner receive a 50/50 allocation of their applicable fee share. The final on-chain PoolConfig is authoritative.</p></section>
+        <section className="editorial-section" id="chapter-04"><span className="editorial-section-number">04 / WALLET SIGNING</span><h2>The user wallet approves every write.</h2><p>The client builds each DBC or DAMM v2 transaction, sets its fee payer and fresh blockhash, partially signs only required ephemeral accounts, simulates the exact message on the selected cluster, and asks the connected Wallet Standard or Trust Wallet provider to sign. The transaction is not reported as successful until confirmation and account read-back. WELP stores no wallet private key and requires no \`PARTNER_PRIVATE_KEY\`.</p></section>
+        <section className="editorial-section" id="chapter-05"><span className="editorial-section-number">05 / MARKET DATA</span><h2>Observed data, not generated activity.</h2><p>Spot price comes from DBC Q64.64 price state; supply-based valuation is FDV, not circulating market cap. Trade history and candles are derived from successful parsed transactions and actual DBC vault token-balance deltas. Empty histories are shown as empty.</p></section>
+        <section className="editorial-section" id="chapter-06"><span className="editorial-section-number">06 / GRADUATION AND LP VERIFICATION</span><h2>Migration is not a lock.</h2><p>WELP decodes DAMM v2 Position accounts and checks permanent-locked, unlocked and vested liquidity values plus each position's canonical NFT custody account. Missing evidence or inconsistent account state remains unverified; a DBC migrated flag is never sufficient by itself.</p></section>
+        <section className="editorial-section" id="chapter-07"><span className="editorial-section-number">07 / MAINNET ACTIVATION</span><h2>Partner-only config creation.</h2><p>While \`MAINNET_DBC_CONFIG\` is empty, /rewards displays the admin config card only to the connected \`{PARTNER_FEE_CLAIMER}\` address. The card builds and simulates Meteora \`createConfig2\`, obtains live rent and fee estimates from Mainnet RPC, then asks Trust Wallet or Wallet Standard for the signature. Planning reserve is about 0.008185 SOL rent + 0.005 SOL gas reserve (about 0.013185 SOL; approximately US$0.86 with headroom). The verified public address must still be copied to source and deployed; this does not change the Devnet default.</p></section>
+        <section className="editorial-section" id="chapter-08"><span className="editorial-section-number">08 / RISK AND CERTIFICATION</span><h2>Live receipts determine certification.</h2><p>The Devnet E2E test uses an ephemeral in-memory payer, creates a real pool and atomic first buy, performs buy/sell swaps, verifies APIs and candles, claims creator/partner fees under an isolated test config, and checks migration readiness. If the faucet prevents funding, the actual error is recorded and the lifecycle is not certified. Solana writes are irreversible after confirmation; users can lose all assets.</p><div className="editorial-bottom-actions"><Link href="/safety" className="primary-action">Read safety rules <ArrowUpRight size={14} /></Link><Link href="/terms" className="home-outline-action">Read Terms <ArrowUpRight size={14} /></Link></div></section>
+        <footer className="editorial-document-footer">WELP UP · Alitiora Initiative · Stage 1 technical document · 13 December 2026</footer>
       </article>
     </main>
   );
-}
-
-function ShieldCheckIcon() {
-  return <span aria-hidden="true">✓</span>;
 }

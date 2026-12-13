@@ -1,98 +1,69 @@
-# WELP UP — Terms and Conditions
+# WELP UP Terms and Risk Disclosures
 
-**Effective date:** 7 November 2026  
-**Version:** 2.0
+**Version 3.0 · Effective 13 December 2026**
 
-These Terms govern access to and use of the WELP UP website and software at https://welpup.fun (the “Service”).
+These terms describe use of the WELP UP web application (the “Service”), a non-custodial Solana launchpad and trading interface operated as a software project by Alitiora Initiative. They are product disclosures, not individualized legal, financial, tax or investment advice. Users should obtain independent advice about the laws that apply to them.
 
-## 1. What the Service is
+## 1. The Service
 
-WELP UP is software and protocol infrastructure for Solana market discovery, wallet-approved transactions, user-created on-chain safes, token launches and portfolio information. It is not a bank, broker, investment manager or centralized exchange.
+WELP provides an interface for reading public Solana blockchain data, preparing token metadata, discovering Meteora Dynamic Bonding Curve (DBC) pools, viewing trade and fee data and preparing supported transactions for a connected wallet. Stage 1 uses Meteora's already-deployed DBC program and DAMM v2. WELP does not deploy a custom Rust launch program for Stage 1.
 
-The Service does not ask for or require a seed phrase, private key, wallet export or custody credential. Users connect an external wallet and must review and sign each transaction. A signal or AI-generated analysis is information, not an instruction to trade.
+The active application cluster is Devnet unless the source configuration is explicitly changed by the project operator. Devnet assets are test assets and have no guaranteed monetary value. A blank or unverified PoolConfig means the corresponding cluster's launch features are not ready.
 
-## 2. User-created safes and control of assets
+## 2. Non-custodial wallet use
 
-Each safe is intended to be created by its own user through an on-chain program instruction signed by that user's wallet. The user chooses whether to create a safe, what assets to deposit, which permissions to enable and when to withdraw, subject to the deployed program's rules.
+The Service does not ask users to provide seed phrases, private keys or wallet backups. It does not hold user wallet keys or operate a server-side signing wallet. Supported transactions are built by the Meteora SDK, simulated, presented to the connected Wallet Standard or Trust Wallet provider and signed by the user's wallet.
 
-A safe is a program-derived on-chain account. Assets deposited into it are held by that on-chain account and controlled by the deployed program logic; they are not held in a WELP operator wallet. The Service operator does not receive the user's private key and must not have an undisclosed unilateral withdrawal or signing authority. Users must inspect the deployed program, its source, upgrade authority, account constraints and permissions before funding.
+Users are responsible for verifying the connected account, cluster, recipient, amount, slippage, transaction instructions and network fee in the wallet prompt. Wallet approval authorizes the transaction shown by the wallet; it is not approval for future transactions. A signature, notification or redirect does not prove success until the transaction is confirmed on the selected Solana cluster.
 
-**Current release status:** the vault program has not yet been approved for mainnet use. Do not deposit assets into any address presented as a WELP safe until the exact mainnet program and its instructions have been deployed, independently verified, security-reviewed and explicitly enabled in the application.
+## 3. Protocols and third-party services
 
-## 3. Wallet signatures and user responsibility
+The Service interacts with Solana, Meteora DBC, Meteora DAMM v2, Solana token programs, RPC providers, DEX Screener, Helius and Pinata. Those systems are independent third parties or open blockchain protocols. Their availability, fees, software, account layouts, terms and security may change. WELP does not control their operation.
 
-A wallet signature authorizes the transaction displayed by the wallet. Before signing, verify the network, program IDs, token mints, amounts, recipients, fees, slippage, account permissions and any delegated authority. Never sign a transaction you do not understand. WELP cannot reverse finalized blockchain transactions or recover assets sent to an incorrect address.
+## 4. Launchpad, tokens and liquidity
 
-The user is responsible for wallet security, device security, transaction review, tax reporting and determining whether use of the Service is lawful where they reside.
+A token mint, metadata URI, DBC pool, successful swap, DAMM v2 migration and permanent LP lock are different states. A page will not represent metadata upload as a completed launch. A pool is shown as migrated only when its on-chain state confirms migration. Liquidity is shown as permanently locked only when DAMM v2 position data and position-NFT custody are independently decoded and verified; missing or incomplete evidence is shown as unverified.
 
-## 4. Trading and third-party protocols
+The configured Stage 1 target includes a 35 SOL quote-reserve graduation threshold, a 0.01 SOL pool-creation fee (subject to Meteora's protocol fee split), and quote-token fee collection. Targets are not guarantees that a pool has been created or that fees or liquidity will be earned. Actual on-chain program state takes precedence over product copy.
 
-The Service may prepare swaps through third-party Solana protocols and market data providers. Such providers operate independently. Quotes can expire, routes can fail, liquidity can change and execution can differ from estimates. A transaction's finalized on-chain outcome is authoritative.
+Token creators are responsible for token identity, metadata, authorities, supply disclosures and compliance with applicable law. WELP does not guarantee a token's safety, liquidity, price, buyers, listing or market availability.
 
-Swap execution is currently disabled until the disclosed WELP fee can be included atomically in the transaction. No AI service or server may silently sign transactions on a user's behalf.
+## 5. Fees and transactions
 
-## 5. Fees
+Users may pay Solana network fees, account rent, Meteora protocol fees, pool-creation fees and third-party service fees. These amounts are separate. A reusable Mainnet PoolConfig account requires account rent and a network transaction fee; the Rewards admin card calculates the current rent and transaction-fee estimate from Mainnet RPC before opening the wallet prompt.
 
-The intended WELP fee schedule is:
+For the Stage 1 target, the configured pool-creation fee is 0.01 SOL. Meteora's DBC fee rules allocate 90% (0.009 SOL) to the configured partner claimer and 10% (0.001 SOL) to the protocol. Creator and partner trading-fee balances are read from on-chain pool state; any claim requires the corresponding on-chain authority and an explicit wallet signature. No fee is owed merely because this document mentions a target setting.
 
-- **Each supported trade:** 0.10 USD-equivalent per operation.
-- **Each supported transfer:** 0.10 USD-equivalent per operation.
-- **Launchpad token creation:** 0.50 USD-equivalent per launch.
-- **Fee distribution:** 60% to the published developer/operator fee wallet and 40% to the WELP protocol treasury PDA.
-- **Creator rewards:** paid only from a separately disclosed creator-reward allocation after the on-chain accounting and claim mechanism is deployed.
+## 6. Risks
 
-The intended collection asset is USDC on Solana, with six decimal places. The $0.10 trade fee, $0.10 supported-transfer fee, $0.50 launch-creation fee, and 60/40 split are fixed protocol constants to be enforced by the on-chain program, not mutable operator settings. The final transaction must show the fee amount and destination before the user signs. Solana network fees, account rent and third-party protocol fees are separate from WELP fees.
+Digital assets are volatile and may lose all value. Tokens can be malicious, frozen, illiquid or impossible to sell. Liquidity, price and fees can change rapidly. Solana transactions may fail, be delayed, incur fees, or become irreversible after confirmation. Smart contracts, wallets, RPC services, metadata providers and other software can fail or be compromised. Users may lose all assets committed to a transaction.
 
-**No fee is authorized merely by these Terms.** Fee collection is not enabled until the required on-chain program, treasury PDA, recipient token accounts, atomic fee enforcement, disclosures and mainnet verification are complete. If the fee instruction is absent or cannot be verified in the wallet prompt, the user should not assume a fee was paid or that the operation is enabled.
+Security labels, risk scores, decoded account fields, audits, quote simulations and LP-lock checks have limitations. They do not guarantee safety or performance. A successful simulation does not guarantee later execution because pool state, blockhash validity, fees, liquidity and network conditions can change before confirmation.
 
-## 6. Launchpad
+## 7. No advice or guarantee
 
-Token creators may be able to configure a token's name, symbol, metadata, supply and decimals. Token creation, pool initialization and trading are separate on-chain steps. A mint alone does not prove that a market or liquidity pool exists.
+The Service provides software and general information, not personalized investment, legal, tax or accounting advice. WELP makes no representation that the Service will be uninterrupted, error-free, secure, suitable for any user or profitable. No guarantee is made about transaction execution, prices, liquidity, token value, market demand, rewards or recovery of funds.
 
-Creators are responsible for the accuracy and legality of token metadata and for disclosing their token's risks, authorities, supply, liquidity and reward arrangements. WELP does not guarantee liquidity, price, buyers, listing, returns or successful trading. Creator rewards are not guaranteed and may only be paid from verified, available reward allocations.
+## 8. Acceptable use
 
-The launchpad must not display a token as live until the mint and any claimed pool have been verified on Solana mainnet.
+Users must not use the Service to defraud, manipulate markets, launder funds, evade sanctions, exploit the application, attack third-party systems, misrepresent a token or solicit wallet secrets. Users must comply with applicable laws and third-party protocol rules.
 
-## 7. Portfolio, charts and P&L
+## 9. Privacy
 
-Portfolio balances and transaction history are derived from public blockchain data and may be incomplete because of RPC limits, missing historical records, unsupported transaction versions, account closures or unavailable price data. Allocation charts must omit or clearly mark unpriced assets. Realized and unrealized P&L must not be represented as complete when cost basis or history is incomplete. These displays are informational and are not tax statements or audited financial records.
+The Service may process public wallet addresses, public Solana transaction data, basic service telemetry and metadata users choose to submit. Blockchain information is public independently of WELP. The Service does not request or store wallet private keys or seed phrases. See the Privacy Policy for more details.
 
-## 8. Digital-asset risks
+## 10. Availability and changes
 
-Digital assets are volatile and can lose all value. Tokens may be illiquid, malicious, frozen, or impossible to sell. Smart contracts, wallets, third-party programs, oracles, RPC providers and bridges can fail or be exploited. Transactions are generally irreversible after finalization. Users should only transact with assets they can afford to lose.
+The Service may be changed, suspended or discontinued for security, maintenance, legal or operational reasons. A user-interface control does not itself prove that a protocol action is available. Public cluster configuration, actual on-chain state and the wallet's transaction prompt determine the relevant network and action.
 
-## 9. No investment, legal, tax or accounting advice
+## 11. Liability
 
-The Service provides software and general information. It does not provide individualized investment, legal, tax or accounting advice. Users make their own decisions and should obtain qualified advice when appropriate.
+To the maximum extent permitted by applicable law, the Service is provided “as is” and “as available”. WELP disclaims warranties that cannot be disclaimed only to the extent permitted by law. Nothing in these terms excludes liability that cannot lawfully be excluded or limits mandatory consumer rights.
 
-## 10. Privacy and wallet information
+## 12. Contact and governing law
 
-The Service may process public wallet addresses, public transaction data, basic service telemetry and information users voluntarily send to support. Public blockchain data is visible independently of WELP. The Service will never request a seed phrase or private key. See the Privacy Policy for further information.
-
-## 11. Prohibited use
-
-Users must not use the Service to defraud, manipulate markets, launder funds, evade sanctions, exploit the application, attack third-party systems or solicit wallet secrets. Users must not misrepresent token supply, liquidity, trading activity, audit status or rewards.
-
-## 12. Service availability and changes
-
-The Service may be changed, suspended or discontinued for security, maintenance, legal or operational reasons. Third-party outages and Solana network conditions may affect functionality. A feature shown in the interface is not necessarily enabled; the published system status and on-chain evidence determine availability.
-
-## 13. Disclaimers and limitation
-
-The Service is provided “as is” and “as available”, to the maximum extent permitted by applicable law. No guarantee is made that the Service will be uninterrupted, error-free, secure or profitable. To the maximum extent permitted by applicable law, WELP is not liable for indirect or consequential losses, lost profits, lost data or digital-asset losses arising from user transactions, third-party services, network conditions or wallet compromise.
-
-Nothing in these Terms excludes liability that cannot lawfully be excluded.
-
-## 14. Governing law and disputes
-
-These Terms are interpreted under the laws that apply to the relevant parties and transaction, including any mandatory consumer protections. The current Support Centre at https://welpup.fun/support provides self-service guidance only; it does not accept formal legal notices or privacy requests. A dedicated secure contact channel must be published before account-level personal-data features are enabled.
-
-## 15. Support and contact status
-
-General product guidance is available through the self-service Support Centre at https://welpup.fun/support. This release does not publish a direct personal contact address or accept formal legal notices through that page. A secure contact and privacy-request channel must be established before account-level personal-data features are enabled.
+The self-service documentation at https://welpup.fun/docs provides product information. It is not a channel for formal legal notices or privacy requests. Any dispute is subject to the laws and mandatory consumer protections applicable to the relevant parties and transaction.
 
 ---
 
-**Document control:** WELP UP Terms and Conditions · Version 2.0 · Effective 7 November 2026.
-
-These Terms are a product disclosure, not a substitute for advice from a qualified lawyer in the user's jurisdiction.
+These Terms are informational product disclosures and should be reviewed by qualified legal counsel before being treated as a final legal agreement.

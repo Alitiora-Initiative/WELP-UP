@@ -11,14 +11,14 @@ test('public product docs describe the Meteora DBC launchpad and its release bou
   const limits = read('LIMITS.md');
   const integration = read('docs/METEORA_DBC_INTEGRATION.md');
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
-  assert.match(readme, /from Solana RPC/i);
+  assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
-  assert.match(readme, /Pool creation.*not enabled|does not yet create a DBC pool/i);
-  assert.match(readme, /A DBC state showing.*does not prove/i);
-  assert.match(roadmap, /Phase 2 — SDK transaction bridge/);
-  assert.match(limits, /DBC buy\/sell swap/);
-  assert.match(integration, /s-maxage=5, stale-while-revalidate=10/);
-  assert.match(integration, /DAMM v2 position\/escrow accounts/);
+  assert.match(readme, /createPoolWithFirstBuy/);
+  assert.match(readme, /A DBC migrated flag alone never means.*locked/i);
+  assert.match(roadmap, /Remaining live certification/);
+  assert.match(limits, /Curve swaps/);
+  assert.match(integration, /quote-reserve graduation threshold/);
+  assert.match(integration, /DAMM v2 Position accounts/);
 });
 
 test('launchpad routes and runtime use only existing Helius and Pinata secret names', () => {
@@ -26,20 +26,16 @@ test('launchpad routes and runtime use only existing Helius and Pinata secret na
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cli = read('scripts/lib/helius-rpc.ts');
-  const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
-  assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
-  assert.ok(
-    devnetConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetConfig[1]),
-    'DEVNET_DBC_CONFIG must be empty before certification or a valid Base58 public key afterwards',
-  );
+  assert.match(config, /DEVNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /DBC_CONFIG_ADDRESS = getActiveDbcConfig\(\)/);
   assert.match(config, /: 'devnet'/);
-  assert.match(rpc, /HELIUS_RPC_URL/);
-  assert.match(rpc, /HELIUS_API_KEY/);
+  // The RPC module delegates endpoint selection to the shared cluster config.
+  assert.match(rpc, /getRpcUrl/);
+  assert.match(config, /HELIUS_RPC_URL/);
+  assert.match(config, /HELIUS_API_KEY/);
   assert.match(metadata, /PINATA_JWT/);
-  assert.match(cli, /HELIUS_RPC_URL/);
-  assert.match(cli, /HELIUS_API_KEY/);
+  assert.match(cli, /getRpcUrl\(\)/);
   assert.doesNotMatch(rpc + metadata + cli, /process\.env\.(?:DBC_CONFIG_ADDRESS|PARTNER_FEE_CLAIMER|PARTNER_PRIVATE_KEY|DATABASE_URL)/);
 });
 
@@ -91,5 +87,6 @@ test('market scoring v2 contract remains covered independently of the launchpad'
   assert.match(api, /state === 'Watch'/);
   assert.match(markets, /'Watch'/);
   assert.match(signals, /'Watch'/);
-  assert.match(safety, /0–100/);
+  assert.match(safety, /WELP reads public Solana state/);
+  assert.match(safety, /Build → simulate → review → sign → confirm/);
 });

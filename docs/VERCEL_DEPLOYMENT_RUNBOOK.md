@@ -1,60 +1,35 @@
-# WELP UP — Vercel deployment runbook
+# Vercel deployment runbook
 
-**Updated:** 13 December 2026.
+## Stage 1 cluster
 
-## Project
+The production source defaults to Devnet. Do not switch a Vercel environment to Mainnet by adding an undocumented cluster environment variable. The public config values live in `src/config/launchpad.ts` and are deliberately blank until the account exists and passes on-chain verification.
 
-- Vercel project: `welp-up`
-- Project ID: `prj_CpBxKK2c7V007lpMUF5d1RjPkrkt`
-- Git repository: `Alitiora-Initiative/WELP-UP`
-- Framework: Next.js
-- Production domain: https://welpup.fun
-- Production branch: `main`
+## Existing environment names
 
-The project is already linked through Vercel Git integration. Do not create a second Vercel project or competing deployment pipeline unless Git integration is deliberately retired.
+Use only existing environment variables:
 
-## Deployment policy
+- `HELIUS_API_KEY` — server-side RPC key, optional.
+- `HELIUS_RPC_URL` — server-side Mainnet HTTPS RPC endpoint, optional.
+- `PINATA_JWT` — server-side metadata-pinning token, required for pinning.
 
-1. Git integration owns Preview and Production deployment creation.
-2. Pull requests and non-production branches are Preview only.
-3. Merges to `main` are the production release path.
-4. The ignored-build script skips changes confined to documentation, tests, CI workflow files and retained Anchor/Rust source.
-5. Next.js app/page/component, library, asset, package/lockfile, build configuration, `vercel.json` or unknown-path changes trigger a build.
-6. If Git SHAs are missing or a diff cannot be read, the script fails open and builds; it never skips on uncertain input.
-7. Do not add Vercel tokens to source, PR bodies or untrusted workflows. This Git integration does not require a Vercel token in application code.
+No `PARTNER_PRIVATE_KEY`, new signer secret or new environment variable is part of Stage 1. Do not expose existing keys through `NEXT_PUBLIC_*`.
 
-## Environment configuration
+## Preview validation
 
-Set secrets as Sensitive server-only Vercel variables. Never use `NEXT_PUBLIC_` for credentials.
+1. Confirm the candidate branch has passing CI at the exact head SHA.
+2. Confirm public config constants match the intended cluster.
+3. Check `/api/pools`, `/api/pools/[mint]` and the candle route against real Devnet accounts.
+4. Confirm the UI displays Devnet and keeps empty config states explicit.
+5. Check `/launch` and `/rewards` at 375×667, laptop widths and 1440px+.
+6. Test Wallet Standard flows and Trust Wallet's actual iOS DApp browser. Browser viewport emulation cannot certify an iOS wallet provider.
+7. Confirm the Rewards Mainnet config card is only visible for the configured partner address while `MAINNET_DBC_CONFIG` is empty.
 
-- `HELIUS_RPC_URL` and/or `HELIUS_API_KEY`: server-only Helius Solana RPC used by the Meteora DBC launchpad.
-- `PINATA_JWT`: server-only public IPFS pinning used by the DBC creator studio.
-- `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER`: public addresses in `src/config/launchpad.ts`, not Vercel environment variables.
-- `WELP_AI_MODEL`: optional Vercel AI Gateway model override; the current handler has a default model and is read-only.
+## Mainnet PoolConfig initialization
 
-For Devnet testing, use a Helius endpoint pointed at Devnet and a verified Devnet PoolConfig public address. Never add a wallet private key or seed phrase.
+The founder uses the one-tap action in `/rewards`, from Trust Wallet's iOS DApp browser or another supported Mainnet Wallet Standard wallet. The browser constructs and simulates `createConfig2`, obtains live account-rent and transaction-fee estimates, requests a user signature and verifies the created account. The expected planning reserve is around 0.008185 SOL rent + 0.005 SOL gas buffer; approximately US$0.86 is a headroom budget, not a fixed fee quote.
 
-## Release procedure
-
-1. Confirm the PR is reviewed and all required GitHub checks pass at the latest head SHA.
-2. Confirm the exact PR head is the merge commit candidate; avoid merging stale CI results.
-3. Merge to `main` using the repository's reviewed merge method.
-4. Wait for the Git integration's Production deployment.
-5. In Vercel, check the deployment Git SHA against GitHub `main`.
-6. Confirm target is Production and state is READY.
-7. Confirm the `welpup.fun` alias points to that READY deployment.
-8. Smoke-test: `/`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/docs`, `/whitepaper`.
-9. Check `/api/markets` returns sourced market data or an explicit error; check `/api/agent` remains analysis-only and reports provider errors without using stale or fabricated snapshots.
-10. Check `/api/pools`, `/api/pools/<mint>`, `/api/upload-metadata` and `/api/status` return live data or explicit configuration errors. Do not accept deposits or announce Meteora transaction submission unless separately verified release gates have passed.
-
-## Failure handling
-
-- If no deployment appears after a merge, inspect Git integration, project production branch, ignored-build output and build logs.
-- If a daily deployment quota is exhausted, stop repeated deployment attempts and inspect Vercel usage/quota before retrying.
-- If deployment fails, fix the build/test issue and produce a new reviewed commit. Do not promote a stale preview.
-- If the ignored-build script cannot read the previous commit or calculate the changed paths, it intentionally builds rather than skipping.
-- Do not repeatedly call Vercel deploy APIs to work around a quota or failed Git integration.
+Afterward, the founder copies the verified public address into `MAINNET_DBC_CONFIG` and deploys the config source update. Mainnet activation is not automatic and does not change the Devnet default. No one should paste a Mainnet address into the Devnet field.
 
 ## Rollback
 
-Use Vercel's deployment history to promote the last known READY Production deployment only after verifying its Git SHA and its data/API compatibility. Record the rolled-back commit and reason; then fix forward through GitHub and CI.
+Rollback to the last known-good application deployment using Vercel's deployment controls. Revert the corresponding Git commit if a source regression is present. Do not change config addresses or cluster settings during rollback without verifying the on-chain account and RPC cluster.

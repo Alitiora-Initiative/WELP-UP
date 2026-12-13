@@ -1,48 +1,53 @@
-# WELP UP current controls and launchpad limits
+# WELP UP — Stage 1 operational limits
 
-This document describes the branch implementation, not a guarantee that the requested protocol profile is initialized or that a transaction can execute.
+**Stage:** Meteora DBC + DAMM v2 · **Active cluster:** Devnet
 
-## DBC configuration
+This document describes implemented transaction paths and the external evidence still required for full certification. Source code, a successful simulation or a local test is not proof that a live transaction succeeded.
 
-- `DBC_CONFIG_ADDRESS` and the cluster-specific PoolConfig addresses are public constants in `src/config/launchpad.ts`. Devnet/Mainnet PoolConfig values remain empty until verified; `PARTNER_FEE_CLAIMER` retains the Mainnet Trust Wallet public address.
-- No DBC pool is listed unless a valid PoolConfig account is fetched from Helius and its owner, discriminator, layout and supported profile fields pass checks.
-- Helius and Pinata runtime credentials use only the existing `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT` names. If absent, services show an explicit configuration error.
-- The profile in `LAUNCHPAD_TARGETS` is a requested target, not an assertion that a live PoolConfig matches it.
+## Public configuration
 
-## Market and pool data
+- `ACTIVE_CLUSTER` is fixed to `devnet`.
+- `PARTNER_FEE_CLAIMER` is the public address `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`.
+- `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` are intentionally empty until the matching Meteora DBC PoolConfig is created and verified on that cluster.
+- No DBC pool is listed until the configured account's Meteora program ownership, discriminator, layout and requested fields pass validation.
+- Only the existing `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT` variables are used. No new secrets or `PARTNER_PRIVATE_KEY` are required.
 
-- Pool discovery reads Meteora DBC program accounts filtered by the configured PoolConfig.
-- Base/quote reserves and accrued fee fields are decoded from PoolState account bytes.
+## On-chain data semantics
+
+- Pool discovery uses Meteora DBC program accounts filtered by the active PoolConfig.
+- Reserves and fee accumulators are decoded from live PoolState accounts.
 - Spot price is calculated from Q64.64 square-root price using integer arithmetic.
-- Supply is read from the mint account. The valuation derived from total minted supply is **FDV / total-supply value**, not circulating market cap.
-- SOL/USD is derived from the deepest public DEX Screener WSOL/USD pool; pairs may have WSOL as the base or quote token. USD values stay unavailable if no valid liquid pair is returned. Token display metadata comes from Helius DAS for the actual DBC mint addresses. If missing, USD values show unavailable; SOL/raw values remain.
-- Migration progress is quote reserve divided by the actual configured migration quote threshold. It is not a market-cap estimate.
-- The PoolConfig read profile compares Q64.64 `sqrt_start_price` and `migration_sqrt_price` valuations with the approximately 18/128.5243 SOL FDV targets (±2%); a missing or mismatched price fails closed.
-- Trade tape and candles are built from recent parsed transaction token-balance deltas for the pool vaults. No trade is invented. Empty history shows “Awaiting First Trade”.
-- Largest token accounts come from Solana RPC; owner details remain unknown if RPC does not provide them.
+- Total supply times spot price is fully diluted valuation (FDV), not circulating market capitalization.
+- Graduation progress is quote reserve divided by the actual PoolConfig migration threshold.
+- Successful swaps are parsed from confirmed transactions and reconciled against vault token-balance deltas. Candles are derived from those swaps; no trade or candle is fabricated.
+- Missing token metadata, RPC data or holder-owner information remains explicitly unavailable.
 
 ## Metadata upload
 
-- POST `/api/upload-metadata` accepts a PNG, JPEG, WEBP or GIF logo, maximum 5 MB, plus name, symbol, description and optional HTTPS links.
-- The creator studio requests a short-lived Pinata signed upload URL from the server, restricted to that file's exact size and MIME type. The browser uploads image bytes directly to Pinata; the server then pins only the Metaplex-style JSON using the existing `PINATA_JWT`.
-- A multipart compatibility path remains for smaller uploads, but the creator studio uses the direct signed URL path for the full 5 MB image limit.
-- Pinning metadata does not create a mint, pool or token. The returned URI is a preparation artifact.
-- The 5 MB Creator Studio path sends image bytes directly from the browser to the short-lived Pinata URL, avoiding the Vercel Function request-body cap. The multipart compatibility path remains subject to Vercel's request-body limit.
+- The creator studio accepts PNG, JPEG, WEBP or GIF images up to 5 MB, plus token name, symbol, description and optional HTTPS links.
+- It requests a short-lived Pinata signed upload URL, uploads image bytes from the browser, then pins the metadata JSON with the existing server-side `PINATA_JWT`.
+- Metadata pinning does not create a token mint or DBC pool.
 
-## Transactions intentionally disabled
+## Transaction paths
 
-- DBC pool creation / mint transaction.
-- Atomic initial buy.
-- DBC buy/sell swap.
-- Creator and partner DBC fee claims.
-- Manual DAMM v2 migration.
-- Quick sell from portfolio.
-- Any 100% LP-locked claim after migration.
+- **Create + atomic first buy:** Meteora DBC SDK `createPoolWithFirstBuy`.
+- **Curve swaps:** Meteora DBC `swapQuote2` and `swap2`.
+- **Graduated swaps:** derive/verify the migrated DAMM v2 pool, then use the DAMM v2 SDK exact-in quote/swap path.
+- **Fee claims:** creator claim requires the pool creator; partner claim requires the on-chain PoolConfig fee claimer.
+- **Migration:** use Meteora's DBC `migrateToDammV2` builder only when the live quote reserve meets the configured threshold.
+- Every write is built and simulated before the connected Wallet Standard or Trust Wallet provider is asked to sign. Success is shown only after confirmation and account read-back.
+- No server-side key is used. Ephemeral mint/config/position keypairs remain in memory and their secret bytes are cleared after use.
 
-These controls stay disabled until the current SDK dependency graph passes the production security audit and the full Devnet lifecycle (create, buy, sell, claims, migration, position-lock verification) passes. No server-side private key is accepted.
+A blank `DEVNET_DBC_CONFIG` currently prevents the launch and curve trade UI from preparing user transactions. This is a deliberate configuration safeguard until the live Devnet PoolConfig E2E has succeeded. This does not describe the code as permanently disabled: transaction builders and wallet approval paths are implemented, but a verified cluster config is required.
 
-## Security display rules
+## Mainnet initialization budget
 
-- A DBC `migrated` flag proves migration state only. It does not prove DAMM v2 LP position ownership, lock duration or permanent lock.
-- Mint/freeze authority status is unknown when mint account data is unavailable; unknown is not the same as revoked.
-- A 50/50 creator/partner split refers to the non-protocol fee share. Meteora's 20% protocol share means 50/50 of the remaining 80% is 40% of gross trading fees each.
+The Rewards admin card is visible only while `MAINNET_DBC_CONFIG` is empty and the connected wallet exactly matches `PARTNER_FEE_CLAIMER`. It builds and simulates the reusable Mainnet `createConfig2` transaction and reads the exact rent/fee estimate before opening the wallet prompt. Planning reserve: approximately 0.008185 SOL account rent + 0.005 SOL gas buffer = 0.013185 SOL, with an approximate US$0.86 budget including headroom. Actual fees and rent may vary.
+
+## DAMM v2 lock verification
+
+A DBC migrated flag is not proof of locked liquidity. WELP decodes DAMM v2 Position accounts, checks positive permanent-locked liquidity and zero unlocked/vested liquidity, then verifies the canonical position-NFT custody account. Missing or incomplete evidence remains **unverified**.
+
+## Certification still outstanding
+
+The live Devnet lifecycle has not been certified until it creates/reads the actual PoolConfig, launches a real test mint with atomic first buy, performs later buy/sell swaps, verifies list/detail/candle APIs, claims creator and partner fees with measured balance increases, and checks migration readiness. Migration is submitted only if the live threshold is reached. Faucet/RPC failures must be reported verbatim; no synthetic address or transaction signature is acceptable.

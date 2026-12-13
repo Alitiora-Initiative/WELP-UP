@@ -5,11 +5,13 @@ import { solanaRpc } from '@solana/kit-plugin-rpc';
 import { walletSigner } from '@solana/kit-plugin-wallet';
 import { ClientProvider } from '@solana/react';
 import type { ReactNode } from 'react';
+import { ACTIVE_CLUSTER, getPublicRpcUrl } from '@/src/config/launchpad';
 
-const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
+const rpcUrl = getPublicRpcUrl();
+const activeChain = ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
 
 export const client = createClient()
-  .use(walletSigner({ chain: 'solana:mainnet' }))
+  .use(walletSigner({ chain: activeChain }))
   .use(solanaRpc({ rpcUrl }));
 
 export type AppClient = Awaited<typeof client>;

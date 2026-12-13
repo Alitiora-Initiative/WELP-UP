@@ -1,39 +1,19 @@
 import Link from 'next/link';
+import { ArrowUpRight, BookOpen, CircleHelp, ShieldCheck } from 'lucide-react';
+import { ACTIVE_CLUSTER, DEVNET_DBC_CONFIG, MAINNET_DBC_CONFIG, METEORA_DBC_PROGRAM_ID, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 export const metadata = {
   title: 'WELP UP Documentation',
-  description: 'Product architecture, Meteora DBC integration and release gates for the WELP UP launchpad.',
+  description: 'Architecture, configuration, wallet signing, Meteora DBC and DAMM v2 release information.',
 };
 
-const groups = [
-  {
-    title: 'Start here',
-    links: [
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/README.md', 'Repository README', 'Product routes, setup, architecture and launch boundaries.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/ROADMAP.md', 'Roadmap', 'Delivered read features and ordered transaction release phases.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/LIMITS.md', 'Current controls', 'On-chain data semantics, metadata uploads and disabled actions.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/WHITEPAPER.md', 'Technical whitepaper', 'Protocol design, target economics and security boundaries.'],
-    ],
-  },
-  {
-    title: 'Protocol and application',
-    links: [
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/METEORA_DBC_INTEGRATION.md', 'Meteora DBC integration', 'PoolConfig validation, DBC discovery, fee state and graduation reads.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/ARCHITECTURE.md', 'System architecture', 'Helius RPC, Helius DAS, DEX Screener pricing, Pinata and wallet boundaries.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/WELPUP_BUILD_BLUEPRINT.md', 'Build blueprint', 'Runtime contracts, data invariants and future SDK bridge requirements.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/FULL_SITE_UX_SYSTEM.md', 'UX system', 'Page anatomy, source labels, empty states and signing boundaries.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/PRODUCT_GROWTH_STRATEGY.md', 'Product strategy', 'Proposed trust, growth and performance-evidence roadmap.'],
-    ],
-  },
-  {
-    title: 'Operations and release security',
-    links: [
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/RELEASE_GATES.md', 'Release gates', 'Required checks before any Solana transaction can be enabled.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/PRODUCTION_READINESS.md', 'Production readiness', 'Current external prerequisites and disabled capabilities.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/VERCEL_DEPLOYMENT_RUNBOOK.md', 'Vercel deployment runbook', 'Git deployment flow, environment configuration and rollback.'],
-      ['https://github.com/Alitiora-Initiative/WELP-UP/blob/main/programs/README.md', 'On-chain source', 'Retained Anchor program source and build status; not a live launch rail.'],
-    ],
-  },
+const references = [
+  { title: 'Repository README', description: 'Project overview, exact Stage 1 settings, supported commands and network flow.', href: 'https://github.com/Alitiora-Initiative/WELP-UP/blob/main/README.md' },
+  { title: 'System architecture', description: 'Client/server trust boundaries, wallet signing, APIs and DAMM v2 position checks.', href: 'https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/ARCHITECTURE.md' },
+  { title: 'Meteora integration', description: 'PoolConfig fields, curve economics, create/swap/claim/migration and LP verification.', href: 'https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/METEORA_DBC_INTEGRATION.md' },
+  { title: 'Release checks', description: 'Automated tests and the required live Devnet receipts for certification.', href: 'https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/RELEASE_GATES.md' },
+  { title: 'Dependency security', description: 'SDK dependency policy, key handling and transaction simulation requirements.', href: 'https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/SECURITY_DEPENDENCIES.md' },
+  { title: 'Vercel operations', description: 'Existing runtime variables, preview checks, Mainnet activation and rollback.', href: 'https://github.com/Alitiora-Initiative/WELP-UP/blob/main/docs/VERCEL_DEPLOYMENT_RUNBOOK.md' },
 ];
 
 export default function DocsPage() {
@@ -41,41 +21,39 @@ export default function DocsPage() {
     <main className="terminal-page editorial-page docs-page">
       <article className="editorial-article docs-article">
         <header className="editorial-hero docs-hero">
-          <div className="eyebrow"><i className="eyebrow-dot" /> WELP UP / LAUNCHPAD DOCUMENTATION</div>
+          <div className="eyebrow"><i className="eyebrow-dot" /> WELP UP / STAGE 1 DOCUMENTATION</div>
           <h1>Inspect the system.<br /><span>Know the boundaries.</span></h1>
-          <p className="editorial-deck">
-            Technical documentation for the Meteora DBC launchpad: RPC-backed pool state, token metadata,
-            fee telemetry, wallet holdings and the release checks required before transaction signing.
-          </p>
+          <p className="editorial-deck">Technical documentation for a non-custodial launchpad built on the deployed Meteora DBC program and DAMM v2.</p>
         </header>
         <section className="editorial-notice editorial-notice-warning">
-          <div className="editorial-notice-icon">!</div>
+          <div className="editorial-notice-icon"><ShieldCheck size={18} /></div>
           <div>
-            <strong>Current release boundary</strong>
-            <p>
-              The launchpad currently reads DBC data and prepares token metadata. Pool creation, initial buy,
-              swaps, fee claims and DAMM v2 migration submission remain disabled pending the SDK security
-              audit and complete Devnet lifecycle validation. A DBC migrated flag is not proof of permanent LP locking.
-            </p>
+            <strong>Current cluster and config state</strong>
+            <p>Active cluster: {ACTIVE_CLUSTER.toUpperCase()}. DBC program: {METEORA_DBC_PROGRAM_ID}. Devnet PoolConfig: {DEVNET_DBC_CONFIG || 'not configured / not verified'}. Mainnet PoolConfig: {MAINNET_DBC_CONFIG || 'intentionally empty until founder initialization'}. Partner fee claimer: {PARTNER_FEE_CLAIMER}.</p>
+            <p>A transaction is reported as successful only after confirmation and an on-chain state re-read. A DBC migration flag alone is not proof of permanent LP locking.</p>
           </div>
         </section>
-        {groups.map((group) => (
-          <section className="editorial-section docs-section" key={group.title}>
-            <span className="editorial-section-number">WELP UP / DOCUMENTATION</span>
-            <h2>{group.title}</h2>
-            <div className="docs-gate-list">
-              {group.links.map(([href, title, description]) => (
-                <article key={href}>
-                  <div>
-                    <strong><Link href={href} target="_blank" rel="noreferrer">{title} ↗</Link></strong>
-                    <p>{description}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ))}
-        <footer className="editorial-document-footer">WELP UP · Alitiora Initiative · Updated 13 December 2026</footer>
+        <section className="editorial-section docs-section">
+          <span className="editorial-section-number">REFERENCE / TECHNICAL DOCUMENTATION</span>
+          <h2>Maintained references</h2>
+          <div className="docs-gate-list">
+            {references.map((item) => (
+              <article key={item.href}>
+                <div><strong><a href={item.href} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={13} /></a></strong><p>{item.description}</p></div>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="editorial-section docs-section">
+          <span className="editorial-section-number">TRUST / SAFETY</span>
+          <h2>Understand what the interface proves</h2>
+          <div className="docs-gate-list">
+            <article><BookOpen size={20} /><div><strong><Link href="/about">About WELP UP</Link></strong><p>What the launchpad is built on and how the non-custodial signing flow works.</p></div></article>
+            <article><CircleHelp size={20} /><div><strong><Link href="/faq">Frequently asked questions</Link></strong><p>Devnet status, wallet compatibility, config costs and LP-lock disclosures.</p></div></article>
+            <article><ShieldCheck size={20} /><div><strong><Link href="/safety">Safety and risk rules</Link></strong><p>Wallet authority, simulation boundaries and digital-asset risks.</p></div></article>
+          </div>
+        </section>
+        <footer className="editorial-document-footer">WELP UP · Alitiora Initiative · {ACTIVE_CLUSTER.toUpperCase()} · Updated 13 December 2026</footer>
       </article>
     </main>
   );

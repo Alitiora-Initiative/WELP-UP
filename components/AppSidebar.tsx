@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 import Link from 'next/link';
 import { Activity, ArrowDownUp, Bot, BookOpen, Coins, FileText, Home, LayoutDashboard, LineChart, LockKeyhole, Settings, Shield, ShieldCheck, Trophy, UserRound, Vault } from 'lucide-react';
 
@@ -6,15 +7,15 @@ type AppSidebarProps = {
   active: 'home' | 'console' | 'signals' | 'autonomous' | 'launch-studio' | 'swap' | 'vault' | 'safety' | 'profile' | 'activity' | 'terms' | 'privacy' | 'settings' | 'leaderboard';
   signalCount?: number | string;
   status?: string;
-  network?: 'mainnet';
+  network?: 'devnet' | 'mainnet';
 };
 
-export function AppSidebar({ active, signalCount = '—', status = 'Ready when wallet connects', network = 'mainnet' }: AppSidebarProps) {
+export function AppSidebar({ active, signalCount = '—', status = 'Wallet signing · Meteora DBC', network = ACTIVE_CLUSTER === 'devnet' ? 'devnet' : 'mainnet' }: AppSidebarProps) {
   return (
     <aside className="sidebar">
       <Link className="brand" href="/" aria-label="WELP UP home">
         <Image className="brand-mark" src="/welp-up-logo.svg" alt="" width={38} height={38} priority />
-        <span><strong>WELP UP</strong><small>AGENT CONSOLE</small></span>
+        <span><strong>WELP UP</strong><small>METEORA DBC LAUNCHPAD</small></span>
       </Link>
       <div className="network-chip"><span className="network-pip" /> SOLANA {network.toUpperCase()}</div>
       <nav className="side-nav" aria-label="Main navigation">

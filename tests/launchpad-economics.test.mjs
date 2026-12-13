@@ -63,9 +63,9 @@ test('exponential fee curve approaches but does not claim an exact 1 percent flo
 test('configured square-root prices reproduce the requested initial and graduation valuations', () => {
   const supply = 1_000_000_000_000_000n;
   const startPrice = priceFromSqrtPriceQ64(78_262_906_951_996_693n, 6, 9);
-  const graduationPrice = priceFromSqrtPriceQ64(209_128_063_979_771_569n, 6, 9);
+  const graduationPrice = priceFromSqrtPriceQ64(209_128_063_979_771_570n, 6, 9);
   const initialFdv = Number(calculateMarketCapQuote(startPrice, supply, 6));
   const graduationFdv = Number(calculateMarketCapQuote(graduationPrice, supply, 6));
   assert.ok(Math.abs(initialFdv - 18) < 0.01, 'initial FDV should be within 0.01 SOL of 18 SOL');
-  assert.ok(Math.abs(graduationFdv - 128.5243) < 0.01, 'graduation FDV should be within 0.01 SOL of 128.5243 SOL');
+  assert.ok(Math.abs(graduationFdv - 128.52428275864426) < 0.01, 'graduation FDV should match the 35 SOL quote-threshold profile');
 });

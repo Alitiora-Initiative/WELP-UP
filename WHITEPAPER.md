@@ -1,61 +1,67 @@
-# WELP UP — Meteora DBC launchpad technical whitepaper
+# WELP UP — Stage 1 Technical Whitepaper
 
-**Version:** 2.0  
-**Date:** 13 December 2026  
-**Status:** Describes the current read-only chain terminal and metadata preparation flow, plus gated transaction design. Not an investment offer, audit report or promise of execution.
+**Meteora Dynamic Bonding Curve + DAMM v2 · Version 3.0 · 13 December 2026**
 
-## 1. Abstract
+WELP UP is a non-custodial Solana token launchpad and trading terminal. Stage 1 integrates Meteora's already-deployed Dynamic Bonding Curve (DBC) program, \`dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN\`, and Meteora DAMM v2. Stage 1 does not deploy a custom WELP Rust program.
 
-WELP UP is a non-custodial Solana meme-token launchpad interface centered on Meteora Dynamic Bonding Curve discovery and DAMM v2 migration telemetry. Its current implementation reads on-chain pool state, reserves, prices, accrued fees, swap history, mint authorities, largest token accounts and the connected wallet's balances directly from Solana RPC. Creators can prepare a token identity and pin its image and Metaplex-style metadata JSON to IPFS.
+## 1. Architecture
 
-A market display is not an order. Metadata on IPFS is not a minted token. A DBC migration flag is not proof of a permanent DAMM v2 LP lock. A source-level transaction builder is not an executed transaction.
+WELP reads Solana DBC PoolConfig and VirtualPool accounts through RPC. It validates the configured launch profile and derives pool reserves, Q64.64 spot price, mint supply, FDV, fee accumulators, migration progress and parsed trade history. Candles are calculated only from successful parsed swaps and actual pool vault token-balance deltas.
 
-## 2. Non-custodial principles
+Creators can prepare an image and token metadata JSON, which are pinned using the existing Pinata integration. Metadata pinning is separate from token mint creation and DBC pool creation.
 
-- WELP never asks for a seed phrase or user wallet private key.
-- The connected Solana Wallet Standard provider remains the only authorized user-signing boundary.
-- Server routes are read-only except for Pinata metadata uploads. They do not sign Solana transactions.
-- No database is required for the initial read model: pool state and trade activity are fetched from Solana RPC.
-- Missing provider data remains unavailable/unknown; no placeholder tokens, balances, trades or candles are used.
+## 2. Network configuration
 
-## 3. Current application
+Stage 1 defaults to Devnet. \`ACTIVE_CLUSTER\` is hard-set to \`devnet\`. \`DEVNET_DBC_CONFIG\` remains blank until a real Devnet PoolConfig has been created and verified; \`MAINNET_DBC_CONFIG\` remains blank until the founder initializes Mainnet through the Rewards admin card and commits the verified public address.
 
-### 3.1 Discovery
+The public partner fee-claimer address is \`Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr\`. This address is public configuration, not a signing secret. No \`PARTNER_PRIVATE_KEY\`, private key file, server signer or new environment secret is required.
 
-The homepage queries the configured DBC PoolConfig and retrieves matching VirtualPool accounts. It presents new pools, pools beyond the 80% migration-progress display threshold, and accounts whose DBC migration flag is set. Reserve progress is computed against the PoolConfig quote-token migration threshold. The leader card identifies the most advanced active curve with an observed swap; it is not a price-momentum predictor.
+## 3. Stage 1 economic targets
 
-### 3.2 Creator metadata
+| Parameter | Target |
+|---|---|
+| Quote asset | Native SOL / WSOL |
+| Token standard | SPL |
+| Supply / decimals | 1,000,000,000 / 6 |
+| DBC quote-reserve graduation trigger | **35 SOL** |
+| Pool creation fee | **0.01 SOL** |
+| Partner / Meteora creation-fee share | **0.009 / 0.001 SOL** |
+| Opening / final exponential fee | 20% / approximately 0.9945% |
+| Exponential reduction factor / periods | 247 / 120 one-slot periods |
+| Trading fee collection | QuoteToken |
+| Creator / partner trading-fee allocation | 50% / 50% of the applicable creator/partner share |
+| Intended DAMM v2 permanent-lock allocation | 50% creator / 50% partner |
 
-The create-coin studio validates a logo file, name, ticker, description and optional HTTPS social URLs. It pins the image and JSON metadata to IPFS with the existing Pinata credential. No token mint or pool is created by the metadata step.
+The 35 SOL value is a quote-reserve migration threshold. It is not a guaranteed market capitalization, fundraising target or required creator deposit. The 0.01 SOL pool-creation fee is separate from reusable PoolConfig account rent. Meteora's DBC fee rule allocates 90% to the partner and 10% to the protocol. The factor-247 schedule is approximately 0.9945% after 120 one-slot periods; protocol account values are authoritative over source-level targets.
 
-### 3.3 Token war room
+## 4. Wallet transaction flow
 
-The token page fetches the matching DBC pool, decodes reserves, vault addresses, Q64.64 price, quote fee accumulators, migration status and pool type. It obtains recent signatures and parsed transactions, derives swap direction/amount from vault token-balance deltas, and creates one-minute OHLC candles from actual parsed swaps. No candles are synthesized when the pool has no trades.
+A supported transaction is assembled by the relevant Meteora SDK, assigned a fresh blockhash and fee payer, partially signed only by any necessary memory-only ephemeral mint/position account, simulated against the selected cluster, and then presented to the connected Wallet Standard or Trust Wallet provider for user signing. WELP confirms the transaction and re-reads the resulting account before reporting success.
 
-The page also displays mint/freeze authority state and largest token accounts. It does not mark authority as revoked when the mint account could not be parsed.
+The server does not sign Solana writes. WELP does not request or store recovery phrases, seed phrases or user private keys. Ephemeral secret-key byte arrays are kept in memory and cleared after use.
 
-### 3.4 Rewards and portfolio
+## 5. Trading, claims and graduation
 
-The rewards page sums DBC creator, partner and protocol quote-fee fields read from PoolState. It does not claim those balances can be withdrawn until claim transactions are simulated and verified.
+Before graduation, DBC trades use Meteora \`swapQuote2\` and \`swap2\`. After the DBC account confirms migration, WELP derives and verifies the corresponding DAMM v2 pool and uses the DAMM v2 SDK for quotes and exact-in swaps. The DBC swap path refuses already-migrated pools.
 
-The portfolio reads a connected wallet's native SOL balance plus SPL Token and Token-2022 account balances for mints discovered under the configured PoolConfig. Current DBC price can be used for active curve holdings. Migrated token prices remain unavailable until a DAMM v2 price reader is validated. Sell controls remain disabled.
+Creator claims require the pool creator authority. Partner claims require the PoolConfig's configured fee claimer. Both are built using the Meteora SDK, simulated before signing, and confirmed on-chain before success is displayed.
 
-## 4. Target economics
+Migration readiness is computed from the live quote reserve and configured threshold. The migration transaction is submitted only if on-chain conditions meet that threshold.
 
-The source-controlled profile records a one-billion-token, six-decimal SPL target; WSOL quote token; 35 SOL quote-reserve migration threshold; 0.01 SOL creation fee with the protocol-enforced 90/10 partner/Meteora distribution; exponential anti-sniper fee target from 20% to approximately 0.9945% over 120 one-slot periods (reduction factor 247); quote-token fee collection; 50/50 split of the non-protocol fee share; 50/50 creator/partner permanent-locked LP allocation; and Q64.64 start/migration price targets for approximately 18/128.5243 SOL total-supply FDV.
+## 6. DAMM v2 LP-lock verification
 
-These are proposed settings. The current PoolConfig decoder checks the supported fields, including the curve prices, token supply, fee scheduler, fee destinations, liquidity vesting and LP allocation; any additional/unrecognized protocol behavior still requires independent review. At period 120, the nearest integer reduction factor yields approximately 0.9945% gross trade fee: around 0.1989% protocol, 0.3978% creator and 0.3978% partner of gross trading volume. All UI displays must use actual on-chain values once configured.
+A DBC migrated flag is not proof of a permanent LP lock. WELP must independently decode DAMM v2 Position accounts for the derived pool, check positive permanent-locked liquidity and zero unlocked/vested liquidity, and verify the canonical position-NFT custody account. If any account or field cannot be confirmed, LP status remains **unverified**.
 
-## 5. Transaction security boundary
+## 7. Mainnet config activation
 
-Pool creation, first-buy, DBC swaps, creator/partner claims and DAMM v2 migration are not enabled. The previous Meteora SDK implementation did not pass production dependency/security gates and did not demonstrate a complete Devnet lifecycle. WELP must not reintroduce it by bypassing audit results.
+The \`/rewards\` admin card is visible only when \`MAINNET_DBC_CONFIG\` is empty and the connected wallet exactly matches the configured partner address. The founder opens WELP in Trust Wallet's iPhone DApp browser, opens Rewards and taps **Create Mainnet DBC Config**. The browser builds \`createConfig2\`, fetches live rent and transaction-fee estimates, simulates the exact transaction and prompts Trust Wallet to sign. After confirmation, WELP re-reads and verifies the config account; the founder copies its public address into \`MAINNET_DBC_CONFIG\` and deploys the source update.
 
-A reviewed integration must use a browser-only temporary mint signer, connected-wallet signing, exact transaction simulation, fresh blockhash, correct cluster/account checks and post-confirmation state reconciliation. No private key is stored in Vercel or server code.
+The planning reserve is approximately **0.008185 SOL account rent + 0.005 SOL gas buffer = 0.013185 SOL**, with an approximate **US$0.86 budget including headroom**. The actual rent and transaction fee vary and are shown before approval. Pool creation fees are separate.
 
-## 6. Migration and permanent locks
+## 8. Live Devnet certification
 
-The DBC account's migrated flag means the DBC curve has migrated. It does not prove a DAMM v2 position NFT, escrow or permanent lock. Before a lock badge is displayed, the DAMM v2 pool and position/escrow accounts must be fetched and their actual creator/partner allocations, ownership, lock period and withdrawal semantics decoded and independently checked.
+Certification requires actual chain receipts for ephemeral payer funding, PoolConfig creation, token launch with atomic first buy, subsequent buy and sell, live pool-list and pool-detail APIs, trade-derived candles, creator and partner claims, and migration readiness. If the external faucet prevents funding, the exact error must be recorded and the lifecycle remains incomplete. No synthetic config address, mint, pool or signature is published.
 
-## 7. Risk disclosure
+## 9. Risk
 
-Solana transactions can fail, be delayed, incur fees or be irreversible. Token prices and liquidity can change rapidly. A token audit, market metric, bonding-curve reserve or fee configuration is not a guarantee of safety, profit, exit liquidity, listing or permanent locking.
+Solana transactions may fail, incur network fees or become irreversible after confirmation. Tokens can be malicious, illiquid, frozen or impossible to sell. Quotes, prices, decoded lock data and RPC responses may be incomplete or stale. WELP does not guarantee execution, liquidity, listing, token value or profit. This whitepaper is technical information, not investment advice or an independent audit.

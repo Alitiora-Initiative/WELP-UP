@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { NextRequest, NextResponse } from 'next/server';
+import { Connection } from '@solana/web3.js';
 import {
   decodeBase58,
   decodeMeteoraPoolTelemetry,
@@ -7,8 +8,10 @@ import {
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
-import { calculateFeeWindow, formatExponentialFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
+import { calculateFeeWindow, calculateMarketCapQuote, formatExponentialFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { verifyDammV2PermanentLock } from '@/lib/server/damm-v2-lock';
+import { getRpcUrl } from '@/src/config/launchpad';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
 export const runtime = 'nodejs';
@@ -262,6 +265,9 @@ export async function GET(
     );
     const creatorQuoteFees = pool.creatorQuoteFeeRaw;
     const partnerQuoteFees = pool.partnerQuoteFeeRaw;
+    const lockVerification = pool.migrated
+      ? await verifyDammV2PermanentLock(new Connection(getRpcUrl(), 'confirmed'), pool.poolAddress)
+      : null;
 
     return NextResponse.json({
       state: pool.migrated ? 'graduated' : 'bonding_curve',
@@ -270,6 +276,10 @@ export async function GET(
         configAddress: pool.configAddress,
         creator: pool.creator,
         baseMint: pool.baseMint,
+        tokenDecimals: snapshot.config.tokenDecimals,
+        fdvSol: pool.spotPriceQuotePerToken
+          ? calculateMarketCapQuote(pool.spotPriceQuotePerToken, BigInt(snapshot.config.preMigrationTokenSupplyRaw), snapshot.config.tokenDecimals)
+          : null,
         baseVault: pool.baseVault,
         quoteVault: pool.quoteVault,
         poolType: pool.poolType,
@@ -296,9 +306,12 @@ export async function GET(
         freezeAuthority: mintInfoKnown ? freezeAuthority : 'unknown',
         mintRevoked: mintInfoKnown ? mintAuthority === null : null,
         freezeRevoked: mintInfoKnown ? freezeAuthority === null : null,
-        lpLock: pool.migrated ? 'unverified' : 'not_applicable',
+        lpLock: pool.migrated ? (lockVerification?.state === 'verified_locked' ? 'locked' : 'unverified') : 'not_applicable',
+        lpLockVerification: lockVerification,
         note: pool.migrated
-          ? 'The DBC pool is migrated. DAMM v2 permanent-lock positions require independent DAMM v2 position/escrow verification; no lock is claimed from DBC state alone.'
+          ? (lockVerification?.state === 'verified_locked'
+              ? lockVerification.reason
+              : 'DAMM v2 position/NFT custody checks are incomplete; LP status remains unverified.')
           : 'DBC curve liquidity is not a DAMM v2 LP position.',
       },
       currentSlot,

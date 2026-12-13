@@ -1,65 +1,47 @@
-# WELP UP launchpad roadmap
+# WELP UP Stage 1 roadmap
 
 **Updated:** 13 December 2026  
-**Product direction:** one non-custodial Solana launchpad and trading terminal built around Meteora DBC reads, creator metadata preparation and on-chain wallet visibility.
+**Product:** Non-custodial Solana launchpad on Meteora DBC + DAMM v2.
 
-This roadmap separates implemented read paths from future transaction capabilities. A target PoolConfig, disabled button, local transaction builder or test fixture is not proof of a live launch or trade.
+This roadmap separates implemented software paths from verified chain activity. A builder, passing simulation or blank config value is not a confirmed launch or trade.
 
-## Delivered in this branch
+## Stage 1 implementation
 
-- [x] Public DBC config constants in `src/config/launchpad.ts`; empty by default.
-- [x] Helius-only server JSON-RPC helper using the existing `HELIUS_RPC_URL` / `HELIUS_API_KEY` secret names.
-- [x] PoolConfig account owner/discriminator/layout validation and fail-closed profile checks.
-- [x] Helius DBC VirtualPool discovery filtered by config address, with direct reserve reads and short edge caching.
-- [x] Mint supply reads and integer-based Q64.64 spot price / FDV calculations.
-- [x] Single-token DBC telemetry: vault addresses, spot price, migration progress, accrued quote fees, real parsed swap history, candles and largest token accounts.
-- [x] Metadata image validation and image+JSON IPFS pinning with the existing `PINATA_JWT`.
-- [x] Discovery terminal, create-coin metadata studio, token war room, fee telemetry dashboard and wallet holdings view.
-- [x] Read-only operator config validation, fee scan and migration threshold preflight scripts.
-- [x] Regression tests for the DBC decoders, integer economics, metadata upload contract and transaction safety boundaries.
+- [x] Meteora DBC program integration using the deployed program `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN`.
+- [x] Cluster-specific public config constants; Devnet active, Devnet/Mainnet PoolConfig fields blank pending on-chain verification.
+- [x] Public partner fee-claimer address in source configuration.
+- [x] PoolConfig owner/layout/profile validation and live VirtualPool discovery.
+- [x] Q64.64 spot-price and supply-based FDV calculation, quote-reserve graduation progress, on-chain fee telemetry and swap-derived candles.
+- [x] Metadata preparation and IPFS upload using existing Pinata credentials.
+- [x] Wallet Standard and Trust Wallet signing helpers, with exact-message simulation before wallet approval.
+- [x] Meteora DBC create-pool-with-first-buy, curve quote/swap, creator/partner claim and DAMM v2 migration builders.
+- [x] DAMM v2 post-graduation exact-in swap builder.
+- [x] Mainnet partner-only PoolConfig card with live rent/fee estimate and account verification.
+- [x] DAMM v2 Position and position-NFT custody decoding; lock display remains unverified unless every required check passes.
+- [x] About, FAQ, Docs, Whitepaper, Safety, Terms and Privacy surfaces rewritten for Stage 1.
 
-## Phase 1 — runtime readiness
+## Remaining live certification
 
-1. Configure the existing Helius and Pinata credentials in the Vercel project (no new secret names).
-2. Initialize a partner-owned PoolConfig using a partner-authorized signing flow outside this no-private-key CLI. Set only its public address in `src/config/launchpad.ts`.
-3. Independently verify every required PoolConfig field: SPL token type, six decimals, fixed-supply setting, mint/metadata authority policy, zero transfer-fee configuration, quote mint, migration option and threshold, 18/128.5243 SOL Q64.64 start/migration FDV, non-empty monotonic curve, creation fee and its program-enforced 90/10 destination split, exponential fee scheduler and activation point, quote collection mode, creator/partner fee split, LP vesting configuration and both permanent-lock allocations.
-4. Confirm mainnet and preview cluster configuration are not mixed. The public config must point at the same network as the server RPC.
-5. Validate pool pagination/rate usage and compare sampled reads against an independent Solana explorer/provider.
+1. Obtain Devnet SOL for the memory-only ephemeral payer using the available official faucet/PoW path. Preserve the actual HTTP/RPC response if the faucet rate-limits.
+2. Create and verify the permanent WELP Devnet PoolConfig with the public partner fee-claimer address, then persist only the returned verified public account address into `DEVNET_DBC_CONFIG`.
+3. Launch a real Devnet test token with `createPoolWithFirstBuy`.
+4. Execute subsequent DBC buy and sell swaps.
+5. Verify `GET /api/pools`, `GET /api/pools/[mint]`, successful trade history, price, FDV and quote-reserve progress.
+6. Generate 1m/5m/15m/1h candles from those actual swaps.
+7. Use a separate ephemeral test config with the ephemeral wallet as creator and fee claimer to execute both claim instructions; verify native SOL balance increases net of transaction fee.
+8. Check the 35 SOL quote-reserve migration threshold. Execute migration only if the live account meets it, then re-read DBC and DAMM v2 state.
+9. Run lint, TypeScript, all tests, production build, responsive tests, dependency audits and the CI/Rust checks.
 
-**Acceptance:** real config is decoded from the expected Meteora program; all profile fields match the approved spec; error and unconfigured modes remain explicit; no mock or synthetic pool data appears.
+The permanent WELP config must retain the public partner fee-claimer address. The isolated test config exists only to test creator and partner claim instructions with a signer available to the E2E runner.
 
-## Phase 2 — SDK transaction bridge
+## Mainnet activation
 
-1. Re-evaluate the current official Meteora DBC SDK and its complete transitive production dependency graph. Do not merge the previous failed dependency tree or suppress vulnerability checks.
-2. Integrate an audited, pinned SDK adapter with the current Solana Kit Wallet Standard connection without exporting keys.
-3. Implement in browser memory only: mint signer generation, create-pool builder, optional atomic first-buy, DBC swap quotes, DBC swap, creator and partner fee claims, and DAMM v2 migration.
-4. Simulate the exact serialized message on the intended Devnet before wallet signing; bind payer, wallet, program IDs, accounts, recent blockhash, token decimals, quote mint, slippage and minimum output.
-5. Run the full Devnet lifecycle: create, first-buy, buy, sell, creator claim, partner claim, threshold transition and migration.
-6. Validate the resulting mint, curve pool, DAMM v2 pool, position NFT, creator/partner LP allocation and lock/escrow behavior.
+The founder initializes the reusable Mainnet PoolConfig from `/rewards` using the connected partner wallet. The card is only visible while `MAINNET_DBC_CONFIG` is empty and the wallet equals `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`. It builds/simulates Meteora `createConfig2`, reads exact rent and fee estimates, prompts Trust Wallet/Wallet Standard, and verifies the resulting account. Planning reserve is about 0.008185 SOL rent + 0.005 SOL gas buffer (about 0.013185 SOL; approximately US$0.86 with headroom). The founder then writes the verified public config address to source; Devnet remains the default.
 
-**Acceptance:** complete test evidence, no unresolved blocking dependency/security issue, deterministic account verification and a reviewed rollback/recovery procedure. Only then may explicitly scoped transaction controls be proposed for release.
+## Explicit Stage 1 non-goals
 
-## Phase 3 — production transaction rollout
-
-- Enable only the transaction paths that passed their own gate.
-- Keep quote/reserve/price display based on chain data and confirmed slot/signature state.
-- Reconcile every submitted transaction against signature status and affected accounts.
-- Keep failed, pending and expired transactions visibly distinct.
-- Never auto-claim or auto-migrate without explicit product authorization, reviewed program semantics and user/partner consent.
-
-## Phase 4 — verified DAMM v2 custody and rewards state
-
-- Read the actual DAMM v2 pool and its position/escrow accounts after migration.
-- Verify creator and partner lock allocation, NFT/position owner, lock duration and unlock/withdrawal constraints.
-- Only display a “100% permanently locked” claim after the actual on-chain position/escrow state proves it.
-- Reconcile accrued DBC quote fees with successful claim signatures and recipient balance changes.
-
-## Explicit non-goals for this release
-
-- A custom WELP bonding curve or Raydium LaunchLab rail.
-- A server-side private key, custodial hot wallet or unattended signing daemon.
-- Fake pool cards, fabricated trades, placeholder candles, estimated fee balances or synthetic portfolio holdings.
-- A new database, new environment secret names or an off-chain source of truth for reserves.
-- Promises of listing, price appreciation, exit liquidity or risk-free trading.
-
-Every material phase must update README, the relevant integration docs, tests and release gates in the same PR.
+- Deploying a custom WELP Rust bonding-curve program.
+- A server-side private key, custodial hot wallet or unattended signing.
+- Fake tokens, synthetic trades/candles, guessed config addresses or invented transaction signatures.
+- Additional environment secrets or a new application database.
+- Promises of price, liquidity, listing, returns or risk-free trading.

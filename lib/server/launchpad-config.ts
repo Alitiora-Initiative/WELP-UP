@@ -10,7 +10,7 @@ import {
   METEORA_DBC_WSOL_MINT,
   type MeteoraDbcPoolConfig,
 } from '@/lib/meteora-dbc';
-import { ACTIVE_CLUSTER, DBC_CONFIG_ADDRESS, LAUNCHPAD_TARGETS, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import { DBC_CONFIG_ADDRESS, LAUNCHPAD_TARGETS, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
 type RpcAccountInfo = {
@@ -37,8 +37,8 @@ export type LaunchpadConfigSnapshot =
       migrationQuoteThresholdSol: string;
       initialVirtualMarketCapSol: string;
       graduationMarketCapSol: string;
-      launchTransactionsEnabled: false;
-      blockers: string[];
+      launchTransactionsEnabled: true;
+      blockers: [];
     }
   | {
       ok: false;
@@ -51,9 +51,8 @@ export type LaunchpadConfigSnapshot =
     };
 
 const transactionBlockers = [
-  'Meteora transaction builders are not enabled: the current DBC SDK dependency graph must pass production dependency and secret-scanning gates.',
-  'Pool creation, first-buy, swaps, fee claims and DAMM v2 migration still require end-to-end Devnet simulation with the exact verified PoolConfig.',
-  'The production SDK transaction adapter, exact message simulation, creator/partner claim receipts and resulting DAMM v2 position/escrow state still require Devnet certification and independent review.',
+  'Wallet-signed writes require this cluster PoolConfig to pass every on-chain validation below.',
+  'Each create, swap, claim or migration transaction must be built and simulated on the selected cluster before the connected wallet is prompted to sign.',
 ];
 
 function fail(
@@ -66,7 +65,7 @@ function fail(
     state,
     error,
     address: DBC_CONFIG_ADDRESS,
-    partnerFeeClaimer: ACTIVE_CLUSTER === 'devnet' ? '' : PARTNER_FEE_CLAIMER,
+    partnerFeeClaimer: PARTNER_FEE_CLAIMER,
     launchTransactionsEnabled: false,
     blockers: [...transactionBlockers, ...extra],
   };
@@ -140,7 +139,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       return fail('invalid_account', 'Account owner, discriminator or layout does not match the published Meteora DBC PoolConfig.');
     }
 
-    const effectiveClaimer = ACTIVE_CLUSTER === 'devnet' ? config.feeClaimer : (configuredClaimer || config.feeClaimer);
+    const effectiveClaimer = configuredClaimer || config.feeClaimer;
     const unsupported: string[] = [];
     const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
@@ -218,7 +217,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig migration quote threshold is not exactly 35 SOL.');
     }
-    if (ACTIVE_CLUSTER === 'mainnet-beta' && configuredClaimer && configuredClaimer !== config.feeClaimer) {
+    if (configuredClaimer && configuredClaimer !== config.feeClaimer) {
       unsupported.push('PARTNER_FEE_CLAIMER does not match the fee claimer decoded from PoolConfig.');
     }
     if (unsupported.length) {
@@ -234,8 +233,8 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       migrationQuoteThresholdSol: formatBaseUnits(config.migrationQuoteThresholdRaw, 9),
       initialVirtualMarketCapSol: curveMarketCaps.initialVirtualMarketCapSol ?? '',
       graduationMarketCapSol: curveMarketCaps.graduationMarketCapSol ?? '',
-      launchTransactionsEnabled: false,
-      blockers: transactionBlockers,
+      launchTransactionsEnabled: true,
+      blockers: [],
     };
   } catch (error) {
     if (error instanceof LaunchpadRpcError) {

@@ -1,47 +1,23 @@
-# WELP UP documentation index
+# WELP UP documentation
 
-Documentation is maintained against the current Meteora DBC launchpad branch. A documented target is not a live PoolConfig assertion.
+This documentation describes the Stage 1 Meteora DBC + DAMM v2 launchpad. Read the repository [README](../README.md) first.
 
-## Start here
+## Maintained technical references
 
-- [README.md](../README.md): product map, setup and release boundaries.
-- [ROADMAP.md](../ROADMAP.md): delivered work and ordered release phases.
-- [LIMITS.md](../LIMITS.md): current controls, missing prerequisites and disabled transactions.
-- [WHITEPAPER.md](../WHITEPAPER.md): protocol design, economics and risk.
-- [WELPUP_BUILD_BLUEPRINT.md](../WELPUP_BUILD_BLUEPRINT.md): runtime architecture and invariants.
+- [Architecture](ARCHITECTURE.md) — client, server, Solana programs and trust boundaries.
+- [Meteora DBC integration](METEORA_DBC_INTEGRATION.md) — config fields, curve, transaction builders, API reads, fee claims and graduation.
+- [Release checks](RELEASE_GATES.md) — required local and CI validation, wallet simulation and Devnet evidence.
+- [Dependency security](SECURITY_DEPENDENCIES.md) — supported SDKs, lockfile and audited dependency handling.
+- [Vercel operations](VERCEL_DEPLOYMENT_RUNBOOK.md) — existing runtime configuration and safe promotion steps.
 
-## Application architecture
+Other product-specific docs are kept only when they describe an active Stage 1 surface. Vault program notes, experimental agent runtime plans, abandoned growth proposals and obsolete feature blueprints are not launchpad specifications.
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): read/write boundaries, Helius RPC, wallet control and no-database data flow.
-- [METEORA_DBC_INTEGRATION.md](METEORA_DBC_INTEGRATION.md): PoolConfig layout validation, DBC pool decoding, current target profile and release gates.
-- [RELEASE_GATES.md](RELEASE_GATES.md): tests and evidence required before transactions are enabled.
-- [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md): current environment, deployment and external provider readiness.
+## Status language
 
-## Other product components
+- **Configured:** public constants define a target or cluster.
+- **Read verified:** the app fetched and decoded the relevant on-chain account.
+- **Simulated:** the exact transaction simulation succeeded, but no wallet signature or on-chain transaction is implied.
+- **Confirmed:** the transaction was confirmed and the resulting account was re-read.
+- **Unverified:** required on-chain evidence is unavailable or incomplete.
 
-- [AI_AGENT_RUNTIME.md](AI_AGENT_RUNTIME.md): read-only market analyst.
-- [WEBACY_INTEGRATION.md](WEBACY_INTEGRATION.md): legacy Jupiter swap token screening.
-- [FEES_AND_TREASURY.md](FEES_AND_TREASURY.md): previous WELP treasury policy versus current DBC fee accounting.
-- [PUMPFUN_METADATA_SETUP.md](PUMPFUN_METADATA_SETUP.md): retired/legacy PumpPortal flow, distinct from Meteora DBC.
-- [PRODUCT_GROWTH_STRATEGY.md](PRODUCT_GROWTH_STRATEGY.md): proposed trust and growth features; plans are not shipped capabilities.
-- [VERCEL_DEPLOYMENT_RUNBOOK.md](VERCEL_DEPLOYMENT_RUNBOOK.md): CI, preview and production release process.
-
-## Security and programs
-
-- [programs/README.md](../programs/README.md): Anchor source status.
-- [VAULT_PROGRAM_SECURITY_REVIEW.md](VAULT_PROGRAM_SECURITY_REVIEW.md): internal source review, not an independent audit.
-- [vault/ARCHITECTURE.md](vault/ARCHITECTURE.md) and [vault/THREAT_MODEL.md](vault/THREAT_MODEL.md): unreleased source designs.
-
-No database, mock pool catalogue or private-key operator service is part of the launchpad read model.
-
-
-## Current route map
-
-- `/` — DBC launchpad discovery and live pool summary.
-- `/coins` — searchable/sortable directory over the same on-chain pool feed (up to the API's 250-pool response cap).
-- `/token/[mint]` — read-only token war room with real parsed swap history.
-- `/launch` — metadata preparation only; DBC pool creation is not enabled.
-- `/rewards` — accrued-fee visibility only; claim transactions are not enabled.
-- `/portfolio` — wallet-derived balances for discovered WELP pools.
-
-Pool creation, swaps, claims and migration remain fail-closed until the SDK dependency/security review, a real Devnet PoolConfig, and complete Devnet transaction simulations are independently verified.
+A config address, mint address, transaction signature, LP lock or migration result must never be invented to fill a documentation gap.

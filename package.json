@@ -33,7 +33,12 @@
     "test:launchpad-economics": "node --experimental-strip-types --test tests/launchpad-economics.test.mjs",
     "test:launchpad-metadata": "node --experimental-strip-types --test tests/launchpad-metadata.test.mjs",
     "test:launchpad-contract": "node --experimental-strip-types --test tests/launchpad-contract.test.mjs",
-    "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs"
+    "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "launchpad:claim": "node --experimental-strip-types scripts/claim-fees.ts",
+    "launchpad:migrate": "node --experimental-strip-types scripts/manual-migrate.ts",
+    "launchpad:devnet-e2e": "node --experimental-strip-types scripts/devnet-e2e.ts",
+    "test:responsive": "playwright test --config=playwright.config.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
@@ -45,7 +50,15 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "swr": "^2.5.1"
+    "swr": "^2.5.1",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "2.0.1",
+    "@meteora-ag/cp-amm-sdk": "1.5.1",
+    "@solana/web3.js": "1.98.4",
+    "bn.js": "5.2.5",
+    "decimal.js": "10.6.0",
+    "lightweight-charts": "5.4.0",
+    "@solana/spl-token": "0.4.15",
+    "bigint-buffer": "file:vendor/bigint-buffer"
   },
   "optionalDependencies": {
     "@next/swc-win32-x64-msvc": "16.4.6"
@@ -56,12 +69,18 @@
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.4.6",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@types/bn.js": "^5.1.6",
+    "@playwright/test": "1.66.0"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.10"
     },
-    "ws": "8.23.0"
+    "ws": "8.23.0",
+    "toml": "5.0.1",
+    "jayson": "5.1.0",
+    "bn.js": "5.2.5",
+    "cross-spawn": "7.1.1"
   }
 }

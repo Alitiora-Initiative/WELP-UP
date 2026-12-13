@@ -4,25 +4,27 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mainnet fee claimer', () => {
+test('launchpad public config separates cluster configs from the public Trust Wallet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
-  const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
-  assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
-  assert.ok(
-    devnetConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetConfig[1]),
-    'DEVNET_DBC_CONFIG must be empty before certification or a valid Base58 public key afterwards',
-  );
+  const configReader = read('lib/server/launchpad-config.ts');
+  assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getRpcUrl/);
+  assert.match(config, /export function getPublicRpcUrl/);
+  assert.match(config, /https:\/\/api\.devnet\.solana\.com/);
+  assert.match(config, /https:\/\/api\.mainnet-beta\.solana\.com/);
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
-  assert.match(config, /graduationMarketCapTargetSol: '128[.]5243'/);
+  assert.match(config, /graduationMarketCapTargetSol: '128.5243'/);
+  assert.match(configReader, /matchesSolTarget\(curveMarketCaps\.graduationMarketCapSol, LAUNCHPAD_TARGETS\.graduationMarketCapTargetSol\)/);
+  assert.match(configReader, /requested approximately 128\.5243 SOL graduation market cap/);
+  assert.doesNotMatch(configReader, /125 SOL graduation market cap/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
@@ -39,10 +41,14 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cliRpc = read('scripts/lib/helius-rpc.ts');
   const shell = read('components/TerminalShell.tsx');
-  assert.match(rpc, /HELIUS_RPC_URL/);
-  assert.match(rpc, /HELIUS_API_KEY/);
+  assert.match(read('src/config/launchpad.ts'), /HELIUS_RPC_URL/);
+  assert.match(read('src/config/launchpad.ts'), /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
-  assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(rpc, /getRpcUrl\(\)/);
+  assert.match(read('scripts/lib/helius-rpc.ts'), /getRpcUrl\(\)/);
+  assert.match(read('components/Providers.tsx'), /getPublicRpcUrl\(\)/);
+  assert.match(read('components/Providers.tsx'), /activeChain/);
+  assert.match(read('components/WalletConnectionControl.tsx'), /ACTIVE_CHAIN/);
   assert.match(shell, /href=\"\/coins\"/);
   assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);
@@ -56,9 +62,39 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(read('lib/sol-usd-price.ts'), /baseIsSol/);
   assert.match(poolRoute, /getAssetBatch/);
   assert.doesNotMatch(discovery, /\/api\/markets/);
-  assert.match(cliRpc, /HELIUS_RPC_URL/);
-  assert.match(cliRpc, /HELIUS_API_KEY/);
+  assert.match(cliRpc, /getRpcUrl\(\)/);
   assert.doesNotMatch(rpc + metadata + cliRpc, /process\.env\.(?:DBC_CONFIG_ADDRESS|PARTNER_FEE_CLAIMER|PARTNER_PRIVATE_KEY|DATABASE_URL)/);
+});
+
+test('Meteora SDK, DAMM v2 SDK and chart dependencies are pinned without WalletConnect', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.dependencies['@meteora-ag/dynamic-bonding-curve-sdk'], '2.0.1');
+  assert.equal(pkg.dependencies['@meteora-ag/cp-amm-sdk'], '1.5.1');
+  assert.equal(pkg.dependencies['lightweight-charts'], '5.4.0');
+  assert.ok(pkg.dependencies['bn.js']);
+  assert.ok(pkg.dependencies['decimal.js']);
+  assert.ok(pkg.dependencies['@solana/web3.js']);
+  assert.ok(pkg.devDependencies['@types/bn.js']);
+  assert.equal(pkg.dependencies['@solana/wallet-adapter-walletconnect'], undefined);
+  assert.equal(pkg.dependencies['@solana/wallet-adapter-wallets'], undefined);
+});
+
+test('candles API exposes real interval OHLCV and the client refreshes without fabricated data', () => {
+  const api = read('app/api/pools/[mint]/candles/route.ts');
+  const chart = read('components/LaunchpadCandlestickChart.tsx');
+  assert.match(api, /getSignaturesForAddress/);
+  assert.match(api, /getTransaction/);
+  assert.match(api, /preTokenBalances/);
+  assert.match(api, /postTokenBalances/);
+  assert.match(api, /'1m': 60/);
+  assert.match(api, /'5m': 300/);
+  assert.match(api, /'15m': 900/);
+  assert.match(api, /'1h': 3_600/);
+  assert.match(api, /awaiting_first_trade/);
+  assert.match(chart, /autoSize: true/);
+  assert.match(chart, /window\.setInterval\(.*5_000/);
+  assert.match(chart, /CandlestickSeries/);
+  assert.match(chart, /HistogramSeries/);
 });
 
 test('no unapproved partner private key is introduced into operator scripts', () => {
@@ -66,9 +102,36 @@ test('no unapproved partner private key is introduced into operator scripts', ()
   const claim = read('scripts/claim-fees.ts');
   const migrate = read('scripts/manual-migrate.ts');
   assert.doesNotMatch(init + claim + migrate, /process\.env\.[A-Z_]*PRIVATE_KEY/);
-  assert.match(init, /does not load or create a PARTNER_PRIVATE_KEY/);
-  assert.match(claim, /claimsSubmitted: false/);
-  assert.match(migrate, /migrationSubmitted: false/);
+  assert.match(init, /--submit/);
+  assert.match(init, /client\.partner\.createConfig2/);
+  assert.match(init, /simulateTransaction/);
+  assert.match(init, /sendAndConfirmTransaction/);
+  assert.match(claim, /PARTNER_FEE_CLAIMER/);
+  assert.match(claim, /client\.partner\.claimPartnerTradingFee/);
+  assert.match(claim, /simulateTransaction/);
+  assert.match(claim, /sendAndConfirmTransaction/);
+  assert.match(migrate, /client\.migration\.migrateToDammV2/);
+  assert.match(migrate, /simulateTransaction/);
+  assert.match(migrate, /sendAndConfirmTransaction/);
+});
+
+test('Devnet funding falls through to the documented on-chain proof-of-work faucet', () => {
+  const devnet = read('scripts/devnet-e2e.ts');
+  assert.match(devnet, /pow_faucet_only/);
+  assert.match(devnet, /discoverPowFaucets/);
+  assert.match(devnet, /claimPowReward/);
+  assert.match(devnet, /getMultipleAccountsInfo/);
+  assert.match(devnet, /const difficulties = \[1, 2, 3\]/);
+  assert.match(devnet, /10_000_000n/);
+  assert.match(devnet, /20_000_000n/);
+  assert.match(devnet, /50_000_000n/);
+  assert.match(devnet, /100_000_000n/);
+  assert.match(devnet, /500_000_000n/);
+  assert.doesNotMatch(devnet, /connection\.getProgramAccounts\(/);
+  assert.match(devnet, /POW_MAX_CLAIMS/);
+  assert.match(devnet, /429|rate.?limit/i);
+  assert.match(devnet, /signer\.secretKey\.fill\(0\)/);
+  assert.match(devnet, /payer\.secretKey\.fill\(0\)/);
 });
 
 test('pool routes use the requested short cache and no database runtime', () => {
@@ -81,15 +144,23 @@ test('pool routes use the requested short cache and no database runtime', () => 
   assert.doesNotMatch(pools + detail + portfolio, /prisma|supabase|postgres|mongodb|mongoose/i);
 });
 
-test('migrated pool LP locks are not claimed without DAMM v2 position verification', () => {
+test('migrated pool LP locks require decoded DAMM v2 positions and position-NFT custody verification', () => {
   const detail = read('app/api/pools/[mint]/route.ts');
   const card = read('components/LaunchpadDiscoveryTerminal.tsx');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
-  assert.match(detail, /lpLock: pool\.migrated \? 'unverified'/);
+  const lockDecoder = read('lib/server/damm-v2-lock.ts');
+  assert.match(detail, /verifyDammV2PermanentLock/);
+  assert.match(detail, /lpLock: pool\\.migrated \\? \\(lockVerification\\?\\.state === 'verified_locked' \\? 'locked' : 'unverified'\\)/);
+  assert.match(detail, /lpLockVerification: lockVerification/);
   assert.match(card, /LP lock verification pending/);
-  assert.match(warRoom, /shown as unverified until the DAMM v2 position\/escrow accounts are independently decoded/i);
-  assert.match(warRoom, /navigator\.clipboard\.writeText\(mint\)/);
-  assert.match(warRoom, /\?cluster=devnet/);
+  assert.match(warRoom, /shown as unverified until the DAMM v2 position\\/escrow accounts are independently decoded/i);
+  assert.match(lockDecoder, /permanentLockedLiquidity/);
+  assert.match(lockDecoder, /unlockedLiquidity\\.isZero\\(\\)/);
+  assert.match(lockDecoder, /vestedLiquidity\\.isZero\\(\\)/);
+  assert.match(lockDecoder, /derivePositionNftAccount/);
+  assert.match(lockDecoder, /custodyTokenAmount === 1n/);
+  assert.match(warRoom, /navigator\\.clipboard\\.writeText\\(mint\\)/);
+  assert.match(warRoom, /\\?cluster=devnet/);
   assert.doesNotMatch(card, /100% LP Locked/);
 });
 
@@ -114,15 +185,15 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('all transaction signing paths remain disabled until the release gate passes', () => {
+test('transaction surfaces fail closed when no verified active PoolConfig is configured', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
-  assert.match(config, /launchTransactionsEnabled: false/);
-  assert.match(launchStudio, /Pool creation is not enabled yet/);
-  assert.match(warRoom, /disabled/);
-  assert.match(rewards, /Claim disabled/);
+  assert.match(config, /launchTransactionsEnabled: true/);
+  assert.match(launchStudio, /DEVNET_DBC_CONFIG/);
+  assert.match(warRoom, /executeMeteoraTransaction/);
+  assert.match(rewards, /buildMeteoraCreatorFeeClaim/);
   assert.match(portfolio, /disabled/);
 });

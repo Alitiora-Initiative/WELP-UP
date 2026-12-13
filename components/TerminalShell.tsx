@@ -41,12 +41,22 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'System status', href: '/system-status', description: 'Launchpad RPC, config and metadata status', icon: Activity },
       { label: 'Documentation', href: '/docs', description: 'Architecture, integration and release gates', icon: BookOpen },
-      { label: 'Whitepaper', href: '/whitepaper', description: 'Protocol design and launch disclosures', icon: FileText },
+      { label: 'About', href: '/about', description: 'About the Meteora DBC launchpad', icon: BookOpen },
+      { label: 'FAQ', href: '/faq', description: 'Wallet, cluster, fees and LP-lock questions', icon: BookOpen },
+      { label: 'Whitepaper', href: '/whitepaper', description: 'Stage 1 protocol design and disclosures', icon: FileText },
       { label: 'Safety rules', href: '/safety', description: 'Non-custodial and transaction boundaries', icon: ShieldCheck },
       { label: 'Terms', href: '/terms', description: 'Service terms', icon: FileText },
       { label: 'Privacy', href: '/privacy', description: 'Privacy policy', icon: ShieldCheck },
     ],
   },
+];
+
+const mobileNavItems: Array<Pick<NavItem, 'label' | 'href' | 'icon'>> = [
+  { label: 'Home', href: '/', icon: LayoutDashboard },
+  { label: 'Coins', href: '/coins', icon: Coins },
+  { label: 'Launch', href: '/launch', icon: Activity },
+  { label: 'Rewards', href: '/rewards', icon: Wallet },
+  { label: 'Portfolio', href: '/portfolio', icon: Wallet },
 ];
 
 function isActivePath(pathname: string, href: string) {
@@ -58,6 +68,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({});
+  const [solPriceUsd, setSolPriceUsd] = useState<number | null>(null);
 
   const currentPage = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
   const activeGroup = navGroups.find((group) =>
@@ -71,6 +82,24 @@ export function TerminalShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadSolPrice = async () => {
+      try {
+        const response = await fetch('/api/sol-usd', { cache: 'no-store' });
+        if (!response.ok) throw new Error('SOL price endpoint unavailable');
+        const payload = await response.json() as { priceUsd?: unknown };
+        const price = typeof payload.priceUsd === 'number' ? payload.priceUsd : Number(payload.priceUsd);
+        if (active) setSolPriceUsd(Number.isFinite(price) && price > 0 ? price : null);
+      } catch {
+        if (active) setSolPriceUsd(null);
+      }
+    };
+    void loadSolPrice();
+    const interval = window.setInterval(() => void loadSolPrice(), 30_000);
+    return () => { active = false; window.clearInterval(interval); };
   }, []);
 
   function toggleSidebar() {
@@ -147,7 +176,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         <div className="command-sidebar-bottom">
           <div className="command-security-card">
             <span className="command-security-icon"><ShieldCheck size={16} /></span>
-            <div><strong>Wallet-controlled</strong><small>Wallet signing is gated until the reviewed DBC release is ready.</small></div>
+            <div><strong>Wallet-controlled</strong><small>Transactions are built and simulated before your connected wallet is asked to sign.</small></div>
           </div>
           <Link href="/system-status" className="command-sidebar-status">
             <span className="command-status-dot" /> Service status <ArrowUpRight size={13} />
@@ -161,6 +190,15 @@ export function TerminalShell({ children }: { children: ReactNode }) {
 
       <div className="command-content">
         <header className="command-header">
+          <div className="command-mobile-header-meta">
+            <Link href="/" className="command-mobile-brand" aria-label="WELP UP home">
+              <Image src="/welp-up-logo.svg" alt="WELP UP" width={34} height={34} priority />
+            </Link>
+            <span className="command-mobile-sol-pill" aria-label={solPriceUsd === null ? 'SOL price unavailable' : 'SOL price $' + solPriceUsd.toFixed(2)}>
+              <small>SOL</small>
+              <strong>{solPriceUsd === null ? '—' : '$' + solPriceUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            </span>
+          </div>
           <div className="command-header-left">
             <button
               type="button"
@@ -202,11 +240,25 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <Link href="/docs">Docs</Link>
             <Link href="/whitepaper">Whitepaper</Link>
             <Link href="/safety">Safety</Link>
+            <Link href="/about">About</Link>
+            <Link href="/faq">FAQ</Link>
             <a href="https://github.com/Alitiora-Initiative/WELP-UP" target="_blank" rel="noreferrer">Source <ArrowUpRight size={12} /></a>
           </div>
-          <small>Digital assets can lose all value. Review every wallet transaction.</small>
+          <small>Solana {ACTIVE_CLUSTER === 'devnet' ? 'Devnet' : 'Mainnet'} · Wallet Standard / Trust Wallet signing · No server-side private keys · Digital assets can lose all value.</small>
         </footer>
       </div>
+      <nav className="command-mobile-bottom-nav" aria-label="Primary mobile navigation">
+        {mobileNavItems.map((item) => {
+          const active = isActivePath(pathname, item.href);
+          const Icon = item.icon;
+          return (
+            <Link href={item.href} key={item.href} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={() => setMobileOpen(false)}>
+              <Icon size={18} strokeWidth={1.9} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

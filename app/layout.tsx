@@ -7,27 +7,26 @@ import './terminal.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://welpup.fun'),
-  title: { default: 'WELP UP! — Solana Market Console', template: '%s · WELP UP!' },
-  description: 'A non-custodial Solana market console with live Jupiter data, published rule scores and wallet-approved swaps.',
+  title: { default: 'WELP UP! — Meteora DBC Launchpad', template: '%s · WELP UP!' },
+  description: 'A non-custodial Solana launchpad built on Meteora Dynamic Bonding Curve and DAMM v2. Connected-wallet signing, live on-chain pool data and verified fee state.',
   applicationName: 'WELP UP!',
-  keywords: ['Solana', 'Jupiter', 'market scanner', 'token research', 'wallet-approved swap'],
+  keywords: ['Solana', 'Meteora', 'Dynamic Bonding Curve', 'DAMM v2', 'non-custodial launchpad', 'Wallet Standard', 'Trust Wallet'],
   alternates: { canonical: 'https://welpup.fun' },
   openGraph: {
     type: 'website',
     url: 'https://welpup.fun',
     siteName: 'WELP UP!',
-    title: 'WELP UP! — Solana Market Console',
-    description: 'Live Solana market data, transparent rule scores and wallet-approved execution.',
+    title: 'WELP UP! — Meteora DBC Launchpad',
+    description: 'A non-custodial Solana launchpad built on Meteora DBC and DAMM v2.',
     images: [{ url: '/welp-up-logo.svg', width: 512, height: 512, alt: 'WELP UP! logo' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'WELP UP! — Solana Market Console',
-    description: 'Live Solana market data, transparent rule scores and wallet-approved execution.',
+    title: 'WELP UP! — Meteora DBC Launchpad',
+    description: 'Connected-wallet signing and live on-chain Meteora DBC pool data.',
   },
   robots: { index: true, follow: true },
   icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: [{ url: '/icon.svg', type: 'image/svg+xml' }] },
-
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
