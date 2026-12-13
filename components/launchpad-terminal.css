@@ -9,7 +9,8 @@
 .wl-hero-primary,.wl-hero-secondary { display:inline-flex; align-items:center; gap:8px; min-height:39px; padding:0 14px; border-radius:7px; font-size:11px; font-weight:700; }
 .wl-hero-primary { background:#c6ff3e; color:#11180a; }
 .wl-hero-secondary { border:1px solid #303b31; color:#cbd6cb; background:#111713; }
-.wl-hero-stats { display:grid; gap:9px; }
+.wl-hero-stats { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.wl-hero-stats>div:first-child { grid-column:1/-1; }
 .wl-hero-stats>div { display:grid; grid-template-columns:1fr auto; gap:5px 12px; padding:13px 15px; border:1px solid #26312b; border-radius:9px; background:linear-gradient(130deg,#121915,#0c100e); }
 .wl-hero-stats span { color:#839188; font:8px var(--terminal-mono,monospace); letter-spacing:.1em; }
 .wl-hero-stats strong { grid-column:2; grid-row:1/3; align-self:center; color:#eff5ed; font:700 18px var(--terminal-display,sans-serif); }
