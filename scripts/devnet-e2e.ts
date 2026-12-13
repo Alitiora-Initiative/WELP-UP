@@ -411,6 +411,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
   const result = report as {
     configAddress: string;
+    payerAddress: string;
     configSignature: string;
     mint: string;
     pool: string;
@@ -431,6 +432,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
   if (outputPath) {
     await appendFile(outputPath, [
       'config_address=' + result.configAddress,
+      'payer_address=' + result.payerAddress,
       'mint=' + result.mint,
       'pool=' + result.pool,
       'config_signature=' + result.configSignature,
@@ -462,6 +464,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '',
     '- **Status:** on-chain lifecycle checks passed',
     '- **Cluster:** Devnet',
+    '- **Ephemeral test signer / Devnet fee claimer:** [' + result.payerAddress + '](' + explorerAddress(result.payerAddress) + ')',
     '- **Funding at start:** ' + solString(BigInt(result.fundingBalanceLamports)) + ' SOL',
     '- **PoolConfig:** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
     '- **PoolConfig creation:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')',
@@ -567,6 +570,7 @@ async function main(): Promise<void> {
 
     const report = {
       configAddress: config.address,
+      payerAddress: payer.publicKey.toBase58(),
       configSignature: config.signature,
       mint: pool.mint.toBase58(),
       pool: pool.pool.toBase58(),
