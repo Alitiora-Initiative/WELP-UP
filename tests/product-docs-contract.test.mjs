@@ -34,7 +34,7 @@ test('launchpad routes and runtime use only existing Helius and Pinata secret na
   );
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /DBC_CONFIG_ADDRESS = getActiveDbcConfig\(\)/);
-  assert.match(config, /: 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(metadata, /PINATA_JWT/);
