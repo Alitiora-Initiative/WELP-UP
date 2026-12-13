@@ -55,7 +55,7 @@ function makeConfig() {
   view.setBigUint64(264, 35_000_000_000n, true);
   view.setBigUint64(280, 206_240_868_561_779_742n, true);
   view.setBigUint64(392, 78_262_906_951_996_693n, true);
-  view.setBigUint64(408, 100_000n, true);
+  view.setBigUint64(408, 206_240_868_561_779_742n, true);
   view.setBigUint64(424, 100_000n, true);
   view.setBigUint64(344, 1_000_000_000_000_000n, true);
   view.setBigUint64(352, 1_000_000_000_000_000n, true);
