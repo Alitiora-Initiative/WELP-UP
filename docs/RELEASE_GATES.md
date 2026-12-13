@@ -18,8 +18,9 @@
 
 ## Metadata upload
 
-- Image type matches PNG/JPEG/WEBP/GIF file signature, size is no more than 5 MB, and metadata fields and social URLs validate.
-- Image and JSON are both pinned through the existing `PINATA_JWT`.
+- Server-side signature/size validation confirms PNG/JPEG/WEBP/GIF and size no more than 5 MB before creating a signed URL restricted to that MIME and size.
+- Browser uploads the image directly to Pinata with the short-lived signed URL; no Pinata JWT is returned to the client.
+- Server pins the Metaplex-style JSON with the existing `PINATA_JWT`; metadata fields and social URLs are revalidated.
 - Returned CIDs are valid and metadata URI is within Metaplex token-metadata length limits.
 - Pinning a URI is not described as mint or pool creation.
 
