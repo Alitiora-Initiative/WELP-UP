@@ -8,6 +8,8 @@
  * ephemeral signer so that the partner-claim instruction can be executed.
  */
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { Buffer } from 'node:buffer';
 import BN from 'bn.js';
 import {
   BaseFeeMode,
@@ -28,7 +30,9 @@ import {
   Keypair,
   PublicKey,
   sendAndConfirmTransaction,
+  SystemProgram,
   Transaction,
+  TransactionInstruction,
 } from '@solana/web3.js';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import {
@@ -39,6 +43,9 @@ import {
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 const AIRDROP_LAMPORTS = 2 * LAMPORTS_PER_SOL;
+const POW_FAUCET_PROGRAM_ID = new PublicKey('PoWSNH2hEZogtCg1Zgm51FnkmJperzYDgPK4fvs8taL');
+const POW_DIFFICULTY_LIMIT = 3;
+const POW_MAX_CLAIMS = 160;
 const FIRST_BUY_LAMPORTS = 30_000_000;
 const FOLLOW_UP_BUY_LAMPORTS = 10_000_000;
 const SLIPPAGE_BPS = 500;
@@ -81,6 +88,209 @@ async function simulateAndSend(
     preflightCommitment: 'confirmed',
     maxRetries: 3,
   });
+}
+
+type DevnetFundingReport = {
+  initialFunding: { method: 'rpc_requestAirdrop' | 'solana_com_devnet_airdrop_api'; amountLamports: string; signature: string };
+  proofOfWorkClaims: Array<{ difficulty: number; rewardLamports: string; faucet: string; signature: string }>;
+  fundedBalanceLamports: string;
+};
+
+type PowFaucet = {
+  spec: PublicKey;
+  source: PublicKey;
+  difficulty: number;
+  amount: bigint;
+};
+
+function anchorDiscriminator(globalName: string): Buffer {
+  return createHash('sha256').update('global:' + globalName).digest().subarray(0, 8);
+}
+
+async function requestInitialDevnetFunding(
+  connection: Connection,
+  payer: Keypair,
+): Promise<DevnetFundingReport['initialFunding']> {
+  // The standard public Devnet RPC faucet now returns HTTP 410. Try it first
+  // so this job automatically starts using the RPC faucet again if restored.
+  try {
+    const signature = await connection.requestAirdrop(payer.publicKey, AIRDROP_LAMPORTS);
+    const latest = await connection.getLatestBlockhash('confirmed');
+    const confirmation = await connection.confirmTransaction({
+      signature,
+      blockhash: latest.blockhash,
+      lastValidBlockHeight: latest.lastValidBlockHeight,
+    }, 'confirmed');
+    if (confirmation.value.err) throw new Error('The Devnet requestAirdrop transaction failed.');
+    return { method: 'rpc_requestAirdrop', amountLamports: String(AIRDROP_LAMPORTS), signature };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/410|faucet is closed|requestairdrop/i.test(message)) {
+      throw new Error('The ephemeral Devnet wallet could not be funded through requestAirdrop: ' + message);
+    }
+  }
+
+  // Solana's current developer quickstart documents this one-time 0.02 SOL
+  // programmatic bootstrap endpoint for a brand-new Devnet address.
+  const response = await fetch('https://solana.com/api/devnet-airdrop', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ address: payer.publicKey.toBase58() }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const payload = await response.json().catch(() => ({})) as { signature?: string; error?: string };
+  if (!response.ok || !payload.signature) {
+    throw new Error(
+      'The public Devnet RPC faucet is closed (HTTP 410), and Solana’s one-time 0.02 SOL bootstrap endpoint did not fund this fresh ephemeral wallet: ' +
+      (payload.error || 'HTTP ' + response.status) +
+      '. No test transaction was sent.',
+    );
+  }
+  const latest = await connection.getLatestBlockhash('confirmed');
+  const confirmation = await connection.confirmTransaction({
+    signature: payload.signature,
+    blockhash: latest.blockhash,
+    lastValidBlockHeight: latest.lastValidBlockHeight,
+  }, 'confirmed');
+  if (confirmation.value.err) throw new Error('The Solana Devnet bootstrap funding transaction failed confirmation.');
+  return { method: 'solana_com_devnet_airdrop_api', amountLamports: '20000000', signature: payload.signature };
+}
+
+async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> {
+  const program = await connection.getAccountInfo(POW_FAUCET_PROGRAM_ID, 'confirmed');
+  if (!program?.executable) {
+    throw new Error('The documented Solana proof-of-work faucet program is not executable on Devnet.');
+  }
+
+  const accounts = await connection.getProgramAccounts(POW_FAUCET_PROGRAM_ID, {
+    commitment: 'confirmed',
+    filters: [{ dataSize: 17 }],
+  });
+  const candidates: PowFaucet[] = [];
+  for (const entry of accounts) {
+    const data = Buffer.from(entry.account.data);
+    if (data.length !== 17) continue;
+    const difficulty = data[8];
+    const amount = data.readBigUInt64LE(9);
+    if (difficulty < 1 || difficulty > POW_DIFFICULTY_LIMIT || amount < 890_880n) continue;
+    const [source] = PublicKey.findProgramAddressSync(
+      [Buffer.from('source'), entry.pubkey.toBuffer()],
+      POW_FAUCET_PROGRAM_ID,
+    );
+    candidates.push({ spec: entry.pubkey, source, difficulty, amount });
+  }
+
+  const balances = await Promise.all(candidates.map((item) => connection.getBalance(item.source, 'confirmed')));
+  return candidates
+    .map((item, index) => ({ ...item, balance: BigInt(balances[index]) }))
+    .filter((item) => item.balance >= item.amount)
+    .sort((a, b) => {
+      if (a.amount !== b.amount) return a.amount > b.amount ? -1 : 1;
+      return a.difficulty - b.difficulty;
+    });
+}
+
+async function claimPowReward(
+  connection: Connection,
+  payer: Keypair,
+  faucet: PowFaucet,
+): Promise<{ signature: string; signer: Keypair }> {
+  let signer = Keypair.generate();
+  let attempts = 0;
+  while (!signer.publicKey.toBase58().startsWith('A'.repeat(faucet.difficulty))) {
+    signer.secretKey.fill(0);
+    signer = Keypair.generate();
+    attempts += 1;
+    if (attempts > 5_000_000) {
+      signer.secretKey.fill(0);
+      throw new Error('Could not find a Devnet proof-of-work signer for difficulty ' + faucet.difficulty + '.');
+    }
+  }
+
+  const [receipt] = PublicKey.findProgramAddressSync(
+    [Buffer.from('receipt'), signer.publicKey.toBuffer(), Buffer.from([faucet.difficulty])],
+    POW_FAUCET_PROGRAM_ID,
+  );
+  const transaction = new Transaction().add(new TransactionInstruction({
+    programId: POW_FAUCET_PROGRAM_ID,
+    keys: [
+      { pubkey: payer.publicKey, isSigner: true, isWritable: true },
+      { pubkey: signer.publicKey, isSigner: true, isWritable: false },
+      { pubkey: receipt, isSigner: false, isWritable: true },
+      { pubkey: faucet.spec, isSigner: false, isWritable: false },
+      { pubkey: faucet.source, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: anchorDiscriminator('airdrop'),
+  }));
+
+  try {
+    const latest = await connection.getLatestBlockhash('confirmed');
+    transaction.feePayer = payer.publicKey;
+    transaction.recentBlockhash = latest.blockhash;
+    const simulation = await connection.simulateTransaction(transaction, [payer, signer]);
+    if (simulation.value.err) {
+      throw new Error(
+        'Proof-of-work faucet claim simulation failed: ' + JSON.stringify(simulation.value.err) +
+        ' ' + (simulation.value.logs ?? []).slice(-6).join(' | '),
+      );
+    }
+    const signature = await sendAndConfirmTransaction(connection, transaction, [payer, signer], {
+      commitment: 'confirmed',
+      preflightCommitment: 'confirmed',
+      maxRetries: 3,
+    });
+    return { signature, signer };
+  } catch (error) {
+    signer.secretKey.fill(0);
+    throw error;
+  }
+}
+
+async function fundEphemeralDevnetWallet(
+  connection: Connection,
+  payer: Keypair,
+): Promise<DevnetFundingReport> {
+  const initialFunding = await requestInitialDevnetFunding(connection, payer);
+  const target = BigInt(AIRDROP_LAMPORTS);
+  const proofOfWorkClaims: DevnetFundingReport['proofOfWorkClaims'] = [];
+  let balance = BigInt(await connection.getBalance(payer.publicKey, 'confirmed'));
+  let faucets = await discoverPowFaucets(connection);
+
+  while (balance < target && proofOfWorkClaims.length < POW_MAX_CLAIMS) {
+    const faucet = faucets.find((item) => item.amount > 0n);
+    if (!faucet) {
+      throw new Error(
+        'The ephemeral Devnet payer has only ' + balance.toString() +
+        ' lamports, and the public proof-of-work faucets with difficulty ≤ ' + POW_DIFFICULTY_LIMIT +
+        ' have no funded reward accounts. No WELP lifecycle transaction was sent.',
+      );
+    }
+
+    const { signature, signer } = await claimPowReward(connection, payer, faucet);
+    signer.secretKey.fill(0);
+    proofOfWorkClaims.push({
+      difficulty: faucet.difficulty,
+      rewardLamports: faucet.amount.toString(),
+      faucet: faucet.source.toBase58(),
+      signature,
+    });
+    balance = BigInt(await connection.getBalance(payer.publicKey, 'confirmed'));
+
+    // Refresh account balances: a faucet may be exhausted after a reward.
+    if (balance < target) {
+      faucets = await discoverPowFaucets(connection);
+    }
+  }
+
+  if (balance < target) {
+    throw new Error('The Devnet proof-of-work funding path stopped below the required 2 SOL test balance.');
+  }
+  return {
+    initialFunding,
+    proofOfWorkClaims,
+    fundedBalanceLamports: balance.toString(),
+  };
 }
 
 async function createPoolConfig(
@@ -292,14 +502,7 @@ async function main(): Promise<void> {
   let temporaryConfig: Keypair | null = null;
 
   try {
-    const airdropSignature = await connection.requestAirdrop(payer.publicKey, AIRDROP_LAMPORTS);
-    const airdropBlockhash = await connection.getLatestBlockhash('confirmed');
-    const airdropConfirmation = await connection.confirmTransaction({
-      signature: airdropSignature,
-      blockhash: airdropBlockhash.blockhash,
-      lastValidBlockHeight: airdropBlockhash.lastValidBlockHeight,
-    }, 'confirmed');
-    if (airdropConfirmation.value.err) throw new Error('The 2 SOL Devnet airdrop did not confirm.');
+    const funding = await fundEphemeralDevnetWallet(connection, payer);
 
     const permanentConfig = await verifyOrCreatePermanentConfig(connection, payer);
     const permanentPool = await createPoolWithFirstBuy({
@@ -371,7 +574,20 @@ async function main(): Promise<void> {
       status: 'DEVNET_E2E_PASSED',
       cluster: 'devnet',
       payer: payer.publicKey.toBase58(),
-      airdrop: { amountSol: 2, signature: airdropSignature, explorer: explorer(airdropSignature) },
+      funding: {
+        initialFunding: {
+          method: funding.initialFunding.method,
+          amountSol: (Number(funding.initialFunding.amountLamports) / LAMPORTS_PER_SOL).toString(),
+          signature: funding.initialFunding.signature,
+          explorer: explorer(funding.initialFunding.signature),
+        },
+        proofOfWorkClaims: funding.proofOfWorkClaims.map((claim) => ({
+          ...claim,
+          rewardSol: (Number(claim.rewardLamports) / LAMPORTS_PER_SOL).toString(),
+          explorer: explorer(claim.signature),
+        })),
+        finalPayerBalanceSol: (Number(funding.fundedBalanceLamports) / LAMPORTS_PER_SOL).toString(),
+      },
       permanentWelPConfig: {
         address: permanentConfig.address,
         createdByThisRun: Boolean(permanentConfig.signature),
