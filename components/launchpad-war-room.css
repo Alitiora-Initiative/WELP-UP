@@ -1,0 +1,57 @@
+.wl-war-room { width:min(100% - 42px,1440px); margin:0 auto; padding:30px 0 58px; color:#edf4ef; }
+.wl-war-back { display:flex; justify-content:space-between; align-items:center; color:#829188; font:8px var(--terminal-mono,monospace); letter-spacing:.1em; }
+.wl-war-back a { display:inline-flex; align-items:center; gap:6px; color:#a9b9a6; }
+.wl-war-hero { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin:23px 0 18px; }
+.wl-war-eyebrow { color:#93a38f; font:8px var(--terminal-mono,monospace); letter-spacing:.12em; }
+.wl-war-hero h1 { margin:9px 0 5px; color:#edf4eb; font:800 clamp(27px,4vw,44px) var(--terminal-display,sans-serif); letter-spacing:-.05em; }
+.wl-war-hero p { max-width:650px; margin:0; color:#839187; font-size:10px; line-height:1.7; }
+.wl-war-explorer { display:inline-flex; align-items:center; gap:6px; padding:9px 11px; border:1px solid #303a32; border-radius:6px; color:#bdcbba; font-size:9px; }
+.wl-war-error { margin:12px 0; padding:12px; border:1px solid #62453c; border-radius:7px; background:#1a1411; color:#dbab9a; font-size:10px; }
+.wl-war-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.wl-war-kpis>div { display:grid; gap:7px; padding:13px; border:1px solid #29332d; border-radius:7px; background:#101612; }
+.wl-war-kpis small { color:#7b897f; font:8px var(--terminal-mono,monospace); letter-spacing:.08em; }
+.wl-war-kpis strong { color:#e4ede2; font:700 15px var(--terminal-display,sans-serif); overflow-wrap:anywhere; }
+.wl-war-main-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:11px; margin-top:11px; }
+.wl-war-panel,.wl-war-progress-panel { min-width:0; padding:14px; border:1px solid #29332d; border-radius:8px; background:#0e1410; }
+.wl-war-panel-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.wl-war-panel-head>div { display:grid; gap:5px; }
+.wl-war-panel-head span { color:#77867b; font:8px var(--terminal-mono,monospace); letter-spacing:.09em; }
+.wl-war-panel-head h2 { margin:0; color:#e4ede3; font:700 14px var(--terminal-display,sans-serif); }
+.wl-war-panel-head>strong { color:#c6ff3e; font:700 21px var(--terminal-display,sans-serif); }
+.wl-onchain-tag { display:inline-flex; align-items:center; gap:6px; color:#b9d883!important; }
+.wl-onchain-tag i { width:5px; height:5px; border-radius:50%; background:#c6ff3e; }
+.wl-candle-chart { width:100%; height:auto; min-height:190px; overflow:visible; }
+.wl-chart-empty { display:grid; justify-items:center; align-content:center; gap:8px; min-height:220px; color:#82917f; text-align:center; }
+.wl-chart-empty strong { color:#e6ede2; font-size:11px; }
+.wl-chart-empty span { max-width:430px; color:#7f8d82; font-size:9px; line-height:1.6; }
+.wl-chart-foot { display:flex; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid #253029; color:#77857b; font-size:8px; }
+.wl-side-toggle { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:13px; padding:4px; border:1px solid #2a352d; border-radius:6px; background:#0a100c; }
+.wl-side-toggle button { min-height:29px; border:0; border-radius:4px; background:transparent; color:#809083; cursor:pointer; font-size:9px; }
+.wl-side-toggle button.active { background:#25331e; color:#c6ff3e; }
+.wl-trade-amount { display:grid; gap:6px; color:#9aaa9b; font-size:9px; }
+.wl-trade-amount input { min-height:38px; padding:0 10px; border:1px solid #2c382f; border-radius:5px; background:#0a100c; color:#e8efe6; font:12px var(--terminal-mono,monospace); }
+.wl-trade-meta { display:grid; gap:5px; margin-top:11px; padding:10px; border-radius:5px; background:#131b15; }
+.wl-trade-meta span { color:#718073; font-size:8px; }
+.wl-trade-meta b { color:#c9d6c5; font-size:9px; }
+.wl-trade-disabled { display:flex; justify-content:center; align-items:center; gap:7px; width:100%; min-height:37px; margin-top:12px; border:0; border-radius:5px; background:#283125; color:#86917b; cursor:not-allowed; font-size:9px; font-weight:800; opacity:.8; }
+.wl-trade-reason { margin:10px 0 0; color:#8e8b70; font-size:8px; line-height:1.65; }
+.wl-war-progress-panel { margin-top:11px; }
+.wl-war-progress-track { height:7px; margin-top:7px; overflow:hidden; border-radius:99px; background:#293329; }
+.wl-war-progress-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8ab94a,#d7ff69); }
+.wl-war-progress-panel p { margin:9px 0 0; color:#819083; font-size:8px; line-height:1.6; }
+.wl-war-lower-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:11px; }
+.wl-trade-tape,.wl-holder-list,.wl-audit-list { display:grid; gap:0; }
+.wl-trade-row,.wl-holder-list>div,.wl-audit-list>div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid #202923; color:#9ba99c; font-size:8px; }
+.wl-trade-row { grid-template-columns:auto minmax(0,1fr) auto auto; }
+.wl-trade-row>b { font:800 8px var(--terminal-mono,monospace); }
+.wl-trade-row>b.is-buy { color:#a4d65e; }
+.wl-trade-row>b.is-sell { color:#e38a80; }
+.wl-trade-row strong,.wl-holder-list b { color:#e0e9df; font:600 8px var(--terminal-mono,monospace); }
+.wl-trade-row a { color:#819180; }
+.wl-holder-list>div span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wl-audit-list>div strong { color:#d1e2c5; font:600 8px var(--terminal-mono,monospace); text-align:right; }
+.wl-audit-note { margin:10px 0 0; color:#7c897e; font-size:8px; line-height:1.6; }
+.wl-war-empty { padding:19px 8px; color:#849285; font-size:9px; text-align:center; }
+.wl-war-loading { display:flex; align-items:center; justify-content:center; gap:8px; min-height:200px; color:#91a08f; font-size:10px; }
+@media(max-width:1000px) { .wl-war-main-grid { grid-template-columns:1fr; } }
+@media(max-width:760px) { .wl-war-room { width:calc(100% - 28px); } .wl-war-kpis { grid-template-columns:1fr 1fr; } .wl-war-lower-grid { grid-template-columns:1fr; } .wl-war-hero { align-items:flex-start; flex-direction:column; } }
