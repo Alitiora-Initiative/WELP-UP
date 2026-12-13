@@ -13,6 +13,7 @@ test('manual swap documentation does not reintroduce a WELP buy-size ceiling', (
   assert.match(safety, /No WELP max/);
   assert.doesNotMatch(safety, /0\.02\s*SOL|web buy limit is/i);
   assert.match(readme, /No WELP per-buy upper amount/);
+  assert.doesNotMatch(readme, /0\\.02\\s*SOL/);
 });
 
 test('production Meteora is documented as read-only and PumpPortal as a separate path', () => {
