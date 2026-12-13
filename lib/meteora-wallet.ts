@@ -238,18 +238,17 @@ export type TrustWalletSolanaProvider = {
   signTransaction?: (transaction: Transaction) => Promise<Transaction>;
 };
 
-declare global {
-  interface Window {
-    trustwallet?: { solana?: TrustWalletSolanaProvider };
-    solana?: TrustWalletSolanaProvider;
-  }
-}
+type TrustWalletWindow = Window & {
+  trustwallet?: { solana?: TrustWalletSolanaProvider };
+  solana?: TrustWalletSolanaProvider;
+};
 
 export function getTrustWalletSolanaProvider(): TrustWalletSolanaProvider | null {
   if (typeof window === 'undefined') return null;
-  const embedded = window.trustwallet?.solana;
+  const walletWindow = window as TrustWalletWindow;
+  const embedded = walletWindow.trustwallet?.solana;
   if (embedded) return embedded;
-  const injected = window.solana;
+  const injected = walletWindow.solana;
   return injected?.isTrust === true || injected?.isTrustWallet === true ? injected : null;
 }
 
