@@ -8,6 +8,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
 import { calculateFeeWindow, calculateMarketCapQuote, calculateQuoteUsd, formatExponentialFeePercent } from '@/lib/launchpad-economics';
+import { LAUNCHPAD_TARGETS } from '@/src/config/launchpad';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
@@ -108,6 +109,11 @@ export async function GET() {
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
         launchTransactionsEnabled: false,
         blockers: snapshot.blockers,
+      },
+      launchpadTargets: {
+        initialVirtualMarketCapSol: LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol,
+        graduationMarketCapSol: LAUNCHPAD_TARGETS.graduationMarketCapTargetSol,
+        migrationQuoteThresholdSol: '35',
       },
       solUsd: await getSolUsd(),
       total: 0,
@@ -253,6 +259,8 @@ export async function GET() {
       configAddress: snapshot.address,
       partnerFeeClaimer: snapshot.partnerFeeClaimer,
       migrationQuoteThresholdSol: snapshot.migrationQuoteThresholdSol,
+      initialVirtualMarketCapSol: snapshot.initialVirtualMarketCapSol,
+      graduationMarketCapSol: snapshot.graduationMarketCapSol,
       currentSlot,
       feeSchedule: {
         mode: snapshot.config.baseFee.mode,
