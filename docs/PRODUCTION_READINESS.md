@@ -38,9 +38,7 @@ Latest verified CI evidence (13 December 2026): on commit `280830507a0f651fb8762
 
 The latest Devnet lifecycle job still fails before any Meteora transaction is sent. Public `requestAirdrop` returns HTTP 500, the optional bootstrap endpoint returns HTTP 429, and the checked official difficulty-3 PoW faucet tiers have no funded reward balances. The ephemeral payer remains at zero lamports; no PoolConfig, test mint, buy, sell or fee-claim signature was produced. `DEVNET_DBC_CONFIG` remains blank. The Vercel check reports a deployment rate limit with a 24-hour retry window, so there is no verified preview deployment for this branch. No Mainnet transaction was submitted.
 
-The real Devnet E2E job fails before any Meteora transaction is sent. Public `requestAirdrop` returned HTTP 500, the optional Solana bootstrap endpoint returned HTTP 429, and the checked official difficulty-3 PoW faucet tiers had zero funded balances. The test wallet remained at zero SOL; no PoolConfig, test mint, buy, sell or fee-claim signature was produced. `DEVNET_DBC_CONFIG` therefore remains blank. No Mainnet transaction was submitted.
-
-Before enabling token transactions, obtain a permitted Devnet test balance without using Mainnet funds or persisting a private key, complete and verify the full Devnet create/buy/sell/creator-claim/partner-claim/migration lifecycle, independently reconcile the still-failing Snyk required check against the local compatibility fork; do not treat the clean npm audit as a substitute for this approval, independently review the PoolConfig economics and prove DAMM v2 position/escrow lock state.
+Before enabling token transactions: obtain a permitted Devnet test balance without using Mainnet funds or persisting a private key; complete and verify the full Devnet create/buy/sell/creator-claim/partner-claim/migration lifecycle; independently reconcile the still-failing Snyk required check against the local compatibility fork (a clean npm audit is not a substitute for that approval); review the PoolConfig economics; and prove the DAMM v2 position/escrow lock state.
 
 ## Deployment
 
