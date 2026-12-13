@@ -35,7 +35,10 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(env, /HELIUS_API_KEY=/);
   assert.match(env, /PINATA_JWT=/);
   assert.doesNotMatch(env, /JUPITER_API_KEY|WEBACY_API_KEY|METEORA_DBC_CONFIG_ADDRESS|SOLANA_RPC_URL/);
+  assert.doesNotMatch(env, /VERCEL_(?:TOKEN|ORG_ID|PROJECT_ID)=/);
   assert.match(solPrice, /api\.dexscreener\.com\/tokens\/v1\/solana/);
+  assert.match(read('lib/sol-usd-price.ts'), /quoteIsSol/);
+  assert.match(read('lib/sol-usd-price.ts'), /baseIsSol/);
   assert.match(poolRoute, /getAssetBatch/);
   assert.doesNotMatch(discovery, /\/api\/markets/);
   assert.match(cliRpc, /HELIUS_RPC_URL/);
