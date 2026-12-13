@@ -358,6 +358,23 @@ export function PartnerMainnetConfigCard() {
 
   if (MAINNET_DBC_CONFIG.trim()) return null;
 
+  // The full admin card is intentionally private to the configured partner
+  // wallet. In Trust Wallet's DApp browser, the small connect action below
+  // is only a gateway to reveal the card after the exact address is verified.
+  if (!activeAddress) {
+    if (!trustProvider?.connect) return null;
+    return (
+      <div className="wl-admin-partner-connect" aria-live="polite">
+        <button type="button" onClick={() => void connectTrustWallet()} disabled={connecting}>
+          <Wallet size={15} /> {connecting ? 'Connecting Trust Wallet…' : 'Connect partner Trust Wallet'}
+        </button>
+        {error ? <div className="wl-admin-config-error" role="alert">{error}</div> : null}
+      </div>
+    );
+  }
+
+  if (activeAddress !== PARTNER_FEE_CLAIMER) return null;
+
   return (
     <section className="wl-admin-config-card" aria-labelledby="wl-admin-config-title">
       <div className="wl-admin-config-head">
@@ -369,19 +386,7 @@ export function PartnerMainnetConfigCard() {
         </div>
       </div>
 
-      {!activeAddress ? (
-        <div className="wl-admin-config-connect">
-          <p>Connect the Trust Wallet that holds <code>{PARTNER_FEE_CLAIMER}</code>. The admin controls appear after the connected address is verified.</p>
-          <button type="button" onClick={() => void connectTrustWallet()} disabled={connecting}>
-            <Wallet size={16} /> {connecting ? 'Connecting…' : 'Connect Trust Wallet on Mainnet'}
-          </button>
-          {standardAddress && standardAddress !== PARTNER_FEE_CLAIMER ? (
-            <small>The connected site wallet does not match the configured partner address. Switch accounts before continuing.</small>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <div className="wl-admin-config-economics">
+      <div className="wl-admin-config-economics">
             <div><span>Graduation target</span><b>35 SOL quote reserve</b></div>
             <div><span>Pool creation fee</span><b>0.01 SOL (0.009 / 0.001)</b></div>
             <div><span>Anti-sniper schedule</span><b>20% → ~0.9945% / 120 slots</b></div>
@@ -424,8 +429,6 @@ export function PartnerMainnetConfigCard() {
               )}
             </>
           )}
-        </>
-      )}
 
       {loadingSaved ? <div className="wl-admin-config-status">Checking the saved Mainnet config address…</div> : null}
       {error ? <div className="wl-admin-config-error" role="alert">{error}</div> : null}
