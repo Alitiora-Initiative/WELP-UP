@@ -16,15 +16,17 @@ This roadmap separates implemented read paths from future transaction capabiliti
 - [x] Metadata image validation and image+JSON IPFS pinning with the existing `PINATA_JWT`.
 - [x] Discovery terminal, create-coin metadata studio, token war room, fee telemetry dashboard and wallet holdings view.
 - [x] Read-only operator config validation, fee scan and migration threshold preflight scripts.
+- [x] Partner-only Mainnet PoolConfig initializer card on `/rewards`: `createConfig2`, live rent/fee estimate, exact transaction simulation, Trust Wallet/Wallet Standard signature, on-chain verification and one-tap address copy.
 - [x] Regression tests for the DBC decoders, integer economics, metadata upload contract and transaction safety boundaries.
 
 ## Phase 1 — runtime readiness
 
 1. Configure the existing Helius and Pinata credentials in the Vercel project (no new secret names).
-2. Initialize a partner-owned PoolConfig using a partner-authorized signing flow outside this no-private-key CLI. Set only its public address in `src/config/launchpad.ts`.
-3. Independently verify every required PoolConfig field: SPL token type, six decimals, fixed-supply setting, mint/metadata authority policy, zero transfer-fee configuration, quote mint, migration option and threshold, 18/125 SOL Q64.64 start/migration FDV, non-empty monotonic curve, creation fee and its program-enforced 90/10 destination split, exponential fee scheduler and activation point, quote collection mode, creator/partner fee split, LP vesting configuration and both permanent-lock allocations.
-4. Confirm mainnet and preview cluster configuration are not mixed. The public config must point at the same network as the server RPC.
-5. Validate pool pagination/rate usage and compare sampled reads against an independent Solana explorer/provider.
+2. Copy the Mainnet address from the verified Rewards admin card into `MAINNET_DBC_CONFIG`, then redeploy.
+3. Initialize or verify the Devnet partner-owned PoolConfig using a partner-authorized signing flow. Set only the public address in `DEVNET_DBC_CONFIG`.
+4. Independently verify every required PoolConfig field: SPL token type, six decimals, fixed-supply setting, mint/metadata authority policy, zero transfer-fee configuration, quote mint, migration option and threshold, 18/125 SOL Q64.64 start/migration FDV, non-empty monotonic curve, creation fee and its program-enforced 90/10 destination split, exponential fee scheduler and activation point, quote collection mode, creator/partner fee split, LP vesting configuration and both permanent-lock allocations.
+5. Confirm mainnet and preview cluster configuration are not mixed. The public config must point at the same network as the server RPC.
+6. Validate pool pagination/rate usage and compare sampled reads against an independent Solana explorer/provider.
 
 **Acceptance:** real config is decoded from the expected Meteora program; all profile fields match the approved spec; error and unconfigured modes remain explicit; no mock or synthetic pool data appears.
 
