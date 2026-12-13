@@ -298,7 +298,3 @@ export function LaunchpadDiscoveryTerminal() {
     </main>
   );
 }
-
-function shortAddress(value: string) {
-  return value.length > 15 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
-}
