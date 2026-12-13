@@ -80,8 +80,27 @@ function configMatchesTargets(
 ): boolean {
   if (!config || !config.feeClaimer.equals(expectedFeeClaimer)) return false;
   return config.quoteMint.equals(NATIVE_MINT)
+    && config.leftoverReceiver.equals(expectedFeeClaimer)
     && config.migrationOption === 1
+    && config.migrationFeePercentage === 0
+    && config.creatorMigrationFeePercentage === 0
     && config.migrationQuoteThreshold.toString() === expectedThreshold
+    && config.collectFeeMode === 0
+    && config.activationType === 0
+    && config.tokenDecimal === WELP_CURVE_TARGETS.baseDecimals
+    && config.tokenType === 0
+    && config.quoteTokenFlag === 0
+    && config.fixedTokenSupplyFlag === 1
+    && config.tokenUpdateAuthority === 1
+    && config.preMigrationTokenSupply.toString() === '1000000000000000'
+    && config.postMigrationTokenSupply.toString() === '1000000000000000'
+    && config.transferFeeFlag === 0
+    && config.transferFeeBasisPoints === 0
+    && config.enableFirstSwapWithMinFee === 0
+    && config.poolCreationFee.toString() === '10000000'
+    && config.poolFees.dynamicFee.initialized === 0
+    && config.partnerLiquidityVestingInfo.vestingPercentage === 0
+    && config.creatorLiquidityVestingInfo.vestingPercentage === 0
     && config.poolFees.baseFee.baseFeeMode === BaseFeeMode.FeeSchedulerExponential
     && config.poolFees.baseFee.firstFactor === WELP_CURVE_TARGETS.feePeriods
     && config.poolFees.baseFee.secondFactor.toString() === String(WELP_CURVE_TARGETS.periodFrequencySlots)
