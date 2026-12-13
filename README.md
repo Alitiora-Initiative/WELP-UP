@@ -60,10 +60,10 @@ A Solana CA is a mint address. Wallets and platforms may recognize it, but marke
 
 ## Meteora DBC launchpad integration
 
-WELP's Launch Studio is being extended toward **Meteora Dynamic Bonding Curve (DBC)** with **DAMM v2** as the graduation destination. The current code adds read-only partner `PoolConfig` verification and real on-chain `VirtualPool` discovery. It does not yet create DBC pools, execute DBC swaps, claim creator or partner fees, perform migration, or prove LP locking. Those actions remain disabled until SDK integration, Devnet lifecycle testing and security review are complete.
+WELP's Launch Studio is being extended toward **Meteora Dynamic Bonding Curve (DBC)** with **DAMM v2** as the graduation destination. It now includes read-only partner `PoolConfig` verification, real on-chain `VirtualPool` discovery, a creator launch draft/review workspace, and a tested Wallet Standard legacy-transaction signing bridge. It still does not compose or submit DBC create-pool, first-buy, swap, fee-claim or migration transactions. Those actions remain disabled until the Meteora SDK adapter, browser-only mint partial-signing, Devnet lifecycle testing and security review are complete.
 
 Set `METEORA_DBC_CONFIG_ADDRESS` as a server-only environment variable for the same network selected by `SOLANA_RPC_URL`. Discovery fails closed when the config address is missing, invalid or does not match the published DBC account layout. Read [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) for account offsets, SDK paths, migration-threshold notes and release gates.
 
 The existing PumpPortal path is retained as a collapsed **legacy external Pump.fun integration**. It is separate from Meteora DBC and must not be described as a WELP-managed DBC launch or DAMM v2 graduation.
 
-Read-only decoder fixture tests: `npm run test:meteora-dbc`. Passing these fixtures does not certify a live partner config, transaction builder or Mainnet readiness.
+Read-only DBC decoder fixtures: `npm run test:meteora-dbc`. Wallet bridge fixtures: `npm run test:meteora-wallet`. These tests do not certify a live partner config, SDK transaction builder or Mainnet readiness.

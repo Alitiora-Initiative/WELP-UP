@@ -23,7 +23,8 @@
     "prepare": "node scripts/install-git-hooks.mjs",
     "test:git-hooks": "node --experimental-strip-types --test tests/git-hooks.test.mjs",
     "test:webacy-security": "node --experimental-strip-types --test tests/webacy-security.test.mjs",
-    "test:meteora-dbc": "node --experimental-strip-types --test tests/meteora-dbc.test.mjs"
+    "test:meteora-dbc": "node --experimental-strip-types --test tests/meteora-dbc.test.mjs",
+    "test:meteora-wallet": "node --experimental-strip-types --test tests/meteora-wallet.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",

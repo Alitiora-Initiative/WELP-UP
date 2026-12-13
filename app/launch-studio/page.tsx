@@ -1,29 +1,35 @@
 import Link from 'next/link';
-import { ArrowUpRight, CircleDashed, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronRight, CircleDashed, LockKeyhole, ShieldCheck, Wallet } from 'lucide-react';
 import { LaunchStudioCreatorStudio } from '@/components/LaunchStudioCreatorStudio';
 import { MeteoraDcbLaunchpad } from '@/components/MeteoraDcbLaunchpad';
 import './launch-studio.css';
 
 export const dynamic = 'force-dynamic';
 
-const releaseStages = [
+const phaseTwoStages = [
   {
     number: '01',
-    label: 'Verified partner configuration',
-    detail: 'Read the configured PoolConfig from Solana RPC and validate its DBC owner, discriminator, WSOL quote mint, fixed-supply flag and DAMM v2 migration option.',
-    state: 'Read-only',
+    label: 'Wallet Standard bridge',
+    detail: 'The connected browser wallet can be checked for legacy transaction signing and sign-and-send support without exporting keys.',
+    state: 'Implemented',
+    icon: Wallet,
+    tone: 'ready',
   },
   {
     number: '02',
-    label: 'Wallet-signed DBC launches and swaps',
-    detail: 'Gated until the Meteora SDK transaction layer is integrated with the existing Solana Kit wallet runtime and passes end-to-end Devnet simulation.',
-    state: 'Disabled',
+    label: 'Meteora SDK transaction builder',
+    detail: 'Pool creation, mint partial-signing and first-buy composition still need the pinned SDK adapter and reviewed partner configuration.',
+    state: 'In progress',
+    icon: CircleDashed,
+    tone: 'working',
   },
   {
     number: '03',
-    label: 'DAMM v2 graduation and fee claims',
-    detail: 'Migration, LP-lock verification, creator claims and partner claims remain disabled until transaction flows and on-chain proofs are implemented.',
-    state: 'Disabled',
+    label: 'Devnet lifecycle simulation',
+    detail: 'Create, buy, sell, reserve accounting, migration and fee-claim paths must pass simulation before launch controls can be enabled.',
+    state: 'Locked',
+    icon: LockKeyhole,
+    tone: 'locked',
   },
 ];
 
@@ -31,45 +37,63 @@ export default function LaunchStudioPage() {
   return (
     <main className="launchpad-page-v2">
       <section className="lp-hero-v2">
-        <div>
-          <p className="lp-kicker">WELP UP / METEORA DBC LAUNCHPAD</p>
-          <h1>Build the launch.<span> Verify the curve.</span></h1>
+        <div className="lp-hero-copy">
+          <p className="lp-kicker"><span /> WELP UP / SOLANA LAUNCH STUDIO</p>
+          <h1>Make your launch<br /><span>mean something.</span></h1>
           <p>
-            WELP is adding Meteora Dynamic Bonding Curve as its launchpad protocol, with DAMM v2 as the graduation destination. This release begins with direct, read-only on-chain discovery. Token creation, swaps and fee claims are not presented as live before their transaction builders are verified.
+            A creator workspace for Meteora Dynamic Bonding Curve. Shape your token identity, review the partner configuration, and follow its journey from virtual curve to DAMM v2.
           </p>
+          <div className="lp-hero-actions">
+            <a className="lp-hero-primary" href="#dbc-launch-workspace">Open launch workspace <ChevronRight size={16} /></a>
+            <Link className="lp-hero-secondary" href="/docs">Read protocol docs <ArrowUpRight size={14} /></Link>
+          </div>
         </div>
-        <div className="lp-hero-state">
-          <strong><CircleDashed size={13} /> DBC INTEGRATION TRACK</strong>
-          <small>Live account reads require a valid partner config and Solana RPC. All state-changing DBC actions remain disabled.</small>
+        <div className="lp-hero-art" aria-label="Meteora DBC to DAMM v2 launch flow">
+          <span className="lp-art-orbit lp-art-orbit--outer" />
+          <span className="lp-art-orbit lp-art-orbit--inner" />
+          <div className="lp-art-core"><b>W</b><small>WELP UP</small></div>
+          <div className="lp-art-node lp-art-node--one"><span>01</span><b>DBC</b><small>VIRTUAL CURVE</small></div>
+          <div className="lp-art-node lp-art-node--two"><span>02</span><b>DAMM v2</b><small>GRADUATED POOL</small></div>
+          <div className="lp-art-caption">FROM IDEA TO ON-CHAIN</div>
         </div>
       </section>
+
+      <div className="lp-phase-bar">
+        <div><span className="lp-phase-dot" /><b>PHASE 02</b><span>Wallet transaction bridge</span></div>
+        <span className="lp-phase-status"><ShieldCheck size={13} /> Non-custodial by design</span>
+      </div>
 
       <MeteoraDcbLaunchpad />
 
-      <section className="lp-discovery-v2 glass-panel" aria-labelledby="lp-stages-title">
+      <section className="lp-phase-two glass-panel" aria-labelledby="lp-phase-two-title">
         <div className="lp-section-head-v2">
           <div>
-            <p className="lp-kicker">RELEASE GATES</p>
-            <h2 id="lp-stages-title">From configuration to graduation.</h2>
+            <p className="lp-kicker">BUILD STATUS / PHASE 02</p>
+            <h2 id="lp-phase-two-title">From review to wallet signature.</h2>
+            <p className="lp-section-copy">The wallet signing interface is now connected to the Launch Studio. The SDK transaction builder and on-chain lifecycle still have to pass their release gates.</p>
           </div>
-          <Link className="launchpad-text-link" href="/docs">Read project docs <ArrowUpRight size={14} /></Link>
+          <span className="lp-phase-label">PHASE 02 / ACTIVE DEVELOPMENT</span>
         </div>
-        <div className="lp-stage-grid">
-          {releaseStages.map((stage) => (
-            <article className="lp-stage" key={stage.number}>
-              <span>{stage.number}</span>
-              <div><strong>{stage.label}</strong><p>{stage.detail}</p></div>
-              <small>{stage.state}</small>
-            </article>
-          ))}
+        <div className="lp-phase-grid">
+          {phaseTwoStages.map((stage) => {
+            const Icon = stage.icon;
+            return (
+              <article className={`lp-phase-card lp-phase-card--${stage.tone}`} key={stage.number}>
+                <div className="lp-phase-card-top"><span>{stage.number}</span><Icon size={17} /></div>
+                <strong>{stage.label}</strong>
+                <p>{stage.detail}</p>
+                <small>{stage.state}</small>
+              </article>
+            );
+          })}
         </div>
-        <p className="lp-raw-note"><ShieldCheck size={14} /> Account discovery is not a token security audit or a guarantee of liquidity, fair distribution or graduation.</p>
+        <p className="lp-phase-footnote"><CheckCircle2 size={14} /> Existing Pump.fun/PumpPortal creation remains separate from the Meteora DBC launch path.</p>
       </section>
 
       <details className="lp-legacy-launch-details">
-        <summary><LockKeyhole size={14} /> Existing external Pump.fun launch flow (legacy and separate from Meteora DBC)</summary>
+        <summary><LockKeyhole size={14} /> Legacy external Pump.fun launch flow (separate protocol)</summary>
         <div className="lp-legacy-launch-copy">
-          <p>The existing PumpPortal integration is retained for compatibility. It creates tokens on the public Pump.fun bonding curve; it is not a WELP-operated curve, not a Meteora DBC launch and not part of WELP-controlled DAMM v2 graduation.</p>
+          <p>This is the existing PumpPortal integration for the public Pump.fun bonding curve. It is not a Meteora DBC launch, does not use the DBC partner configuration, and does not control DAMM v2 graduation.</p>
           <LaunchStudioCreatorStudio />
         </div>
       </details>

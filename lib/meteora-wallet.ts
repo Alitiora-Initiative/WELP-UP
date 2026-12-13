@@ -1,0 +1,107 @@
+import { encodeBase58 } from '@/lib/meteora-dbc';
+
+export type MeteoraWalletAccount = {
+  address: string;
+  chains?: readonly string[];
+  features?: readonly string[];
+};
+
+export type MeteoraSignAndSendRequest = {
+  transaction: Uint8Array;
+  account: MeteoraWalletAccount;
+  chain: string;
+  options?: {
+    preflightCommitment?: 'processed' | 'confirmed' | 'finalized';
+    skipPreflight?: boolean;
+    maxRetries?: number;
+  };
+};
+
+export type MeteoraSignAndSendResult = {
+  signature: Uint8Array;
+};
+
+export type MeteoraSignAndSendFeature = {
+  version: string;
+  supportedTransactionVersions?: readonly ('legacy' | 0)[];
+  signAndSendTransaction: (
+    ...requests: MeteoraSignAndSendRequest[]
+  ) => Promise<MeteoraSignAndSendResult[]>;
+};
+
+export type MeteoraWallet = {
+  chains: readonly string[];
+  features: Record<string, unknown>;
+};
+
+export type MeteoraWalletCapability = {
+  supported: boolean;
+  chain: string;
+  transactionVersion: 'legacy';
+  reason: string;
+};
+
+const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
+
+export function getMeteoraWalletCapability(
+  wallet: MeteoraWallet | null | undefined,
+  account: MeteoraWalletAccount | null | undefined,
+  chain: string,
+): MeteoraWalletCapability {
+  const base = { chain, transactionVersion: 'legacy' as const };
+  if (!wallet || !account) {
+    return { ...base, supported: false, reason: 'Connect a Solana wallet to check its signing features.' };
+  }
+  if (!wallet.chains.includes(chain) || (account.chains && !account.chains.includes(chain))) {
+    return { ...base, supported: false, reason: `The connected wallet account does not support ${chain}.` };
+  }
+
+  const feature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
+  if (!feature || typeof feature.signAndSendTransaction !== 'function') {
+    return { ...base, supported: false, reason: 'This wallet does not expose the Solana sign-and-send transaction feature.' };
+  }
+  if (!feature.supportedTransactionVersions?.includes('legacy')) {
+    return { ...base, supported: false, reason: 'This wallet does not advertise legacy transaction support required by the Meteora DBC SDK.' };
+  }
+  if (account.features && !account.features.includes(SIGN_AND_SEND_FEATURE)) {
+    return { ...base, supported: false, reason: 'The selected wallet account does not permit sign-and-send transactions.' };
+  }
+
+  return { ...base, supported: true, reason: 'Wallet Standard can sign and submit legacy Solana transactions for this connected account.' };
+}
+
+/**
+ * Pass an SDK-built legacy transaction to the connected Wallet Standard
+ * provider without changing its message or adding instructions.
+ *
+ * The caller must build the transaction from the reviewed user intent,
+ * apply any required non-wallet partial signatures first, and simulate it
+ * before calling this function.
+ */
+export async function signAndSendMeteoraTransaction(params: {
+  wallet: MeteoraWallet;
+  account: MeteoraWalletAccount;
+  chain: string;
+  transaction: Uint8Array;
+}): Promise<{ signature: string }> {
+  if (!(params.transaction instanceof Uint8Array) || params.transaction.length === 0) {
+    throw new TypeError('A serialized legacy transaction is required.');
+  }
+
+  const capability = getMeteoraWalletCapability(params.wallet, params.account, params.chain);
+  if (!capability.supported) throw new Error(capability.reason);
+
+  const feature = params.wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature;
+  const outputs = await feature.signAndSendTransaction({
+    transaction: params.transaction,
+    account: params.account,
+    chain: params.chain,
+    options: { preflightCommitment: 'confirmed', skipPreflight: false, maxRetries: 3 },
+  });
+
+  const signature = outputs[0]?.signature;
+  if (!(signature instanceof Uint8Array) || signature.length !== 64) {
+    throw new Error('The connected wallet returned an invalid Solana transaction signature.');
+  }
+  return { signature: encodeBase58(signature) };
+}
