@@ -24,6 +24,10 @@ type Detail = {
     spotPriceSol: string | null;
     progressBps: number;
     progressPercent: string;
+    activationPoint: string;
+    antiSniperActive: boolean;
+    antiSniperSlotsRemaining: number;
+    antiSniperSecondsEstimate: number;
     hasSwap: boolean;
     creatorQuoteFeesSol: string;
     partnerQuoteFeesSol: string;
@@ -165,6 +169,7 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
             </aside>
           </section>
 
+          {!migrated && pool.antiSniperActive ? <section className="wl-anti-sniper-banner"><Clock3 size={16} /><div><strong>Anti-sniper fee window active</strong><span>{pool.antiSniperSlotsRemaining} slots remaining · approximately {Math.ceil(pool.antiSniperSecondsEstimate)} seconds at 0.4 seconds per slot. Slot count is authoritative; seconds are an estimate.</span></div></section> : null}
           <section className="wl-war-progress-panel">
             <div className="wl-war-panel-head"><div><span>GRADUATION TRACKER</span><h2>{migrated ? 'Curve migrated to DAMM v2' : 'Bonding curve progress'}</h2></div><strong>{migrated ? '100%' : pool.progressPercent + '%'}</strong></div>
             <div className="wl-war-progress-track"><span style={{ width: (migrated ? 100 : Math.min(100, pool.progressBps / 100)) + '%' }} /></div>
