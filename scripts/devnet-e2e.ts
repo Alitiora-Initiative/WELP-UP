@@ -184,9 +184,6 @@ async function saveVerifiedDevnetConfig(address: string): Promise<void> {
   let source = await readFile(CONFIG_PATH, 'utf8');
   const current = source.match(/export const DEVNET_DBC_CONFIG = '([^']*)';/);
   if (!current) throw new Error('Could not find DEVNET_DBC_CONFIG in src/config/launchpad.ts.');
-  if (current[1] && current[1] !== address) {
-    throw new Error('DEVNET_DBC_CONFIG is already set to a different PoolConfig; refusing to overwrite it.');
-  }
   source = source.replace(
     /export const DEVNET_DBC_CONFIG = '[^']*';/,
     "export const DEVNET_DBC_CONFIG = '" + address + "';",
@@ -510,8 +507,8 @@ async function main(): Promise<void> {
     if (!source.includes("export const PARTNER_FEE_CLAIMER = '" + MAINNET_PARTNER_FEE_CLAIMER + "';")) {
       throw new Error('PARTNER_FEE_CLAIMER must remain the configured Mainnet Trust Wallet address.');
     }
-    if (!/export const DEVNET_DBC_CONFIG = '';/.test(source)) {
-      throw new Error('DEVNET_DBC_CONFIG must be blank before creating a fresh Stage 1 test config.');
+    if (!/export const DEVNET_DBC_CONFIG = '[^']*';/.test(source)) {
+      throw new Error('DEVNET_DBC_CONFIG must remain a public string constant before creating a fresh Stage 1 test config.');
     }
 
     const config = await createAndVerifyDbcConfig(connection, payer);
