@@ -1,3 +1,5 @@
+import { Connection, PublicKey, Transaction, type Signer } from '@solana/web3.js';
+
 export type MeteoraWalletAccount = {
   address: string;
   chains?: readonly string[];
@@ -122,4 +124,80 @@ export async function signAndSendMeteoraTransaction(params: {
     throw new Error('The connected wallet returned an invalid Solana transaction signature.');
   }
   return { signature: encodeSignatureBase58(signature) };
+}
+
+
+export class MeteoraSimulationError extends Error {
+  readonly logs: readonly string[];
+
+  constructor(message: string, logs: readonly string[] = []) {
+    super(message);
+    this.name = 'MeteoraSimulationError';
+    this.logs = logs;
+  }
+}
+
+/**
+ * Simulate the exact partially-signed SDK transaction before wallet approval,
+ * then ask the connected Wallet Standard account to sign and submit it.
+ * Extra keypairs are used only for SDK-required ephemeral mint/position signers.
+ */
+export async function simulateAndSignAndSendMeteoraTransaction(params: {
+  connection: Connection;
+  wallet: MeteoraWallet;
+  account: MeteoraWalletAccount;
+  chain: string;
+  transaction: Transaction;
+  partialSigners?: readonly Signer[];
+}): Promise<{ signature: string; simulationLogs: readonly string[] }> {
+  const capability = getMeteoraWalletCapability(params.wallet, params.account, params.chain);
+  if (!capability.supported) throw new Error(capability.reason);
+
+  if (!(params.transaction instanceof Transaction)) {
+    throw new TypeError('A Meteora web3.js legacy transaction is required.');
+  }
+
+  const feePayer = new PublicKey(params.account.address);
+  const latestBlockhash = await params.connection.getLatestBlockhash('confirmed');
+  params.transaction.feePayer = feePayer;
+  params.transaction.recentBlockhash = latestBlockhash.blockhash;
+
+  if (params.partialSigners?.length) {
+    params.transaction.partialSign(...params.partialSigners);
+  }
+
+  const simulation = await params.connection.simulateTransaction(params.transaction, {
+    commitment: 'confirmed',
+    sigVerify: false,
+    replaceRecentBlockhash: false,
+  });
+  const simulationLogs = simulation.value.logs ?? [];
+  if (simulation.value.err) {
+    throw new MeteoraSimulationError(
+      'Meteora transaction simulation failed: ' + JSON.stringify(simulation.value.err),
+      simulationLogs,
+    );
+  }
+
+  const transactionBytes = params.transaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  });
+  const { signature } = await signAndSendMeteoraTransaction({
+    wallet: params.wallet,
+    account: params.account,
+    chain: params.chain,
+    transaction: transactionBytes,
+  });
+
+  const confirmation = await params.connection.confirmTransaction({
+    signature,
+    blockhash: latestBlockhash.blockhash,
+    lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+  }, 'confirmed');
+  if (confirmation.value.err) {
+    throw new Error('Meteora transaction was submitted but confirmation failed: ' + JSON.stringify(confirmation.value.err));
+  }
+
+  return { signature, simulationLogs };
 }
