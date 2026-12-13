@@ -22,7 +22,7 @@ test('Meteora metadata follows a Metaplex-compatible JSON shape and uses WELP UP
   assert.equal(metadata.image, imageUri);
   assert.equal(metadata.external_url, 'https://welpup.fun');
   assert.deepEqual(metadata.properties.files, [{ uri: imageUri, type: 'image/png' }]);
-  assert.equal(metadata.website, input.website);
+  assert.equal(metadata.website, 'https://welpup.fun/');
   assert.equal(metadata.twitter, input.twitter);
   assert.equal(metadata.telegram, input.telegram);
   assert.equal('createdOn' in metadata, false);
