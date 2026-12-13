@@ -164,7 +164,7 @@ export async function GET() {
     return NextResponse.json({
       state: 'rpc_unavailable',
       error: 'HELIUS_RPC_URL and HELIUS_API_KEY are not configured in the existing deployment secrets.',
-      launchpadConfig: { address: snapshot.address, partnerFeeClaimer: snapshot.partnerFeeClaimer, launchTransactionsEnabled: false },
+      launchpadConfig: { address: snapshot.address, partnerFeeClaimer: snapshot.partnerFeeClaimer, launchTransactionsEnabled: true },
       solUsd: await getSolUsd(),
       total: 0,
       new: [],
