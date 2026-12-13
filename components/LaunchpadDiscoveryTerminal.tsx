@@ -44,6 +44,9 @@ type PoolFeed = {
   configAddress?: string;
   partnerFeeClaimer?: string;
   migrationQuoteThresholdSol?: string;
+  initialVirtualMarketCapSol?: string;
+  graduationMarketCapSol?: string;
+  launchpadTargets?: { initialVirtualMarketCapSol?: string; graduationMarketCapSol?: string; migrationQuoteThresholdSol?: string };
   solUsd?: number | null;
   total?: number;
   truncated?: boolean;
@@ -249,7 +252,9 @@ export function LaunchpadDiscoveryTerminal() {
         <div className="wl-hero-stats">
           <div><span>SOL / USD</span><strong>{solUsd ? '$' + solUsd.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</strong><small>Jupiter live price feed</small></div>
           <div><span>DBC POOLS</span><strong>{feed?.total ?? '—'}</strong><small>Verified against configured PoolConfig</small></div>
-          <div><span>MIGRATION THRESHOLD</span><strong>{feed?.migrationQuoteThresholdSol ? feed.migrationQuoteThresholdSol + ' SOL' : '—'}</strong><small>On-chain quote reserve target</small></div>
+          <div><span>INITIAL VIRTUAL FDV</span><strong>{feed?.initialVirtualMarketCapSol ? feed.initialVirtualMarketCapSol + ' SOL' : '~' + (feed?.launchpadTargets?.initialVirtualMarketCapSol ?? '18') + ' SOL'}</strong><small>{feed?.initialVirtualMarketCapSol ? 'Verified from PoolConfig sqrt_start_price' : 'Requested target · not verified yet'}</small></div>
+          <div><span>GRADUATION FDV</span><strong>{feed?.graduationMarketCapSol ? feed.graduationMarketCapSol + ' SOL' : '~' + (feed?.launchpadTargets?.graduationMarketCapSol ?? '125') + ' SOL'}</strong><small>{feed?.graduationMarketCapSol ? 'Verified from PoolConfig migration_sqrt_price' : 'Requested target · not verified yet'}</small></div>
+          <div><span>MIGRATION THRESHOLD</span><strong>{feed?.migrationQuoteThresholdSol ? feed.migrationQuoteThresholdSol + ' SOL' : '~' + (feed?.launchpadTargets?.migrationQuoteThresholdSol ?? '35') + ' SOL'}</strong><small>Quote-reserve target, not market cap</small></div>
         </div>
       </section>
 
