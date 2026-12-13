@@ -125,7 +125,7 @@
 
 
 /* Discovery and directory density across the Stage 1 device classes. */
-@media (min-width: 761px) and (max-width: 1366px) {
+@media (min-width: 640px) and (max-width: 1366px) {
   .wl-pool-boards,
   .wl-directory-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
