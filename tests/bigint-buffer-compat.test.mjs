@@ -17,6 +17,8 @@ test('big-endian and little-endian byte arrays decode to the expected unsigned B
 test('BigInt values encode to fixed-width big-endian and little-endian Buffers', () => {
   assert.deepEqual(toBufferBE(0xdeadbeefn, 8), Buffer.from('00000000deadbeef', 'hex'));
   assert.deepEqual(toBufferLE(0xdeadbeefn, 8), Buffer.from('efbeadde00000000', 'hex'));
+  assert.deepEqual(toBufferBE(0x1234567890n, 3), Buffer.from('567890', 'hex'));
+  assert.deepEqual(toBufferLE(0x1234567890n, 3), Buffer.from('907856', 'hex'));
   assert.deepEqual(toBufferBE(0n, 4), Buffer.alloc(4));
   assert.deepEqual(toBufferLE(0n, 4), Buffer.alloc(4));
 });
