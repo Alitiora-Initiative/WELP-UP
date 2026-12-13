@@ -184,6 +184,10 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
     if (config.tokenDecimals !== LAUNCHPAD_TARGETS.tokenDecimals) unsupported.push('The PoolConfig token decimals do not match the six-decimal launch profile.');
     if (config.tokenType !== 0) unsupported.push('The PoolConfig base token is not standard SPL Token.');
+    if (config.quoteTokenFlag !== 0) unsupported.push('The configured WSOL quote mint is not using the standard SPL Token program.');
+    if (config.transferFeeFlag !== 0 || config.transferFeeBasisPoints !== 0) {
+      unsupported.push('The PoolConfig includes a base-token transfer fee; the current launch target is a standard SPL token without transfer-fee extensions.');
+    }
     if (config.fixedTokenSupplyFlag !== 1) unsupported.push('The PoolConfig does not declare fixed token supply.');
     if (config.preMigrationTokenSupplyRaw !== targetSupplyRaw || config.postMigrationTokenSupplyRaw !== targetSupplyRaw) {
       unsupported.push('The PoolConfig pre- and post-migration supplies do not both equal 1,000,000,000 tokens at six decimals.');
