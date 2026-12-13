@@ -1,40 +1,40 @@
-# WELP UP — current system blueprint
+# WELP UP — current launchpad system blueprint
 
 **Revision:** 13 December 2026  
-**Target:** cross-device browser application for Solana market research, wallet-controlled swaps and a staged Meteora DBC Launch Studio.
+**Target:** cross-device, non-custodial Solana launchpad and DBC trading terminal.
 
-## 1. Product contract
+## 1. Runtime architecture
 
-WELP UP is a non-custodial interface. It reads public market/on-chain data, evaluates deterministic rules, prepares provider transactions and hands supported transactions to the connected wallet for explicit approval. It is not a custodian, broker, investment adviser, unattended trading daemon or guarantee of transaction execution.
+- **Frontend:** Next.js / React / TypeScript, existing Solana Kit Wallet Standard provider, responsive dark terminal.
+- **Public config:** `src/config/launchpad.ts` contains non-secret DBC PoolConfig and partner fee claimer addresses; they default to empty strings.
+- **RPC:** server-only Helius helper uses existing `HELIUS_RPC_URL` / `HELIUS_API_KEY`; no new environment secret names.
+- **Storage:** no application database. Solana RPC is the source of truth for pool state, reserves and recent transactions. Pinata stores creator image/metadata JSON via the existing `PINATA_JWT`.
+- **Pool reader:** verifies PoolConfig account ownership and data layout; discovers VirtualPool accounts by program ID, config offset and expected account size.
+- **Detail reader:** fetches recent signatures and parsed transactions, reconciles pre/post vault token balances, gets mint authority and largest token accounts.
+- **Pricing:** Q64.64 sqrt price and base/quote decimals with integer arithmetic. Mint total supply produces FDV; quote reserve produces migration progress.
+- **Fee view:** reads creator, partner and protocol quote-fee accumulators directly from DBC state.
+- **Wallet portfolio:** reads owner SOL and SPL/Token-2022 token accounts, then maps them against pools under the configured config.
+- **Transactions:** disabled until an audited SDK bridge and full Devnet lifecycle pass. No server signer.
 
-## 2. Runtime architecture
+## 2. Data invariants
 
-- **Frontend:** Next.js/React/TypeScript, responsive application shell and Solana Kit/Wallet Standard connection.
-- **Market data:** Jupiter Tokens API v2 and configured third-party market data; public RPC for on-chain state.
-- **Signals:** versioned `welp-market-quality-v2` weighted heuristic from 0–100, an 80-point eligibility floor, separate Watch and Blocked states, and explicit missing-data warnings; scoring never signs or submits.
-- **Swap service:** server validates inputs, screening status and WELP-owned referral settings before requesting a Jupiter v2 order. The connected browser wallet signs the exact order transaction. The manual amount has no WELP maximum, but wallet balance, network reserve, u64, slippage and price-impact requirements remain.
-- **AI analyst:** one-request read-only market snapshot. No tools, keys or transaction capability.
-- **Launch Studio:** main verifies Meteora DBC config and reads pools; no Meteora transaction is enabled in production main. PumpPortal/Pump.fun is a separate legacy provider integration.
-- **On-chain programs:** Anchor vault and treasury source is not a deployed production custody/fee system.
+1. Never fabricate a token, price, reserve, balance, trade, candle, fee accrual or migration state.
+2. Never infer a permanent LP lock from the DBC migrated flag.
+3. Show unavailable/unknown when a secret, RPC response, mint account or DAMM v2 position is missing.
+4. Keep raw on-chain quantities as integers; convert to decimal strings only for display.
+5. Do not label total-supply valuation as circulating market capitalization.
+6. Reconcile trades from pool-vault pre/post token-balance changes and exclude failed transactions.
+7. Cache pool read routes for five seconds with a ten-second stale-while-revalidate window.
 
-## 3. Transaction invariants
+## 3. Transaction invariants for the later SDK bridge
 
-1. Never receive or store a user's seed phrase or wallet private key.
-2. Bind order/transaction payer to the currently connected wallet.
-3. Use exact raw base units and checked integer arithmetic.
-4. Fail closed for unknown Webacy results, invalid/expired quotes, unsupported network/account state and missing fee configuration.
-5. Show quote amount, route, fee and minimum output before wallet handoff.
-6. Never retry an uncertain transaction without reconciliation against its signature and chain state.
-7. Do not mark a transaction successful until provider status and Solana signature/account evidence support it.
+1. Use only the connected wallet for transaction payer and user approvals.
+2. Create temporary mint keypairs in browser memory only; wipe secret bytes after use.
+3. Simulate the exact serialized message before asking the wallet to sign.
+4. Verify cluster, PoolConfig, quote mint, decimals, fee schedule, pool account, minimum output and slippage.
+5. Confirm the signature and reread resulting mint, pool, fee and position accounts.
+6. Do not silently retry an uncertain transaction; reconcile its signature and chain state first.
 
-## 4. Buy sizing
+## 4. Release gate
 
-The browser's manual Jupiter swap amount is not capped at 0.02 SOL by WELP. It is an exact user-entered amount, checked against wallet balance plus 0.003 SOL fee reserve and Solana's u64 raw-unit range. Jupiter liquidity and quote availability, Webacy screening, 50-bps dashboard slippage and the 2.5% price-impact check still constrain execution. This is not a bypass of wallet or protocol constraints.
-
-## 5. Meteora DBC design boundary
-
-The production path is read-only: verify PoolConfig ownership/layout/flags and discover actual DBC pools. To move beyond this, the system needs a pinned, clean SDK dependency graph, independent partner-config review, browser-only mint signing, exact transaction simulation, wallet chain verification, full Devnet lifecycle evidence and verified DAMM v2 position locks. A preview build or locally composed transaction is not proof of a successful on-chain launch.
-
-## 6. Release evidence
-
-The current CI contract is npm clean install, ESLint, strict TypeScript, Node regression/security tests, Next.js production build, dependency audit, Rust format/Clippy/unit tests and host integration-test compilation, plus secret scanning. Production release additionally requires preview/provider checks, correct Vercel environment variables, wallet-chain/RPC alignment and operator approval. Passing CI alone does not certify third-party provider availability or real-value on-chain execution.
+The SDK path must pass production dependency audit, Snyk/secret scan, typecheck, tests, build, Devnet create/first-buy/buy/sell/claim/migration lifecycle and DAMM v2 position/lock verification before any transaction control is enabled.
