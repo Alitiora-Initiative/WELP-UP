@@ -214,7 +214,7 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
                 <div><span>Creator accrued</span><strong>{amount(pool.creatorQuoteFeesSol)} SOL</strong></div>
                 <div><span>Partner accrued</span><strong>{amount(pool.partnerQuoteFeesSol)} SOL</strong></div>
                 <div><span>Protocol accrued</span><strong>{amount(pool.protocolQuoteFeesSol)} SOL</strong></div>
-                <div><span>Trading fees total</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
+                <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
               </div>
               <p className="wl-audit-note">Balances are read from the DBC pool state. They are not proof that a claim transaction can currently execute.</p>
             </div>
