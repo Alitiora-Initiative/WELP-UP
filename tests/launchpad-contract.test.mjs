@@ -36,7 +36,7 @@ test('no unapproved partner private key is introduced into operator scripts', ()
   const init = read('scripts/init-config.ts');
   const claim = read('scripts/claim-fees.ts');
   const migrate = read('scripts/manual-migrate.ts');
-  assert.doesNotMatch(init + claim + migrate, /PARTNER_PRIVATE_KEY|process\.env\.[A-Z_]*PRIVATE_KEY/);
+  assert.doesNotMatch(init + claim + migrate, /process\.env\.[A-Z_]*PRIVATE_KEY/);
   assert.match(init, /does not load or create a PARTNER_PRIVATE_KEY/);
   assert.match(claim, /claimsSubmitted: false/);
   assert.match(migrate, /migrationSubmitted: false/);
@@ -58,7 +58,7 @@ test('migrated pool LP locks are not claimed without DAMM v2 position verificati
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   assert.match(detail, /lpLock: pool\.migrated \? 'unverified'/);
   assert.match(card, /LP lock verification pending/);
-  assert.match(warRoom, /permanent-lock positions require independent DAMM v2 position\/escrow verification/i);
+  assert.match(warRoom, /shown as unverified until the DAMM v2 position\/escrow accounts are independently decoded/i);
   assert.doesNotMatch(card, /100% LP Locked/);
 });
 
