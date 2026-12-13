@@ -392,7 +392,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
             <span>GRADUATION FDV</span>
             <strong>{feed?.graduationMarketCapSol
               ? feed.graduationMarketCapSol + ' SOL'
-              : '~' + (feed?.launchpadTargets?.graduationMarketCapSol ?? '125') + ' SOL'}</strong>
+              : '~' + (feed?.launchpadTargets?.graduationMarketCapSol ?? '128.5243') + ' SOL'}</strong>
             <small>{feed?.graduationMarketCapSol
               ? 'Verified from PoolConfig migration_sqrt_price'
               : 'Requested target · not verified yet'}</small>
