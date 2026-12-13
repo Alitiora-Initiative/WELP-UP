@@ -22,7 +22,7 @@ export const WELP_CURVE_TARGETS = Object.freeze({
   endFeeBps: 100,
   feePeriods: 120,
   periodFrequencySlots: 1,
-  reductionFactor: 247,
+  reductionFactor: 246,
   creatorTradingFeePercent: 50,
   partnerPermanentLockedLiquidityPercent: 50,
   creatorPermanentLockedLiquidityPercent: 50,
@@ -101,7 +101,7 @@ export function buildWelpCurveConfig() {
     fee.secondFactor.toString() !== String(targets.periodFrequencySlots) ||
     fee.thirdFactor.toString() !== String(targets.reductionFactor)
   ) {
-    throw new Error('The SDK-derived exponential fee schedule differs from the reviewed 120-slot / 247-factor target.');
+    throw new Error('The SDK-derived exponential fee schedule differs from the reviewed 120-slot / 246-factor target.');
   }
   if (
     config.creatorTradingFeePercentage !== targets.creatorTradingFeePercent ||
