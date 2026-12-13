@@ -110,7 +110,7 @@ async function createPoolConfig(
     if (confirmed.migrationOption !== MigrationOption.MET_DAMM_V2) {
       throw new Error('The confirmed PoolConfig is not configured for DAMM v2.');
     }
-    if (confirmed.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) {
+    if (confirmed.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) {
       throw new Error('The confirmed PoolConfig does not contain the WELP exponential fee scheduler.');
     }
     return { address: configKeypair.publicKey.toBase58(), signature };
