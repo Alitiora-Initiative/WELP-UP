@@ -2,7 +2,7 @@
 
 ## `bigint-buffer` (CVE-2025-3194 / GHSA-3gc7-fjrx-p6mg)
 
-The upstream `bigint-buffer` package is affected by a high-severity buffer overflow in `toBigIntLE()`. GitHub lists upstream versions `0.0.0` through `1.1.5` as affected, and currently lists no patched upstream release. The advisory describes an application-crash impact; it does not identify a patched npm version. See the [GitHub advisory](https://github.com/advisories/GHSA-3gc7-fjrx-p6mg) and the upstream [fix proposal](https://github.com/no2chem/bigint-buffer/pull/64). See the [GitHub advisory](https://github.com/advisories/GHSA-3gc7-fjrx-p6mg) and the upstream [fix proposal](https://github.com/no2chem/bigint-buffer/pull/64).
+The upstream `bigint-buffer` package is affected by a high-severity buffer overflow in `toBigIntLE()`. GitHub lists upstream versions `0.0.0` through `1.1.5` as affected, and currently lists no patched upstream release. The advisory describes an application-crash impact; it does not identify a patched npm version. See the [GitHub advisory](https://github.com/advisories/GHSA-3gc7-fjrx-p6mg) and the upstream [fix proposal](https://github.com/no2chem/bigint-buffer/pull/64).
 
 WELP replaces that transitive runtime package with the private, repository-vendored `vendor/bigint-buffer` compatibility implementation:
 - It preserves the four consumed API functions: `toBigIntBE`, `toBigIntLE`, `toBufferBE` and `toBufferLE`.
