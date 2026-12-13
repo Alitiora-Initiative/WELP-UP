@@ -28,6 +28,7 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   initialFeeBps: 2000,
   steadyFeeBps: 100,
   exponentialFeeSlots: 120,
+  exponentialReductionFactor: 247,
   creatorPermanentLockedLiquidityPercent: 50,
   partnerPermanentLockedLiquidityPercent: 50,
 } as const);
