@@ -21,6 +21,7 @@ Do not use a private key or secret signing material in either variable. If the c
 - Pool authority: `FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM`
 - WSOL mint: `So11111111111111111111111111111111111111112`
 - `PoolConfig` discriminator: `[26,108,14,123,116,230,129,43]`
+- `PoolConfig` account size: 1,048 bytes including the 8-byte discriminator.
 - `VirtualPool` discriminator: `[213,224,5,209,98,69,119,92]`
 - `TransferHookPool` discriminator: `[237,219,184,23,42,189,169,35]`
 - `VirtualPool` and `TransferHookPool` size: 424 bytes including the 8-byte discriminator.

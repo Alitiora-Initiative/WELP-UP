@@ -25,7 +25,7 @@ function writePubkey(data, offset, address) {
 }
 
 function makeConfig() {
-  const data = new Uint8Array(272);
+  const data = new Uint8Array(1048);
   data.set(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR, 0);
   writePubkey(data, 8, METEORA_DBC_WSOL_MINT);
   writePubkey(data, 40, creatorAddress);
@@ -76,7 +76,7 @@ test('PoolConfig decoder rejects wrong owner, discriminator and truncated data',
   const invalid = makeConfig();
   invalid[0] ^= 0xff;
   assert.equal(decodeMeteoraPoolConfig(METEORA_DBC_PROGRAM_ID, invalid), null);
-  assert.equal(decodeMeteoraPoolConfig(METEORA_DBC_PROGRAM_ID, makeConfig().slice(0, 271)), null);
+  assert.equal(decodeMeteoraPoolConfig(METEORA_DBC_PROGRAM_ID, makeConfig().slice(0, 1047)), null);
 });
 
 test('VirtualPool decoder uses the config at byte 72 and computes exact progress', () => {

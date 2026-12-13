@@ -24,7 +24,7 @@ export const METEORA_DBC_CONFIG_TOKEN_DECIMALS_OFFSET = 235;
 export const METEORA_DBC_CONFIG_FIXED_SUPPLY_FLAG_OFFSET = 244;
 export const METEORA_DBC_CONFIG_CREATOR_TRADING_FEE_PERCENTAGE_OFFSET = 245;
 export const METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET = 264;
-export const METEORA_DBC_CONFIG_MIN_DATA_SIZE = METEORA_DBC_CONFIG_MIGRATION_QUOTE_THRESHOLD_OFFSET + 8;
+export const METEORA_DBC_POOL_CONFIG_DATA_SIZE = 1048;
 
 // PoolState bytemuck offsets include the 8-byte Anchor discriminator.
 const VIRTUAL_POOL_CREATOR_OFFSET = 104;
@@ -127,7 +127,7 @@ export function formatBaseUnits(value: bigint, decimals: number): string {
 
 export function decodeMeteoraPoolConfig(owner: string, data: Uint8Array): MeteoraDbcPoolConfig | null {
   if (owner !== METEORA_DBC_PROGRAM_ID) return null;
-  if (data.length < METEORA_DBC_CONFIG_MIN_DATA_SIZE) return null;
+  if (data.length !== METEORA_DBC_POOL_CONFIG_DATA_SIZE) return null;
   if (!hasDiscriminator(data, METEORA_DBC_POOL_CONFIG_DISCRIMINATOR)) return null;
   try {
     return {
