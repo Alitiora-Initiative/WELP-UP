@@ -1,5 +1,3 @@
-import { priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
-
 /**
  * Read-only decoders for Meteora Dynamic Bonding Curve (DBC) v0.2.2 accounts.
  * Layout constants are derived from the published Meteora DBC IDL. These
@@ -141,6 +139,18 @@ function readU128LE(data: Uint8Array, offset: number): bigint {
   return readU64LE(data, offset) | (readU64LE(data, offset + 8) << 64n);
 }
 
+
+function priceFromSqrtPrice(sqrtPrice: bigint, baseDecimals: number, quoteDecimals = 9): string | null {
+  if (sqrtPrice <= 0n || !Number.isInteger(baseDecimals) || baseDecimals < 0 || baseDecimals > 18) return null;
+  const scale = 1_000_000_000_000n;
+  const numerator = sqrtPrice * sqrtPrice * (10n ** BigInt(baseDecimals)) * scale;
+  const denominator = (1n << 128n) * (10n ** BigInt(quoteDecimals));
+  const scaled = numerator / denominator;
+  const whole = scaled / scale;
+  const fraction = (scaled % scale).toString().padStart(12, '0').replace(/0+$/, '');
+  return fraction ? (whole.toString() + '.' + fraction) : whole.toString();
+}
+
 function readPubkey(data: Uint8Array, offset: number): string {
   if (offset < 0 || offset + 32 > data.length) throw new RangeError('DBC account pubkey is outside the account data.');
   return encodeBase58(data.slice(offset, offset + 32));
@@ -203,7 +213,7 @@ export function decodeMeteoraPoolTelemetry(
     baseVault: readPubkey(data, VIRTUAL_POOL_BASE_VAULT_OFFSET),
     quoteVault: readPubkey(data, VIRTUAL_POOL_QUOTE_VAULT_OFFSET),
     sqrtPriceRaw: sqrtPriceRaw.toString(),
-    spotPriceQuotePerToken: priceFromSqrtPriceQ64(sqrtPriceRaw, tokenDecimals, 9),
+    spotPriceQuotePerToken: priceFromSqrtPrice(sqrtPriceRaw, tokenDecimals, 9),
     activationPoint: readU64LE(data, VIRTUAL_POOL_ACTIVATION_POINT_OFFSET).toString(),
     poolType: poolTypeFlag === 0 ? 'spl' : poolTypeFlag === 1 ? 'token-2022' : 'unknown',
     migrationProgress,
