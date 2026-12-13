@@ -144,6 +144,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     const unsupported: string[] = [];
     const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
+    if (config.version !== 1) unsupported.push('The PoolConfig is not version 1; WELP requires the current create_config2-compatible config version.');
     if (config.quoteMint !== METEORA_DBC_WSOL_MINT) unsupported.push('The current WELP launch profile requires WSOL as quote mint.');
     if (config.migrationOption !== 1) unsupported.push('The PoolConfig does not migrate to DAMM v2.');
     if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) {
