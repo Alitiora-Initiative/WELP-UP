@@ -65,7 +65,7 @@ function validateSocialUrl(value: string | undefined, label: string): string | u
   return url.toString();
 }
 
-export function buildLaunchpadTokenMetadata(input: LaunchpadMetadataInput, imageUri: string) {
+export function buildLaunchpadTokenMetadata(input: LaunchpadMetadataInput, imageUri: string, mimeType: string) {
   const name = input.name.trim();
   const symbol = input.symbol.trim().toUpperCase();
   const description = input.description.trim();
@@ -95,7 +95,7 @@ export function buildLaunchpadTokenMetadata(input: LaunchpadMetadataInput, image
     external_url: website ?? 'https://welpup.fun',
     properties: {
       category: 'image',
-      files: [{ uri: imageUri, type: 'image/' + imageUri.split('.').pop() }],
+      files: [{ uri: imageUri, type: mimeType }],
     },
   };
   const extensions: Record<string, string> = {};
@@ -165,7 +165,7 @@ export async function uploadLaunchpadMetadata(
   const imageBlob = new Blob([imageBytes], { type: mimeType });
   const imageCid = await pinFile(imageBlob, 'welpup-token-image.' + extension, jwt, fetchImpl);
   const imageUri = 'ipfs://' + imageCid;
-  const metadata = buildLaunchpadTokenMetadata(input, imageUri);
+  const metadata = buildLaunchpadTokenMetadata(input, imageUri, mimeType);
   const metadataBlob = new Blob([JSON.stringify(metadata)], { type: 'application/json' });
   const metadataCid = await pinFile(metadataBlob, 'welpup-token-metadata.json', jwt, fetchImpl);
   const metadataUri = 'ipfs://' + metadataCid;
