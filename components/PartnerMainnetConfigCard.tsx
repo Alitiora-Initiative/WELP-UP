@@ -132,11 +132,16 @@ export function PartnerMainnetConfigCard() {
     ? getMeteoraWalletCapability(standardWallet, standardAccount, MAINNET_CHAIN)
     : getMeteoraWalletCapability(null, null, MAINNET_CHAIN);
 
+  const trustCanSign = trustAddress === PARTNER_FEE_CLAIMER
+    && Boolean(trustProvider?.signAndSendTransaction || trustProvider?.signTransaction);
+  const standardCanSign = standardAddress === PARTNER_FEE_CLAIMER
+    && standardCapability.supported;
   const activeAddress = standardAddress === PARTNER_FEE_CLAIMER
     ? standardAddress
     : trustAddress === PARTNER_FEE_CLAIMER
       ? trustAddress
       : '';
+  const canSignMainnetConfig = standardCanSign || trustCanSign;
 
   useEffect(() => {
     const provider = window.trustwallet?.solana ?? null;
@@ -372,9 +377,19 @@ export function PartnerMainnetConfigCard() {
                 <strong>{rentLamports === null ? '≈ 0.00819 SOL' : formatSol(rentLamports) + ' SOL'}</strong>
                 <small>{networkFeeLamports === null ? 'Plus the live network transaction fee. The exact rent and fee are shown before wallet approval.' : 'Transaction fee ≈ ' + formatSol(networkFeeLamports) + ' SOL. Rent is refundable only if the account is later closed under program rules.'}</small>
               </div>
-              <button className="wl-admin-create-button" type="button" onClick={() => void createConfig()} disabled={creating || loadingSaved}>
-                <ShieldCheck size={18} /> {creating ? 'Building, simulating & awaiting wallet…' : 'Create Mainnet DBC Config'}
-              </button>
+              {canSignMainnetConfig ? (
+                <button className="wl-admin-create-button" type="button" onClick={() => void createConfig()} disabled={creating || loadingSaved}>
+                  <ShieldCheck size={18} /> {creating ? 'Building, simulating & awaiting wallet…' : 'Create Mainnet DBC Config'}
+                </button>
+              ) : (
+                <div className="wl-admin-config-signing">
+                  <p>The matching account is connected, but this session does not expose a Mainnet signing feature.</p>
+                  <button type="button" onClick={() => void connectTrustWallet()} disabled={connecting}>
+                    <Wallet size={16} /> {connecting ? 'Connecting…' : 'Connect Trust Wallet for Mainnet signing'}
+                  </button>
+                  <small>Open this page inside Trust Wallet’s iOS DApp browser for the native Solana signing provider, or switch the site wallet connection to Mainnet.</small>
+                </div>
+              )}
             </>
           )}
         </>
