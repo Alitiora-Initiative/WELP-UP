@@ -72,6 +72,7 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
   const [buySize, setBuySize] = useState(initialBuy);
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [mobileView, setMobileView] = useState<'chart' | 'trade' | 'info'>('chart');
 
   async function copyMint() {
     try {
@@ -109,7 +110,7 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
   const migrated = Boolean(pool?.migrated);
 
   return (
-    <main className="wl-war-room">
+    <main className="wl-war-room" data-mobile-view={mobileView}>
       <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
       <section className="wl-war-hero">
         <div><div className="wl-war-eyebrow">TOKEN WAR ROOM / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Helius RPC. Every balance, reserve, trade and authority status is derived from chain data.</p></div>
@@ -123,6 +124,12 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
           {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy CA'}
         </button>
       </section>
+
+      <div className="wl-war-mobile-tabs" role="tablist" aria-label="Token terminal views">
+        <button type="button" role="tab" aria-selected={mobileView === 'chart'} className={mobileView === 'chart' ? 'active' : ''} onClick={() => setMobileView('chart')}>Chart</button>
+        <button type="button" role="tab" aria-selected={mobileView === 'trade'} className={mobileView === 'trade' ? 'active' : ''} onClick={() => setMobileView('trade')}>Buy / Sell</button>
+        <button type="button" role="tab" aria-selected={mobileView === 'info'} className={mobileView === 'info' ? 'active' : ''} onClick={() => setMobileView('info')}>Trades &amp; Info</button>
+      </div>
 
       {error ? <div className="wl-war-error" role="alert">{error}</div> : null}
       {pool ? (
