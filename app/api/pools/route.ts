@@ -43,6 +43,10 @@ type PoolResponse = {
   marketCapUsd: string | null;
   supplyRaw: string | null;
   supplyTokens: string | null;
+  creatorQuoteFeeRaw: string;
+  partnerQuoteFeeRaw: string;
+  protocolQuoteFeeRaw: string;
+  totalTradingQuoteFeeRaw: string;
   progressBps: number;
   progressPercent: string;
   migrated: boolean;
@@ -200,6 +204,10 @@ export async function GET() {
         marketCapUsd: calculateQuoteUsd(marketCapSol, solUsd),
         supplyRaw: supplyRaw?.toString() ?? null,
         supplyTokens: supplyRaw === null ? null : formatBaseUnits(supplyRaw, snapshot.config.tokenDecimals),
+        creatorQuoteFeeRaw: pool.creatorQuoteFeeRaw,
+        partnerQuoteFeeRaw: pool.partnerQuoteFeeRaw,
+        protocolQuoteFeeRaw: pool.protocolQuoteFeeRaw,
+        totalTradingQuoteFeeRaw: pool.totalTradingQuoteFeeRaw,
         progressBps: pool.progressBps,
         progressPercent: (pool.progressBps / 100).toFixed(2),
         migrated: pool.migrated,
