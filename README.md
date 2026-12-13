@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE) [![Solana](https://img.shields.io/badge/Solana-mainnet%20wallet--signed-111111)](https://solana.com)
 
-**WELP UP is a non-custodial Solana meme-token launchpad interface built around Meteora Dynamic Bonding Curve (DBC) discovery and DAMM v2 graduation telemetry.** The current implementation combines live DBC pool discovery, creator metadata preparation, a token war room, real parsed trade history, accrued-fee visibility and wallet-owned token portfolio reads.
+**WELP UP is a non-custodial Solana meme-token launchpad interface built around Meteora Dynamic Bonding Curve (DBC) discovery and DAMM v2 graduation telemetry.** The current implementation combines live DBC pool discovery, a dedicated searchable `/coins` directory, creator metadata preparation, a token war room, real parsed trade history, accrued-fee visibility and wallet-owned token portfolio reads.
 
 Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Initiative/WELP-UP](https://github.com/Alitiora-Initiative/WELP-UP)
 
@@ -12,6 +12,7 @@ Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Ini
 
 | Route | Current implementation |
 |---|---|
+| `/coins` | Searchable on-chain directory with live-curve, near-graduation and graduated filters, sort controls, and copyable mint addresses. Shares the same bounded `/api/pools` feed as the homepage. |
 | `/` | Launchpad discovery terminal. Reads configured DBC pools from Solana RPC, separates new/near-graduation/migrated pools, displays real reserves, Q64.64 prices, total-supply FDV, quote-reserve progress and fee-state fields. King of the Hill currently means the most advanced active curve with an observed swap, not a predictive momentum ranking. |
 | `/launch` | Creator studio for token identity, image validation and Metaplex-style metadata JSON. The server issues a short-lived, size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload; the server pins the Metaplex JSON via the existing `PINATA_JWT`. It is a metadata-preparation flow; it does not yet create a DBC pool or perform an initial buy. |
 | `/token/[mint]` | Token war room. Reads the DBC VirtualPool, quote/base vaults, on-chain accrued fees, recent signatures and parsed transactions, mint authorities and largest token accounts. Candles are built only from parsed swaps; a new pool shows “Awaiting First Trade”. |
@@ -23,11 +24,11 @@ Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Ini
 
 - **Wallet:** existing Solana Kit + Wallet Standard connection remains the client signing boundary.
 - **Chain reads:** server-side Helius JSON-RPC using only the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` secret names. No database or indexer is required for this first read model.
-- **Pool discovery:** `getProgramAccounts` filters Meteora's DBC program by the configured PoolConfig. The decoder checks program ownership, published account discriminators, layout and config address before presenting a pool.
+- **Pool discovery:** `getProgramAccounts` filters Meteora's DBC program by the configured PoolConfig. `/coins` reuses this same chain-derived feed, applies name/ticker/mint search, and sorts newest-first by activation slot, by total-supply FDV, or by curve progress. The API currently caps the visible result set at 250 pools per refresh and reports when capped; it is not an unbounded history index. The decoder checks program ownership, published account discriminators, layout and config address before presenting a pool.
 - **Pool detail:** `getSignaturesForAddress` and parsed `getTransaction` results are reconciled against base/quote vault token-balance deltas. Failed transactions, non-pool activity and missing balance deltas are not shown as trades.
 - **Price:** spot price is decoded from the DBC Q64.64 square-root price using integer arithmetic. SOL/USD comes from a public DEX Screener WSOL pair selected by USD liquidity, whether WSOL is the base or quote token; if no valid pair is available, USD values remain unavailable. Token names, tickers and image URIs are fetched for the actual DBC mints through Helius DAS `getAssetBatch`. Total-supply valuation is labelled FDV, not circulating market cap.
 - **Metadata:** `/api/upload-metadata` validates image headers and metadata fields, issues a short-lived size/MIME-restricted Pinata signed URL for direct browser-to-IPFS image upload, then pins the Metaplex JSON server-side through the existing `PINATA_JWT`.
-- **Configuration:** public `DBC_CONFIG_ADDRESS` and `PARTNER_FEE_CLAIMER` constants live in `src/config/launchpad.ts`. They are empty by default. No new environment variable or database is required.
+- **Configuration:** `ACTIVE_CLUSTER` defaults to `devnet` and accepts the existing `NEXT_PUBLIC_SOLANA_CLUSTER` override. Public `DEVNET_DBC_CONFIG`, `MAINNET_DBC_CONFIG` and `PARTNER_FEE_CLAIMER` addresses live in `src/config/launchpad.ts`; all remain empty until the corresponding account and fee claimer are verified. `DBC_CONFIG_ADDRESS` is a compatibility alias for the active cluster's config. Devnet RPC uses `HELIUS_API_KEY` when present or the public Solana Devnet endpoint; Mainnet requires the existing `HELIUS_RPC_URL` or `HELIUS_API_KEY`. No extra RPC environment variable or database is required.
 - **Operator scripts:** `launchpad:init`, `launchpad:claim-scan` and `launchpad:migrate-check` are read-only verification/preflight commands. They do not create, claim or migrate transactions.
 
 ## Launch profile — targets, not verified deployment facts
@@ -38,6 +39,12 @@ These values are **targets**. The current PoolConfig decoder verifies the owner,
 
 Meteora applies a protocol share before the creator/partner split. With a 50/50 split of the remaining 80%, the period-120 fee of approximately 0.9945% gross yields about 0.1989% protocol and 0.3978% each to creator and partner of gross trade volume. Actual account state and the active PoolConfig govern; UI targets do not override them.
 
+## Directory and responsive behaviour
+
+The `/coins` screen is a client-side view over the same verified on-chain pool feed used by `/`. Search and filters never add local sample assets. “Newest” means the DBC activation slot (not a wall-clock creation timestamp); market-cap sorting uses total-supply FDV, not circulating market capitalization.
+
+The shared app shell uses a global border-box model, root overflow containment, min-width resets on grid/flex children, responsive pool-card grids and horizontal containment for wide legacy tables. These CSS safeguards are in place, but a browser/device matrix visual test at 360px, 1024px, 1280px and 1366px remains part of release verification.
+
 ## What is deliberately not enabled
 
 The current branch does **not** enable DBC pool creation, atomic first-buy, DBC swaps/sells, creator or partner claim transactions, manual DAMM v2 migration, or post-migration LP lock claims. The official DBC SDK transaction branch previously failed production dependency/security checks, and its full Devnet create/buy/sell/claim/migrate lifecycle was not certified. The UI therefore keeps all signing actions disabled. There is no bypass switch.
@@ -46,7 +53,7 @@ A DBC state showing `migrated = true` does not prove that 100% of DAMM v2 liquid
 
 ## Existing deployment secrets
 
-The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. These secret names were **not present in the Vercel project environment inventory at the time this branch was prepared**. Until an operator configures the existing credentials in Vercel, live pool discovery and metadata pinning return an explicit unconfigured/error state. Never paste secret values into source, public config, issues or chat.
+The launchpad runtime uses only the existing secret names `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT`; it introduces no new secret name. The Vercel project environment inventory checked on **13 December 2026** did not contain these three names. Devnet public RPC can serve ordinary chain reads without Helius, but Helius DAS metadata and Pinata uploads require their respective existing credentials; Mainnet RPC also requires the existing Helius endpoint/key. Never paste secret values into source, public config, issues or chat.
 
 Vercel's `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are deployment/CI credentials, not browser/runtime configuration. They must remain in the GitHub/Vercel integration and must not be shipped to client code.
 

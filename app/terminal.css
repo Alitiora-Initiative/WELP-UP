@@ -3387,3 +3387,33 @@ html, body { background: #080908 !important; color: #f0f3ec !important; }
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Stage 1 viewport guard for the app shell and long on-chain identifiers. */
+html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
+*, *::before, *::after { box-sizing: border-box; }
+.terminal-site, .command-site, .command-content, .command-main, .command-sidebar,
+.command-header, .command-header-left, .command-header-actions, .page-content,
+.terminal-page, .site-main, .site-footer { min-width: 0; max-width: 100%; }
+.site-header, .command-header { flex-wrap: wrap; }
+.command-header-left, .command-header-actions { min-width: 0; }
+
+@media (min-width: 901px) and (max-width: 1366px) {
+  .site-header { gap: 10px; padding-inline: clamp(12px, 2vw, 22px); }
+  .site-brand strong { font-size: 12px; }
+  .site-nav { gap: 0; }
+  .site-nav a, .site-nav-trigger { padding-inline: 8px; font-size: 10px; }
+  .site-header-actions { gap: 7px; }
+  .network-badge { font-size: 8px; }
+  .workspace .page-content { width: min(100% - 32px, 1280px); padding-top: 30px !important; }
+}
+@media (max-width: 900px) {
+  .site-header { flex-wrap: nowrap; }
+  .site-header, .command-header { max-width: 100%; }
+  .site-main { min-width: 0; }
+  .site-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 580px) {
+  .site-footer { grid-template-columns: minmax(0, 1fr); }
+  .workspace .page-content { width: min(100% - 24px, 1280px); }
+}

@@ -6,8 +6,13 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('launchpad public config is non-secret and remains empty until on-chain initialization', () => {
   const config = read('src/config/launchpad.ts');
-  assert.match(config, /export const DBC_CONFIG_ADDRESS = ''/);
+  assert.match(config, /export const DEVNET_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = ''/);
+  assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /export function getActiveDbcConfig/);
+  assert.match(config, /export function getRpcUrl/);
+  assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
   assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
@@ -28,8 +33,13 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const cliRpc = read('scripts/lib/helius-rpc.ts');
+  const shell = read('components/TerminalShell.tsx');
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
+  assert.match(rpc, /getRpcUrl\(\)/);
+  assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(shell, /href=\"\/coins\"/);
+  assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);
   assert.match(env, /HELIUS_RPC_URL=/);
   assert.match(env, /HELIUS_API_KEY=/);
@@ -73,6 +83,8 @@ test('migrated pool LP locks are not claimed without DAMM v2 position verificati
   assert.match(detail, /lpLock: pool\.migrated \? 'unverified'/);
   assert.match(card, /LP lock verification pending/);
   assert.match(warRoom, /shown as unverified until the DAMM v2 position\/escrow accounts are independently decoded/i);
+  assert.match(warRoom, /navigator\.clipboard\.writeText\(mint\)/);
+  assert.match(warRoom, /\?cluster=devnet/);
   assert.doesNotMatch(card, /100% LP Locked/);
 });
 

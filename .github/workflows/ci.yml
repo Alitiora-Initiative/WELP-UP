@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:launchpad-economics
       - run: npm run test:launchpad-metadata
       - run: npm run test:launchpad-contract
+      - run: npm run test:launchpad-directory
       - run: npm run test:sol-usd
       - run: npm run test:meteora-wallet
       - run: npm run test:swap-amount
