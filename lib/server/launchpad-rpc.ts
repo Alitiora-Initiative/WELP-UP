@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ACTIVE_CLUSTER, getRpcUrl } from '@/src/config/launchpad';
+import { getRpcUrl } from '@/src/config/launchpad';
 
 export class LaunchpadRpcError extends Error {
   readonly status: number;
@@ -27,15 +27,11 @@ function launchpadEndpoint(): string {
   if (endpoint.protocol !== 'https:') {
     throw new LaunchpadRpcError('The configured Solana RPC endpoint must use HTTPS.', 503);
   }
-  if (ACTIVE_CLUSTER === 'mainnet-beta' && !/(^|\.)helius-rpc\.com$/i.test(endpoint.hostname)) {
-    throw new LaunchpadRpcError('Mainnet RPC must use the configured Helius endpoint.', 503);
-  }
   return endpoint.toString();
 }
 
 export function isLaunchpadRpcConfigured(): boolean {
-  if (ACTIVE_CLUSTER === 'devnet') return true;
-  return Boolean(process.env.HELIUS_RPC_URL?.trim() || process.env.HELIUS_API_KEY?.trim());
+  return true;
 }
 
 export async function launchpadRpc<T>(
