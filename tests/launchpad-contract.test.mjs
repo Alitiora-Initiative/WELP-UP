@@ -83,6 +83,8 @@ test('migrated pool LP locks are not claimed without DAMM v2 position verificati
   assert.match(detail, /lpLock: pool\.migrated \? 'unverified'/);
   assert.match(card, /LP lock verification pending/);
   assert.match(warRoom, /shown as unverified until the DAMM v2 position\/escrow accounts are independently decoded/i);
+  assert.match(warRoom, /navigator\.clipboard\.writeText\(mint\)/);
+  assert.match(warRoom, /\?cluster=devnet/);
   assert.doesNotMatch(card, /100% LP Locked/);
 });
 
