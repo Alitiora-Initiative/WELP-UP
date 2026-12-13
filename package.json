@@ -37,7 +37,8 @@
     "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "launchpad:devnet-e2e": "node --experimental-strip-types scripts/devnet-e2e.ts",
-    "test:meteora-config-builder": "node --experimental-strip-types --test tests/meteora-config-builder.test.mjs"
+    "test:meteora-config-builder": "node --experimental-strip-types --test tests/meteora-config-builder.test.mjs",
+    "test:solana-rpc-compat": "node --experimental-strip-types --test tests/solana-rpc-compat.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
@@ -76,6 +77,12 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.1"
     },
-    "ws": "8.23.0"
+    "ws": "8.23.0",
+    "@solana/web3.js": {
+      "jayson": "5.1.0"
+    },
+    "@coral-xyz/anchor": {
+      "toml": "5.0.1"
+    }
   }
 }
