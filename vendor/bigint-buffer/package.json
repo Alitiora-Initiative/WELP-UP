@@ -1,0 +1,9 @@
+{
+  "name": "bigint-buffer",
+  "version": "1.1.6",
+  "description": "WELP-maintained safe BigInt and Buffer conversion compatibility layer",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "Apache-2.0",
+  "private": true
+}
