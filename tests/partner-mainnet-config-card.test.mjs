@@ -67,3 +67,9 @@ test('no WalletConnect project ID or WalletConnect adapter is introduced', async
   assert.equal(packageJson.dependencies?.['@solana/wallet-adapter-walletconnect'], undefined);
   assert.equal(packageJson.devDependencies?.['@solana/wallet-adapter-walletconnect'], undefined);
 });
+
+test('admin cost panel never labels a hard-coded rent amount as a live estimate', () => {
+  assert.match(component, /rentLamports === null \? 'Calculated before approval'/);
+  assert.match(component, /Live rent and network fee are calculated from the exact transaction before wallet approval\./);
+  assert.doesNotMatch(component, /0\.00819 SOL/);
+});
