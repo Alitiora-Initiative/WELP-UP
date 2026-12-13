@@ -47,6 +47,9 @@ jobs:
       - run: npm run test:launchpad-config
       - run: npm run test:pump-metadata
       - run: npm run test:meteora-dbc
+      - run: npm run test:launchpad-economics
+      - run: npm run test:launchpad-metadata
+      - run: npm run test:launchpad-contract
       - run: npm run test:meteora-wallet
       - run: npm run test:swap-amount
       - run: npm run test:homepage-contract
