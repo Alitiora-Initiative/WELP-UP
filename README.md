@@ -36,7 +36,7 @@ The public config file records the requested launch profile for review: standard
 
 These values are **targets**. The current PoolConfig decoder verifies the owner, discriminator and published account layout, then checks WSOL quote mint, DAMM v2 migration, zero migration fee, no base-token migration threshold, the requested approximate 18/125 SOL virtual market caps, no extra vesting, quote-token fee collection, slot activation, SPL Token, six decimals, one-billion fixed supply, non-default leftover receiver, immutable token/metadata authority, 50/50 creator/partner trading-fee split, 50/50 permanent-lock LP allocation, 0.01 SOL pool-creation fee, the 20% exponential scheduler over 120 one-slot periods with the 247 reduction factor, and the 35 SOL quote migration threshold. These account-level checks still do not prove a migrated DAMM v2 position is permanently locked; that requires reading the resulting position/escrow accounts. Do not display the target as a live or audited configuration.
 
-Meteora applies a protocol share before the creator/partner split. With a 50/50 split of the remaining 80%, the target steady 1% gross fee is 0.20% protocol, 0.40% creator and 0.40% partner of gross trade volume. Actual account state and the active PoolConfig govern; UI targets do not override them.
+Meteora applies a protocol share before the creator/partner split. With a 50/50 split of the remaining 80%, the period-120 fee of approximately 0.9945% gross yields about 0.1989% protocol and 0.3978% each to creator and partner of gross trade volume. Actual account state and the active PoolConfig govern; UI targets do not override them.
 
 ## What is deliberately not enabled
 
