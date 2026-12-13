@@ -62,6 +62,19 @@ test('migrated pool LP locks are not claimed without DAMM v2 position verificati
   assert.doesNotMatch(card, /100% LP Locked/);
 });
 
+test('image bytes upload directly to Pinata using a signed URL; the Pinata JWT stays server-side', () => {
+  const metadata = read('lib/server/launchpad-metadata.ts');
+  const studio = read('components/LaunchpadCreateCoin.tsx');
+  const api = read('app/api/upload-metadata/route.ts');
+  assert.match(metadata, /uploads\.pinata\.cloud\/v3\/files\/sign/);
+  assert.match(metadata, /max_file_size: totalBytes/);
+  assert.match(metadata, /allow_mime_types: \[mimeType\]/);
+  assert.match(metadata, /expires: expiresInSeconds/);
+  assert.match(studio, /fetch\(authorization\.uploadUrl/);
+  assert.doesNotMatch(studio, /Authorization:\s*['"]Bearer/);
+  assert.match(api, /PINATA_JWT|createLaunchpadImageUploadUrl/);
+});
+
 test('all transaction signing paths remain disabled until the release gate passes', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
