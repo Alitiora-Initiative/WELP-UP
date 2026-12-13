@@ -21,9 +21,10 @@ This file describes the browser app on main. It does not authorize unattended ex
 
 ## Market and signal surface
 
-- The current scoring model returns a rule score in the 80–98 display range.
-- A hard blocker prevents a candidate from being eligible; warnings remain visible.
-- Scores are deterministic filters over provider data, not probabilities of profit.
+- `welp-market-quality-v2` returns a weighted market-quality score from 0 to 100; eligibility requires at least 80 and no hard blockers.
+- `Watch` means the score is below 80 without a hard blocker. `Blocked` means one or more hard risk rules failed.
+- Missing trade-count data contributes no positive buy-pressure points; missing inputs remain visible as warnings and cannot be represented as observed values.
+- Scores are deterministic heuristics over provider data, not probabilities of profit or return forecasts.
 - Missing or failed provider data must be rendered as unavailable, not invented.
 
 ## Launch Studio
