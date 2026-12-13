@@ -802,6 +802,21 @@ async function main(): Promise<void> {
     const migrationReserve = BigInt(confirmedPermanentPool.poolState.quoteReserve.toString());
     const migrationThreshold = BigInt(permanentConfigState.migrationQuoteThreshold.toString());
     const migrationReady = migrationReserve >= migrationThreshold;
+    const permanentMintState = await getMint(connection, permanentMint.publicKey, 'confirmed');
+    const spotPriceQuotePerToken = priceFromSqrtPriceQ64(
+      BigInt(confirmedPermanentPool.poolState.sqrtPrice.toString()),
+      permanentMintState.decimals,
+      9,
+    );
+    const marketCapSol = calculateMarketCapQuote(
+      spotPriceQuotePerToken,
+      permanentMintState.supply,
+      permanentMintState.decimals,
+    );
+    const progressBps = quoteReserveProgressBps(migrationReserve, migrationThreshold);
+    if (!marketCapSol || Number(marketCapSol) <= 0) {
+      throw new Error('The independently calculated Devnet market cap was empty or non-positive.');
+    }
     let migrationSignature: string | null = null;
     let migrationMintAddresses: string[] = [];
     let migrationVerified = false;
@@ -859,6 +874,9 @@ async function main(): Promise<void> {
       },
       permanentPoolLifecycle: {
         mint: permanentMint.publicKey.toBase58(),
+        spotPriceQuotePerToken,
+        marketCapSol,
+        progressBps,
         pool: permanentPool.poolAddress.toBase58(),
         createWithFirstBuy: permanentPool.signature,
         createExplorer: explorer(permanentPool.signature),
@@ -902,9 +920,19 @@ async function main(): Promise<void> {
       verifiedAt: new Date().toISOString(),
     };
 
-    console.log(JSON.stringify(report, null, 2));
+    const reportJson = JSON.stringify(report, null, 2);
+    console.log(reportJson);
+    await writeFile('devnet-e2e-report.json', reportJson + '\n', 'utf8');
     if (process.env.GITHUB_ENV) {
       await appendFile(process.env.GITHUB_ENV, 'WELP_DEVNET_TEST_MINT=' + permanentMint.publicKey.toBase58() + '\n');
+    }
+    if (process.env.GITHUB_OUTPUT) {
+      await appendFile(process.env.GITHUB_OUTPUT, [
+        'config_address=' + permanentConfig.address,
+        'mint=' + permanentMint.publicKey.toBase58(),
+        'market_cap_sol=' + marketCapSol,
+        'progress_bps=' + progressBps,
+      ].join('\n') + '\n');
     }
   } finally {
     permanentMint?.secretKey.fill(0);
