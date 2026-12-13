@@ -5,6 +5,7 @@ import { WELP_FEE_POLICY } from '@/lib/server/fee-policy';
 import { EXECUTION_POLICY, validateSwapRisk } from '@/lib/server/execution-policy';
 import { getWebacySolanaTokenScan } from '@/lib/server/webacy';
 import { evaluateSolanaTokenScan } from '@/lib/server/webacy-policy';
+import { validateRawSwapAmount } from '@/lib/swap-amount';
 
 export const runtime = 'nodejs';
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -37,18 +38,13 @@ export async function POST(request: NextRequest) {
   if ((inputMint === SOL_MINT) === (outputMint === SOL_MINT)) {
     return NextResponse.json({ error: 'WELP swaps SOL with one token at a time.' }, { status: 400 });
   }
-  if (!/^\d{1,22}$/.test(amount) || BigInt(amount) <= BigInt(0)) {
-    return NextResponse.json({ error: 'Enter a valid positive amount.' }, { status: 400 });
+  const amountError = validateRawSwapAmount(amount);
+  if (amountError) {
+    return NextResponse.json({ error: amountError }, { status: 400 });
   }
-  if (inputMint === SOL_MINT && BigInt(amount) < BigInt(1_000_000)) {
-    return NextResponse.json({ error: 'The minimum buy is 0.001 SOL.' }, { status: 400 });
-  }
-  if (inputMint === SOL_MINT && BigInt(amount) > BigInt(20_000_000)) {
-    return NextResponse.json({ error: 'The maximum WELP entry is 0.02 SOL.' }, { status: 400 });
-  }
-  const riskError = validateSwapRisk({ inputMint, amount, slippageBps, solMint: SOL_MINT });
+  const riskError = validateSwapRisk({ slippageBps });
   if (riskError) {
-    return NextResponse.json({ error: riskError, policy: { maxSlippageBps: EXECUTION_POLICY.maxSlippageBps, maxSolInputLamports: EXECUTION_POLICY.maxSolInputLamports } }, { status: 400 });
+    return NextResponse.json({ error: riskError, policy: { maxSlippageBps: EXECUTION_POLICY.maxSlippageBps } }, { status: 400 });
   }
 
   // A signable Jupiter order is never returned until Webacy Trading Lite
