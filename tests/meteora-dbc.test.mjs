@@ -129,6 +129,9 @@ test('PoolConfig decoding verifies owner, discriminator and fields', () => {
   assert.equal(config.curve[0].liquidityRaw, 100_000n);
   assert.equal(config.version, 0);
   assert.equal(config.quoteTokenFlag, 0);
+  assert.equal(config.transferFeeFlag, 0);
+  assert.equal(config.transferFeeBasisPoints, 0);
+  assert.equal(config.lockedVestingConfig.amountPerPeriod, 0n);
   assert.equal(config.enableFirstSwapWithMinFee, 0);
   assert.equal(config.baseFee.cliffFeeNumerator, 200_000_000n);
   assert.equal(config.baseFee.periodFrequency, 1n);
