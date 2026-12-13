@@ -22,7 +22,9 @@ test('WELP DBC builder applies the 0.01 SOL creation fee and 90/10 protocol spli
   assert.equal(config.poolCreationFee.toString(), '10000000');
 });
 
-test('WELP DBC builder encodes exponential 20% to 1% fee decay over 120 one-slot periods', () => {
+test('WELP DBC builder disables volatility fee and encodes exponential 20% to 1% fee decay over 120 one-slot periods', async () => {
+  const source = await (await import('node:fs/promises')).readFile(new URL('../lib/launchpad/meteora-config.ts', import.meta.url), 'utf8');
+  assert.match(source, /dynamicFeeEnabled: false/);
   const { config } = buildWelpCurveConfig();
   const fee = config.poolFees.baseFee;
   assert.equal(fee.baseFeeMode, 1);
