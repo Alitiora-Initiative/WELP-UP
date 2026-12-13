@@ -93,7 +93,7 @@ function PoolCard({ pool, asset, buySize }: { pool: Pool; asset?: MarketAsset; b
       ) : null}
       <div className="wl-pool-values">
         <div><small>SPOT PRICE</small><b>{usd(pool.spotPriceUsd)}</b></div>
-        <div><small>MARKET CAP</small><b>{usd(pool.marketCapUsd)}</b></div>
+        <div><small>FDV / TOTAL SUPPLY</small><b>{usd(pool.marketCapUsd)}</b></div>
         <div><small>QUOTE RESERVE</small><b>{sol(pool.quoteReserveSol)}</b></div>
         <div><small>SUPPLY</small><b>{pool.supplyTokens ? Number(pool.supplyTokens).toLocaleString('en-US', { maximumFractionDigits: 0 }) : 'Unavailable'}</b></div>
       </div>
