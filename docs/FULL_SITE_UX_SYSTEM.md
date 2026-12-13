@@ -1,13 +1,13 @@
 # WELP UP — full-site UX and visual system
 
 **Updated:** 13 December 2026  
-**Scope:** the current Next.js Solana market console, wallet-signed swap desk, staged Meteora Launch Studio, account/status pages and legal/documentation surfaces.
+**Scope:** the current Next.js Meteora DBC launchpad, metadata preparation studio, token telemetry pages, creator-fee dashboard, wallet portfolio and documentation surfaces.
 
 This is an experience specification, not a claim that every route or protocol capability is active. Each page must make its real provider state and release boundary clear.
 
 ## Product design direction
 
-WELP UP is a Solana market research and wallet-signed trading console, not a generic token launch site or an autonomous trading service. The interface should feel like a precise market workspace: clear data provenance, readable numbers, obvious wallet state and explicit transaction boundaries.
+WELP UP is a non-custodial Solana meme-token launchpad and DBC trading terminal. The interface should feel like a precise market workspace: clear data provenance, readable numbers, obvious wallet state and explicit transaction boundaries.
 
 ### Visual system
 
@@ -34,11 +34,12 @@ WELP UP is a Solana market research and wallet-signed trading console, not a gen
 
 | Route | Current page purpose | Release boundary |
 |---|---|---|
-| `/` | Overview and market pulse | Provider-sourced information only. |
-| `/markets` | Live Solana market board | Missing/stale values remain explicit. |
-| `/signals` | Deterministic rule outcomes | 80–98 score is a filter, not profit probability. |
-| `/swap` | Jupiter order review and wallet handoff | User signs; screening/fee/quote/risk checks apply. |
-| `/launch-studio` | Meteora DBC config/pool discovery and staged creator workspace | DBC transactions are not enabled on production main. |
+| `/` | DBC discovery terminal | Helius-backed pool state; no sample assets. |
+| `/launch` | Token identity and IPFS metadata preparation | Does not create a pool or sign a transaction. |
+| `/token/[mint]` | DBC token war room | Parsed chain history; explicit empty states. |
+| `/rewards` | Accrued creator/partner fee telemetry | Claim controls gated. |
+| `/portfolio` | Connected wallet SOL and configured DBC holdings | Quick-sell gated. |
+
 | `/token-explorer` | Token/mint information | Public/provider data; not a safety guarantee. |
 | `/risk-dashboard` | Risk and provider status | Risk indicators are not audits. |
 | `/portfolio` | Connected wallet holdings snapshot | Wallet assets only; not a verified P&L ledger. |
@@ -79,18 +80,17 @@ WELP UP is a Solana market research and wallet-signed trading console, not a gen
 - Filters and sorting must be keyboard-accessible and composable.
 - Deterministic scores display their blockers/warnings; no score guarantees a successful trade.
 
-### Manual Jupiter swap
-- A quote is not a transaction or fill.
-- Wallet/network changes invalidate a prepared quote.
-- Review shows pay/receive, minimum received, fee, route, slippage, price impact and quote age.
-- Manual SOL amount has no WELP per-buy maximum. Wallet balance, 0.003 SOL fee reserve, u64 representation, Webacy, route liquidity and current impact/slippage checks remain.
-- The connected wallet signs; no automatic retry after uncertain submission.
+### Meteora DBC token trading
+- Quote and reserve values must come from the configured DBC PoolState.
+- No buy/sell signing control is enabled until the current Meteora SDK dependency graph passes audit and the complete Devnet lifecycle is verified.
+- A DBC migrated flag is not proof of DAMM v2 LP locking.
+- The connected wallet remains the only future signing boundary.
 
 ### Launch Studio
-- Production Meteora DBC status is read-only discovery.
+- Live DBC pool data is read from Helius RPC.
+- Metadata upload pins a file and JSON record; it does not create a mint or pool.
 - Do not enable create, first-buy, swap, fee claim or migration buttons without their own release evidence.
-- PumpPortal/Pump.fun is a separate legacy provider route, not a Meteora pool.
-- The beige/orange/gold design indicates the creator workspace; it does not indicate that signing is enabled.
+- Never claim 100% LP locked based on the DBC migration flag alone.
 
 ### Vault and agent
 - Missing program IDs, unverified authority or incomplete provider configuration must fail closed.
