@@ -36,6 +36,11 @@ import {
 } from '@solana/web3.js';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import {
+  decodePowFaucetSpecAccounts,
+  POW_FAUCET_PROGRAM_ID,
+  type PowFaucetCandidate,
+} from './lib/devnet-pow.ts';
+import {
   DEVNET_DBC_CONFIG,
   getRpcUrl,
   PARTNER_FEE_CLAIMER,
@@ -43,7 +48,7 @@ import {
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 const AIRDROP_LAMPORTS = 1 * LAMPORTS_PER_SOL;
-const POW_FAUCET_PROGRAM_ID = new PublicKey('PoWSNH2hEZogtCg1Zgm51FnkmJperzYDgPK4fvs8taL');
+type PowFaucet = PowFaucetCandidate & { balance: bigint };
 const POW_DIFFICULTY_LIMIT = 3;
 const POW_MAX_CLAIMS = 160;
 const FIRST_BUY_LAMPORTS = 30_000_000;
@@ -94,13 +99,6 @@ type DevnetFundingReport = {
   initialFunding: { method: 'rpc_requestAirdrop' | 'solana_com_devnet_airdrop_api' | 'pow_faucet_only'; amountLamports: string; signature: string; warning?: string };
   proofOfWorkClaims: Array<{ difficulty: number; rewardLamports: string; faucet: string; signature: string }>;
   fundedBalanceLamports: string;
-};
-
-type PowFaucet = {
-  spec: PublicKey;
-  source: PublicKey;
-  difficulty: number;
-  amount: bigint;
 };
 
 function anchorDiscriminator(globalName: string): Buffer {
@@ -182,52 +180,62 @@ async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> 
     throw new Error('The documented Solana proof-of-work faucet program is not executable on Devnet.');
   }
 
-  // Avoid getProgramAccounts: broad scans can exceed RPC pagination limits.
-  // The official Solana faucet currently documents difficulty 3 / 0.02 SOL;
-  // other public faucet instances have advertised additional small tiers.
-  // Probe a bounded grid of low-cost tiers by deterministic PDA, never a
-  // whole-program scan and never a high-difficulty vanity search.
-  const difficulties = [1, 2, 3];
-  const rewardLamports = [
-    10_000_000n,
-    20_000_000n,
-    50_000_000n,
-    100_000_000n,
-    200_000_000n,
-    500_000_000n,
-  ];
-  const candidates = difficulties.flatMap((difficulty) => rewardLamports.map((amount) => {
-    const amountBytes = Buffer.alloc(8);
-    amountBytes.writeBigUInt64LE(amount);
-    const [spec] = PublicKey.findProgramAddressSync(
-      [Buffer.from('spec'), Buffer.from([difficulty]), amountBytes],
-      POW_FAUCET_PROGRAM_ID,
+  let specAccounts;
+  try {
+    // Match the official devnet-pow CLI: discover every 17-byte Anchor
+    // Difficulty account instead of guessing a short list of reward tiers.
+    specAccounts = await connection.getProgramAccounts(POW_FAUCET_PROGRAM_ID, {
+      commitment: 'confirmed',
+      filters: [{ dataSize: 17 }],
+    });
+  } catch (error) {
+    // Some public RPC nodes disable program-account scans. Retain a bounded
+    // fallback probe for common tiers, but never treat a scan error as proof
+    // that no faucet exists.
+    console.warn(
+      'Devnet PoW program-account scan failed; trying bounded known tiers: ' +
+      (error instanceof Error ? error.message : String(error)),
     );
-    const [source] = PublicKey.findProgramAddressSync(
-      [Buffer.from('source'), spec.toBuffer()],
-      POW_FAUCET_PROGRAM_ID,
+    const difficulties = [1, 2, 3];
+    const rewardLamports = [
+      10_000_000n,
+      20_000_000n,
+      50_000_000n,
+      100_000_000n,
+      200_000_000n,
+      500_000_000n,
+    ];
+    const candidates = difficulties.flatMap((difficulty) => rewardLamports.map((amount) => {
+      const amountBytes = Buffer.alloc(8);
+      amountBytes.writeBigUInt64LE(amount);
+      const [spec] = PublicKey.findProgramAddressSync(
+        [Buffer.from('spec'), Buffer.from([difficulty]), amountBytes],
+        POW_FAUCET_PROGRAM_ID,
+      );
+      return { spec, amount };
+    }));
+    const accounts = await connection.getMultipleAccountsInfo(
+      candidates.map((item) => item.spec),
+      'confirmed',
     );
-    return { spec, source, difficulty, amount };
-  }));
+    specAccounts = candidates.flatMap((candidate, index) => {
+      const account = accounts[index];
+      return account ? [{ pubkey: candidate.spec, account }] : [];
+    });
+  }
 
-  const specAccounts = await connection.getMultipleAccountsInfo(
-    candidates.map((item) => item.spec),
+  const configured = decodePowFaucetSpecAccounts(specAccounts, POW_DIFFICULTY_LIMIT);
+  if (configured.length === 0) return [];
+
+  const sourceAccounts = await connection.getMultipleAccountsInfo(
+    configured.map((item) => item.source),
     'confirmed',
   );
-  const configured = candidates.filter((candidate, index) => {
-    const account = specAccounts[index];
-    if (!account || !account.owner.equals(POW_FAUCET_PROGRAM_ID)) return false;
-    const data = Buffer.from(account.data);
-    return data.length === 17
-      && data[8] === candidate.difficulty
-      && data.readBigUInt64LE(9) === candidate.amount;
-  });
-
-  const balances = await Promise.all(
-    configured.map((item) => connection.getBalance(item.source, 'confirmed')),
-  );
   return configured
-    .map((item, index) => ({ ...item, balance: BigInt(balances[index]) }))
+    .map((item, index) => ({
+      ...item,
+      balance: BigInt(sourceAccounts[index]?.lamports ?? 0),
+    }))
     .filter((item) => item.balance >= item.amount)
     .sort((a, b) => a.amount > b.amount ? -1 : a.amount < b.amount ? 1 : 0);
 }
