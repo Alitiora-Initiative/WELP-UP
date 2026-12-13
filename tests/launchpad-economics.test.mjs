@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   calculateMarketCapQuote,
   calculateQuoteUsd,
+  calculateFeeWindow,
+  formatExponentialFeePercent,
   formatBps,
   formatRawUnits,
   formatSol,
@@ -31,4 +33,28 @@ test('progress and creator/partner gross shares preserve the Meteora protocol fe
   assert.equal(quoteReserveProgressBps(17_500_000_000n, 35_000_000_000n), 5_000);
   assert.deepEqual(grossTradingFeeShare(50), { protocolPercent: 20, creatorPercent: 40, partnerPercent: 40 });
   assert.equal(formatBps(100), '1.00%');
+});
+
+
+test('anti-sniper fee window counts actual slot periods and estimates wall-clock time', () => {
+  assert.deepEqual(calculateFeeWindow(500n, 500n, 120, 1n), {
+    active: true,
+    periodsRemaining: 120,
+    slotsRemaining: 120,
+    secondsEstimate: 48,
+  });
+  assert.deepEqual(calculateFeeWindow(560n, 500n, 120, 1n), {
+    active: true,
+    periodsRemaining: 60,
+    slotsRemaining: 60,
+    secondsEstimate: 24,
+  });
+  assert.equal(calculateFeeWindow(620n, 500n, 120, 1n).active, false);
+  assert.equal(calculateFeeWindow(100n, 500n, 120, 1n).slotsRemaining, 120);
+});
+
+test('exponential fee curve approaches but does not claim an exact 1 percent floor', () => {
+  assert.equal(formatExponentialFeePercent(200_000_000n, 247, 0), '20.0000');
+  assert.equal(formatExponentialFeePercent(200_000_000n, 247, 120), '0.9945');
+  assert.equal(formatExponentialFeePercent(200_000_000n, 246, 120), '1.0067');
 });
