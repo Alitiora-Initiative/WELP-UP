@@ -7,7 +7,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
-import { formatBaseUnits } from '@/lib/launchpad-economics';
+import { formatRawUnits } from '@/lib/launchpad-economics';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
@@ -130,7 +130,7 @@ export async function GET(
 
     const tokens = [...deduped.values()].map((token) => {
       const pool = poolByMint.get(token.mint);
-      const amountTokens = formatBaseUnits(token.amountRaw, token.decimals);
+      const amountTokens = formatRawUnits(token.amountRaw, token.decimals);
       const amountNumber = Number(amountTokens);
       const priceSol = pool?.priceSol ?? null;
       const priceUsd = priceSol !== null && solUsd !== null ? Number(priceSol) * solUsd : null;
@@ -153,9 +153,9 @@ export async function GET(
       owner,
       sol: {
         lamports: String(balance.value),
-        amount: formatBaseUnits(BigInt(balance.value), 9),
+        amount: formatRawUnits(BigInt(balance.value), 9),
         priceUsd: solUsd,
-        valueUsd: solUsd === null ? null : Number(formatBaseUnits(BigInt(balance.value), 9)) * solUsd,
+        valueUsd: solUsd === null ? null : Number(formatRawUnits(BigInt(balance.value), 9)) * solUsd,
       },
       tokens,
       launchTransactionsEnabled: false,
