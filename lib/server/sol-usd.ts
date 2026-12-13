@@ -5,8 +5,8 @@ import { selectSolUsdFromPairs, WSOL_MINT, type DexScreenerSolPair } from '@/lib
 const SOL_PAIRS_URL = 'https://api.dexscreener.com/tokens/v1/solana/' + WSOL_MINT;
 
 /**
- * Public, keyless SOL/USD fallback. It only trusts Solana pairs where WSOL is
- * the base asset and selects the deepest USD-liquidity observation.
+ * Public, keyless SOL/USD fallback. It handles WSOL in either the base or quote position and selects the deepest valid
+ * USD-liquidity observation.
  */
 export async function getSolUsd(): Promise<number | null> {
   try {
