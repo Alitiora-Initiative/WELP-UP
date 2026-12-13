@@ -32,7 +32,7 @@ Production domain: [welpup.fun](https://welpup.fun) · Repository: [Alitiora-Ini
 
 ## Launch profile — targets, not verified deployment facts
 
-The public config file records the requested launch profile for review: standard SPL, one billion tokens, six decimals, DAMM v2 migration, a 35 SOL quote-reserve threshold, a 0.01 SOL creation fee with 90/10 partner/Meteora allocation, quote-token fee collection, exponential 20% to 1% fee schedule over 120 slots, and intended creator/partner permanent-lock allocations of 50/50.
+The public config file records the requested launch profile for review: standard SPL, one billion tokens, six decimals, DAMM v2 migration, a 35 SOL quote-reserve threshold, a 0.01 SOL creation fee with 90/10 partner/Meteora allocation, quote-token fee collection, exponential 20% fee decaying over 120 slot periods to approximately 0.9945% (nearest integer reduction factor 247), and intended creator/partner permanent-lock allocations of 50/50.
 
 These values are **targets**. The current PoolConfig decoder verifies the PoolConfig owner/layout and a subset of the fields (WSOL quote mint, DAMM v2 migration enum, six decimals, fixed-supply flag, 50% creator trading-fee share and 35 SOL migration quote threshold). The full fee scheduler, activation, pool-creation fee allocation, mint/metadata authorities, partner lock allocation, creator lock allocation and deployed DAMM v2 position/escrow state have not all been independently decoded and verified. Do not display the target as a live or audited configuration.
 
