@@ -56,7 +56,8 @@
     "bn.js": "5.2.5",
     "decimal.js": "10.6.0",
     "lightweight-charts": "5.4.0",
-    "@solana/spl-token": "0.4.15"
+    "@solana/spl-token": "0.4.15",
+    "bigint-buffer": "file:vendor/bigint-buffer"
   },
   "optionalDependencies": {
     "@next/swc-win32-x64-msvc": "16.4.6"
