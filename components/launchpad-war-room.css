@@ -143,3 +143,8 @@
   .wl-trade-row { grid-template-columns: auto minmax(0, 1fr) auto; }
   .wl-trade-row a { display: none; }
 }
+
+
+@media (max-width: 640px) {
+  .wl-war-kpis { grid-template-columns: minmax(0, 1fr); }
+}
