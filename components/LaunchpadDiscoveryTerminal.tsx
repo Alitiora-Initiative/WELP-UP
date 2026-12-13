@@ -22,6 +22,9 @@ type Pool = {
   poolKind: 'virtual' | 'transfer-hook';
   hasSwap: boolean;
   activationPoint: string;
+  antiSniperActive: boolean;
+  antiSniperSlotsRemaining: number;
+  antiSniperSecondsEstimate: number;
   creatorQuoteFeeRaw: string;
   partnerQuoteFeeRaw: string;
   protocolQuoteFeeRaw: string;
@@ -99,7 +102,7 @@ function PoolCard({ pool, asset, buySize }: { pool: Pool; asset?: MarketAsset; b
       </div>
       <div className="wl-pool-notes">
         <span>{pool.hasSwap ? 'Trading activity observed' : 'Awaiting first swap'}</span>
-        {pool.migrated ? <span className="wl-lock-note">LP lock verification pending</span> : <span>{pool.poolKind === 'virtual' ? 'Standard SPL curve' : 'Transfer-hook curve'}</span>}
+        {pool.migrated ? <span className="wl-lock-note">LP lock verification pending</span> : pool.antiSniperActive ? <span className="wl-anti-sniper">Anti-sniper · {pool.antiSniperSlotsRemaining} slots (~{Math.ceil(pool.antiSniperSecondsEstimate)}s)</span> : <span>{pool.poolKind === 'virtual' ? 'Standard SPL curve · fee floor reached' : 'Transfer-hook curve · fee floor reached'}</span>}
       </div>
       <div className="wl-pool-card-actions">
         <Link href={'/token/' + pool.baseMint + '?buy=' + encodeURIComponent(buySize)} className="wl-pool-primary">
