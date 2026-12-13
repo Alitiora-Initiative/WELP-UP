@@ -6,15 +6,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const snapshot = await getLaunchpadConfigSnapshot();
-  const serializable = snapshot.ok
-    ? {
-        ...snapshot,
-        config: {
-          ...snapshot.config,
-          migrationQuoteThresholdRaw: snapshot.config.migrationQuoteThresholdRaw.toString(),
-        },
-      }
-    : snapshot;
+  const serializable = JSON.parse(JSON.stringify(snapshot, (_key, value) =>
+    typeof value === 'bigint' ? value.toString() : value,
+  ));
 
   return NextResponse.json({
     provider: 'Meteora Dynamic Bonding Curve',
