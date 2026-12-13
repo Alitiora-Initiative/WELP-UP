@@ -122,7 +122,7 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
   const appClient = useClient<AppClient>();
   const connected = useConnectedWallet(appClient);
   const [summary, setSummary] = useState<WalletSummary | null>(null);
-  const [solBalance, setSolBalance] = useState<{ owner: string; value: number; lamports: string } | null>(null);
+  const [solBalance, setSolBalance] = useState<{ owner: string; value: number; lamports: string | null } | null>(null);
   const [signals, setSignals] = useState<Signal[]>([]);
   const [signalsOwner, setSignalsOwner] = useState('');
   const [signalsLoading, setSignalsLoading] = useState(false);
@@ -164,7 +164,7 @@ export function Dashboard({ view = 'console' }: { view?: DashboardView }) {
       const balance = await appClient.rpc.getBalance(address(walletAddress)).send();
       setSolBalance({ owner: walletAddress, value: Number(balance.value) / 1_000_000_000, lamports: balance.value.toString() });
     } catch {
-      const fallbackLamports = parseUnits(String(data.sol), 9) ?? '0';
+      const fallbackLamports = typeof data.lamports === 'string' && /^\d+$/.test(data.lamports) ? data.lamports : null;
       setSolBalance({ owner: walletAddress, value: Number(data.sol), lamports: fallbackLamports });
     }
   }, [appClient, walletAddress]);
