@@ -88,13 +88,13 @@ test('partner DBC admin card remains usable without wallet signing at target vie
     });
 
     console.log(viewport.name + ' responsive metrics: ' + JSON.stringify(metrics));
-    expect(metrics.documentWidth, viewport.name + ' document overflow').toBeLessThanOrEqual(viewport.width + 1);
-    expect(metrics.bodyWidth, viewport.name + ' body overflow').toBeLessThanOrEqual(viewport.width + 1);
-    expect(metrics.cardScrollWidth, viewport.name + ' card content overflow').toBeLessThanOrEqual(metrics.cardWidth + 1);
-    expect(metrics.cardLeft, viewport.name + ' card left edge').toBeGreaterThanOrEqual(-1);
-    expect(metrics.cardRight, viewport.name + ' card right edge').toBeLessThanOrEqual(viewport.width + 1);
-    expect(metrics.actionLeft, viewport.name + ' action left edge').toBeGreaterThanOrEqual(-1);
-    expect(metrics.actionRight, viewport.name + ' action right edge').toBeLessThanOrEqual(viewport.width + 1);
+    expect(metrics.documentWidth, viewport.name + ' document overflow').toBeLessThanOrEqual(viewport.width);
+    expect(metrics.bodyWidth, viewport.name + ' body overflow').toBeLessThanOrEqual(viewport.width);
+    expect(metrics.cardScrollWidth, viewport.name + ' card content overflow').toBeLessThanOrEqual(metrics.cardWidth);
+    expect(metrics.cardLeft, viewport.name + ' card left edge').toBeGreaterThanOrEqual(-0.01);
+    expect(metrics.cardRight, viewport.name + ' card right edge').toBeLessThanOrEqual(viewport.width + 0.01);
+    expect(metrics.actionLeft, viewport.name + ' action left edge').toBeGreaterThanOrEqual(-0.01);
+    expect(metrics.actionRight, viewport.name + ' action right edge').toBeLessThanOrEqual(viewport.width + 0.01);
   }
 
   const walletCalls = await page.evaluate(() => window.__welpResponsiveWalletTest);
