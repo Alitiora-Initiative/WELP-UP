@@ -12,7 +12,7 @@ const chapters = [
   ['03', 'Current system', 'Live market data, deterministic signals, Jupiter Swap API v2, public wallet reads, and browser-local activity snapshots.'],
   ['04', 'Vault architecture', 'A proposed per-user PDA vault design. The source scaffold is not deployed or audited on mainnet and must not receive deposits.'],
   ['05', 'Agents and copy trading', 'A proposed constrained executor and strategy marketplace. No live autonomous execution or verified strategy performance is currently available.'],
-  ['06', 'Fees and governance', 'The 0.50% protocol fee is a target design, not active WELP treasury revenue. No WELP referral fee is currently configured; Jupiter or route providers may still charge their own fees.'],
+  ['06', 'Fees and governance', 'The 0.50% protocol fee is a target design, not active WELP treasury revenue. A Jupiter referral fee is separate from WELP's proposed on-chain treasury fee and only works when the server-owned referral account is correctly configured.'],
   ['07', 'Security and risks', 'Threats, launch gates, irreversibility, liquidity risk, smart-contract risk, and no guarantee of returns.'],
 ];
 
@@ -22,9 +22,9 @@ export default function WhitepaperPage() {
       <article className="editorial-article">
         <header className="editorial-hero">
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 1.1</span><span>7 NOVEMBER 2026</span><span>SOLANA MAINNET</span></div>
+          <div className="editorial-meta"><span>VERSION 1.2</span><span>13 DECEMBER 2026</span><span>SOLANA NETWORK</span></div>
           <h1>WELP UP<span>!</span></h1>
-          <p className="editorial-deck">A transparent Solana market console built around real market data and user-approved execution.</p>
+          <p className="editorial-deck">A browser-based Solana market research and wallet-signed trading console, with a staged Meteora DBC Launch Studio.</p>
         </header>
 
         <section className="editorial-notice" aria-label="Current product status">
@@ -84,7 +84,7 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-04">
           <span className="editorial-section-number">04 / VAULT ARCHITECTURE</span>
           <h2>A proposed per-owner authority model.</h2>
-          <p>The repository contains an Anchor/Rust vault scaffold intended to use per-user program-derived addresses. The proposed model includes user-signed funding, on-chain allocation limits, narrowly scoped executor authority, owner pause and revocation, and owner-controlled recovery.</p>
+          <p>The repository contains Anchor/Rust vault and treasury source for engineering and testing. It is not a verified production deployment or an available custody service; deposits, automated swaps and fee claims must remain disabled.</p>
           <div className="editorial-callout editorial-callout-warning">
             <strong>Not an available mainnet custody service</strong>
             <p>The checked-in program ID is not a verified production deployment. Automated swaps, SPL-token position accounting, executor settlement and recovery paths remain disabled or incomplete. Do not send funds to a PDA derived from an unverified program ID.</p>
