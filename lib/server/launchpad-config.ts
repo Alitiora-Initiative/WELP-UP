@@ -179,7 +179,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       unsupported.push('The PoolConfig sqrt_start_price does not produce the requested approximately 18 SOL initial virtual market cap (±2%).');
     }
     if (!matchesSolTarget(curveMarketCaps.graduationMarketCapSol, LAUNCHPAD_TARGETS.graduationMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig migration_sqrt_price does not produce the requested approximately 125 SOL graduation market cap (±2%).');
+      unsupported.push('The PoolConfig migration_sqrt_price does not produce the requested approximately 128.5243 SOL graduation market cap (±2%).');
     }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
     if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
