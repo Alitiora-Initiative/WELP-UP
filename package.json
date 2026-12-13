@@ -24,7 +24,8 @@
     "test:git-hooks": "node --experimental-strip-types --test tests/git-hooks.test.mjs",
     "test:webacy-security": "node --experimental-strip-types --test tests/webacy-security.test.mjs",
     "test:meteora-dbc": "node --experimental-strip-types --test tests/meteora-dbc.test.mjs",
-    "test:meteora-wallet": "node --experimental-strip-types --test tests/meteora-wallet.test.mjs"
+    "test:meteora-wallet": "node --experimental-strip-types --test tests/meteora-wallet.test.mjs",
+    "test:swap-amount": "node --experimental-strip-types --test tests/swap-amount.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
@@ -52,6 +53,7 @@
   "overrides": {
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.1"
-    }
+    },
+    "ws": "8.23.0"
   }
 }
