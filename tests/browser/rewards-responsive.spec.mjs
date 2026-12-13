@@ -81,3 +81,45 @@ test('partner DBC admin card remains usable without wallet signing at target vie
   const walletCalls = await page.evaluate(() => window.__welpResponsiveWalletTest);
   expect(walletCalls).toEqual({ signCalls: 0, submitCalls: 0 });
 });
+
+
+const appSurfaces = [
+  { name: 'home', path: '/' },
+  { name: 'coins directory', path: '/coins' },
+  { name: 'token war room', path: '/token/So11111111111111111111111111111111111111112' },
+  { name: 'launch studio', path: '/launch' },
+  { name: 'rewards', path: '/rewards' },
+  { name: 'portfolio', path: '/portfolio' },
+];
+
+test('all primary Stage 1 surfaces remain inside every target viewport', async ({ page }) => {
+  test.setTimeout(120_000);
+
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    for (const surface of appSurfaces) {
+      const response = await page.goto(surface.path, { waitUntil: 'domcontentloaded' });
+      expect(response, surface.name + ' navigation response').not.toBeNull();
+      expect(response?.status(), surface.name + ' response status').toBeLessThan(500);
+      await page.locator('main').first().waitFor({ state: 'attached' });
+
+      const metrics = await page.evaluate(() => ({
+        innerWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+        mainRects: Array.from(document.querySelectorAll('main')).map((main) => {
+          const rect = main.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, width: rect.width };
+        }),
+      }));
+
+      expect(metrics.documentWidth, viewport.name + ' ' + surface.name + ' document scrollWidth').toBeLessThanOrEqual(metrics.innerWidth);
+      expect(metrics.bodyWidth, viewport.name + ' ' + surface.name + ' body scrollWidth').toBeLessThanOrEqual(metrics.innerWidth);
+      for (const rect of metrics.mainRects) {
+        expect(rect.left, viewport.name + ' ' + surface.name + ' main left edge').toBeGreaterThanOrEqual(-0.01);
+        expect(rect.right, viewport.name + ' ' + surface.name + ' main right edge').toBeLessThanOrEqual(metrics.innerWidth + 0.01);
+      }
+    }
+  }
+});
