@@ -1,6 +1,6 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Current branch status:** direct Helius-backed read-only PoolConfig/VirtualPool discovery, token telemetry, metadata pinning and UI. DBC transaction creation, swaps, fee claims and DAMM v2 migration submission remain disabled.
+**Current branch status:** direct Helius/public-RPC read paths, token telemetry, metadata pinning and UI. The `/rewards` partner admin card can initialize a Mainnet DBC PoolConfig after exact transaction simulation and a `PARTNER_FEE_CLAIMER` wallet signature. Token pool creation, swaps, creator/partner fee claims and DAMM v2 migration remain disabled.
 
 ## Public configuration
 
@@ -12,7 +12,7 @@ The public launchpad configuration is in `src/config/launchpad.ts`:
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-Both cluster addresses and the explicit partner claimer remain empty until on-chain initialization and verification. A blank config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
+`DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` remain empty until their corresponding PoolConfig accounts are initialized and verified. `PARTNER_FEE_CLAIMER` is set to the supplied public Trust Wallet address. A blank cluster config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
 
 ## Existing runtime credentials
 
@@ -27,7 +27,8 @@ No new secret name, database or server-side signing key is introduced. Devnet RP
 ## Implemented read paths
 
 - `GET /api/pools`: fetches DBC VirtualPool accounts by program ID, config memcmp and published account size. Decodes reserves, Q64.64 spot price, mint supply, FDV, migration progress and fee accumulators. Edge cache: `s-maxage=5, stale-while-revalidate=10`.
-- `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, one-minute OHLC candles, mint/freeze authority state, largest token accounts and accrued fee fields. The token room currently refreshes this detail endpoint every 15 seconds. It does not yet expose a dedicated `/candles` subroute, multiple candle intervals or a TradingView Lightweight Charts integration.
+- `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, mint/freeze authority state, largest token accounts and accrued fee fields.
+- `GET /api/pools/[mint]/candles?interval=1m|5m|15m|1h`: derives OHLCV bars only from successful parsed swaps and vault token-balance deltas. The token room uses TradingView Lightweight Charts and polls candles every 5 seconds; no sample candles are generated.
 - `POST /api/upload-metadata`: validates image metadata, creates a five-minute Pinata signed URL restricted to the image's declared byte count and MIME type, and pins the Metaplex JSON after the browser uploads the image directly to Pinata. A small multipart compatibility path is retained.
 - SOL/USD reference prices are taken from public DEX Screener WSOL pairs (handling WSOL as either base or quote); token names, symbols and images use Helius DAS `getAssetBatch` for the actual pool mints.
 - `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
@@ -49,21 +50,21 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-All these transactions remain disabled:
+These token/pool transactions remain disabled:
 
-- Pool creation and mint signer submission.
+- Token pool creation and mint signer submission.
 - Atomic first-buy.
 - DBC buy/sell swaps.
 - Creator/partner fee claims.
 - Manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The earlier Meteora SDK transaction branch failed its dependency/security release checks and did not complete the end-to-end Devnet lifecycle. Reintegrate only after reviewing a clean SDK dependency graph, Wallet Standard bridge, browser-only mint signer, exact transaction simulation and all Devnet lifecycle states. Do not bypass npm audit or Snyk.
+The `/rewards` Mainnet admin card is a deliberately scoped exception: it creates only the reusable PoolConfig using `createConfig2`, simulates the exact legacy transaction, and asks the connected partner wallet to sign. It verifies the resulting on-chain fee claimer, quote mint, DAMM v2 migration, 35 SOL threshold, fee schedule and LP split, then stores the public address locally for copy/paste into `MAINNET_DBC_CONFIG`. It does not make the config active in the server read APIs until that public constant is updated and deployed. The token/pool transaction paths remain locked until the full SDK dependency audit and Devnet lifecycle are certified.
 
 ## Operator scripts
 
-- `npm run launchpad:init`: validates a public PoolConfig address. It does not create an account or use `PARTNER_PRIVATE_KEY`.
-- `npm run launchpad:claim-scan`: prints on-chain partner/creator/protocol accrued fee totals. It submits no claim transaction.
-- `npm run launchpad:migrate-check -- <base-mint>`: reads quote reserve and threshold. It submits no migration transaction.
+- `npm run launchpad:init`: builds and simulates a new `createConfig2` transaction by default. Add `--submit` to send from a local Solana CLI keypair; Mainnet requires an interactive confirmation. It never reads a private key from WELP/Vercel.
+- `npm run launchpad:claim-scan`: prints on-chain partner/creator/protocol accrued fee totals. `npm run launchpad:claim -- --submit` can submit partner claims signed by the configured fee claimer using a local keypair.
+- `npm run launchpad:migrate-check -- <base-mint>`: reads quote reserve and threshold. `npm run launchpad:migrate -- --mint <base-mint> --submit` builds, simulates and submits manual DAMM v2 migration using a local payer keypair.
 
 PoolConfig creation and future fee claims require the partner's authorized signing environment, which is intentionally not implemented as a server-side secret.
