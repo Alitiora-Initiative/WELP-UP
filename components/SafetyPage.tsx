@@ -7,7 +7,7 @@ const currentRules = [
   { value: '50 bps', title: 'Dashboard slippage', detail: 'The current dashboard requests 50 basis points of slippage. The server validates against its configured execution-policy maximum.' },
   { value: '2.5%', title: 'Price-impact ceiling', detail: 'A Jupiter quote above 2.5% price impact is blocked by the current dashboard before wallet signing.' },
   { value: 'Webacy', title: 'Token-screen gate', detail: 'The order route requires Webacy to return a positive allow outcome. Unknown or blocked results do not produce a signable order.' },
-  { value: '80–98', title: 'Signal score range', detail: 'The current rule engine displays scores in this range. It is a deterministic filter, not a probability of profit or assurance of safety.' },
+  { value: '0–100', title: 'Market-quality score', detail: 'The versioned weighted model uses an 80-point eligibility floor. Watch means below the floor without a hard blocker; Blocked means a hard risk rule failed. Scores are filters, not profit probabilities or safety guarantees.' },
 ];
 
 export function SafetyPage() {
