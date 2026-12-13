@@ -89,6 +89,14 @@ test('image bytes upload directly to Pinata using a signed URL; the Pinata JWT s
   assert.match(api, /PINATA_JWT|createLaunchpadImageUploadUrl/);
 });
 
+test('compatibility DBC status route never serializes raw BigInt PoolConfig fields', () => {
+  const route = read('app/api/meteora-dbc/status/route.ts');
+  assert.match(route, /cliffFeeNumerator\.toString\(\)/);
+  assert.match(route, /periodFrequency\.toString\(\)/);
+  assert.match(route, /reductionFactor\.toString\(\)/);
+  assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
+});
+
 test('all transaction signing paths remain disabled until the release gate passes', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
