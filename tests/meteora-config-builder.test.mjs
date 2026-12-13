@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWelpCurveConfig, WELP_CURVE_TARGETS } from '../lib/launchpad/meteora-config.ts';
+import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 
 test('WELP DBC builder derives a 35 SOL migration quote threshold', () => {
   const { config, migrationMarketCapSol } = buildWelpCurveConfig();
