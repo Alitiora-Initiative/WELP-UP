@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildLaunchpadTokenMetadata,
+  createLaunchpadImageUploadUrl,
+  pinLaunchpadMetadataJson,
   uploadLaunchpadMetadata,
   validateLaunchpadImage,
 } from '../lib/server/launchpad-metadata.ts';
@@ -58,4 +60,68 @@ test('launch metadata refuses invalid fields, insecure links and a missing Pinat
   assert.throws(() => buildLaunchpadTokenMetadata({ ...input, symbol: 'bad ticker' }, 'ipfs://bafy', 'image/png'));
   assert.throws(() => buildLaunchpadTokenMetadata({ ...input, website: 'http://example.com' }, 'ipfs://bafy', 'image/png'));
   await assert.rejects(() => uploadLaunchpadMetadata(input, png(), 'image/png', { jwt: '', fetch: async () => new Response('{}') }), /PINATA_JWT/i);
+});
+
+
+test('signed direct image uploads are limited by exact size and MIME type', async () => {
+  const requests = [];
+  const result = await createLaunchpadImageUploadUrl(input, 'image/png', 5 * 1024 * 1024, png(), {
+    jwt: 'server-only-test-jwt',
+    fetch: async (url, init) => {
+      requests.push({ url, init });
+      return new Response(JSON.stringify({
+        data: 'https://uploads.pinata.cloud/v3/files/123?X-Algorithm=PINATA1&X-Signature=test',
+      }), { status: 200 });
+    },
+  });
+  assert.equal(result.expiresInSeconds, 300);
+  assert.match(result.uploadUrl, /^https:\/\/uploads\.pinata\.cloud\/v3\/files\//);
+  assert.equal(requests.length, 1);
+  const sent = JSON.parse(String(requests[0].init.body));
+  assert.equal(sent.network, 'public');
+  assert.equal(sent.max_file_size, 5 * 1024 * 1024);
+  assert.deepEqual(sent.allow_mime_types, ['image/png']);
+  assert.equal(requests[0].init.headers.Authorization, 'Bearer server-only-test-jwt');
+
+  await assert.rejects(
+    () => createLaunchpadImageUploadUrl(input, 'image/png', 5 * 1024 * 1024 + 1, png(), {
+      jwt: 'server-only-test-jwt',
+      fetch: async () => new Response(JSON.stringify({ data: 'https://uploads.pinata.cloud/v3/files/123?sig=x' }), { status: 200 }),
+    }),
+    /5 MB/i,
+  );
+  await assert.rejects(
+    () => createLaunchpadImageUploadUrl(input, 'image/jpeg', 12, png(), {
+      jwt: 'server-only-test-jwt',
+      fetch: async () => new Response(JSON.stringify({ data: 'https://uploads.pinata.cloud/v3/files/123?sig=x' }), { status: 200 }),
+    }),
+    /does not match/i,
+  );
+});
+
+test('signed upload URL must be an HTTPS Pinata v3 file URL', async () => {
+  await assert.rejects(
+    () => createLaunchpadImageUploadUrl(input, 'image/png', png().length, png(), {
+      jwt: 'test-token',
+      fetch: async () => new Response(JSON.stringify({ data: 'https://evil.example/upload' }), { status: 200 }),
+    }),
+    /outside the approved upload origin/i,
+  );
+});
+
+test('metadata JSON completion pins a Metaplex document from an already uploaded image CID', async () => {
+  const cids = ['bafybeigdyrzt' + 'c'.repeat(35)];
+  const result = await pinLaunchpadMetadataJson(input, 'bafybeigdyrzt' + 'a'.repeat(35), 'image/png', {
+    jwt: 'test-token',
+    fetch: async (_url, init) => {
+      const form = init?.body as FormData;
+      const blob = form.get('file') as Blob;
+      const json = JSON.parse(await blob.text());
+      assert.equal(json.image, 'ipfs://bafybeigdyrzt' + 'a'.repeat(35));
+      assert.equal(json.properties.files[0].type, 'image/png');
+      return new Response(JSON.stringify({ data: { cid: cids[0] } }), { status: 200 });
+    },
+  });
+  assert.equal(result.imageUri, 'ipfs://bafybeigdyrzt' + 'a'.repeat(35));
+  assert.equal(result.metadataUri, 'ipfs://' + cids[0]);
 });
