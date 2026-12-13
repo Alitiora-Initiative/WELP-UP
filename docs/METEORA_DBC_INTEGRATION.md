@@ -1,6 +1,6 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Current branch status:** direct Helius/public-RPC read paths, token telemetry, metadata pinning and UI. The `/rewards` partner admin card can initialize a Mainnet DBC PoolConfig after exact transaction simulation and a `PARTNER_FEE_CLAIMER` wallet signature. Token pool creation, swaps, creator/partner fee claims and DAMM v2 migration remain disabled.
+**Current branch status:** direct Helius/public-RPC read paths, token telemetry, metadata pinning, a shared Meteora DBC config builder and local transaction-builder modules. The `/rewards` partner admin card can initialize a Mainnet DBC PoolConfig after exact transaction simulation and a `PARTNER_FEE_CLAIMER` wallet signature. Token pool creation, swaps, creator/partner fee claims and DAMM v2 migration remain disabled pending a clean dependency audit and verified Devnet lifecycle.
 
 ## Public configuration
 
@@ -59,7 +59,7 @@ These token/pool transactions remain disabled:
 - Manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The `/rewards` Mainnet admin card is a deliberately scoped exception: it creates only the reusable PoolConfig using `createConfig2`, simulates the exact legacy transaction, and asks the connected partner wallet to sign. It verifies the resulting on-chain fee claimer, quote mint, DAMM v2 migration, 35 SOL threshold, fee schedule and LP split, then stores the public address locally for copy/paste into `MAINNET_DBC_CONFIG`. It does not make the config active in the server read APIs until that public constant is updated and deployed. The token/pool transaction paths remain locked until the full SDK dependency audit and Devnet lifecycle are certified.
+The `/rewards` Mainnet admin card is a deliberately scoped exception: it creates only the reusable PoolConfig using `createConfig2`, simulates the exact legacy transaction, and asks the connected partner wallet to sign. It verifies the resulting on-chain fee claimer, quote mint, DAMM v2 migration, 35 SOL threshold, fee schedule and LP split, then stores the public address locally for copy/paste into `MAINNET_DBC_CONFIG`. It does not make the config active in the server read APIs until that public constant is updated and deployed. The token/pool transaction paths remain locked. The current pinned SDK graph fails the production `npm audit` gate (15 moderate/high production advisories, several without fixes) and Snyk. The Devnet E2E job cannot obtain starter SOL: RPC airdrop returns HTTP 500, the optional bootstrap endpoint HTTP 429, and the checked official PoW faucet reward accounts are unfunded. No Devnet config or test coin has been created.
 
 ## Operator scripts
 
