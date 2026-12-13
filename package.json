@@ -31,7 +31,8 @@
     "launchpad:migrate-check": "node --experimental-strip-types scripts/manual-migrate.ts",
     "test:launchpad-economics": "node --experimental-strip-types --test tests/launchpad-economics.test.mjs",
     "test:launchpad-metadata": "node --experimental-strip-types --test tests/launchpad-metadata.test.mjs",
-    "test:launchpad-contract": "node --experimental-strip-types --test tests/launchpad-contract.test.mjs"
+    "test:launchpad-contract": "node --experimental-strip-types --test tests/launchpad-contract.test.mjs",
+    "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
