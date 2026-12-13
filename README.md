@@ -65,6 +65,7 @@ Requirements: Node.js 24 and npm.
 npm ci
 npm run lint
 npm run typecheck
+npm test
 npm run test:meteora-dbc
 npm run test:launchpad-economics
 npm run test:launchpad-metadata
