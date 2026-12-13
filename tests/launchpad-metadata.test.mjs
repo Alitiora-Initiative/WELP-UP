@@ -25,7 +25,7 @@ test('launch metadata is Metaplex-compatible and preserves the image MIME type',
   assert.equal(value.symbol, input.symbol);
   assert.equal(value.image, 'ipfs://bafybeigdyrzt');
   assert.deepEqual(value.properties.files, [{ uri: 'ipfs://bafybeigdyrzt', type: 'image/png' }]);
-  assert.equal(value.external_url, input.website);
+  assert.equal(value.external_url, input.website + '/');
   assert.equal(value.extensions.twitter, input.twitter);
   assert.equal(value.extensions.telegram, input.telegram);
 });
