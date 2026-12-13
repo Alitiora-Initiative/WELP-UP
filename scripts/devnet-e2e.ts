@@ -91,7 +91,7 @@ async function simulateAndSend(
 }
 
 type DevnetFundingReport = {
-  initialFunding: { method: 'rpc_requestAirdrop' | 'solana_com_devnet_airdrop_api'; amountLamports: string; signature: string };
+  initialFunding: { method: 'rpc_requestAirdrop' | 'solana_com_devnet_airdrop_api' | 'pow_faucet_only'; amountLamports: string; signature: string; warning?: string };
   proofOfWorkClaims: Array<{ difficulty: number; rewardLamports: string; faucet: string; signature: string }>;
   fundedBalanceLamports: string;
 };
@@ -111,8 +111,9 @@ async function requestInitialDevnetFunding(
   connection: Connection,
   payer: Keypair,
 ): Promise<DevnetFundingReport['initialFunding']> {
-  // The standard public Devnet RPC faucet now returns HTTP 410. Try it first
-  // so this job automatically starts using the RPC faucet again if restored.
+  // Public Devnet RPC airdrops now return HTTP 410. Keep the documented
+  // bootstrap attempt as a best-effort first step, then continue to the
+  // official on-chain PoW faucet instead of aborting on 429/closed responses.
   try {
     const signature = await connection.requestAirdrop(payer.publicKey, AIRDROP_LAMPORTS);
     const latest = await connection.getLatestBlockhash('confirmed');
@@ -125,35 +126,54 @@ async function requestInitialDevnetFunding(
     return { method: 'rpc_requestAirdrop', amountLamports: String(AIRDROP_LAMPORTS), signature };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (!/410|faucet is closed|requestairdrop/i.test(message)) {
-      throw new Error('The ephemeral Devnet wallet could not be funded through requestAirdrop: ' + message);
+    if (!/410|faucet is closed|requestairdrop|429|rate.?limit/i.test(message)) {
+      console.warn('Direct Devnet requestAirdrop unavailable; falling back to the Solana PoW faucet: ' + message);
     }
   }
 
-  // Solana's current developer quickstart documents this one-time 0.02 SOL
-  // programmatic bootstrap endpoint for a brand-new Devnet address.
-  const response = await fetch('https://solana.com/api/devnet-airdrop', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ address: payer.publicKey.toBase58() }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  const payload = await response.json().catch(() => ({})) as { signature?: string; error?: string };
-  if (!response.ok || !payload.signature) {
-    throw new Error(
-      'The public Devnet RPC faucet is closed (HTTP 410), and Solana’s one-time 0.02 SOL bootstrap endpoint did not fund this fresh ephemeral wallet: ' +
-      (payload.error || 'HTTP ' + response.status) +
-      '. No test transaction was sent.',
+  // A one-time bootstrap can provide a small starter amount. It is optional:
+  // HTTP 429, HTTP 410 or a transient fetch error must not prevent PoW mining.
+  try {
+    const response = await fetch('https://solana.com/api/devnet-airdrop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ address: payer.publicKey.toBase58() }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const payload = await response.json().catch(() => ({})) as { signature?: string; error?: string };
+    if (response.ok && payload.signature) {
+      const latest = await connection.getLatestBlockhash('confirmed');
+      const confirmation = await connection.confirmTransaction({
+        signature: payload.signature,
+        blockhash: latest.blockhash,
+        lastValidBlockHeight: latest.lastValidBlockHeight,
+      }, 'confirmed');
+      if (!confirmation.value.err) {
+        return {
+          method: 'solana_com_devnet_airdrop_api',
+          amountLamports: '20000000',
+          signature: payload.signature,
+        };
+      }
+      console.warn('Solana bootstrap returned a signature that did not confirm; using the PoW faucet.');
+    } else {
+      console.warn(
+        'Solana bootstrap endpoint unavailable (HTTP ' + response.status + '); continuing with the documented PoW faucet.',
+      );
+    }
+  } catch (error) {
+    console.warn(
+      'Solana bootstrap endpoint failed; continuing with the documented PoW faucet: ' +
+      (error instanceof Error ? error.message : String(error)),
     );
   }
-  const latest = await connection.getLatestBlockhash('confirmed');
-  const confirmation = await connection.confirmTransaction({
-    signature: payload.signature,
-    blockhash: latest.blockhash,
-    lastValidBlockHeight: latest.lastValidBlockHeight,
-  }, 'confirmed');
-  if (confirmation.value.err) throw new Error('The Solana Devnet bootstrap funding transaction failed confirmation.');
-  return { method: 'solana_com_devnet_airdrop_api', amountLamports: '20000000', signature: payload.signature };
+
+  return {
+    method: 'pow_faucet_only',
+    amountLamports: '0',
+    signature: '',
+    warning: 'RPC airdrop and the optional bootstrap endpoint were unavailable; the wallet is funded only through the Solana on-chain proof-of-work faucet.',
+  };
 }
 
 async function discoverPowFaucets(connection: Connection): Promise<PowFaucet[]> {
@@ -578,8 +598,9 @@ async function main(): Promise<void> {
         initialFunding: {
           method: funding.initialFunding.method,
           amountSol: (Number(funding.initialFunding.amountLamports) / LAMPORTS_PER_SOL).toString(),
-          signature: funding.initialFunding.signature,
-          explorer: explorer(funding.initialFunding.signature),
+          signature: funding.initialFunding.signature || null,
+          explorer: funding.initialFunding.signature ? explorer(funding.initialFunding.signature) : null,
+          warning: funding.initialFunding.warning ?? null,
         },
         proofOfWorkClaims: funding.proofOfWorkClaims.map((claim) => ({
           ...claim,
