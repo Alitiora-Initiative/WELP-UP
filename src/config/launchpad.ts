@@ -23,15 +23,6 @@ export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): str
 /** Resolve an HTTPS RPC endpoint without requiring a new environment variable. */
 export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
-    const explicitDevnet = process.env.NEXT_PUBLIC_SOLANA_RPC_URL?.trim()
-      || process.env.SOLANA_RPC_URL?.trim();
-    if (explicitDevnet) {
-      const parsed = new URL(explicitDevnet);
-      if (parsed.protocol !== 'https:' || !/devnet/i.test(parsed.hostname + parsed.pathname)) {
-        throw new Error('The configured Devnet RPC URL must be HTTPS and identify a Devnet endpoint.');
-      }
-      return parsed.toString();
-    }
     const apiKey = process.env.HELIUS_API_KEY?.trim();
     return apiKey
       ? 'https://devnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey)
