@@ -55,6 +55,25 @@ test('partner DBC admin card remains usable without wallet signing at target vie
       if (!adminCard || !action) throw new Error('The partner admin card or create action is missing.');
       const cardRect = adminCard.getBoundingClientRect();
       const actionRect = action.getBoundingClientRect();
+      const ancestors = [];
+      for (let node = adminCard; node && ancestors.length < 7; node = node.parentElement) {
+        const rect = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        ancestors.push({
+          tag: node.tagName,
+          className: typeof node.className === 'string' ? node.className : '',
+          left: Math.round(rect.left * 100) / 100,
+          right: Math.round(rect.right * 100) / 100,
+          width: Math.round(rect.width * 100) / 100,
+          computedWidth: style.width,
+          maxWidth: style.maxWidth,
+          display: style.display,
+          flex: style.flex,
+          gridColumns: style.gridTemplateColumns,
+          marginLeft: style.marginLeft,
+          boxSizing: style.boxSizing,
+        });
+      }
       return {
         documentWidth: document.documentElement.scrollWidth,
         bodyWidth: document.body.scrollWidth,
@@ -64,9 +83,11 @@ test('partner DBC admin card remains usable without wallet signing at target vie
         cardRight: cardRect.right,
         actionLeft: actionRect.left,
         actionRight: actionRect.right,
+        ancestors,
       };
     });
 
+    console.log(viewport.name + ' responsive metrics: ' + JSON.stringify(metrics));
     expect(metrics.documentWidth, viewport.name + ' document overflow').toBeLessThanOrEqual(viewport.width + 1);
     expect(metrics.bodyWidth, viewport.name + ' body overflow').toBeLessThanOrEqual(viewport.width + 1);
     expect(metrics.cardScrollWidth, viewport.name + ' card content overflow').toBeLessThanOrEqual(metrics.cardWidth + 1);
