@@ -19,7 +19,7 @@ WELP does not ask for seed phrases. Every supported asset transfer requires the 
 
 The current Anchor source and sample program IDs are not evidence of a deployed or audited mainnet program. No user funds should be sent to a program/PDA until deployed code and permissions have been independently verified. A Jupiter referral fee applies only to orders requested through WELP's configured Jupiter route; it does not tax direct trades on Pump, Jupiter or other DEXs. The proposed 14-day 60/40 allocation is a policy design until implemented and verified on-chain.
 
-### Mainnet readiness check (2026-11-17)
+### Previously recorded mainnet readiness check (2026-11-17)
 
 - The vault has no configured production program ID; the source placeholder returned no account from the public mainnet RPC. Vault deposits, automated execution and fee settlement remain disabled.
 - The custom launchpad ID (`BrcdB9sV7z9DvF9rDHG263HUxXgJM3iCQdF36TcxbFEn`) returned an account owned by the System Program with `executable: false`; it is not a deployed WELP program. The custom-supply launch rail must remain disabled.
@@ -56,3 +56,14 @@ A Solana CA is a mint address. Wallets and platforms may recognize it, but marke
 - **Charts:** the app embeds DexScreener's hosted chart for the highest-liquidity Solana pair returned for a mint. WELP does not synthesize OHLC candles from a single price snapshot. Signals separately use GeckoTerminal OHLCV plus Jupiter fee-bearing quotes.
 - **Transaction history:** the portfolio view reads transactions for a connected public wallet; it is not a token-specific live buy/sell/migration ledger.
 - **Discovery filters:** the market board filters and sorts only on fields returned by its live provider. Creation time, bonding progress and social engagement are not shown without verified feeds.
+
+
+## Meteora DBC launchpad integration
+
+WELP's Launch Studio is being extended toward **Meteora Dynamic Bonding Curve (DBC)** with **DAMM v2** as the graduation destination. The current code adds read-only partner `PoolConfig` verification and real on-chain `VirtualPool` discovery. It does not yet create DBC pools, execute DBC swaps, claim creator or partner fees, perform migration, or prove LP locking. Those actions remain disabled until SDK integration, Devnet lifecycle testing and security review are complete.
+
+Set `METEORA_DBC_CONFIG_ADDRESS` as a server-only environment variable for the same network selected by `SOLANA_RPC_URL`. Discovery fails closed when the config address is missing, invalid or does not match the published DBC account layout. Read [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) for account offsets, SDK paths, migration-threshold notes and release gates.
+
+The existing PumpPortal path is retained as a collapsed **legacy external Pump.fun integration**. It is separate from Meteora DBC and must not be described as a WELP-managed DBC launch or DAMM v2 graduation.
+
+Read-only decoder fixture tests: `npm run test:meteora-dbc`. Passing these fixtures does not certify a live partner config, transaction builder or Mainnet readiness.

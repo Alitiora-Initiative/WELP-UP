@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  METEORA_DBC_PROGRAM_ID,
+  METEORA_DBC_POOL_CONFIG_DISCRIMINATOR,
+  METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR,
+  METEORA_DBC_TRANSFER_HOOK_POOL_DISCRIMINATOR,
+  METEORA_DBC_WSOL_MINT,
+  decodeBase58,
+  encodeBase58,
+  decodeMeteoraPoolConfig,
+  decodeMeteoraVirtualPool,
+  formatBaseUnits,
+} from '../lib/meteora-dbc.ts';
+
+const configAddress = '11111111111111111111111111111111';
+const creatorAddress = 'Vote111111111111111111111111111111111111111';
+const mintAddress = 'So11111111111111111111111111111111111111112';
+
+function writePubkey(data, offset, address) {
+  const bytes = decodeBase58(address);
+  assert.ok(bytes);
+  assert.equal(bytes.length, 32);
+  data.set(bytes, offset);
+}
+
+function makeConfig() {
+  const data = new Uint8Array(272);
+  data.set(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR, 0);
+  writePubkey(data, 8, METEORA_DBC_WSOL_MINT);
+  writePubkey(data, 40, creatorAddress);
+  data[233] = 1;
+  data[235] = 6;
+  data[244] = 1;
+  data[245] = 50;
+  new DataView(data.buffer).setBigUint64(264, 85_000_000_000n, true);
+  return data;
+}
+
+function makePool(quoteReserve, migrated = false) {
+  const data = new Uint8Array(424);
+  data.set(METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR, 0);
+  writePubkey(data, 72, configAddress);
+  writePubkey(data, 104, creatorAddress);
+  writePubkey(data, 136, mintAddress);
+  const view = new DataView(data.buffer);
+  view.setBigUint64(232, 1_250_000_000n, true);
+  view.setBigUint64(240, quoteReserve, true);
+  data[305] = migrated ? 1 : 0;
+  return data;
+}
+
+test('base58 encoding round-trips zero and non-zero public keys', () => {
+  for (const address of [configAddress, creatorAddress, mintAddress]) {
+    const bytes = decodeBase58(address);
+    assert.ok(bytes);
+    assert.equal(encodeBase58(bytes), address);
+  }
+  assert.equal(decodeBase58('0not-base58'), null);
+});
+
+test('PoolConfig decoding verifies owner, discriminator and fields', () => {
+  const config = decodeMeteoraPoolConfig(METEORA_DBC_PROGRAM_ID, makeConfig());
+  assert.ok(config);
+  assert.equal(config.quoteMint, METEORA_DBC_WSOL_MINT);
+  assert.equal(config.feeClaimer, creatorAddress);
+  assert.equal(config.migrationOption, 1);
+  assert.equal(config.tokenDecimals, 6);
+  assert.equal(config.fixedTokenSupplyFlag, 1);
+  assert.equal(config.creatorTradingFeePercentage, 50);
+  assert.equal(config.migrationQuoteThresholdRaw, 85_000_000_000n);
+});
+
+test('PoolConfig decoder rejects wrong owner, discriminator and truncated data', () => {
+  assert.equal(decodeMeteoraPoolConfig(configAddress, makeConfig()), null);
+  const invalid = makeConfig();
+  invalid[0] ^= 0xff;
+  assert.equal(decodeMeteoraPoolConfig(METEORA_DBC_PROGRAM_ID, invalid), null);
+  assert.equal(decodeMeteoraPoolConfig(METEORA_DBC_PROGRAM_ID, makeConfig().slice(0, 271)), null);
+});
+
+test('VirtualPool decoder uses the config at byte 72 and computes exact progress', () => {
+  const pool = decodeMeteoraVirtualPool(creatorAddress, METEORA_DBC_PROGRAM_ID, makePool(68_000_000_000n), configAddress, 85_000_000_000n);
+  assert.ok(pool);
+  assert.equal(pool.configAddress, configAddress);
+  assert.equal(pool.creator, creatorAddress);
+  assert.equal(pool.baseMint, mintAddress);
+  assert.equal(pool.quoteReserve, '68');
+  assert.equal(pool.progressBps, 8_000);
+  assert.equal(pool.migrated, false);
+  assert.equal(pool.poolKind, 'virtual');
+});
+
+test('VirtualPool decoder rejects mismatched config and zero threshold', () => {
+  assert.equal(decodeMeteoraVirtualPool(creatorAddress, METEORA_DBC_PROGRAM_ID, makePool(1n), mintAddress, 85_000_000_000n), null);
+  assert.equal(decodeMeteoraVirtualPool(creatorAddress, METEORA_DBC_PROGRAM_ID, makePool(1n), configAddress, 0n), null);
+});
+
+test('VirtualPool migration progress never exceeds 100 percent', () => {
+  const pool = decodeMeteoraVirtualPool(creatorAddress, METEORA_DBC_PROGRAM_ID, makePool(90_000_000_000n, true), configAddress, 85_000_000_000n);
+  assert.ok(pool);
+  assert.equal(pool.progressBps, 10_000);
+  assert.equal(pool.migrated, true);
+});
+
+test('raw unit formatting uses integer arithmetic', () => {
+  assert.equal(formatBaseUnits(1_234_567_890n, 9), '1.23456789');
+  assert.equal(formatBaseUnits(5_000_000_000n, 9), '5');
+  assert.equal(formatBaseUnits(123n, 0), '123');
+  assert.throws(() => formatBaseUnits(-1n, 9), RangeError);
+});
+
+test('transfer-hook pool discriminator uses the shared PoolState account layout', () => {
+  const data = makePool(10_000_000_000n);
+  data.set(METEORA_DBC_TRANSFER_HOOK_POOL_DISCRIMINATOR, 0);
+  const pool = decodeMeteoraVirtualPool(creatorAddress, METEORA_DBC_PROGRAM_ID, data, configAddress, 85_000_000_000n);
+  assert.ok(pool);
+  assert.equal(pool.poolKind, 'transfer-hook');
+  assert.equal(pool.quoteReserve, '10');
+});

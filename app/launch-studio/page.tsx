@@ -1,25 +1,29 @@
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, CircleDashed, LockKeyhole } from 'lucide-react';
+import { ArrowUpRight, CircleDashed, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { LaunchStudioCreatorStudio } from '@/components/LaunchStudioCreatorStudio';
+import { MeteoraDcbLaunchpad } from '@/components/MeteoraDcbLaunchpad';
 import './launch-studio.css';
 
 export const dynamic = 'force-dynamic';
 
-const launchStages = [
+const releaseStages = [
   {
-    label: 'Creator-owned token metadata',
-    detail: 'Your name, ticker, description, links and logo remain intact. WELP-UP attribution is limited to launch provenance and the contract-address record.',
-    state: 'Live',
+    number: '01',
+    label: 'Verified partner configuration',
+    detail: 'Read the configured PoolConfig from Solana RPC and validate its DBC owner, discriminator, WSOL quote mint, fixed-supply flag and DAMM v2 migration option.',
+    state: 'Read-only',
   },
   {
-    label: 'Pump.fun bonding curve',
-    detail: 'The wallet signs a real pump.fun create transaction through PumpPortal; the mint address is the public CA.',
-    state: 'Live',
+    number: '02',
+    label: 'Wallet-signed DBC launches and swaps',
+    detail: 'Gated until the Meteora SDK transaction layer is integrated with the existing Solana Kit wallet runtime and passes end-to-end Devnet simulation.',
+    state: 'Disabled',
   },
   {
-    label: 'WELP custom program rail',
-    detail: 'Creator-defined supply and decimals remain unavailable until the executable mainnet program and explicit operator gate are confirmed. Deployment status is not an independent audit.',
-    state: 'Disabled pending verified deployment',
+    number: '03',
+    label: 'DAMM v2 graduation and fee claims',
+    detail: 'Migration, LP-lock verification, creator claims and partner claims remain disabled until transaction flows and on-chain proofs are implemented.',
+    state: 'Disabled',
   },
 ];
 
@@ -28,66 +32,47 @@ export default function LaunchStudioPage() {
     <main className="launchpad-page-v2">
       <section className="lp-hero-v2">
         <div>
-          <p className="lp-kicker">WELP UP / SOLANA LAUNCH STUDIO</p>
-          <h1>Launch on your terms<span>.</span></h1>
+          <p className="lp-kicker">WELP UP / METEORA DBC LAUNCHPAD</p>
+          <h1>Build the launch.<span> Verify the curve.</span></h1>
           <p>
-            Launch a token on the public pump.fun bonding curve through PumpPortal. The custom WELP rail remains disabled until its executable program is verified and the operator explicitly enables it. Your wallet signs every supported transaction.
+            WELP is adding Meteora Dynamic Bonding Curve as its launchpad protocol, with DAMM v2 as the graduation destination. This release begins with direct, read-only on-chain discovery. Token creation, swaps and fee claims are not presented as live before their transaction builders are verified.
           </p>
         </div>
         <div className="lp-hero-state">
-          <strong>DUAL LAUNCH RAIL</strong>
-          <small>Pump.fun rail: wallet-signed via PumpPortal. Custom rail: disabled pending reviewed deployment.</small>
+          <strong><CircleDashed size={13} /> DBC INTEGRATION TRACK</strong>
+          <small>Live account reads require a valid partner config and Solana RPC. All state-changing DBC actions remain disabled.</small>
         </div>
       </section>
 
-      <section className="lp-discovery-v2 glass-panel" aria-labelledby="lp-discovery-title">
-        <div className="lp-section-head-v2">
-          <div>
-            <p className="lp-kicker">DISCOVERY</p>
-            <h2 id="lp-discovery-title">Explore launches</h2>
-          </div>
-          <span className="lp-count-v2"><CircleDashed size={13} /> Live indexer unavailable</span>
-        </div>
-        <div className="lp-empty-v2">
-          <span className="lp-empty-icon"><CheckCircle2 size={20} /></span>
-          <strong>Live launch discovery is not available</strong>
-          <p>
-            No mainnet launch indexer is configured for this program. The page
-            cannot currently read verified launch-state accounts, so it does
-            not display sample tokens, estimated prices or fabricated volume.
-          </p>
-        </div>
-        <p className="lp-raw-note">
-          <LockKeyhole size={13} /> Listings must be backed by finalized mainnet
-          mint, launch-state, token allocation, quote reserve and pool accounts.
-        </p>
-      </section>
-
-      <LaunchStudioCreatorStudio />
+      <MeteoraDcbLaunchpad />
 
       <section className="lp-discovery-v2 glass-panel" aria-labelledby="lp-stages-title">
         <div className="lp-section-head-v2">
           <div>
-            <p className="lp-kicker">PROTOCOL LIFECYCLE</p>
-            <h2 id="lp-stages-title">From mint to market.</h2>
+            <p className="lp-kicker">RELEASE GATES</p>
+            <h2 id="lp-stages-title">From configuration to graduation.</h2>
           </div>
-          <Link className="launchpad-text-link" href="/docs">
-            Read project docs <ArrowUpRight size={14} />
-          </Link>
+          <Link className="launchpad-text-link" href="/docs">Read project docs <ArrowUpRight size={14} /></Link>
         </div>
         <div className="lp-stage-grid">
-          {launchStages.map((stage, index) => (
-            <article className="lp-stage" key={stage.label}>
-              <span>0{index + 1}</span>
-              <div>
-                <strong>{stage.label}</strong>
-                <p>{stage.detail}</p>
-              </div>
+          {releaseStages.map((stage) => (
+            <article className="lp-stage" key={stage.number}>
+              <span>{stage.number}</span>
+              <div><strong>{stage.label}</strong><p>{stage.detail}</p></div>
               <small>{stage.state}</small>
             </article>
           ))}
         </div>
+        <p className="lp-raw-note"><ShieldCheck size={14} /> Account discovery is not a token security audit or a guarantee of liquidity, fair distribution or graduation.</p>
       </section>
+
+      <details className="lp-legacy-launch-details">
+        <summary><LockKeyhole size={14} /> Existing external Pump.fun launch flow (legacy and separate from Meteora DBC)</summary>
+        <div className="lp-legacy-launch-copy">
+          <p>The existing PumpPortal integration is retained for compatibility. It creates tokens on the public Pump.fun bonding curve; it is not a WELP-operated curve, not a Meteora DBC launch and not part of WELP-controlled DAMM v2 graduation.</p>
+          <LaunchStudioCreatorStudio />
+        </div>
+      </details>
     </main>
   );
 }
