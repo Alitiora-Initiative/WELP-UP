@@ -41,6 +41,13 @@ jobs:
         shell: bash
         run: node --experimental-strip-types scripts/devnet-e2e.ts
 
+      - name: Run ESLint, TypeScript, full Node test suite, and production build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
       - name: Verify live pool APIs and generated candles
         id: api
         shell: bash
@@ -135,13 +142,6 @@ jobs:
             ''
           ].join('\n') + '\n');
           NODE
-
-      - name: Run ESLint, TypeScript, full Node test suite, and production build
-        run: |
-          npm run lint
-          npm run typecheck
-          npm test
-          npm run build
 
       - name: Commit verified Devnet PoolConfig to main
         shell: bash
