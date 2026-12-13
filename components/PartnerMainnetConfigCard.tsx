@@ -21,6 +21,7 @@ import { client } from '@/components/Providers';
 import {
   getMeteoraWalletCapability,
   signAndSendMeteoraTransaction,
+  simulateMeteoraLegacyTransaction,
   type MeteoraWallet,
   type MeteoraWalletAccount,
 } from '@/lib/meteora-wallet';
@@ -267,17 +268,7 @@ export function PartnerMainnetConfigCard() {
       }
       setNetworkFeeLamports(feeQuote.value);
 
-      const simulation = await rpc.simulateTransaction(transaction, {
-        commitment: 'confirmed',
-        sigVerify: false,
-        replaceRecentBlockhash: false,
-      });
-      if (simulation.value.err) {
-        throw new Error(
-          'Mainnet PoolConfig simulation failed: ' + JSON.stringify(simulation.value.err) +
-          '. ' + (simulation.value.logs ?? []).slice(-5).join(' | '),
-        );
-      }
+      await simulateMeteoraLegacyTransaction(rpc, transaction);
 
       let txSignature = '';
       if (standardAddress === PARTNER_FEE_CLAIMER && standardCapability.supported && standardWallet && standardAccount) {
