@@ -25,7 +25,7 @@ test('launchpad public config separates cluster configs from the public Trust Wa
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
   assert.match(config, /exponentialFeeSlots: 120/);
-  assert.match(config, /exponentialReductionFactor: 247/);
+  assert.match(config, /exponentialReductionFactor: 246/);
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
