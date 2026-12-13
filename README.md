@@ -25,7 +25,7 @@ This repository documents the software that is actually present. A roadmap, sour
 
 - **Wallet control:** supported transfers require the connected wallet's own signature. Never request, upload or log a seed phrase or private key.
 - **Manual swaps:** the order API fails closed when Webacy cannot clear a token or when the server-owned Jupiter referral configuration is absent/invalid. The exact returned transaction, fee details and quote must be reviewed before signing.
-- **No hidden buy ceiling:** the manual Jupiter swap path does not impose a WELP 0.02 SOL maximum. This is not permission to spend beyond the wallet balance, Solana amount representation, price-impact gate, configured risk checks or available route liquidity.
+- **No hidden buy ceiling:** the manual Jupiter swap path does not impose an arbitrary fixed WELP per-buy ceiling. This is not permission to spend beyond the wallet balance, Solana amount representation, price-impact gate, configured risk checks or available route liquidity.
 - **Fee distinction:** a configured Jupiter referral fee is not the proposed WELP on-chain treasury fee. The 0.50% WELP fee and 60/40 14-day distribution are policy design only until a deployed, verified instruction actually collects and settles them.
 - **Meteora:** the production main branch is read-only for DBC discovery. The separate SDK transaction engineering branch is experimental, has not passed its security/dependency release gate or full Devnet lifecycle certification, and is not a production launch path.
 - **Vault:** the Anchor source is not a verified Mainnet program. Do not send funds to sample program IDs or derived addresses.
