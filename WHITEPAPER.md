@@ -48,7 +48,7 @@ These are proposed settings. The current PoolConfig decoder checks the supported
 
 ## 5. Transaction security boundary
 
-Pool creation, first-buy, DBC swaps, creator/partner claims and DAMM v2 migration are not enabled. The previous Meteora SDK implementation did not pass production dependency/security gates and did not demonstrate a complete Devnet lifecycle. WELP must not reintroduce it by bypassing audit results.
+Pool creation, first-buy, DBC swaps, creator/partner claims and DAMM v2 migration are not enabled. The inherited `bigint-buffer@1.1.5` advisory is addressed in this branch with a repository-local pure-JavaScript compatibility implementation; CI's npm dependency audit now passes with zero reported vulnerabilities. That local fork is not an upstream patched release or an independent security audit, and the separate Snyk required check still reports one failure. The real Devnet lifecycle has not completed because the ephemeral test wallet cannot obtain starter SOL. WELP must keep transaction paths fail-closed until the Snyk/Rust/Devnet/deployment gates and an independent protocol review pass.
 
 A reviewed integration must use a browser-only temporary mint signer, connected-wallet signing, exact transaction simulation, fresh blockhash, correct cluster/account checks and post-confirmation state reconciliation. No private key is stored in Vercel or server code.
 
