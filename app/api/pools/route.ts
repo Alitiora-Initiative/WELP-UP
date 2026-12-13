@@ -7,7 +7,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
-import { calculateMarketCapQuote, calculateQuoteUsd } from '@/lib/launchpad-economics';
+import { calculateFeeWindow, calculateMarketCapQuote, calculateQuoteUsd, formatExponentialFeePercent } from '@/lib/launchpad-economics';
 import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
@@ -59,6 +59,7 @@ type PoolResponse = {
   antiSniperActive: boolean;
   antiSniperSlotsRemaining: number;
   antiSniperSecondsEstimate: number;
+  currentFeePercent: string | null;
   hasSwap: boolean;
 };
 
@@ -194,12 +195,18 @@ export async function GET() {
         ? null
         : calculateMarketCapQuote(pool.spotPriceQuotePerToken, supplyRaw, snapshot.config.tokenDecimals);
       const activationPoint = BigInt(pool.activationPoint);
-      const elapsedSlotsRaw = BigInt(currentSlot) > activationPoint ? BigInt(currentSlot) - activationPoint : 0n;
-      const periodFrequency = snapshot.config.baseFee.periodFrequency;
-      const elapsedPeriods = periodFrequency > 0n ? elapsedSlotsRaw / periodFrequency : BigInt(snapshot.config.baseFee.numberOfPeriods);
-      const feePeriodsRemaining = BigInt(snapshot.config.baseFee.numberOfPeriods) > elapsedPeriods
-        ? BigInt(snapshot.config.baseFee.numberOfPeriods) - elapsedPeriods : 0n;
-      const antiSniperSlotsRemaining = Number(feePeriodsRemaining * (periodFrequency > 0n ? periodFrequency : 1n));
+      const feeWindow = calculateFeeWindow(
+        BigInt(currentSlot),
+        activationPoint,
+        snapshot.config.baseFee.numberOfPeriods,
+        snapshot.config.baseFee.periodFrequency,
+      );
+      const elapsedPeriods = snapshot.config.baseFee.numberOfPeriods - feeWindow.periodsRemaining;
+      const currentFeePercent = formatExponentialFeePercent(
+        snapshot.config.baseFee.cliffFeeNumerator,
+        Number(snapshot.config.baseFee.reductionFactor),
+        elapsedPeriods,
+      );
       return {
         poolAddress: pool.poolAddress,
         configAddress: pool.configAddress,
@@ -229,9 +236,10 @@ export async function GET() {
         poolKind: pool.poolKind,
         poolType: pool.poolType,
         activationPoint: pool.activationPoint,
-        antiSniperActive: !pool.migrated && feePeriodsRemaining > 0n,
-        antiSniperSlotsRemaining,
-        antiSniperSecondsEstimate: antiSniperSlotsRemaining * 0.4,
+        antiSniperActive: !pool.migrated && feeWindow.active,
+        antiSniperSlotsRemaining: feeWindow.slotsRemaining,
+        antiSniperSecondsEstimate: feeWindow.secondsEstimate,
+        currentFeePercent,
         hasSwap: pool.hasSwap,
       };
     });
