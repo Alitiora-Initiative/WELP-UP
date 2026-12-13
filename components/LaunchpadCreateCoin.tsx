@@ -20,6 +20,7 @@ export function LaunchpadCreateCoin() {
   const [website, setWebsite] = useState('');
   const [initialBuy, setInitialBuy] = useState('0');
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState('');
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [pinned, setPinned] = useState<UploadResult | null>(null);
@@ -58,22 +59,70 @@ export function LaunchpadCreateCoin() {
     }
     setUploading(true);
     try {
-      const form = new FormData();
-      form.set('image', file);
-      form.set('name', name);
-      form.set('symbol', symbol);
-      form.set('description', description);
-      form.set('twitter', twitter);
-      form.set('telegram', telegram);
-      form.set('website', website);
-      const response = await fetch('/api/upload-metadata', { method: 'POST', body: form });
-      const result = await response.json() as UploadResult & { error?: string };
-      if (!response.ok || !result.metadataUri) throw new Error(result.error || 'Metadata could not be pinned.');
+      const details = {
+        name,
+        symbol,
+        description,
+        twitter,
+        telegram,
+        website,
+      };
+      setUploadStage('Requesting a restricted Pinata upload URL…');
+      const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const imageHeaderHex = Array.from(headerBytes, (value) => value.toString(16).padStart(2, '0')).join('');
+      const authorizeResponse = await fetch('/api/upload-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sign-image',
+          ...details,
+          imageSize: file.size,
+          imageMimeType: file.type,
+          imageHeaderHex,
+        }),
+      });
+      const authorization = await authorizeResponse.json() as { uploadUrl?: string; error?: string };
+      if (!authorizeResponse.ok || !authorization.uploadUrl) {
+        throw new Error(authorization.error || 'Pinata did not authorize the image upload.');
+      }
+
+      setUploadStage('Uploading image directly to Pinata…');
+      const imageForm = new FormData();
+      imageForm.set('network', 'public');
+      imageForm.set('name', 'welpup-token-image');
+      imageForm.append('file', file, 'welpup-token-image/' + file.name);
+      const imageResponse = await fetch(authorization.uploadUrl, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' },
+        body: imageForm,
+      });
+      const imagePayload = await imageResponse.json().catch(() => null) as { data?: { cid?: string }; error?: string } | null;
+      const imageCid = imagePayload?.data?.cid;
+      if (!imageResponse.ok || typeof imageCid !== 'string') {
+        throw new Error(imagePayload?.error || 'Pinata image upload failed.');
+      }
+
+      setUploadStage('Pinning Metaplex metadata JSON…');
+      const completeResponse = await fetch('/api/upload-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'complete',
+          ...details,
+          imageCid,
+          imageMimeType: file.type,
+        }),
+      });
+      const result = await completeResponse.json() as UploadResult & { error?: string };
+      if (!completeResponse.ok || !result.metadataUri) {
+        throw new Error(result.error || 'Metaplex metadata JSON could not be pinned.');
+      }
       setPinned(result);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Metadata upload failed.');
     } finally {
       setUploading(false);
+      setUploadStage('');
     }
   }
 
@@ -133,7 +182,7 @@ export function LaunchpadCreateCoin() {
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
           <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
-            {uploading ? 'Pinning to IPFS…' : 'Pin image and metadata'} <UploadCloud size={15} />
+            {uploading ? (uploadStage || 'Uploading…') : 'Pin image and metadata'} <UploadCloud size={15} />
           </button>
         </form>
 
