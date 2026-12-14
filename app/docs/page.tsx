@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, BookOpen, FileText, ShieldCheck } from 'lucide-react';
+import '@/components/launchpad-docs.css';
 
 export const metadata = {
   title: 'WELP UP Documentation',
