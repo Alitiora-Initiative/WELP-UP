@@ -230,7 +230,12 @@ async function createAndVerifyDbcConfig(
     if (confirmed.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
     if (confirmed.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
     if (confirmed.poolFees.baseFee.thirdFactor.toString() !== '247') throw new Error('The on-chain fee scheduler reduction factor is not 247.');
-    if (confirmed.poolFees.dynamicFee != null) throw new Error('A separate volatility fee is unexpectedly enabled.');
+    // PoolConfig stores DynamicFeeConfig as an inline struct even when disabled.
+    // The on-chain `initialized` byte (0 = disabled, 1 = enabled) is the source of truth;
+    // checking whether the object is non-null incorrectly rejects valid disabled configs.
+    if (Number(confirmed.poolFees.dynamicFee?.initialized ?? 0) !== 0) {
+      throw new Error('A separate volatility fee is enabled on-chain; expected dynamicFee.initialized to be 0.');
+    }
     if (confirmed.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
     if (confirmed.migrationQuoteThreshold.toString() !== '35000000000') throw new Error('The on-chain graduation quote threshold is not exactly 35 SOL.');
     if (confirmed.creatorTradingFeePercentage !== 50) throw new Error('The on-chain creator/partner QuoteToken fee split is not 50/50.');
