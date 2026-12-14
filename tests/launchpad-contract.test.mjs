@@ -173,7 +173,7 @@ test('Stage 1 recovers a previously created PoolConfig before creating another',
   );
 });
 
-test('Stage 1 certification preserves unrelated Git branches', () => {test('Stage 1 recovers a confirmed pool before creating a duplicate and retries first read-back', () => {
+test('Stage 1 recovers a confirmed pool before creating a duplicate and retries first read-back', () => {
   const e2e = read('scripts/devnet-e2e.ts');
   assert.match(e2e, /findRecentVerifiedDbcPool/);
   assert.match(e2e, /METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR/);
@@ -191,6 +191,8 @@ test('Stage 1 certification preserves unrelated Git branches', () => {test('Stag
     'pool recovery must run before creating a fresh pool');
 });
 
+
+test('Stage 1 certification preserves unrelated Git branches', () => {
 
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(workflow, /Remote branches were preserved/);
