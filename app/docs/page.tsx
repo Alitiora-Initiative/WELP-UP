@@ -28,6 +28,7 @@ const groups = [
     links: [
       ['docs/RELEASE_GATES.md', 'Transaction release gates', 'Security, Devnet and account-state evidence required before transaction controls can be enabled.'],
       ['docs/PRODUCTION_READINESS.md', 'Production readiness', 'Current environment requirements, deployment checks and known limitations.'],
+      ['docs/VERCEL_DEPLOYMENT_RUNBOOK.md', 'Vercel deployment runbook', 'Preview and Production deployment policy, smoke checks and failure handling.'],
       ['WELPUP_BUILD_BLUEPRINT.md', 'Build blueprint', 'Data invariants, wallet boundaries and implementation contracts.'],
       ['docs/FULL_SITE_UX_SYSTEM.md', 'Interface and accessibility system', 'Page structure, responsive behavior, content hierarchy and accessibility rules.'],
     ],
