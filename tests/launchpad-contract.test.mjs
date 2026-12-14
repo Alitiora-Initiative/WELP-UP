@@ -259,3 +259,22 @@ test('coins directory labels Devnet assets and shows only passed, on-chain certi
   assert.match(workflow, /status: 'passed'/);
   assert.match(workflow, /migrationSubmitted: false/);
 });
+
+
+test('corrected Mainnet tier specification separates FDV from DBC quote reserve', () => {
+  const tiers = read('docs/LAUNCH_TIERS.md');
+  const readme = read('README.md');
+  const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
+  assert.match(tiers, /Blitz[\s\S]*35 SOL FDV/);
+  assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
+  assert.match(tiers, /must reject zero[\s\S]*hard ceiling of 1,000,000,000/);
+  assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
+  assert.match(tiers, /This is \*\*not\*\* the final Blitz profile and is \*\*not\*\* the Titan profile/i);
+  assert.match(tiers, /1\.00% \(100 bps\)/);
+  assert.match(readme, /not a 35 SOL market-cap target/i);
+  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
+  assert.match(meteora, /not a 35 SOL graduation market-cap target/i);
+  const config = read('src/config/launchpad.ts');
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /MAINNET_DBC_CONFIG = ''/);
+});
