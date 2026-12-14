@@ -44,7 +44,7 @@ export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
   const wallets = useWallets(mainnetClient).filter((wallet) =>
     wallet.chains.includes('solana:mainnet')
-    && wallet.features.some((feature) => feature.name === 'solana:signTransaction'),
+    && wallet.features.includes('solana:signTransaction'),
   );
   const connect = useConnect(mainnetClient);
   const disconnect = useDisconnect(mainnetClient);
