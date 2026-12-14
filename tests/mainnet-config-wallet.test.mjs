@@ -63,7 +63,7 @@ test('wallet prompt happens only after live cost quote and successful transactio
 
 test('Mainnet config initialization is not a launch or a Mainnet cluster activation', () => {
   assert.match(component, /does not launch a token/);
-  assert.match(component, /does not switch the rest of WELP-UP from Devnet to Mainnet/);
+  assert.match(component, /does not launch a token, create a trading pool, or switch the rest of WELP-UP from Devnet to Mainnet/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
   assert.match(cli, /sendTransaction: false/);
