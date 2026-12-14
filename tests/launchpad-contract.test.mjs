@@ -46,6 +46,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
+  assert.match(config, /export function getDbcConfigForTier/);
   assert.match(config, /export function getRpcUrl/);
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
@@ -169,7 +170,9 @@ test('Stage 1 recovers a previously created PoolConfig before creating another',
   assert.match(e2e, /getSignaturesForAddress/);
   assert.match(e2e, /POOL_CONFIG_ACCOUNT_DISCRIMINATOR/);
   assert.match(e2e, /findRecentVerifiedDbcConfig/);
-  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress\)/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress, 'blitz'\)/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredTitanAddress, 'titan'\)/);
+  assert.match(e2e, /assertWelpPoolConfig/);
   assert.ok(
     e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client)')
       < e2e.indexOf('client.partner.createConfig2({'),

@@ -6,6 +6,7 @@
  * Helius credentials are read only by server-side callers of getRpcUrl().
  */
 export type SolanaCluster = 'devnet' | 'mainnet-beta';
+export type WelpLaunchTier = 'blitz' | 'titan';
 
 export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
@@ -15,8 +16,16 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
+export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
+  if (cluster === 'devnet') {
+    return tier === 'blitz' ? DEVNET_DBC_CONFIG : DEVNET_TITAN_DBC_CONFIG;
+  }
+  return tier === 'blitz' ? MAINNET_DBC_CONFIG : MAINNET_TITAN_DBC_CONFIG;
+}
+
+/** Backwards-compatible active profile helper; the current pool feed is Blitz-only. */
 export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
-  return cluster === 'devnet' ? DEVNET_DBC_CONFIG : MAINNET_DBC_CONFIG;
+  return getDbcConfigForTier('blitz', cluster);
 }
 
 /** Resolve an HTTPS JSON-RPC endpoint for the selected cluster. */

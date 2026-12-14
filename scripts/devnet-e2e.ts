@@ -308,21 +308,11 @@ async function findRecentVerifiedDbcConfig(
       if (!config) {
         throw new Error('A recent DBC PoolConfig account was found but the SDK could not decode it; refusing to create a duplicate.');
       }
-      // Do not reuse the superseded 35 SOL Stage 1 config for the new 30 SOL profile.
-      if (config.feeClaimer.equals(payer.publicKey)
-        && config.quoteMint.equals(NATIVE_MINT)
-        && config.migrationOption === MigrationOption.MET_DAMM_V2
-        && config.poolCreationFee.toString() === '10000000'
-        && config.migrationQuoteThreshold.toString() === '35000000000'
-        && config.creatorTradingFeePercentage === 50
-        && config.collectFeeMode === CollectFeeMode.QuoteToken) {
-        process.stdout.write('Skipping superseded 35 SOL Devnet PoolConfig: ' + address + '\\n');
-        continue;
-      }
-      const expectedThreshold = buildWelpCurveConfig({ tier }).config.migrationQuoteThreshold.toString();
+          const expectedThreshold = buildWelpCurveConfig({ tier }).config.migrationQuoteThreshold.toString();
       const isKnownWelpConfig = config.feeClaimer.equals(payer.publicKey)
         && config.quoteMint.equals(NATIVE_MINT)
         && config.migrationOption === MigrationOption.MET_DAMM_V2
+        && config.migrationFeeOption === MigrationFeeOption.FixedBps100
         && config.poolCreationFee.toString() === '10000000'
         && config.creatorTradingFeePercentage === 50
         && config.collectFeeMode === CollectFeeMode.QuoteToken
@@ -660,7 +650,7 @@ async function performSwap(params: {
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const pool = await client.state.getPool(poolAddress);
   if (!pool) throw new Error('The test DBC pool could not be read before swap.');
-  if (pool.poolState.isMigrated === 1) throw new Error('The test DBC pool unexpectedly migrated before reaching 35 SOL.');
+  if (pool.poolState.isMigrated === 1) throw new Error('The Blitz test pool unexpectedly migrated before reaching its 30 SOL quote-reserve threshold.');
 
   const config = await client.state.getPoolConfig(pool.poolState.config);
   if (!config) throw new Error('The test pool DBC config could not be read.');
@@ -874,7 +864,8 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Funding at start:** ' + solString(BigInt(result.fundingBalanceLamports)) + ' SOL',
     '- **Blitz PoolConfig (30 SOL):** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
     '- **Titan PoolConfig (85 SOL):** [' + result.titanConfigAddress + '](' + explorerAddress(result.titanConfigAddress) + ')',
-    '- **PoolConfig handling:** ' + (result.configReused ? 'an existing on-chain config was verified and reused; no config-creation transaction was submitted in this run' : 'a new on-chain config was created and verified'),
+    '- **Blitz PoolConfig handling:** ' + (result.configReused ? 'an existing matching on-chain config was verified and reused' : 'a new on-chain config was created and verified'),
+    '- **Titan PoolConfig handling:** ' + (result.titanConfigReused ? 'an existing matching on-chain config was verified and reused' : 'a new on-chain config was created and verified'),
     ...(result.configSignature ? ['- **Blitz PoolConfig creation transaction:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')'] : []),
     ...(result.titanConfigSignature ? ['- **Titan PoolConfig creation transaction:** [' + result.titanConfigSignature + '](' + explorerTx(result.titanConfigSignature) + ')'] : []),
     '- **Pool mint:** [' + result.mint + '](' + explorerAddress(result.mint) + ')',
