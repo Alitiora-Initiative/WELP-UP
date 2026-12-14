@@ -53,13 +53,21 @@ The certification workflow preserves all remote branches. Branch cleanup is sepa
 - `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
 - `GET /api/meteora-dbc/status` and `/api/meteora-dbc/pools`: compatibility routes now delegate to the canonical launchpad config/read APIs.
 
-## Requested target profile — not fully verified
+## Stage 1 harness profile — separate from Mainnet tiers
 
-The target values are one billion fixed-supply SPL tokens at six decimals, WSOL quote token, 35 SOL migration quote-reserve threshold, 0.01 SOL pool creation fee with intended 90/10 partner/Meteora split, exponential anti-sniper fee starting at 20% and decaying to approximately 0.9945% over 120 one-slot periods (reduction factor 247), quote-token fee collection, 50/50 creator/partner split of the non-protocol share, and intended 50/50 permanent-lock allocation.
+The current Devnet certification harness is intentionally a fixed one-billion-token test profile at six decimals, with approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a 35 SOL **quote-reserve migration threshold**. This value is used to test the DBC lifecycle. It is not a 35 SOL graduation market-cap target and must not be labelled as Blitz.
 
-Meteora takes its protocol fee share before creator/partner division. Thus the intended 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. Actual account layout and on-chain values always take precedence over this target description.
+The corrected Mainnet product targets are documented in [LAUNCH_TIERS.md](LAUNCH_TIERS.md):
 
-The current PoolConfig decoder checks Meteora program ownership, discriminator and the published 1,048-byte layout. The Stage 1 runner additionally checks the inline dynamic-fee struct's `initialized` byte equals `0` to prove separate volatility fees are disabled. It validates WSOL quote mint, DAMM v2 migration, zero migration-fee percentages and base-token graduation threshold, the approximate 18 SOL initial and 128.5243 SOL graduation FDV derived from the configured Q64.64 start/migration prices, a non-empty ascending liquidity curve, no additional liquidity vesting, quote-token fee collection, slot activation, standard SPL token type, six decimals, fixed one-billion-token supply before and after migration, a non-default leftover receiver, immutable token authority, 50/50 creator trading-fee split, 50/50 permanently locked LP percentages with no unlocked LP share, 0.01 SOL pool-creation fee, and the 20% exponential fee schedule over 120 one-slot periods with reduction factor 247. Meteora enforces the pool-creation fee split (90% partner / 10% protocol). Passing these read-profile checks still does not prove the resulting DAMM v2 position/escrow state or enable transaction signing.
+- **Blitz:** 35 SOL graduation FDV, with a creator-selected positive supply up to one billion tokens. Its custom-supply and fixed-FDV behavior must be proven against Meteora's actual SDK and on-chain config model before launch.
+- **Titan:** 85 SOL graduation FDV, with the standard fixed one-billion-token supply.
+- The original blueprint's 18 SOL Blitz and 28 SOL Titan initial FDV values remain target inputs to validate, not deployed settings.
+
+Meteora's `migration_quote_threshold` is the quote-token reserve at which a DBC pool graduates. It is not a market-cap value. The SDK `buildCurveWithMarketCap` takes token supply, initial market cap and migration market cap, then derives curve values and the quote threshold. When fixed supply is supplied to the builder, it writes pre- and post-migration supply into the resulting PoolConfig. Consequently, the current fixed-supply Stage 1 profile is not a custom-supply Blitz implementation.
+
+The intended shared Mainnet economics are 0.01 SOL pool creation fee with the Meteora 90/10 split, QuoteToken fee collection, 20% exponential fee over 120 one-slot periods using factor 247 (approximately 0.9945% at period 120), and a 50/50 creator/partner split of the remaining post-protocol DBC trading fee. The intended graduated DAMM v2 swap fee is 1.00% (100 bps), not the Stage 1 builder's current migrated-pool fee option. The intended LP position allocation is 50/50 permanently locked for partner and creator, subject to later inspection of the actual DAMM v2 position/escrow state.
+
+These are Mainnet design targets only. No Mainnet tier config is currently deployed or enabled. Do not change `ACTIVE_CLUSTER`, add Mainnet config addresses, or enable browser signing as part of this Stage 1 certification fix.
 
 ## On-chain history and migration
 

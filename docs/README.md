@@ -14,6 +14,7 @@ Documentation is maintained against the current Meteora DBC launchpad branch. A 
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): read/write boundaries, Helius RPC, wallet control and no-database data flow.
 - [METEORA_DBC_INTEGRATION.md](METEORA_DBC_INTEGRATION.md): PoolConfig layout validation, DBC pool decoding, current target profile and release gates.
+- [LAUNCH_TIERS.md](LAUNCH_TIERS.md): corrected Blitz 35 SOL FDV and Titan 85 SOL FDV requirements, custom-supply feasibility and Mainnet gates.
 - [RELEASE_GATES.md](RELEASE_GATES.md): tests and evidence required before transactions are enabled.
 - [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md): current environment, deployment and external provider readiness.
 
