@@ -11,7 +11,9 @@
   --text: #eff5f0;
   --muted: #78847e;
   --subtle: #a2ada6;
-  --green: #b9f36d;
+  --green: #4ad69b;
+  --orange: #ff8a3d;
+  --blue: #6bb8ff;
   --green-dim: #24351e;
   --red: #ec8480;
   --mono: 'DM Mono', monospace;
@@ -26,16 +28,16 @@ body { width: 100%; max-width: 100vw; overflow-x: hidden; margin: 0; background:
 button, input { font: inherit; }
 button { color: inherit; }
 a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
 
 .app-shell { min-height: 100vh; }
 .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; flex-direction: column; width: 248px; padding: 27px 17px 20px; border-right: 1px solid var(--border-soft); background: var(--sidebar); }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; }
-.brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--green); color: #11180a; font: 800 19px var(--display); letter-spacing: -1px; box-shadow: 0 0 25px #b9f36d26; }
+.brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--green); color: #11180a; font: 800 19px var(--display); letter-spacing: -1px; box-shadow: 0 0 25px #ff8a3d26; }
 .brand strong { display: block; font: 800 14px var(--display); letter-spacing: .1em; }
 .brand small { display: block; margin-top: 3px; color: var(--muted); font: 9px var(--mono); letter-spacing: .13em; }
 .network-chip { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin: 32px 8px 27px; padding: 7px 10px; border: 1px solid #26312b; border-radius: 6px; background: #111613; color: #a5b2a8; font: 9px var(--mono); letter-spacing: .09em; }
-.network-pip, .market-pip, .status-pip, .date-dot, .heading-live, .foot-pip, .wallet-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px #b9f36d70; }
+.network-pip, .market-pip, .status-pip, .date-dot, .heading-live, .foot-pip, .wallet-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px #4ad69b70; }
 .side-nav { display: grid; gap: 5px; }
 .nav-item { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; color: #85908a; font-size: 12px; transition: .18s ease; }
 .nav-item:hover { background: #121715; color: var(--text); }
