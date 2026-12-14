@@ -65,7 +65,7 @@ test('never applies Devnet certification labels to Mainnet pools', () => {
 
 test('rejects any mismatched pool identity or incomplete certification evidence', () => {
   const identity = {
-    tier: 'titan' as const,
+    tier: 'titan',
     configAddress: certification.titanPoolConfigAddress,
     poolAddress: certification.titanPoolAddress,
     baseMint: certification.titanToken.mint,
