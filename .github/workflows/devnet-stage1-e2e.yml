@@ -83,27 +83,55 @@ jobs:
           }
           trap cleanup EXIT
 
+          # Readiness must only prove that Next.js is serving HTTP. The pool API
+          # depends on RPC/config and is checked separately with useful diagnostics.
           ready=0
           for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3000/api/pools >/dev/null; then
+            health_status=$(curl --silent --show-error --output "$RUNNER_TEMP/welp-health.json" --write-out '%{http_code}' http://127.0.0.1:3000/api/health || true)
+            if [ "$health_status" = "200" ]; then
               ready=1
               break
             fi
             if ! kill -0 "$server_pid" >/dev/null 2>&1; then
               cat "$RUNNER_TEMP/welp-next.log"
+              echo "Next.js process exited before /api/health returned HTTP 200 (last status: $health_status)." >&2
               exit 1
             fi
             sleep 2
           done
           if [ "$ready" -ne 1 ]; then
+            echo "Next.js did not return HTTP 200 from /api/health (last status: ${health_status:-unknown})." >&2
+            cat "$RUNNER_TEMP/welp-health.json" || true
             cat "$RUNNER_TEMP/welp-next.log"
-            echo "Next.js API did not become ready."
             exit 1
           fi
 
-          curl --fail --silent --show-error http://127.0.0.1:3000/api/pools > "$RUNNER_TEMP/welp-pools.json"
-          curl --fail --silent --show-error "http://127.0.0.1:3000/api/pools/$MINT" > "$RUNNER_TEMP/welp-pool-detail.json"
-          curl --fail --silent --show-error "http://127.0.0.1:3000/api/pools/$MINT/candles" > "$RUNNER_TEMP/welp-pool-candles.json"
+          fetch_checked_api() {
+            local url="$1"
+            local output="$2"
+            local label="$3"
+            local status
+            status=$(curl --silent --show-error --output "$output" --write-out '%{http_code}' "$url" || true)
+            if [ "$status" != "200" ]; then
+              echo "$label returned HTTP ${status:-000}." >&2
+              echo "--- $label response ---" >&2
+              cat "$output" 2>/dev/null || true
+              echo "" >&2
+              echo "--- Meteora DBC config diagnostic ---" >&2
+              local config_status
+              config_status=$(curl --silent --show-error --output "$RUNNER_TEMP/welp-config-status.json" --write-out '%{http_code}' http://127.0.0.1:3000/api/meteora-dbc/status || true)
+              echo "GET /api/meteora-dbc/status returned HTTP ${config_status:-000}." >&2
+              cat "$RUNNER_TEMP/welp-config-status.json" 2>/dev/null || true
+              echo "" >&2
+              echo "--- Next.js server log ---" >&2
+              cat "$RUNNER_TEMP/welp-next.log" >&2
+              return 1
+            fi
+          }
+
+          fetch_checked_api "http://127.0.0.1:3000/api/pools" "$RUNNER_TEMP/welp-pools.json" "GET /api/pools"
+          fetch_checked_api "http://127.0.0.1:3000/api/pools/$MINT" "$RUNNER_TEMP/welp-pool-detail.json" "GET /api/pools/[mint]"
+          fetch_checked_api "http://127.0.0.1:3000/api/pools/$MINT/candles" "$RUNNER_TEMP/welp-pool-candles.json" "GET /api/pools/[mint]/candles"
 
           node - "$RUNNER_TEMP/welp-pools.json" "$RUNNER_TEMP/welp-pool-detail.json" "$RUNNER_TEMP/welp-pool-candles.json" <<'NODE'
           const fs = require('node:fs');
@@ -121,7 +149,7 @@ jobs:
           assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
           assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
           assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the persistent test PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
-          assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'pool list must report the 35 SOL threshold');
+          assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'Stage 1 harness must report its 35 SOL quote-reserve threshold');
           assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
 
           const allPools = [...(list.new ?? []), ...(list.graduating ?? []), ...(list.graduated ?? [])];
@@ -159,6 +187,7 @@ jobs:
             '',
             '## Live API verification',
             '',
+            '- `GET /api/health`: Next.js process returned HTTP 200 independently of RPC state.',
             '- `GET /api/pools`: operational; tested mint is indexed under the verified Devnet PoolConfig.',
             '- `GET /api/pools/' + mint + '`: live pool, positive spot price, buy and sell trade history.',
             '- Price / total-supply FDV: API and independent on-chain calculation agree within 2%.',
