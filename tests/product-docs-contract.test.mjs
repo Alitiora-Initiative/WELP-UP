@@ -16,7 +16,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
-  assert.match(readme, /does not currently create a pool/i);
+  assert.match(readme, /Creator Studio supports wallet-approved Devnet PoolConfig and DBC pool creation/i);
+  assert.match(readme, /Mainnet actions remain disabled/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /DBC buy or sell transactions/);
@@ -123,16 +124,26 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('the current UI does not expose trading, claim or pool-creation controls', () => {
+test('Devnet wallet actions are available while Mainnet signing remains disabled', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
-  assert.match(creator, /publishes token metadata only/);
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const config = read('src/config/launchpad.ts');
+  assert.match(creator, /createWelpLaunchConfig/);
+  assert.match(creator, /createWelpLaunchPool/);
+  assert.match(creator, /no automatic first buy/i);
   assert.doesNotMatch(creator, /initialBuy|First-buy preference/);
-  assert.match(token, /Trading is not enabled yet/);
-  assert.doesNotMatch(token, /Buy disabled|Sell disabled|wl-side-toggle|wl-trade-amount/);
-  assert.match(rewards, /Read-only/);
-  assert.doesNotMatch(rewards, /Claim disabled/);
+  assert.match(token, /executeWelpSwap/);
+  assert.match(token, /claimWelpPoolFee/);
+  assert.match(token, /Devnet wallet trading is available/);
+  assert.match(rewards, /claimWelpPoolFee/);
+  assert.match(rewards, /function canClaim/);
   assert.match(portfolio, /Selling unavailable/);
+  assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(transactions, /signAndSendMeteoraTransaction/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /MAINNET_DBC_CONFIG = ''/);
+  assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });
