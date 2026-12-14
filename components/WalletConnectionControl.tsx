@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Wallet, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, LogOut, Wallet, X } from 'lucide-react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
@@ -11,7 +11,13 @@ const ACTIVE_NETWORK_LABEL = ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'So
 
 export function WalletConnectionControl() {
   const connected = useConnectedWallet(client);
-  const wallets = useWallets(client).filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
+  const discoveredWallets = useWallets(client);
+  const wallets = discoveredWallets.filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
+  const trustWalletMainnetOnly = discoveredWallets.some((wallet) =>
+    wallet.name.toLowerCase().includes('trust')
+    && wallet.chains.includes('solana:mainnet')
+    && !wallet.chains.includes(ACTIVE_CHAIN),
+  );
   const connect = useConnect(client);
   const disconnect = useDisconnect(client);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -37,6 +43,27 @@ export function WalletConnectionControl() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [pickerOpen]);
+
+  function openInMobileWallet(wallet: 'trust' | 'phantom' | 'solflare') {
+    const currentUrl = window.location.href;
+    const appOrigin = window.location.origin;
+    let deepLink: string;
+
+    if (wallet === 'trust') {
+      const url = new URL('https://link.trustwallet.com/open_url');
+      url.searchParams.set('coin_id', '501');
+      url.searchParams.set('url', currentUrl);
+      deepLink = url.toString();
+    } else {
+      const encodedUrl = encodeURIComponent(currentUrl);
+      const encodedOrigin = encodeURIComponent(appOrigin);
+      deepLink = wallet === 'phantom'
+        ? `https://phantom.com/ul/browse/${encodedUrl}?ref=${encodedOrigin}`
+        : `https://solflare.com/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+    }
+
+    window.location.assign(deepLink);
+  }
 
   function connectWallet(wallet: (typeof wallets)[number]) {
     setPickerOpen(false);
@@ -114,11 +141,26 @@ export function WalletConnectionControl() {
                 ))}
               </div>
             ) : (
-              <p className="wallet-picker-empty">
-                No wallet supporting {ACTIVE_NETWORK_LABEL} is currently available in this browser.
-                Install or enable a Solana wallet, then reopen this menu.
-              </p>
+              <>
+                {trustWalletMainnetOnly ? (
+                  <p className="wallet-picker-empty wallet-picker-network-note">
+                    Trust Wallet is detected, but its current Solana provider advertises Mainnet, not Devnet. WELP creator launches are still Devnet-only, so Trust Wallet cannot approve those test transactions. Use a Devnet-compatible wallet for creator launches. The separate Mainnet PoolConfig approval is on Rewards.
+                  </p>
+                ) : (
+                  <p className="wallet-picker-empty">
+                    No wallet supporting {ACTIVE_NETWORK_LABEL} is currently available in this browser. On iPhone, open WELP inside the wallet app, or use a Solana wallet that supports the selected network.
+                  </p>
+                )}
+                <p className="wallet-picker-empty wallet-picker-handoff-note">
+                  On a phone, open WELP inside your wallet app. These links take you to the wallet&apos;s in-app browser; connect from there.
+                </p>
+              </>
             )}
+            <div className="wallet-mobile-links" aria-label="Open WELP in a mobile wallet">
+              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('phantom')}>Phantom <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('solflare')}>Solflare <ExternalLink size={13} /></button>
+            </div>
             <p className="wallet-picker-note">
               Wallets are discovered from this browser. WELP does not request seed phrases or private keys.
             </p>

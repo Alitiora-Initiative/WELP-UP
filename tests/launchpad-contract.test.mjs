@@ -408,3 +408,26 @@ test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });
+
+
+test('creator studio exposes the two immutable launch configs and configurable supply/decimals before metadata', () => {
+  const studio = read('components/LaunchpadCreateCoin.tsx');
+  const configIndex = studio.indexOf('01 / LAUNCH CONFIGURATION');
+  const identityIndex = studio.indexOf('02 / TOKEN IDENTITY');
+  assert.ok(configIndex >= 0 && identityIndex > configIndex, 'configuration selector must appear before token metadata');
+  assert.ok(studio.includes('CONFIG 1') && studio.includes('BLITZ'));
+  assert.ok(studio.includes('CONFIG 3') && studio.includes('TITAN'));
+  assert.ok(studio.includes('Base-token decimals'));
+  assert.ok(studio.includes('Whole-token supply'));
+  assert.ok(studio.includes('Titan always uses exactly 1,000,000,000 tokens.'));
+});
+
+test('mobile wallet picker offers Trust Wallet Solana dApp-browser handoff and explains Devnet support', () => {
+  const wallet = read('components/WalletConnectionControl.tsx');
+  assert.ok(wallet.includes('https://link.trustwallet.com/open_url'));
+  assert.ok(wallet.includes("searchParams.set('coin_id', '501')"));
+  assert.ok(wallet.includes('window.location.href'));
+  assert.ok(wallet.includes('trustWalletMainnetOnly'));
+  assert.ok(wallet.includes('Mainnet, not Devnet'));
+  assert.ok(wallet.includes('wallet.chains.includes(ACTIVE_CHAIN)'));
+});

@@ -2,7 +2,7 @@
 .wl-portfolio-head { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:22px; }
 .wl-portfolio-eyebrow { color:#8d9d8f; font:8px var(--terminal-mono,monospace); letter-spacing:.12em; }
 .wl-portfolio-head h1 { margin:11px 0 7px; font:800 clamp(32px,4.4vw,52px)/1 var(--terminal-display,sans-serif); letter-spacing:-.05em; }
-.wl-portfolio-head h1 span { color:#c6ff3e; }
+.wl-portfolio-head h1 span { color:#ff8a3d; }
 .wl-portfolio-head p { max-width:690px; margin:0; color:#89978d; font-size:10px; line-height:1.7; }
 .wl-portfolio-head button { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 10px; border:1px solid #303b32; border-radius:5px; background:#101612; color:#b6c3b4; cursor:pointer; font-size:9px; }
 .wl-portfolio-total { display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:9px; }
@@ -39,5 +39,5 @@
 .wl-portfolio-head p { color:#aab7ad; font-size:14px; line-height:1.7; }
 .wl-portfolio-head>button { min-height:44px; padding:0 14px; border-radius:8px; font-size:12px; }
 .wl-action-status { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 10px; border:1px solid #414b40; border-radius:7px; color:#a6b2a7; font-size:11px; white-space:nowrap; }
-.wl-portfolio-page a:focus-visible,.wl-portfolio-page button:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+.wl-portfolio-page a:focus-visible,.wl-portfolio-page button:focus-visible { outline:2px solid #ff8a3d; outline-offset:3px; }
 @media(max-width:560px) { .wl-portfolio-page { width:calc(100% - 28px); } }

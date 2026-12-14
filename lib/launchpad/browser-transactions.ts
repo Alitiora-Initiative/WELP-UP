@@ -176,12 +176,12 @@ async function submitReviewedTransaction(params: {
   };
 }
 
-function assertConfigMatchesSelection(
+export function assertConfigMatchesSelection(
   config: Awaited<ReturnType<DynamicBondingCurveClient['state']['getPoolConfig']>>,
   input: CreateWelpConfigInput,
   creator: PublicKey,
 ): asserts config is NonNullable<typeof config> {
-  if (!config) throw new Error('Meteora could not read the selected PoolConfig from Devnet.');
+  if (!config) throw new Error('Meteora could not read the selected PoolConfig from the selected Solana RPC.');
   const expected = buildWelpCurveConfig(input).config;
   const expectedSupply = expected.tokenSupply;
   if (!expectedSupply) throw new Error('The SDK did not provide fixed-supply parameters.');
