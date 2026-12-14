@@ -54,6 +54,7 @@ Before enabling pool creation, atomic initial buy, swap, claims or migration:
 - A new PoolConfig is created only when no matching recent on-chain config is found. Any create-config transaction spends Devnet SOL, so reruns must not blindly create another config.
 - Before creating a pool, the runner scans recent confirmed payer transactions for DBC pool accounts matching the verified config and payer as creator. It also derives pool PDAs from confirmed DBC transaction token-balance metadata if account indexing lags. It reuses exactly one decoded, non-migrated pool with positive base and quote reserves; if transaction evidence indicates a pool exists but its PDA is unavailable/invalid, or multiple pools match, it fails closed rather than creating a duplicate.
 - A newly confirmed atomic pool/first-buy transaction is logged before read-back; the runner retries the pool read and reports its transaction signature, expected PDA/mint and last RPC diagnostic if still unavailable.
+- After the full lifecycle, API, lint, TypeScript, Node test suite and production build all pass, the workflow commits a public non-secret Devnet certification record with the actual mint, pool and transaction signatures. The `/coins` directory displays it as `DEVNET · TEST ONLY` with Devnet explorer links. Failed/partial runs must never be marked passed; Mainnet promotion does not erase the Devnet proof archive.
 - The workflow preserves all remote branches. Branch cleanup is a separate, explicitly reviewed maintenance operation.
 
 ## Production promotion

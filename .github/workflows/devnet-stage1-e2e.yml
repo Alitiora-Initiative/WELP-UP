@@ -168,8 +168,19 @@ jobs:
           ].join('\n') + '\n');
           NODE
 
-      - name: Commit verified Devnet PoolConfig to main
+      - name: Commit verified Devnet PoolConfig and public Devnet test record to main
         shell: bash
+        env:
+          CONFIG_ADDRESS: ${{ steps.e2e.outputs.config_address }}
+          PAYER_ADDRESS: ${{ steps.e2e.outputs.payer_address }}
+          CONFIG_SIGNATURE: ${{ steps.e2e.outputs.config_signature }}
+          MINT: ${{ steps.e2e.outputs.mint }}
+          POOL: ${{ steps.e2e.outputs.pool }}
+          FIRST_BUY_SIGNATURE: ${{ steps.e2e.outputs.first_buy_signature }}
+          BUY_SIGNATURE: ${{ steps.e2e.outputs.buy_signature }}
+          SELL_SIGNATURE: ${{ steps.e2e.outputs.sell_signature }}
+          PARTNER_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.partner_claim_signature }}
+          CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.creator_claim_signature }}
         run: |
           set -euo pipefail
           if git show-ref --verify --quiet refs/heads/main; then
@@ -179,7 +190,68 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/config/launchpad.ts package-lock.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'public/launchpad/devnet-certifications.json';
+          const required = [
+            'CONFIG_ADDRESS',
+            'PAYER_ADDRESS',
+            'MINT',
+            'POOL',
+            'FIRST_BUY_SIGNATURE',
+            'BUY_SIGNATURE',
+            'SELL_SIGNATURE',
+            'PARTNER_CLAIM_SIGNATURE',
+            'CREATOR_CLAIM_SIGNATURE',
+          ];
+          for (const key of required) {
+            if (!process.env[key]) throw new Error('Missing verified Stage 1 output: ' + key);
+          }
+          const base58Address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+          const base58Signature = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
+          for (const key of ['CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL']) {
+            if (!base58Address.test(process.env[key])) throw new Error('Invalid public address in Stage 1 output: ' + key);
+          }
+          for (const key of ['FIRST_BUY_SIGNATURE', 'BUY_SIGNATURE', 'SELL_SIGNATURE', 'PARTNER_CLAIM_SIGNATURE', 'CREATOR_CLAIM_SIGNATURE']) {
+            if (!base58Signature.test(process.env[key])) throw new Error('Invalid transaction signature in Stage 1 output: ' + key);
+          }
+          const record = {
+            status: 'passed',
+            network: 'devnet',
+            certifiedAt: new Date().toISOString(),
+            poolConfigAddress: process.env.CONFIG_ADDRESS,
+            payerAddress: process.env.PAYER_ADDRESS,
+            token: {
+              name: 'WELP Devnet Stage 1',
+              symbol: 'WELPTEST',
+              mint: process.env.MINT,
+            },
+            poolAddress: process.env.POOL,
+            transactions: {
+              configCreation: process.env.CONFIG_SIGNATURE || null,
+              createPoolAndFirstBuy: process.env.FIRST_BUY_SIGNATURE,
+              followUpBuy: process.env.BUY_SIGNATURE,
+              sell: process.env.SELL_SIGNATURE,
+              partnerFeeClaim: process.env.PARTNER_CLAIM_SIGNATURE,
+              creatorFeeClaim: process.env.CREATOR_CLAIM_SIGNATURE,
+            },
+            migrationSubmitted: false,
+          };
+          let archive = { schemaVersion: 1, certifications: [] };
+          if (fs.existsSync(path)) {
+            archive = JSON.parse(fs.readFileSync(path, 'utf8'));
+            if (archive.schemaVersion !== 1 || !Array.isArray(archive.certifications)) {
+              throw new Error('Existing Devnet certification archive has an unsupported schema; refusing to overwrite it.');
+            }
+          }
+          archive.certifications = [
+            record,
+            ...archive.certifications.filter((item) => item?.token?.mint !== record.token.mint),
+          ].slice(0, 25);
+          fs.mkdirSync('public/launchpad', { recursive: true });
+          fs.writeFileSync(path, JSON.stringify(archive, null, 2) + '\n', { flag: 'w' });
+          NODE
+          git add src/config/launchpad.ts package-lock.json public/launchpad/devnet-certifications.json
           if git diff --cached --quiet; then
             echo "No new PoolConfig value to commit."
           else

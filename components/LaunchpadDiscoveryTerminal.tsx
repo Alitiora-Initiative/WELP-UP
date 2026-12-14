@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import './launchpad-terminal.css';
 import { filterLaunchpadDirectory, sortLaunchpadDirectory, type LaunchpadDirectoryFilter, type LaunchpadDirectorySort } from '@/lib/launchpad-directory';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type Pool = {
   poolAddress: string;
@@ -78,6 +79,60 @@ type PoolFeed = {
   graduated?: Pool[];
   updatedAt?: string;
 };
+
+type DevnetCertification = {
+  status: 'passed';
+  network: 'devnet';
+  certifiedAt: string;
+  poolConfigAddress: string;
+  payerAddress: string;
+  token: { name: string; symbol: string; mint: string };
+  poolAddress: string;
+  transactions: {
+    configCreation: string | null;
+    createPoolAndFirstBuy: string;
+    followUpBuy: string;
+    sell: string;
+    partnerFeeClaim: string;
+    creatorFeeClaim: string;
+  };
+  migrationSubmitted: false;
+};
+
+type DevnetCertificationArchive = {
+  schemaVersion: 1;
+  certifications: DevnetCertification[];
+};
+
+function isBase58Address(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
+}
+
+function isBase58Signature(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(value);
+}
+
+function isDevnetCertification(value: unknown): value is DevnetCertification {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Partial<DevnetCertification>;
+  const token = record.token;
+  const transactions = record.transactions;
+  return record.status === 'passed'
+    && record.network === 'devnet'
+    && typeof record.certifiedAt === 'string'
+    && isBase58Address(record.poolConfigAddress)
+    && isBase58Address(record.payerAddress)
+    && isBase58Address(record.poolAddress)
+    && Boolean(token && typeof token.name === 'string' && typeof token.symbol === 'string' && isBase58Address(token.mint))
+    && Boolean(transactions
+      && (transactions.configCreation === null || isBase58Signature(transactions.configCreation))
+      && isBase58Signature(transactions.createPoolAndFirstBuy)
+      && isBase58Signature(transactions.followUpBuy)
+      && isBase58Signature(transactions.sell)
+      && isBase58Signature(transactions.partnerFeeClaim)
+      && isBase58Signature(transactions.creatorFeeClaim))
+    && record.migrationSubmitted === false;
+}
 
 const QUICK_BUY_PRESETS = ['0.1', '0.25', '0.5', '1.0'] as const;
 
@@ -148,9 +203,14 @@ function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
           <strong>{pool.tokenName || shortAddress(pool.baseMint)}</strong>
           <small>{pool.tokenSymbol ? '$' + pool.tokenSymbol : shortAddress(pool.baseMint)}</small>
         </div>
-        <span className={pool.migrated ? 'wl-pool-state is-migrated' : 'wl-pool-state'}>
-          {pool.migrated ? 'DAMM v2' : 'DBC'}
-        </span>
+        <div className="wl-pool-card-tags">
+          <span className={pool.migrated ? 'wl-pool-state is-migrated' : 'wl-pool-state'}>
+            {pool.migrated ? 'DAMM v2' : 'DBC'}
+          </span>
+          <span className={ACTIVE_CLUSTER === 'devnet' ? 'wl-pool-network is-devnet' : 'wl-pool-network'}>
+            {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET · TEST ONLY' : 'MAINNET'}
+          </span>
+        </div>
       </div>
 
       {!pool.migrated ? (
@@ -201,7 +261,7 @@ function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
           View Chart &amp; Trade <ArrowUpRight size={13} />
         </Link>
         <a
-          href={'https://solscan.io/account/' + encodeURIComponent(pool.poolAddress)}
+          href={'https://solscan.io/account/' + encodeURIComponent(pool.poolAddress) + (ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '')}
           target="_blank"
           rel="noreferrer"
           aria-label="View pool on Solscan"
@@ -266,6 +326,28 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
   const [refreshedAt, setRefreshedAt] = useState('');
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
+  const [devnetCertifications, setDevnetCertifications] = useState<DevnetCertification[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/launchpad/devnet-certifications.json', {
+      cache: 'no-store',
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return null;
+      return await response.json() as Partial<DevnetCertificationArchive>;
+    }).then((archive) => {
+      if (!archive || archive.schemaVersion !== 1 || !Array.isArray(archive.certifications)) return;
+      const verified = archive.certifications
+        .filter(isDevnetCertification)
+        .sort((a, b) => Date.parse(b.certifiedAt) - Date.parse(a.certifiedAt))
+        .slice(0, 10);
+      setDevnetCertifications(verified);
+    }).catch(() => {
+      // No certification record exists before the complete Stage 1 workflow passes.
+    });
+    return () => controller.abort();
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -351,9 +433,49 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           <div>
             <div className="wl-eyebrow"><i /> LIVE ON-CHAIN DIRECTORY</div>
             <h1>All launched coins</h1>
-            <p>Coins are discovered from the configured Meteora DBC PoolConfig. No sample listings or manually entered token cards are used.</p>
+            <p>Coins are discovered from the configured Meteora DBC PoolConfig. No sample listings or manually entered token cards are used. Every listing is labelled with its network; Devnet coins are test assets, not Mainnet launches.</p>
           </div>
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
+        </section>
+      ) : null}
+      {directory && devnetCertifications.length ? (
+        <section className="wl-devnet-certifications" aria-labelledby="wl-devnet-certifications-title">
+          <header className="wl-devnet-certifications-heading">
+            <div>
+              <div className="wl-eyebrow"><i /> PUBLIC PRE-MAINNET TEST RECORD</div>
+              <h2 id="wl-devnet-certifications-title">Verified Devnet launch tests</h2>
+              <p>These records are written only after the complete on-chain lifecycle and software checks pass. They prove test-network execution; they are not Mainnet launches or evidence of Mainnet liquidity.</p>
+            </div>
+            <span className="wl-pool-network is-devnet">DEVNET · TEST ONLY</span>
+          </header>
+          <div className="wl-devnet-certification-list">
+            {devnetCertifications.map((record) => (
+              <article className="wl-devnet-certification" key={record.transactions.sell}>
+                <div className="wl-devnet-certification-top">
+                  <div>
+                    <strong>{record.token.name}</strong>
+                    <small>${record.token.symbol} · Stage 1 test token</small>
+                  </div>
+                  <span className="wl-devnet-pass">STAGE 1 PASSED</span>
+                </div>
+                <div className="wl-devnet-certification-details">
+                  <span>Certified {new Date(record.certifiedAt).toLocaleString()}</span>
+                  <code title={record.token.mint}>Mint: {shortAddress(record.token.mint)}</code>
+                  <code title={record.poolAddress}>DBC pool: {shortAddress(record.poolAddress)}</code>
+                </div>
+                <div className="wl-devnet-certification-actions">
+                  <a href={'https://solscan.io/account/' + encodeURIComponent(record.token.mint) + '?cluster=devnet'} target="_blank" rel="noreferrer">View Devnet token</a>
+                  <a href={'https://solscan.io/account/' + encodeURIComponent(record.poolAddress) + '?cluster=devnet'} target="_blank" rel="noreferrer">View DBC pool</a>
+                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.createPoolAndFirstBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Create + first buy</a>
+                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.followUpBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Follow-up buy</a>
+                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.sell) + '?cluster=devnet'} target="_blank" rel="noreferrer">Sell</a>
+                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.partnerFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Partner fee claim</a>
+                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.creatorFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Creator fee claim</a>
+                </div>
+                <small className="wl-devnet-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked only and was not submitted.</small>
+              </article>
+            ))}
+          </div>
         </section>
       ) : null}
       <section className="wl-launchpad-hero">
