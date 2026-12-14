@@ -57,6 +57,20 @@ Before enabling pool creation, atomic initial buy, swap, claims or migration:
 - After the full lifecycle, API, lint, TypeScript, Node test suite and production build all pass, the workflow commits a public non-secret Devnet certification record with the actual mint, pool and transaction signatures. The `/coins` directory displays it as `DEVNET · TEST ONLY` with Devnet explorer links. Failed/partial runs must never be marked passed; Mainnet promotion does not erase the Devnet proof archive.
 - The workflow preserves all remote branches. Branch cleanup is a separate, explicitly reviewed maintenance operation.
 
+## Mainnet dual-tier promotion (Blitz / Titan)
+
+Before creating or enabling either Mainnet PoolConfig:
+
+- The product tier targets must match [LAUNCH_TIERS.md](LAUNCH_TIERS.md): Blitz targets 35 SOL graduation FDV with a creator-selected positive supply up to one billion; Titan targets 85 SOL graduation FDV with a fixed one-billion supply.
+- Code and API field names must distinguish token supply, FDV/market cap, live quote reserve and `migration_quote_threshold`. A DBC quote-reserve threshold must never be described as an FDV target.
+- Blitz's per-launch supply and 35 SOL FDV requirement must be proven with the current Meteora SDK/program. Tests must establish whether variable-supply configs can satisfy the target or whether supply-specific curves/configurations are required. Reject zero supply and values above one billion.
+- Titan's fixed one-billion supply, starting FDV, 85 SOL graduation FDV, generated migration price, curve points and resulting quote-reserve threshold must be independently calculated and checked against SDK quotes and a funded Devnet pool.
+- Each supported configuration must use the reviewed 0.01 SOL creation fee, fee collection/split, anti-sniper schedule, immutable authority option, DAMM v2 migration and intended 1.00% (100 bps) migrated-pool fee. Do not reuse the Stage 1 harness's migrated-pool fee option without review.
+- The 50/50 creator/partner DAMM v2 LP allocation must be verified from the actual migrated position/escrow accounts and lock conditions. Config targets alone are insufficient.
+- Blitz and Titan Mainnet PoolConfig accounts must be created and read back independently; the UI must show a tier as available only when its own network-specific config passes every check. Any additional per-supply profile must be represented honestly in launch selection and discovery.
+- Public coin discovery and token pages must read the tier from the verified on-chain config, retain Devnet proof history as clearly labelled test records, and never merge Devnet and Mainnet records into one unqualified feed.
+- Mainnet activation requires CI, security/dependency review, production preview checks, explicit operator approval and a recorded rollback target. Until approval, `ACTIVE_CLUSTER` remains `devnet` and Mainnet config addresses remain empty.
+
 ## Production promotion
 
 - CI green at the exact merge commit; secret and dependency scans pass.
