@@ -11,8 +11,8 @@
 .wl-war-ca > div { display:grid; gap:5px; flex:1 1 auto; min-width:0; }
 .wl-war-ca > div > span { color:#82927f; font:8px var(--terminal-mono,monospace); letter-spacing:.09em; }
 .wl-war-ca code { display:block; min-width:0; color:#dce8d8; font:10px/1.5 var(--terminal-mono,monospace); overflow-wrap:anywhere; word-break:break-all; }
-.wl-war-ca button { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:0 10px; border:1px solid #405339; border-radius:5px; background:#152015; color:#c6ff3e; cursor:pointer; font-size:9px; }
-.wl-war-ca button:focus-visible { outline:2px solid #c6ff3e; outline-offset:2px; }
+.wl-war-ca button { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:0 10px; border:1px solid #405339; border-radius:5px; background:#152015; color:#ff8a3d; cursor:pointer; font-size:9px; }
+.wl-war-ca button:focus-visible { outline:2px solid #ff8a3d; outline-offset:2px; }
 .wl-war-error { margin:12px 0; padding:12px; border:1px solid #62453c; border-radius:7px; background:#1a1411; color:#dbab9a; font-size:10px; }
 .wl-war-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .wl-war-kpis>div { display:grid; gap:7px; padding:13px; border:1px solid #29332d; border-radius:7px; background:#101612; }
@@ -24,9 +24,9 @@
 .wl-war-panel-head>div { display:grid; gap:5px; }
 .wl-war-panel-head span { color:#77867b; font:8px var(--terminal-mono,monospace); letter-spacing:.09em; }
 .wl-war-panel-head h2 { margin:0; color:#e4ede3; font:700 14px var(--terminal-display,sans-serif); }
-.wl-war-panel-head>strong { color:#c6ff3e; font:700 21px var(--terminal-display,sans-serif); }
+.wl-war-panel-head>strong { color:#ff8a3d; font:700 21px var(--terminal-display,sans-serif); }
 .wl-onchain-tag { display:inline-flex; align-items:center; gap:6px; color:#b9d883!important; }
-.wl-onchain-tag i { width:5px; height:5px; border-radius:50%; background:#c6ff3e; }
+.wl-onchain-tag i { width:5px; height:5px; border-radius:50%; background:#ff8a3d; }
 .wl-candle-chart { width:100%; height:auto; min-height:190px; overflow:visible; }
 .wl-chart-empty { display:grid; justify-items:center; align-content:center; gap:8px; min-height:220px; color:#82917f; text-align:center; }
 .wl-chart-empty strong { color:#e6ede2; font-size:11px; }
@@ -97,8 +97,8 @@
 .wl-trading-status>strong { color:#eef5ec; font-size:16px; }
 .wl-trading-status>p { margin:0; color:#a2b0a4; font-size:13px; line-height:1.7; }
 .wl-trading-status>a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 13px; border:1px solid #526544; border-radius:7px; color:#d9e7d3; font-size:12px; font-weight:700; }
-.wl-trading-status>a:hover { border-color:#c6ff3e; background:#182116; }
-.wl-war-room a:focus-visible,.wl-war-room button:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+.wl-trading-status>a:hover { border-color:#ff8a3d; background:#182116; }
+.wl-war-room a:focus-visible,.wl-war-room button:focus-visible { outline:2px solid #ff8a3d; outline-offset:3px; }
 @media(max-width:760px) {
   .wl-war-room { width:calc(100% - 28px); }
   .wl-war-hero p { font-size:13px; }
@@ -117,11 +117,11 @@
 .wl-trade-side button.is-active { border-color:#8fae50; background:#1b2816; color:#d5ff81; }
 .wl-trade-controls label { display:grid; gap:5px; color:#829083; font:8px var(--terminal-mono,monospace); }
 .wl-trade-controls input { width:100%; min-height:38px; padding:8px 10px; border:1px solid #303d33; border-radius:5px; background:#090f0b; color:#eef4ec; font:12px var(--terminal-mono,monospace); }
-.wl-trade-submit { min-height:38px; border:0; border-radius:5px; background:#c6ff3e; color:#10170a; font-size:10px; font-weight:800; cursor:pointer; }
+.wl-trade-submit { min-height:38px; border:0; border-radius:5px; background:#ff8a3d; color:#10170a; font-size:10px; font-weight:800; cursor:pointer; }
 .wl-trade-submit:disabled { opacity:.45; cursor:not-allowed; }
 .wl-trading-disclaimer { color:#7e8d7f; font-size:8px; line-height:1.5; }
 .wl-transaction-receipt { margin-top:9px; padding:8px; border:1px solid #354b2b; border-radius:5px; color:#b9d98d; font-size:9px; }
 .wl-transaction-receipt a { display:inline-flex; align-items:center; gap:4px; color:#d3ff77; margin-left:4px; }
 .wl-claim-controls { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
-.wl-claim-controls button { min-height:32px; border:1px solid #465b36; border-radius:5px; background:#182315; color:#c6ff3e; font-size:8px; cursor:pointer; }
+.wl-claim-controls button { min-height:32px; border:1px solid #465b36; border-radius:5px; background:#182315; color:#ff8a3d; font-size:8px; cursor:pointer; }
 .wl-claim-controls button:disabled { opacity:.4; cursor:not-allowed; }
