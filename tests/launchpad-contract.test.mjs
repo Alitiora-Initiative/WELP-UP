@@ -247,10 +247,11 @@ test('Stage 1 recovers a confirmed pool before creating a duplicate and retries 
   assert.match(e2e, /Confirmed atomic createPoolWithFirstBuy transaction/);
   assert.match(e2e, /attempt <= 10/);
   assert.match(e2e, /lastReadback=/);
-  const recoveryIndex = e2e.indexOf('findRecentVerifiedDbcPool(connection, payer, config.address)');
-  const creationIndex = e2e.indexOf('const pool = recoveredPool ?? await createPoolWithFirstBuy');
-  assert.ok(recoveryIndex >= 0 && recoveryIndex < creationIndex,
-    'pool recovery must run before creating a fresh pool');
+  const lifecycleIndex = e2e.indexOf('async function runTierLifecycle');
+  const recoveryIndex = e2e.indexOf('const recoveredPool = await findRecentVerifiedDbcPool(connection, payer, configAddress);', lifecycleIndex);
+  const creationIndex = e2e.indexOf('const pool = recoveredPool ?? await createPoolWithFirstBuy', lifecycleIndex);
+  assert.ok(lifecycleIndex >= 0 && recoveryIndex > lifecycleIndex && recoveryIndex < creationIndex,
+    'tier-specific pool recovery must run before creating a fresh pool');
 });
 
 
@@ -321,7 +322,8 @@ test('discovery and portfolio scan the default tiers plus creator-specific immut
   assert.match(detail, /discoverWelpLaunchpadConfigs/);
   assert.match(detail, /tokenDecimals: snapshot\.config\.tokenDecimals/);
   assert.match(portfolio, /discoverWelpLaunchpadConfigs/);
-  assert.match(portfolio, /launchTier: snapshot\.tier/);
+  assert.match(portfolio, /tier: scan\.snapshot\.tier/);
+  assert.match(portfolio, /launchTier: pool\?\.tier \?\? null/);
 });
 
 test('the Devnet workflow independently certifies both Blitz and Titan pool lifecycles and API detail', () => {
@@ -353,7 +355,7 @@ test('the next manual Devnet run exercises Titan only and reuses prior passed Bl
   assert.match(e2e, /verifyPoolMathAndMigrationBuilder\([\s\S]*tier: 'blitz'/);
   assert.match(e2e, /titanPartnerClaimSignature/);
   assert.match(e2e, /titanCreatorClaimSignature/);
-  assert.match(e2e, /TITAN_MINT/);
+  assert.match(e2e, /titanMint/);
   assert.match(archive, /"status": "passed"/);
   assert.match(archive, /"network": "devnet"/);
   assert.match(workflow, /welp-titan-detail\.json/);
