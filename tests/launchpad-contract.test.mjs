@@ -202,3 +202,21 @@ test('Stage 1 certification preserves unrelated Git branches', () => {
   assert.match(workflow, /Remote branches were preserved/);
   assert.doesNotMatch(workflow, /git push origin --delete/);
 });
+
+
+test('coins directory labels Devnet assets and shows only passed, on-chain certification records', () => {
+  const coins = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
+  assert.match(coins, /devnet-certifications\.json/);
+  assert.match(coins, /record\.status === 'passed'/);
+  assert.match(coins, /record\.network === 'devnet'/);
+  assert.match(coins, /record\.migrationSubmitted === false/);
+  assert.match(coins, /STAGE 1 PASSED/);
+  assert.match(coins, /\?cluster=devnet/);
+  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to main/);
+  assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
+  assert.match(workflow, /public\/launchpad\/devnet-certifications\.json/);
+  assert.match(workflow, /status: 'passed'/);
+  assert.match(workflow, /migrationSubmitted: false/);
+});
