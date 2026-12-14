@@ -396,7 +396,7 @@ async function findRecentVerifiedDbcPool(
     // Derive pool addresses from confirmed token-balance metadata if the RPC
     // has not yet exposed the corresponding newly-created pool account.
     if (accountKeys.some((key) => key.equals(configKey)) && accountKeys.some((key) => key.equals(dbcProgram))) {
-      for (const tokenBalance of transaction.meta.postTokenBalances ?? []) {
+      for (const tokenBalance of transaction.meta?.postTokenBalances ?? []) {
         if (tokenBalance.mint === quoteMintAddress) continue;
         const mint = new PublicKey(tokenBalance.mint);
         const derivedPool = deriveDbcPoolAddress(NATIVE_MINT, mint, configKey);
