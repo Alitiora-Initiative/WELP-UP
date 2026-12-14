@@ -220,3 +220,45 @@ test('coins directory labels Devnet assets and shows only passed, on-chain certi
   assert.match(workflow, /status: 'passed'/);
   assert.match(workflow, /migrationSubmitted: false/);
 });
+
+
+test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
+  const health = read('app/api/health/route.ts');
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  assert.match(health, /status:\s*'ok'/);
+  assert.match(health, /service:\s*'welp-up'/);
+  assert.match(health, /Cache-Control.*no-store/);
+  assert.doesNotMatch(health, /launchpadRpc|getLaunchpadConfigSnapshot|HELIUS_API_KEY|HELIUS_RPC_URL/i);
+
+  const stepStart = workflow.indexOf('      - name: Verify live pool APIs and generated candles');
+  const stepEnd = workflow.indexOf('      - name: Commit verified Devnet PoolConfig and public Devnet test record to main', stepStart);
+  assert.ok(stepStart >= 0 && stepEnd > stepStart, 'API verification workflow step must exist');
+  const step = workflow.slice(stepStart, stepEnd);
+  const readinessStart = step.indexOf('# Readiness must only prove');
+  const readinessEnd = step.indexOf('          fetch_checked_api()', readinessStart);
+  const readiness = step.slice(readinessStart, readinessEnd);
+  assert.match(readiness, /\/api\/health/);
+  assert.doesNotMatch(readiness, /\/api\/pools/);
+  assert.match(step, /Meteora DBC config diagnostic/);
+  assert.match(step, /welp-config-status\.json/);
+  assert.match(step, /Next\.js server log/);
+  assert.match(step, /fetch_checked_api "http:\/\/127\.0\.0\.1:3000\/api\/pools"/);
+});
+
+test('corrected Mainnet tier specification separates FDV from DBC quote reserve', () => {
+  const tiers = read('docs/LAUNCH_TIERS.md');
+  const readme = read('README.md');
+  const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
+  assert.match(tiers, /Blitz[\s\S]*35 SOL FDV/);
+  assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
+  assert.match(tiers, /positive integer supply from 1 through 1,000,000,000/);
+  assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
+  assert.match(tiers, /Stage 1[\s\S]*not the final Blitz or Titan/i);
+  assert.match(tiers, /1\.00% \(100 bps\)/);
+  assert.match(readme, /not a 35 SOL market-cap target/i);
+  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
+  assert.match(meteora, /not a 35 SOL graduation market-cap target/i);
+  const config = read('src/config/launchpad.ts');
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /MAINNET_DBC_CONFIG = ''/);
+});
