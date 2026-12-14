@@ -43,7 +43,7 @@ PINATA_JWT=
 
 Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 
-The passed Blitz Devnet certification created or recovered the one-billion-token/six-decimal Blitz config and test pool, completed the atomic first buy, follow-up buy, sell, creator/partner fee claims and pool/detail/candles API checks, and constructed—but did not submit—the DAMM v2 migration transaction. Titan's one-billion-token/six-decimal PoolConfig is verified on-chain. The next manual workflow is Titan-only: it reuses the passed Blitz record without repeating Blitz transactions and must complete the separate Titan token/pool trading, claims and API/candles lifecycle before Mainnet setup.
+The passed Stage 1 Devnet certification now covers both one-billion-token/six-decimal tiers. Blitz and Titan each have a verified Meteora PoolConfig, test token and pool; each lifecycle completed pool creation with first buy, a follow-up buy, a sell, creator and partner fee claims, and live pool/detail/candles API checks. The workflow constructed—but did not submit—the DAMM v2 migration transaction. These are Devnet test tokens and are not Mainnet launches. The remaining migration release gate is a separate approved Devnet migration test that verifies the resulting DAMM v2 position and escrow lock state.
 
 Do not add a wallet private key, seed phrase or Helius credential to browser-visible environment variables.
 
@@ -91,11 +91,11 @@ The intended Mainnet product has two separate launch profiles, neither currently
 
 The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Blitz completed the funded test lifecycle; Titan's separate token/pool buy-sell/API lifecycle remains the next Devnet release gate. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio; each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Creator-funded per-selection provisioning and pool creation are available on Devnet after wallet approval. Mainnet provisioning, launches, swaps and claims remain disabled; both Mainnet PoolConfig addresses stay empty and the app stays pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio; each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Creator-funded per-selection provisioning and pool creation are available on Devnet after wallet approval. Mainnet provisioning, launches, swaps and claims remain disabled; both Mainnet PoolConfig addresses stay empty and the app stays pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 
-The following remain disabled on Mainnet until the SDK dependency set passes production security review, the exact transaction is simulated on the intended cluster, Titan Devnet lifecycle evidence is complete and all resulting accounts are independently decoded:
+The following remain disabled on Mainnet until the SDK dependency set passes production security review, the exact transaction is simulated on the intended cluster, the required Devnet tier lifecycles are complete, and all resulting accounts are independently decoded:
 
 - DBC pool creation and atomic first buy;
 - DBC buy and sell;
