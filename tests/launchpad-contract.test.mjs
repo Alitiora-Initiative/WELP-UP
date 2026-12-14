@@ -173,7 +173,25 @@ test('Stage 1 recovers a previously created PoolConfig before creating another',
   );
 });
 
-test('Stage 1 certification preserves unrelated Git branches', () => {
+test('Stage 1 certification preserves unrelated Git branches', () => {test('Stage 1 recovers a confirmed pool before creating a duplicate and retries first read-back', () => {
+  const e2e = read('scripts/devnet-e2e.ts');
+  assert.match(e2e, /findRecentVerifiedDbcPool/);
+  assert.match(e2e, /METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR/);
+  assert.match(e2e, /METEORA_DBC_TRANSFER_HOOK_POOL_DISCRIMINATOR/);
+  assert.match(e2e, /state\.config\.equals\(configKey\)/);
+  assert.match(e2e, /state\.creator\.equals\(payer\.publicKey\)/);
+  assert.match(e2e, /state\.baseReserve\.isZero\(\)/);
+  assert.match(e2e, /state\.quoteReserve\.isZero\(\)/);
+  assert.match(e2e, /Confirmed atomic createPoolWithFirstBuy transaction/);
+  assert.match(e2e, /attempt <= 10/);
+  assert.match(e2e, /lastReadback=/);
+  const recoveryIndex = e2e.indexOf('findRecentVerifiedDbcPool(connection, payer, config.address)');
+  const creationIndex = e2e.indexOf('const pool = recoveredPool ?? await createPoolWithFirstBuy');
+  assert.ok(recoveryIndex >= 0 && recoveryIndex < creationIndex,
+    'pool recovery must run before creating a fresh pool');
+});
+
+
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(workflow, /Remote branches were preserved/);
   assert.doesNotMatch(workflow, /git push origin --delete/);
