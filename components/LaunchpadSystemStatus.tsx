@@ -15,8 +15,8 @@ type Status = {
 };
 
 function tone(state: string) {
-  if (/operational|configured|verified/i.test(state)) return 'is-good';
   if (/unavailable|not configured|disabled|unverified|awaiting/i.test(state)) return 'is-warning';
+  if (/operational|configured|verified/i.test(state)) return 'is-good';
   return 'is-neutral';
 }
 
