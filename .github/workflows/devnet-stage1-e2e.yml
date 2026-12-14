@@ -249,12 +249,19 @@ jobs:
           for (const key of ['FIRST_BUY_SIGNATURE', 'BUY_SIGNATURE', 'SELL_SIGNATURE', 'PARTNER_CLAIM_SIGNATURE', 'CREATOR_CLAIM_SIGNATURE']) {
             if (!base58Signature.test(process.env[key])) throw new Error('Invalid transaction signature in Stage 1 output: ' + key);
           }
+          for (const key of ['CONFIG_SIGNATURE', 'TITAN_CONFIG_SIGNATURE']) {
+            if (process.env[key] && !base58Signature.test(process.env[key])) throw new Error('Invalid optional config-creation transaction signature: ' + key);
+          }
           const record = {
             status: 'passed',
             network: 'devnet',
             certifiedAt: new Date().toISOString(),
             poolConfigAddress: process.env.CONFIG_ADDRESS,
             titanPoolConfigAddress: process.env.TITAN_CONFIG_ADDRESS,
+            tierProfiles: {
+              blitz: { initialMarketCapSol: '9.375', migrationMarketCapSol: '150', migrationQuoteThresholdLamports: '30000000000', totalTokenSupply: '1000000000', tokenDecimals: 6 },
+              titan: { initialMarketCapSol: '26.5625', migrationMarketCapSol: '425', migrationQuoteThresholdLamports: '85000000000', totalTokenSupply: '1000000000', tokenDecimals: 6 },
+            },
             payerAddress: process.env.PAYER_ADDRESS,
             token: {
               name: 'WELP Devnet Stage 1',

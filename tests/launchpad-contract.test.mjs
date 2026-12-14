@@ -43,6 +43,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   );
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
