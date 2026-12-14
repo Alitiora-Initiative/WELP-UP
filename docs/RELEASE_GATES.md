@@ -35,14 +35,14 @@
 
 ## Transaction enablement
 
-Before enabling pool creation, atomic initial buy, swap, claims or migration:
+Before enabling these actions on Mainnet (the public wallet bridge in this milestone is restricted to Devnet):
 1. The current DBC SDK dependency graph passes audit and Snyk.
 2. SDK calls are mapped to the current Solana Kit Wallet Standard bridge.
 3. Any mint/position signer is generated in browser memory only.
 4. The exact serialized transaction is simulated on the intended cluster before wallet approval.
-5. The isolated Stage 1 Devnet workflow verifies or recovers the DBC PoolConfig, creates a test pool with an atomic first buy, performs the follow-up buy and sell, validates creator/partner fee claims, checks live pool and candle APIs, and successfully constructs a DAMM v2 migration transaction. Stage 1 deliberately does **not** submit migration.
+5. The isolated Stage 1 workflow uses the existing passed Blitz certification as historical evidence and runs a Titan-only funded lifecycle: Titan config verification, test pool creation with atomic first buy, follow-up buy/sell, creator/partner fee claims, both-tier pool/detail/candles APIs, and a constructed-but-not-submitted DAMM v2 migration transaction. It must not submit a migration or repeat Blitz swaps/claims.
 6. A separate approved Devnet migration test must then verify the resulting DAMM v2 position/escrow and prove creator and partner lock amounts and unlock conditions before migration can be exposed to users.
-7. Independent security review and explicit production operator approval are recorded.
+7. Independent security review, mobile wallet handoff tests, explicit production operator approval and an auditable Mainnet rollback target are recorded.
 
 
 ## Interrupted Stage 1 run recovery

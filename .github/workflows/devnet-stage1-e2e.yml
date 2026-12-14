@@ -74,6 +74,10 @@ jobs:
           MINT: ${{ steps.e2e.outputs.mint }}
           MARKET_CAP_SOL: ${{ steps.e2e.outputs.market_cap_sol }}
           PROGRESS_BPS: ${{ steps.e2e.outputs.progress_bps }}
+          TITAN_CONFIG_ADDRESS: ${{ steps.e2e.outputs.titan_config_address }}
+          TITAN_MINT: ${{ steps.e2e.outputs.titan_mint }}
+          TITAN_MARKET_CAP_SOL: ${{ steps.e2e.outputs.titan_market_cap_sol }}
+          TITAN_PROGRESS_BPS: ${{ steps.e2e.outputs.titan_progress_bps }}
         run: |
           set -euo pipefail
           npm run start -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/welp-next.log" 2>&1 &
@@ -132,72 +136,82 @@ jobs:
           fetch_checked_api "http://127.0.0.1:3000/api/pools" "$RUNNER_TEMP/welp-pools.json" "GET /api/pools"
           fetch_checked_api "http://127.0.0.1:3000/api/pools/$MINT" "$RUNNER_TEMP/welp-pool-detail.json" "GET /api/pools/[mint]"
           fetch_checked_api "http://127.0.0.1:3000/api/pools/$MINT/candles" "$RUNNER_TEMP/welp-pool-candles.json" "GET /api/pools/[mint]/candles"
+          fetch_checked_api "http://127.0.0.1:3000/api/pools/$TITAN_MINT" "$RUNNER_TEMP/welp-titan-detail.json" "GET /api/pools/[titan-mint]"
+          fetch_checked_api "http://127.0.0.1:3000/api/pools/$TITAN_MINT/candles" "$RUNNER_TEMP/welp-titan-candles.json" "GET /api/pools/[titan-mint]/candles"
 
-          node - "$RUNNER_TEMP/welp-pools.json" "$RUNNER_TEMP/welp-pool-detail.json" "$RUNNER_TEMP/welp-pool-candles.json" <<'NODE'
+          node - "$RUNNER_TEMP/welp-pools.json" "$RUNNER_TEMP/welp-pool-detail.json" "$RUNNER_TEMP/welp-pool-candles.json" "$RUNNER_TEMP/welp-titan-detail.json" "$RUNNER_TEMP/welp-titan-candles.json" <<'NODE'
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
 
-          const [listPath, detailPath, candlesPath] = process.argv.slice(2);
+          const [listPath, detailPath, candlesPath, titanDetailPath, titanCandlesPath] = process.argv.slice(2);
           const list = JSON.parse(fs.readFileSync(listPath, 'utf8'));
           const detail = JSON.parse(fs.readFileSync(detailPath, 'utf8'));
           const candleResponse = JSON.parse(fs.readFileSync(candlesPath, 'utf8'));
+          const titanDetail = JSON.parse(fs.readFileSync(titanDetailPath, 'utf8'));
+          const titanCandleResponse = JSON.parse(fs.readFileSync(titanCandlesPath, 'utf8'));
           const mint = process.env.MINT;
           const config = process.env.CONFIG_ADDRESS;
+          const titanMint = process.env.TITAN_MINT;
+          const titanConfig = process.env.TITAN_CONFIG_ADDRESS;
           const expectedMarketCap = Number(process.env.MARKET_CAP_SOL);
           const expectedProgress = Number(process.env.PROGRESS_BPS);
+          const expectedTitanMarketCap = Number(process.env.TITAN_MARKET_CAP_SOL);
+          const expectedTitanProgress = Number(process.env.TITAN_PROGRESS_BPS);
 
-          assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
-          assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
-          assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the persistent test PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
-          assert.equal(Number(list.migrationQuoteThresholdSol), 14.617236932, 'Stage 1 Blitz harness must report the exact SDK-derived quote reserve for the 18-to-35 SOL FDV profile');
-          assert.equal(Number(list.initialVirtualMarketCapSol), 18, 'Stage 1 Blitz initial FDV must match the 18 SOL target');
-          assert.equal(Number(list.graduationMarketCapSol), 35, 'Stage 1 Blitz migration FDV must match the 35 SOL target');
-          assert.equal(String(list.feeSchedule.reductionFactor), '246', 'pool list must expose the Meteora SDK-derived factor 246');
+          assert.equal(list.state, 'operational', 'GET /api/pools must discover both verified launch tiers');
+          assert.equal(list.configAddress, config, 'backward-compatible primary PoolConfig must remain Blitz');
+          assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the Blitz test PoolConfig fee claimer');
+          assert.equal(Number(list.migrationQuoteThresholdSol), 14.617236932, 'Blitz must report its exact quote-reserve threshold');
+          assert.equal(Number(list.initialVirtualMarketCapSol), 18, 'Blitz initial FDV must be 18 SOL');
+          assert.equal(Number(list.graduationMarketCapSol), 35, 'Blitz graduation FDV must be 35 SOL');
+          assert.equal(String(list.feeSchedule.reductionFactor), '246', 'the API must expose Meteora SDK factor 246');
+          assert.ok(list.tiers.some((tier) => tier.tier === 'blitz'), 'the API must include Blitz tier summary');
+          assert.ok(list.tiers.some((tier) => tier.tier === 'titan'), 'the API must include Titan tier summary');
 
           const allPools = [...(list.new ?? []), ...(list.graduating ?? []), ...(list.graduated ?? [])];
-          const listed = allPools.find((pool) => pool.baseMint === mint);
-          assert.ok(listed, 'new test mint must be present in /api/pools');
-          assert.equal(listed.configAddress, config);
-          assert.ok(Number(listed.spotPriceSol) > 0, 'pool list spot price must be positive');
-          assert.ok(Number(listed.fdvSol) > 0, 'pool list total-supply FDV must be positive');
-          assert.ok(Number.isFinite(listed.progressBps) && listed.progressBps >= 0 && listed.progressBps <= 10_000);
-          assert.ok(Math.abs(Number(listed.progressBps) - expectedProgress) <= 1, 'API progress must match the independent on-chain quote-reserve math');
-          assert.ok(Math.abs(Number(listed.fdvSol) - expectedMarketCap) / expectedMarketCap < 0.02, 'API FDV must match independently calculated live market-cap math within 2%');
-
-          assert.ok(['bonding_curve', 'graduated'].includes(detail.state), 'GET /api/pools/[mint] must resolve a live test pool');
-          assert.equal(detail.pool.baseMint, mint);
-          assert.equal(detail.pool.configAddress, config);
-          assert.ok(Number(detail.pool.spotPriceSol) > 0, 'pool detail spot price must be positive');
-          assert.ok(Number.isFinite(detail.pool.progressBps) && detail.pool.progressBps >= 0 && detail.pool.progressBps <= 10_000);
-
-          const sides = new Set((detail.recentTrades ?? []).map((trade) => trade.side));
-          assert.ok(sides.has('buy'), 'parsed live trade history must contain a buy');
-          assert.ok(sides.has('sell'), 'parsed live trade history must contain a sell');
-          assert.ok(Array.isArray(detail.candles) && detail.candles.length > 0, 'pool detail candle builder must produce at least one OHLCV candle');
-          assert.equal(candleResponse.mint, mint, 'dedicated candles endpoint must identify the tested mint');
-          assert.equal(candleResponse.state, detail.state, 'dedicated candles endpoint state must match pool detail');
-          assert.ok(Array.isArray(candleResponse.candles) && candleResponse.candles.length > 0, 'GET /api/pools/[mint]/candles must return actual OHLCV candles');
-          assert.deepEqual(candleResponse.candles, detail.candles, 'dedicated candles endpoint must return the same sourced candles as pool detail');
-          for (const candle of candleResponse.candles) {
-            for (const key of ['open', 'high', 'low', 'close', 'volumeSol']) {
-              assert.ok(Number.isFinite(Number(candle[key])), 'candle ' + key + ' must be finite');
+          function verifyPool(mintToVerify, configToVerify, tier, expectedFdv, expectedBps, detailToVerify, candlesToVerify) {
+            const listed = allPools.find((pool) => pool.baseMint === mintToVerify);
+            assert.ok(listed, tier + ' test mint must be present in /api/pools');
+            assert.equal(listed.configAddress, configToVerify, tier + ' pool must be indexed under its own tier PoolConfig');
+            assert.equal(listed.launchTier, tier);
+            assert.ok(Number(listed.spotPriceSol) > 0, tier + ' spot price must be positive');
+            assert.ok(Number(listed.fdvSol) > 0, tier + ' total-supply FDV must be positive');
+            assert.ok(Number.isFinite(listed.progressBps) && listed.progressBps >= 0 && listed.progressBps <= 10_000);
+            assert.ok(Math.abs(Number(listed.progressBps) - expectedBps) <= 1, tier + ' API progress must match independent on-chain quote-reserve math');
+            assert.ok(Math.abs(Number(listed.fdvSol) - expectedFdv) / expectedFdv < 0.02, tier + ' API FDV must match the independent live market-cap calculation within 2%');
+            assert.ok(['bonding_curve', 'graduated'].includes(detailToVerify.state), tier + ' detail endpoint must resolve the live pool');
+            assert.equal(detailToVerify.pool.baseMint, mintToVerify);
+            assert.equal(detailToVerify.pool.configAddress, configToVerify);
+            assert.equal(detailToVerify.pool.launchTier, tier);
+            assert.ok(Number(detailToVerify.pool.spotPriceSol) > 0, tier + ' detail spot price must be positive');
+            const sides = new Set((detailToVerify.recentTrades ?? []).map((trade) => trade.side));
+            assert.ok(sides.has('buy'), tier + ' parsed trade history must contain a buy');
+            assert.ok(sides.has('sell'), tier + ' parsed trade history must contain a sell');
+            assert.ok(Array.isArray(detailToVerify.candles) && detailToVerify.candles.length > 0, tier + ' detail endpoint must build real candles');
+            assert.equal(candlesToVerify.mint, mintToVerify);
+            assert.equal(candlesToVerify.state, detailToVerify.state);
+            assert.deepEqual(candlesToVerify.candles, detailToVerify.candles, tier + ' candles endpoint must match detail');
+            for (const candle of candlesToVerify.candles) {
+              for (const key of ['open', 'high', 'low', 'close', 'volumeSol']) {
+                assert.ok(Number.isFinite(Number(candle[key])), tier + ' candle ' + key + ' must be finite');
+              }
+              assert.ok(Number(candle.high) >= Number(candle.low));
             }
-            assert.ok(Number(candle.high) >= Number(candle.low));
           }
+
+          verifyPool(mint, config, 'blitz', expectedMarketCap, expectedProgress, detail, candleResponse);
+          verifyPool(titanMint, titanConfig, 'titan', expectedTitanMarketCap, expectedTitanProgress, titanDetail, titanCandleResponse);
 
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
             '',
-            '## Live API verification',
+            '## Live API verification · both tiers',
             '',
-            '- `GET /api/health`: Next.js process returned HTTP 200 independently of RPC state.',
-            '- `GET /api/pools`: operational; tested mint is indexed under the verified Devnet PoolConfig.',
-            '- `GET /api/pools/' + mint + '`: live pool, positive spot price, buy and sell trade history.',
-            '- Price / total-supply FDV: API and independent on-chain calculation agree within 2%.',
-            '- Quote-reserve progress: API and independent on-chain calculation agree within one basis point.',
-            '- `GET /api/pools/' + mint + '/candles`: ' + candleResponse.candles.length + ' real OHLCV candle(s), matching the detail endpoint and parsed trade history.',
+            '- GET /api/pools: operational; returns pools for verified Blitz and Titan PoolConfigs.',
+            '- Blitz pool detail: buy and sell history, exact quote-reserve progress and total-supply FDV verified.',
+            '- Titan pool detail: buy and sell history, exact quote-reserve progress and total-supply FDV verified.',
+            '- Both candles endpoints returned real OHLCV candles identical to their detail endpoints.',
             ''
-          ].join('\n') + '\n');
-          NODE
+          ].join('\n') + '\n');          NODE
 
       - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch
         shell: bash
@@ -215,6 +229,13 @@ jobs:
           SELL_SIGNATURE: ${{ steps.e2e.outputs.sell_signature }}
           PARTNER_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.partner_claim_signature }}
           CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.creator_claim_signature }}
+          TITAN_MINT: ${{ steps.e2e.outputs.titan_mint }}
+          TITAN_POOL: ${{ steps.e2e.outputs.titan_pool }}
+          TITAN_FIRST_BUY_SIGNATURE: ${{ steps.e2e.outputs.titan_first_buy_signature }}
+          TITAN_BUY_SIGNATURE: ${{ steps.e2e.outputs.titan_buy_signature }}
+          TITAN_SELL_SIGNATURE: ${{ steps.e2e.outputs.titan_sell_signature }}
+          TITAN_PARTNER_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.titan_partner_claim_signature }}
+          TITAN_CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.titan_creator_claim_signature }}
         run: |
           set -euo pipefail
           if [[ -z "${TARGET_BRANCH:-}" ]]; then
@@ -242,16 +263,23 @@ jobs:
             'SELL_SIGNATURE',
             'PARTNER_CLAIM_SIGNATURE',
             'CREATOR_CLAIM_SIGNATURE',
+            'TITAN_MINT',
+            'TITAN_POOL',
+            'TITAN_FIRST_BUY_SIGNATURE',
+            'TITAN_BUY_SIGNATURE',
+            'TITAN_SELL_SIGNATURE',
+            'TITAN_PARTNER_CLAIM_SIGNATURE',
+            'TITAN_CREATOR_CLAIM_SIGNATURE',
           ];
           for (const key of required) {
             if (!process.env[key]) throw new Error('Missing verified Stage 1 output: ' + key);
           }
           const base58Address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
           const base58Signature = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
-          for (const key of ['CONFIG_ADDRESS', 'TITAN_CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL']) {
+          for (const key of ['CONFIG_ADDRESS', 'TITAN_CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL', 'TITAN_MINT', 'TITAN_POOL']) {
             if (!base58Address.test(process.env[key])) throw new Error('Invalid public address in Stage 1 output: ' + key);
           }
-          for (const key of ['FIRST_BUY_SIGNATURE', 'BUY_SIGNATURE', 'SELL_SIGNATURE', 'PARTNER_CLAIM_SIGNATURE', 'CREATOR_CLAIM_SIGNATURE']) {
+          for (const key of ['FIRST_BUY_SIGNATURE', 'BUY_SIGNATURE', 'SELL_SIGNATURE', 'PARTNER_CLAIM_SIGNATURE', 'CREATOR_CLAIM_SIGNATURE', 'TITAN_FIRST_BUY_SIGNATURE', 'TITAN_BUY_SIGNATURE', 'TITAN_SELL_SIGNATURE', 'TITAN_PARTNER_CLAIM_SIGNATURE', 'TITAN_CREATOR_CLAIM_SIGNATURE']) {
             if (!base58Signature.test(process.env[key])) throw new Error('Invalid transaction signature in Stage 1 output: ' + key);
           }
           for (const key of ['CONFIG_SIGNATURE', 'TITAN_CONFIG_SIGNATURE']) {
@@ -269,11 +297,17 @@ jobs:
             },
             payerAddress: process.env.PAYER_ADDRESS,
             token: {
-              name: 'WELP Devnet Stage 1',
-              symbol: 'WELPTEST',
+              name: 'WELP Blitz Devnet Stage 1',
+              symbol: 'WELPBZ',
               mint: process.env.MINT,
             },
             poolAddress: process.env.POOL,
+            titanToken: {
+              name: 'WELP Titan Devnet Stage 1',
+              symbol: 'WELPTN',
+              mint: process.env.TITAN_MINT,
+            },
+            titanPoolAddress: process.env.TITAN_POOL,
             transactions: {
               configCreation: process.env.CONFIG_SIGNATURE || null,
               titanConfigCreation: process.env.TITAN_CONFIG_SIGNATURE || null,
@@ -282,6 +316,11 @@ jobs:
               sell: process.env.SELL_SIGNATURE,
               partnerFeeClaim: process.env.PARTNER_CLAIM_SIGNATURE,
               creatorFeeClaim: process.env.CREATOR_CLAIM_SIGNATURE,
+              titanCreatePoolAndFirstBuy: process.env.TITAN_FIRST_BUY_SIGNATURE,
+              titanFollowUpBuy: process.env.TITAN_BUY_SIGNATURE,
+              titanSell: process.env.TITAN_SELL_SIGNATURE,
+              titanPartnerFeeClaim: process.env.TITAN_PARTNER_CLAIM_SIGNATURE,
+              titanCreatorFeeClaim: process.env.TITAN_CREATOR_CLAIM_SIGNATURE,
             },
             migrationSubmitted: false,
           };
@@ -294,7 +333,10 @@ jobs:
           }
           archive.certifications = [
             record,
-            ...archive.certifications.filter((item) => item?.token?.mint !== record.token.mint),
+            ...archive.certifications.filter((item) =>
+              item?.token?.mint !== record.token.mint &&
+              item?.titanToken?.mint !== record.titanToken.mint
+            ),
           ].slice(0, 25);
           fs.mkdirSync('public/launchpad', { recursive: true });
           fs.writeFileSync(path, JSON.stringify(archive, null, 2) + '\n', { flag: 'w' });

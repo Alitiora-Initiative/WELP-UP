@@ -84,3 +84,9 @@
 @media(prefers-reduced-motion:reduce) {
   .wl-studio-page * { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.wl-studio-launch-panel { margin-top:14px; border-color:#465a35; }
+.wl-studio-launch-panel .wl-pin-button { margin-top:10px; }
+.wl-studio-launch-panel .wl-pinned-result a { display:inline-flex; align-items:center; gap:5px; width:max-content; color:#c6ff3e; font-size:9px; text-decoration:none; }
+.wl-studio-launch-panel>small { color:#849287; font-size:8px; }
+@media(max-width:560px) { .wl-studio-launch-panel { padding:12px; } }

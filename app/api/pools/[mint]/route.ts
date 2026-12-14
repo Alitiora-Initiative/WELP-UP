@@ -8,7 +8,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
 import { calculateFeeWindow, formatExponentialFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
-import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
 export const runtime = 'nodejs';
@@ -115,6 +115,7 @@ function buildCandles(trades: Array<{ timestamp: number; priceSol: string; amoun
   return [...buckets.entries()].map(([time, candle]) => ({ time, ...candle }));
 }
 
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ mint: string }> },
@@ -124,49 +125,80 @@ export async function GET(
   if (!mintBytes || mintBytes.length !== 32) {
     return NextResponse.json({ state: 'invalid_mint', error: 'A valid 32-byte Solana mint address is required.' }, { status: 400 });
   }
-  const snapshot = await getLaunchpadConfigSnapshot();
-  if (!snapshot.ok) {
-    return NextResponse.json({ state: snapshot.state, error: snapshot.error }, {
-      status: snapshot.state === 'not_configured' ? 200 : 503,
+
+  const snapshots = await discoverWelpLaunchpadConfigs();
+  const ready = snapshots.filter(
+    (snapshot): snapshot is Extract<typeof snapshot, { ok: true }> => snapshot.ok,
+  );
+  if (!ready.length) {
+    const firstError = snapshots.find((snapshot) => !snapshot.ok);
+    return NextResponse.json({
+      state: firstError?.state ?? 'not_configured',
+      error: firstError && !firstError.ok ? firstError.error : 'No verified WELP launch tier is configured.',
+    }, {
+      status: snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
       headers: { 'Cache-Control': 'no-store' },
     });
   }
 
   try {
-    const accounts = await launchpadRpc<RpcProgramAccount[]>('getProgramAccounts', [
-      METEORA_DBC_PROGRAM_ID,
-      {
-        commitment: 'confirmed',
-        encoding: 'base64',
-        filters: [
-          { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
-          { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
-          { memcmp: { offset: 136, bytes: mint } },
-        ],
-        dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
-      },
-    ], 15_000);
+    const searches = await Promise.all(ready.map(async (snapshot) => {
+      try {
+        const accounts = await launchpadRpc<RpcProgramAccount[]>('getProgramAccounts', [
+          METEORA_DBC_PROGRAM_ID,
+          {
+            commitment: 'confirmed',
+            encoding: 'base64',
+            filters: [
+              { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+              { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
+              { memcmp: { offset: 136, bytes: mint } },
+            ],
+            dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+          },
+        ], 15_000);
+        const entry = accounts.find((item) => !item.account.executable);
+        if (!entry) return { snapshot, pool: null, error: null as string | null };
+        const pool = decodeMeteoraPoolTelemetry(
+          entry.pubkey,
+          entry.account.owner,
+          new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
+          snapshot.address,
+          snapshot.config.migrationQuoteThresholdRaw,
+          snapshot.config.tokenDecimals,
+        );
+        if (!pool || pool.baseMint !== mint) {
+          return { snapshot, pool: null, error: 'The matching DBC account failed owner, discriminator or config validation.' };
+        }
+        return { snapshot, pool, error: null as string | null };
+      } catch (error) {
+        return {
+          snapshot,
+          pool: null,
+          error: error instanceof LaunchpadRpcError ? error.message : error instanceof Error ? error.message : 'Pool lookup failed.',
+        };
+      }
+    }));
 
-    const entry = accounts.find((item) => !item.account.executable);
-    if (!entry) {
-      return NextResponse.json({ state: 'not_found', error: 'No DBC pool for this mint was found under the configured WELP PoolConfig.' }, {
+    const matched = searches.find((result) => result.pool !== null);
+    if (!matched || !matched.pool) {
+      const searchError = searches.find((result) => result.error);
+      if (searchError) {
+        return NextResponse.json({ state: 'rpc_unavailable', error: searchError.error }, {
+          status: 503,
+          headers: { 'Cache-Control': 'no-store' },
+        });
+      }
+      return NextResponse.json({
+        state: 'not_found',
+        error: 'No WELP Blitz or Titan DBC pool was found for this mint.',
+      }, {
         status: 404,
         headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },
       });
     }
 
-    const pool = decodeMeteoraPoolTelemetry(
-      entry.pubkey,
-      entry.account.owner,
-      new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
-      snapshot.address,
-      snapshot.config.migrationQuoteThresholdRaw,
-      snapshot.config.tokenDecimals,
-    );
-    if (!pool || pool.baseMint !== mint) {
-      return NextResponse.json({ state: 'invalid_account', error: 'The matching DBC account failed owner, discriminator or config validation.' }, { status: 502 });
-    }
-
+    const { snapshot, pool } = matched;
     const [signatureRows, largestAccounts, mintResponse, currentSlot] = await Promise.all([
       launchpadRpc<Array<{ signature: string; blockTime?: number | null }>>('getSignaturesForAddress', [
         pool.poolAddress,
@@ -221,7 +253,7 @@ export async function GET(
 
     const largest = largestAccounts.value ?? [];
     const largestInfo = largest.length
-      ? await launchpadRpc<{ value: Array<{ data: { parsed?: { info?: { owner?: string } } } | [string, string] } | null> }>('getMultipleAccounts', [
+      ? await launchpadRpc<{ value: Array<{ data: { parsed?: { info?: { owner?: string } } | undefined } | [string, string] | null> }>('getMultipleAccounts', [
           largest.map((item) => item.address),
           { commitment: 'confirmed', encoding: 'jsonParsed' },
         ], 12_000)
@@ -265,9 +297,20 @@ export async function GET(
 
     return NextResponse.json({
       state: pool.migrated ? 'graduated' : 'bonding_curve',
+      launchTier: snapshot.tier,
+      config: {
+        tier: snapshot.tier,
+        address: snapshot.address,
+        migrationQuoteThresholdSol: snapshot.migrationQuoteThresholdSol,
+        initialVirtualMarketCapSol: snapshot.initialVirtualMarketCapSol,
+        graduationMarketCapSol: snapshot.graduationMarketCapSol,
+        partnerFeeClaimer: snapshot.partnerFeeClaimer,
+        tokenDecimals: snapshot.config.tokenDecimals,
+      },
       pool: {
         poolAddress: pool.poolAddress,
         configAddress: pool.configAddress,
+        launchTier: snapshot.tier,
         creator: pool.creator,
         baseMint: pool.baseMint,
         baseVault: pool.baseVault,

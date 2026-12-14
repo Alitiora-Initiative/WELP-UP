@@ -1,6 +1,6 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Application status:** the public launchpad UI remains read-only for DBC transaction signing. A separate, manually dispatched Devnet-only Stage 1 workflow exercises config creation, launch, swaps and fee claims using the persistent `DEVNET_TEST_KEYPAIR` repository secret. Mainnet remains blocked until a successful funded Devnet certification is reviewed and separately approved.
+**Application status:** the wallet transaction bridge is Devnet-only. Creator Studio can create the exact immutable PoolConfig and DBC pool through separate wallet approvals; token pages support Devnet DBC buy/sell and eligible fee claims. Mainnet transactions remain disabled. A manually dispatched Stage 1 workflow uses the existing `DEVNET_TEST_KEYPAIR` repository secret; the Blitz lifecycle is already certified, and the next run is Titan-only.
 
 ## Public configuration
 
@@ -47,11 +47,11 @@ The certification workflow preserves all remote branches. Branch cleanup is sepa
 
 ## Implemented read paths
 
-- `GET /api/pools`: fetches DBC VirtualPool accounts by program ID, config memcmp and published account size. Decodes reserves, Q64.64 spot price, mint supply, FDV, migration progress and fee accumulators. Edge cache: `s-maxage=5, stale-while-revalidate=10`.
+- `GET /api/pools`: discovers every verified Blitz/Titan PoolConfig and additional configs whose fee claimer is the WELP partner wallet and whose full fields match the Meteora SDK. It scans DBC VirtualPool accounts by config memcmp and published account size, then decodes reserves, Q64.64 spot price, mint supply, FDV, migration progress and fee accumulators. Each pool includes its verified tier, config address and actual on-chain partner fee claimer. Edge cache: `s-maxage=5, stale-while-revalidate=10`.
 - `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, one-minute OHLC candles, mint/freeze authority state, largest token accounts and accrued fee fields. The token detail view refreshes this endpoint every 15 seconds. The dedicated `GET /api/pools/[mint]/candles` subroute delegates to the same sourced detail read, validates the mint, and returns its verified one-minute candles. Multiple candle intervals and TradingView Lightweight Charts are not part of the current interface.
 - `POST /api/upload-metadata`: validates image metadata, creates a five-minute Pinata signed URL restricted to the image's declared byte count and MIME type, and pins the Metaplex JSON after the browser uploads the image directly to Pinata. A small multipart compatibility path is retained.
 - SOL/USD reference prices are taken from public DEX Screener WSOL pairs (handling WSOL as either base or quote); token names, symbols and images use Helius DAS `getAssetBatch` for the actual pool mints.
-- `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
+- `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against pools across all verified WELP configs.
 - `GET /api/meteora-dbc/status` and `/api/meteora-dbc/pools`: compatibility routes now delegate to the canonical launchpad config/read APIs.
 
 ## Blitz and Titan tier profiles
@@ -70,7 +70,7 @@ Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts
 
 
 
-Stage 1 creates/verifies both Devnet tier configs. The full pool creation, first buy, follow-up buy, sell, fee claims and API/candle lifecycle currently run only on Blitz. Titan receives exact on-chain PoolConfig verification but still needs its own complete trading/API lifecycle.
+Stage 1 has verified both default Devnet tier configs. Blitz's full create/buy/sell/claim/API lifecycle has already passed. The next manual run is Titan-only: it reuses the published Blitz certification and must create/recover a Titan pool, execute buy/sell, claim both fee shares and verify both tiers' pool/detail/candles APIs. It must not repeat Blitz swaps or claims.
 
 
 
@@ -88,16 +88,16 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-All end-user/browser signing actions remain disabled:
+Mainnet end-user/browser signing remains disabled. Browser transaction functions are restricted to Devnet:
 
-- Public UI pool creation and mint signer submission.
+- Devnet Creator Studio PoolConfig creation and DBC pool/mint signer submission.
 - Public UI atomic first-buy.
-- Public UI DBC buy/sell swaps.
-- Public UI creator/partner fee claims.
+- Devnet DBC buy/sell swaps.
+- Devnet creator/partner DBC fee claims for the on-chain creator/fee-claimer only.
 - Public UI manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The isolated GitHub Actions Devnet workflow is a certification harness, not a public transaction feature. It uses only Devnet, requires at least 50,000,000 lamports (0.05 Devnet SOL), and tests an atomic first buy of 0.005 SOL, a second 0.005 SOL `swap2` buy, a `swap2` sell, live pool/candles APIs and both fee-claim methods. It does not submit DAMM v2 migration. The exact-tier Devnet workflow has passed for the currently configured one-billion-token, six-decimal Blitz and Titan profiles. This is operator-only certification evidence, not a public transaction feature. Titan's separate pool/trading/API lifecycle, other Blitz supply/decimal combinations, DAMM v2 migration/position inspection and production approvals remain release gates. `ACTIVE_CLUSTER` stays `devnet`; both Mainnet config constants stay empty.
+The isolated Titan-only GitHub Actions run requires at least 50,000,000 lamports (0.05 Devnet SOL). It reuses the prior passed Blitz mint/pool/signatures without submitting new Blitz transactions. It creates/reuses a Titan test pool, uses an atomic 0.005 SOL first buy, a 0.005 SOL follow-up `swap2` buy, a `swap2` sell, both fee-claim methods, and live pool/detail/candles API checks for both tokens. It constructs but does not submit either DAMM v2 migration. Titan remains uncertified until that manual workflow passes. Other Blitz supply/decimal combinations, DAMM v2 migration/position inspection and production approvals remain release gates. `ACTIVE_CLUSTER` stays `devnet`; both Mainnet config constants stay empty.
 
 ## Operator scripts
 

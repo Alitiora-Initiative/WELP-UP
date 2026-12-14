@@ -146,21 +146,32 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('transaction capabilities remain read-only until the release gate passes', () => {
+test('Stage 1 browser transactions are wallet-signed on Devnet and Mainnet stays gated', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
   assert.match(config, /launchTransactionsEnabled: false/);
-  assert.match(launchStudio, /Pool creation is not available yet/);
-  assert.match(launchStudio, /publishes token metadata only/);
-  assert.doesNotMatch(launchStudio, /initialBuy|First-buy preference/);
-  assert.match(warRoom, /Trading is not enabled yet/);
-  assert.match(warRoom, /Read-only preview/);
-  assert.doesNotMatch(warRoom, /Buy disabled|Sell disabled|wl-side-toggle|wl-trade-amount/);
-  assert.match(rewards, /Read-only\. No wallet approval will be requested\./);
-  assert.doesNotMatch(rewards, /Claim disabled/);
+  assert.match(launchStudio, /createWelpLaunchConfig/);
+  assert.match(launchStudio, /createWelpLaunchPool/);
+  assert.match(launchStudio, /0\.033189 SOL/);
+  assert.match(launchStudio, /no automatic first buy/i);
+  assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(transactions, /simulateTransaction/);
+  assert.match(transactions, /signAndSendMeteoraTransaction/);
+  assert.match(transactions, /client\.creator\.createPool\(/);
+  assert.match(transactions, /claimPartnerTradingFee/);
+  assert.match(transactions, /claimCreatorTradingFee/);
+  assert.match(transactions, /mint\.mintAuthority !== null/);
+  assert.match(transactions, /mint\.freezeAuthority !== null/);
+  assert.match(warRoom, /executeWelpSwap/);
+  assert.match(warRoom, /claimWelpPoolFee/);
+  assert.match(warRoom, /DBC trading has ended for this coin/);
+  assert.match(rewards, /claimWelpPoolFee/);
+  assert.match(rewards, /function canClaim/);
+  assert.match(rewards, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(portfolio, /Selling unavailable/);
   assert.doesNotMatch(portfolio, /<button disabled[^>]*>.*Sell/s);
 });
@@ -294,6 +305,61 @@ test('current tier docs distinguish FDV, verified reserve thresholds and legacy 
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });;
 
+test('discovery and portfolio scan the default tiers plus creator-specific immutable Blitz configs', () => {
+  const verifier = read('lib/server/launchpad-config.ts');
+  const pools = read('app/api/pools/route.ts');
+  const detail = read('app/api/pools/[mint]/route.ts');
+  const portfolio = read('app/api/portfolio/[owner]/route.ts');
+  assert.match(verifier, /discoverWelpLaunchpadConfigs/);
+  assert.match(verifier, /getProgramAccounts/);
+  assert.match(verifier, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
+  assert.match(verifier, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
+  assert.match(verifier, /getSdkConfigMismatches\\(decoded, 'blitz'\\)/);
+  assert.match(pools, /discoverWelpLaunchpadConfigs/);
+  assert.match(pools, /partnerFeeClaimer: snapshot\\.partnerFeeClaimer/);
+  assert.match(pools, /launchTier: snapshot\\.tier/);
+  assert.match(detail, /discoverWelpLaunchpadConfigs/);
+  assert.match(detail, /tokenDecimals: snapshot\\.config\\.tokenDecimals/);
+  assert.match(portfolio, /discoverWelpLaunchpadConfigs/);
+  assert.match(portfolio, /launchTier: snapshot\\.tier/);
+});
+
+test('the Devnet workflow independently certifies both Blitz and Titan pool lifecycles and API detail', () => {
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  const e2e = read('scripts/devnet-e2e.ts');
+  assert.match(e2e, /runTierLifecycle\\(/);
+  assert.match(e2e, /tier: 'blitz'/);
+  assert.match(e2e, /tier: 'titan'/);
+  assert.match(e2e, /titanPartnerClaimSignature/);
+  assert.match(e2e, /titanCreatorClaimSignature/);
+  assert.match(e2e, /titanMigration/);
+  assert.match(workflow, /TITAN_MINT:/);
+  assert.match(workflow, /TITAN_MARKET_CAP_SOL:/);
+  assert.match(workflow, /welp-titan-detail\\.json/);
+  assert.match(workflow, /welp-titan-candles\\.json/);
+  assert.match(workflow, /verifyPool\\(titanMint, titanConfig, 'titan'/);
+  assert.match(workflow, /TITAN_PARTNER_CLAIM_SIGNATURE/);
+  assert.match(workflow, /titanFollowUpBuy/);
+});
+
+test('the next manual Devnet run exercises Titan only and reuses prior passed Blitz evidence', () => {
+  const e2e = read('scripts/devnet-e2e.ts');
+  const archive = read('public/launchpad/devnet-certifications.json');
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  assert.match(e2e, /A prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found/);
+  assert.match(e2e, /Refusing to spend Devnet SOL on a second Blitz run/);
+  assert.match(e2e, /const titan = await runTierLifecycle/);
+  assert.doesNotMatch(e2e, /const blitz = await runTierLifecycle/);
+  assert.match(e2e, /verifyPoolMathAndMigrationBuilder\\([\\s\\S]*tier: 'blitz'/);
+  assert.match(e2e, /titanPartnerClaimSignature/);
+  assert.match(e2e, /titanCreatorClaimSignature/);
+  assert.match(e2e, /TITAN_MINT/);
+  assert.match(archive, /"status": "passed"/);
+  assert.match(archive, /"network": "devnet"/);
+  assert.match(workflow, /welp-titan-detail\\.json/);
+  assert.match(workflow, /verifyPool\\(titanMint, titanConfig, 'titan'/);
+});
+
 test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
   const health = read('app/api/health/route.ts');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
@@ -331,7 +397,7 @@ test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and
   assert.match(builder, /getPercentageSupplyOnMigration/);
   assert.match(apiVerifier, /getMigrationThresholdPrice/);
   assert.match(apiVerifier, /getMigrationBaseToken/);
-  assert.match(apiVerifier, /getSdkBlitzConfigMismatches/);
+  assert.match(apiVerifier, /getSdkConfigMismatches/);
   assert.doesNotMatch(builder, /config\.migrationQuoteThreshold\s*=/);
   assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
   assert.match(meteora, /14[.]617236932 SOL/);

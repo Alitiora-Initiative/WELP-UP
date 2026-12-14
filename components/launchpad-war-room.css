@@ -109,3 +109,19 @@
 @media(prefers-reduced-motion:reduce) {
   .wl-war-room * { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.wl-connected-label { display:block; margin-top:7px; color:#a9c585; font:8px var(--terminal-mono,monospace); }
+.wl-trade-controls { display:grid; gap:9px; margin-top:12px; }
+.wl-trade-side { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.wl-trade-side button { min-height:31px; border:1px solid #344133; border-radius:5px; background:#111a13; color:#a7b3a5; cursor:pointer; font-size:9px; }
+.wl-trade-side button.is-active { border-color:#8fae50; background:#1b2816; color:#d5ff81; }
+.wl-trade-controls label { display:grid; gap:5px; color:#829083; font:8px var(--terminal-mono,monospace); }
+.wl-trade-controls input { width:100%; min-height:38px; padding:8px 10px; border:1px solid #303d33; border-radius:5px; background:#090f0b; color:#eef4ec; font:12px var(--terminal-mono,monospace); }
+.wl-trade-submit { min-height:38px; border:0; border-radius:5px; background:#c6ff3e; color:#10170a; font-size:10px; font-weight:800; cursor:pointer; }
+.wl-trade-submit:disabled { opacity:.45; cursor:not-allowed; }
+.wl-trading-disclaimer { color:#7e8d7f; font-size:8px; line-height:1.5; }
+.wl-transaction-receipt { margin-top:9px; padding:8px; border:1px solid #354b2b; border-radius:5px; color:#b9d98d; font-size:9px; }
+.wl-transaction-receipt a { display:inline-flex; align-items:center; gap:4px; color:#d3ff77; margin-left:4px; }
+.wl-claim-controls { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
+.wl-claim-controls button { min-height:32px; border:1px solid #465b36; border-radius:5px; background:#182315; color:#c6ff3e; font-size:8px; cursor:pointer; }
+.wl-claim-controls button:disabled { opacity:.4; cursor:not-allowed; }

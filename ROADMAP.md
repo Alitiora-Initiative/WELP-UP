@@ -7,29 +7,30 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 - [x] Pin the application to an explicit Solana cluster and keep Devnet/Mainnet PoolConfig values separate.
 - [x] Connect through Solana Kit and Wallet Standard using the active cluster.
 - [x] Read and validate the configured Meteora DBC PoolConfig.
-- [x] Discover real DBC VirtualPool accounts and expose a bounded pool feed.
+- [x] Discover real DBC VirtualPool accounts across verified Blitz/Titan configs and matching creator-owned WELP configs.
 - [x] Decode reserves, Q64.64 spot price, fee accumulators and migration state.
 - [x] Build token detail history from parsed transactions and pool-vault balance deltas.
 - [x] Display empty trade history honestly when no parsed swap exists.
 - [x] Prepare creator token metadata and publish image/JSON to IPFS through Pinata.
+- [x] Build the Devnet-only browser wallet path for per-selection PoolConfig creation, DBC pool creation, buys/sells and eligible DBC fee claims.
 - [x] Read creator, partner and protocol fee telemetry.
 - [x] Read connected-wallet SOL and DBC token holdings.
 - [x] Show service configuration and release status.
 
 ## Current release boundary
 
-The current application is read-only for on-chain transaction actions. It does not mint tokens, create pools, buy, sell, claim fees or submit migrations. A future feature must not appear as an enabled control until its complete transaction path is implemented and certified.
+Browser transaction controls are restricted to Devnet and are never enabled on Mainnet. Mainnet PoolConfig creation, token launches, trades and fee claims remain gated until both tier lifecycles and production reviews pass. DAMM v2 migration is not submitted.
 
 ## Verified on Devnet — operator-only evidence
 
 - [x] Verify Blitz and Titan one-billion-token / six-decimal PoolConfigs field-by-field against the Meteora SDK.
 - [x] Complete the Blitz funded test lifecycle: atomic first buy, follow-up buy, sell, partner/creator fee claims, live pool/detail/candles APIs and migration transaction construction without submission.
 - [x] Preserve the Devnet certification record and keep its assets labelled as test-only.
-- [ ] Complete Titan's separate token/pool trading and API lifecycle.
+- [ ] Run the Titan-only funded Devnet lifecycle: create/recover Titan pool, buy, sell, creator/partner claims, both-tier APIs and candles. Reuse prior Blitz evidence; do not repeat Blitz transactions.
 - [ ] Verify other creator-selected Blitz supply and supported-decimal combinations with matching immutable PoolConfigs.
 - [ ] Exercise DAMM v2 migration on Devnet and inspect actual position/escrow lock state.
 
-This operator-only Devnet evidence does not enable public wallet signing or change the Mainnet release boundary.
+The previous Blitz certification remains the passed historical record. Titan certification is still pending; this work does not enable Mainnet wallet signing.
 
 ## Next: transaction bridge certification
 

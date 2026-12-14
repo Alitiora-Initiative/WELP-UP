@@ -42,3 +42,10 @@
 .wl-reward-actions article>p { font-size:12px; line-height:1.7; }
 .wl-rewards-page a:focus-visible,.wl-rewards-page button:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
 @media(max-width:560px) { .wl-rewards-page { width:calc(100% - 28px); } }
+
+.wl-reward-pool-controls { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:5px; min-width:0; }
+.wl-reward-pool-controls button { min-height:28px; padding:0 7px; border:1px solid #435a35; border-radius:5px; background:#182316; color:#c6ff3e; font-size:8px; cursor:pointer; }
+.wl-reward-pool-controls button:disabled { opacity:.5; cursor:wait; }
+.wl-reward-pool-controls small { color:#9a8963; font-size:7px; }
+.wl-claim-status a { color:#c6ff3e; margin-left:6px; }
+@media(max-width:600px) { .wl-reward-pool-row { grid-template-columns:1fr 1fr; } .wl-reward-pool-controls { grid-column:1/-1; justify-content:flex-start; } }
