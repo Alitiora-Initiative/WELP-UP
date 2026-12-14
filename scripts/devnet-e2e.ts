@@ -515,18 +515,21 @@ async function createPoolWithFirstBuy(params: {
       'Expected token mint: ' + mintKeypair.publicKey.toBase58() + '\n',
     );
 
-    let pool = await client.state.getPool(poolAddress);
-    let lastReadback = pool ? 'SDK decoded the pool account.' : 'SDK returned no pool account yet.';
-    for (let attempt = 1; !pool && attempt <= 10; attempt += 1) {
+    let pool: Awaited<ReturnType<typeof client.state.getPool>> = null;
+    let lastReadback = 'SDK has not yet returned a pool account.';
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
       try {
+        pool = await client.state.getPool(poolAddress);
+        if (pool) {
+          lastReadback = 'SDK decoded the pool account.';
+          break;
+        }
         const accountInfo = await connection.getAccountInfo(poolAddress, 'confirmed');
         lastReadback = accountInfo
           ? 'Account is visible; owner=' + accountInfo.owner.toBase58() +
             ', dataLength=' + accountInfo.data.length +
             ', discriminator=' + Buffer.from(accountInfo.data.subarray(0, 8)).toString('hex')
           : 'Pool account is not visible from this RPC yet.';
-        pool = await client.state.getPool(poolAddress);
-        if (pool) break;
       } catch (error) {
         lastReadback = 'RPC/SDK read error: ' + safeErrorMessage(error);
       }
