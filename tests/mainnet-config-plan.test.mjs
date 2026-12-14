@@ -16,6 +16,10 @@ test('Mainnet terminal has explicit read-only status and separate tier planning 
   assert.match(cli, /getMinimumBalanceForRentExemption/);
   assert.match(cli, /getFeeForMessage/);
   assert.match(cli, /buildWelpCurveConfig/);
+  assert.match(cli, /MAINNET_GENESIS_HASH/);
+  assert.match(cli, /getGenesisHash\(\)/);
+  assert.doesNotMatch(cli, /process\.env\.HELIUS_RPC_URL/);
+  assert.match(cli, /process\.env\.MAINNET_RPC_URL/);
 });
 
 test('planning stage cannot sign, send or activate Mainnet', () => {
