@@ -10,8 +10,8 @@ export type WelpLaunchTier = 'blitz' | 'titan';
 
 export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
-export const DEVNET_DBC_CONFIG = ''; // Blitz profile
-export const DEVNET_TITAN_DBC_CONFIG = '';
+export const DEVNET_DBC_CONFIG = 'B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84'; // Blitz profile
+export const DEVNET_TITAN_DBC_CONFIG = 'FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC';
 export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
