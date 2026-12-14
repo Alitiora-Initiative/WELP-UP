@@ -154,7 +154,7 @@ test('all transaction signing paths remain disabled until the release gate passe
 });
 test('Stage 1 verifies disabled on-chain DBC dynamic fees using the initialized byte', () => {
   const e2e = read('scripts/devnet-e2e.ts');
-  assert.match(e2e, /dynamicFee\?\.initialized/);
-  assert.match(e2e, /Number\([^\n]*dynamicFee\?\.initialized[^\n]*\) !== 0/);
+  assert.match(e2e, /const dynamicFee = confirmed\.poolFees\.dynamicFee/);
+  assert.match(e2e, /if \(!dynamicFee \|\| dynamicFee\.initialized !== 0\)/);
   assert.doesNotMatch(e2e, /confirmed\.poolFees\.dynamicFee != null/);
 });
