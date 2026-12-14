@@ -309,14 +309,18 @@ async function findRecentVerifiedDbcConfig(
         throw new Error('A recent DBC PoolConfig account was found but the SDK could not decode it; refusing to create a duplicate.');
       }
           const expectedThreshold = buildWelpCurveConfig({ tier }).config.migrationQuoteThreshold.toString();
+      const observedThreshold = config.migrationQuoteThreshold.toString();
+      const legacyFeeOptionAllowed = observedThreshold === '35000000000'
+        && config.migrationFeeOption === MigrationFeeOption.FixedBps200;
+      const currentFeeOptionAllowed = config.migrationFeeOption === MigrationFeeOption.FixedBps100;
       const isKnownWelpConfig = config.feeClaimer.equals(payer.publicKey)
         && config.quoteMint.equals(NATIVE_MINT)
         && config.migrationOption === MigrationOption.MET_DAMM_V2
-        && config.migrationFeeOption === MigrationFeeOption.FixedBps100
+        && (currentFeeOptionAllowed || legacyFeeOptionAllowed)
         && config.poolCreationFee.toString() === '10000000'
         && config.creatorTradingFeePercentage === 50
         && config.collectFeeMode === CollectFeeMode.QuoteToken
-        && ['30000000000', '85000000000', '35000000000'].includes(config.migrationQuoteThreshold.toString());
+        && ['30000000000', '85000000000', '35000000000'].includes(observedThreshold);
       if (isKnownWelpConfig && config.migrationQuoteThreshold.toString() !== expectedThreshold) {
         process.stdout.write('Skipping a previously verified but different WELP tier config: ' + address + '\\n');
         continue;
