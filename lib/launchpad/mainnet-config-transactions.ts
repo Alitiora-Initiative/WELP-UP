@@ -85,6 +85,19 @@ type InternalDraft = {
   lastValidBlockHeight: number;
 };
 
+const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
+
+async function assertMainnetConnection(connection: Connection): Promise<void> {
+  const genesisHash = await connection.getGenesisHash();
+  if (genesisHash !== MAINNET_GENESIS_HASH) {
+    throw new Error(
+      'Refusing to prepare a Mainnet transaction on an unexpected Solana cluster. '
+      + 'Expected Mainnet genesis hash ' + MAINNET_GENESIS_HASH
+      + ' but received ' + genesisHash + '. Nothing was signed or sent.',
+    );
+  }
+}
+
 const pendingDrafts = new WeakMap<MainnetConfigDraft, InternalDraft>();
 const POOL_CONFIG_FEE_CLAIMER_OFFSET = 40;
 
@@ -174,6 +187,7 @@ export async function prepareWelpMainnetConfig(
 ): Promise<MainnetConfigPreparation> {
   const payer = assertMainnetPartnerWallet(session);
   const connection = new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
+  await assertMainnetConnection(connection);
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const input: CreateWelpConfigInput = {
     tier,
