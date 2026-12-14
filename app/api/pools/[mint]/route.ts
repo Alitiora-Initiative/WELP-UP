@@ -211,7 +211,7 @@ export async function GET(
         error: 'No WELP Blitz or Titan DBC pool was found for this mint.',
       }, {
         status: 404,
-        headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=30' },
+        headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },
       });
     }
 
