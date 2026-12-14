@@ -177,15 +177,17 @@ test('browser wallet client and wallet picker follow the active WELP cluster', (
   assert.match(wallet, /ACTIVE_NETWORK_LABEL/);
 });
 
-test('obsolete market-analysis routes are redirected and excluded from the public sitemap', () => {
+test('retired legacy URLs redirect to the active launchpad and are excluded from the sitemap', () => {
   const config = read('next.config.ts');
   const sitemap = read('app/sitemap.ts');
   const metadata = read('app/layout.tsx');
   assert.match(config, /async redirects\(\)/);
-  assert.match(config, /'\/markets'/);
-  assert.match(config, /'\/signals'/);
+  for (const route of ['/markets', '/signals', '/swap', '/vault', '/agent', '/automation', '/risk-dashboard']) {
+    assert.ok(config.includes(route), route + ' must redirect to the active launchpad');
+  }
   assert.match(sitemap, /'\/coins'/);
-  assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/automation'|'\/agent'/);
+  assert.match(sitemap, /'\/launch'/);
+  assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/automation'|'\/agent'|'\/vault'/);
   assert.match(metadata, /Solana DBC Launchpad/);
   assert.doesNotMatch(metadata, /Solana Market Console|Jupiter|market scanner/);
 });
