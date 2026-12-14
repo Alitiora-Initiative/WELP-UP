@@ -34,24 +34,30 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   const config = read('src/config/launchpad.ts');
   const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
   assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
+  const devnetTitanConfig = config.match(/export const DEVNET_TITAN_DBC_CONFIG = '([^']*)'/);
+  assert.ok(devnetTitanConfig, 'DEVNET_TITAN_DBC_CONFIG must remain a public cluster-specific constant');
+  assert.ok(devnetTitanConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetTitanConfig[1]));
   assert.ok(
     devnetConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetConfig[1]),
     'DEVNET_DBC_CONFIG must be empty before certification or a valid Base58 public key afterwards',
   );
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
+  assert.match(config, /export function getDbcConfigForTier/);
   assert.match(config, /export function getRpcUrl/);
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
-  assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
+  assert.match(config, /migrationQuoteThresholdLamports: '14617236932'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
-  assert.match(config, /graduationMarketCapTargetSol: '128[.]5243'/);
+  assert.match(config, /graduationMarketCapTargetSol: '35'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
-  assert.match(config, /steadyFeeBps: 100/);
+  assert.match(config, /steadyFeeBps: 99/);
   assert.match(config, /exponentialFeeSlots: 120/);
   assert.match(config, /exponentialReductionFactor: 247/);
 });
@@ -165,9 +171,11 @@ test('Stage 1 recovers a previously created PoolConfig before creating another',
   assert.match(e2e, /getSignaturesForAddress/);
   assert.match(e2e, /POOL_CONFIG_ACCOUNT_DISCRIMINATOR/);
   assert.match(e2e, /findRecentVerifiedDbcConfig/);
-  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress\)/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress, 'blitz'\)/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredTitanAddress, 'titan'\)/);
+  assert.match(e2e, /assertWelpPoolConfig/);
   assert.ok(
-    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client)')
+    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client, tier)')
       < e2e.indexOf('client.partner.createConfig2({'),
     'the recent-transaction recovery check must run before creating a new PoolConfig',
   );
@@ -245,31 +253,35 @@ test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () 
   assert.match(step, /fetch_checked_api "http:\/\/127\.0\.0\.1:3000\/api\/pools"/);
 });
 
-test('corrected Mainnet tier specification separates FDV from DBC quote reserve', () => {
+test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and supported decimals', () => {
   const tiers = read('docs/LAUNCH_TIERS.md');
   const readme = read('README.md');
   const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
-  assert.match(tiers, /Blitz[\s\S]*35 SOL FDV/);
-  assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
-  assert.match(tiers, /must reject zero[\s\S]*hard ceiling of 1,000,000,000/);
-  assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(tiers, /This is \*\*not\*\* the final Blitz profile and is \*\*not\*\* the Titan profile/i);
-  assert.match(tiers, /1\.00% \(100 bps\)/);
-  assert.match(readme, /not a 35 SOL market-cap target/i);
-  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
-  assert.match(meteora, /not a 35 SOL graduation market-cap target/i);
+  const builder = read('lib/launchpad/meteora-config.ts');
+  const apiVerifier = read('lib/server/launchpad-config.ts');
   const config = read('src/config/launchpad.ts');
+  assert.match(tiers, /Blitz[\s\S]*18 SOL[\s\S]*35 SOL[\s\S]*14\.617236932 SOL/);
+  assert.match(tiers, /Titan[\s\S]*28 SOL[\s\S]*85 SOL[\s\S]*30\.995538807 SOL/);
+  assert.match(tiers, /6, 7, 8 or 9/);
+  assert.match(tiers, /separate immutable PoolConfig/i);
+  assert.match(builder, /getPercentageSupplyOnMigration/);
+  assert.match(apiVerifier, /getMigrationThresholdPrice/);
+  assert.match(apiVerifier, /getMigrationBaseToken/);
+  assert.match(apiVerifier, /getSdkBlitzConfigMismatches/);
+  assert.doesNotMatch(builder, /config\.migrationQuoteThreshold\s*=/);
+  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
+  assert.match(meteora, /14[.]617236932 SOL/);
+  assert.match(builder, /getFeeSchedulerParams/);
+  assert.match(builder, /calculateFeeSchedulerEndingBaseFeeBps/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });
 
-test('launchpad validator permits Meteora base migration reserve and still enforces the 35 SOL quote threshold', () => {
+test('API launchpad config validator matches Meteora base migration amount against SDK, not a zero placeholder', () => {
   const implementation = read('lib/server/launchpad-config.ts');
-
-  assert.match(implementation, /Meteora's curve builder encodes a separate base-token migration amount/);
+  const docs = read('docs/METEORA_DBC_INTEGRATION.md');
+  assert.match(implementation, /getSdkBlitzConfigMismatches/);
+  assert.match(implementation, /config\.migrationBaseThresholdRaw !== BigInt\(migrationBaseThreshold\.toString\(\)\)/);
   assert.doesNotMatch(implementation, /migrationBaseThresholdRaw\s*!==\s*0n/);
-  assert.match(
-    implementation,
-    /config\.migrationQuoteThresholdRaw !== BigInt\(LAUNCHPAD_TARGETS\.migrationQuoteThresholdLamports\)/,
-  );
+  assert.match(docs, /migration_base_threshold[\s\S]*not a second graduation trigger/i);
 });

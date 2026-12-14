@@ -43,7 +43,7 @@ The workflow first verifies the persistent signer and the on-chain PoolConfig. I
 
 Before creating a test pool, the runner also scans the signer's recent confirmed transactions for DBC VirtualPool accounts matching the verified config and signer as creator. Pool addresses are also derived from confirmed DBC transaction token-balance metadata when the RPC has not yet indexed the pool account. A single matching pool is reused only when its account decodes, it is not migrated and both token and SOL reserves are positive. If a confirmed transaction proves a pool PDA should exist but the account is not visible or does not decode, the run stops rather than creating a duplicate. For a newly confirmed atomic pool-and-first-buy transaction, the workflow logs the signature, expected pool address and mint before read-back, retries the account lookup, and reports the last RPC read result if verification still fails.
 
-After config verification, the operator-only lifecycle creates a test SPL token with an atomic **0.005 SOL** first buy, performs a **0.005 SOL** follow-up `swap2` buy, sells 10% of the available test-token balance, verifies partner and creator quote-fee claims, checks live `/api/pools`, `/api/pools/[mint]` and `/api/pools/[mint]/candles` data, and independently checks spot price, FDV and quote-reserve graduation progress. It constructs a DAMM v2 migration transaction for validation but **does not submit migration**; the test pool must remain below the **35 SOL** quote-reserve threshold.
+After both tier configs are verified, the operator-only lifecycle creates a Blitz test SPL token with an atomic **0.005 SOL** first buy, performs a **0.005 SOL** follow-up `swap2` buy, sells 10% of the available test-token balance, verifies partner and creator quote-fee claims, checks live `/api/pools`, `/api/pools/[mint]` and `/api/pools/[mint]/candles` data, and independently checks spot price, FDV and quote-reserve progress. It constructs a DAMM v2 migration transaction for validation but **does not submit migration**; the Blitz test pool must remain below the **30 SOL** quote-reserve threshold. Titan PoolConfig is independently created/recovered and verified on-chain; its full pool/trading/API lifecycle remains a separate release gate.
 
 After every Stage 1 lifecycle, API, lint, TypeScript, test and production-build check passes, the workflow also writes `public/launchpad/devnet-certifications.json` and commits it with the verified Devnet config. The `/coins` directory reads this public record and shows the tested mint, DBC pool and individual Solscan Devnet transaction links for pool creation/first buy, follow-up buy, sell, and both fee claims. Each live pool card is labelled `DEVNET · TEST ONLY`; the proof archive remains visible if the active cluster is later changed to Mainnet. Failed or partial runs do not create a `STAGE 1 PASSED` record.
 
@@ -51,13 +51,27 @@ Only after all lifecycle, API, lint, TypeScript, test and production-build check
 
 ## Stage 1 test profile and future Mainnet tiers
 
-The current Stage 1 Devnet harness uses a fixed one-billion-token test supply, approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a **35 SOL DBC quote-reserve migration threshold**. This profile exists to exercise Meteora DBC creation, swaps and fee claims. It is not the final Blitz or Titan launch configuration, and its 35 SOL quote-reserve number is not a 35 SOL market-cap target.
 
-The intended Mainnet product has two separate tiers: **Blitz** targets 35 SOL graduation FDV with a creator-selected positive token supply up to one billion; **Titan** targets 85 SOL graduation FDV with a fixed one-billion-token supply. The initial valuation targets carried forward from the product blueprint are 18 SOL for Blitz and 28 SOL for Titan; both must be re-derived and tested with the Meteora SDK before any Mainnet PoolConfig is created.
 
-Meteora's `migration_quote_threshold` measures quote-token reserves, not market cap. Its market-cap curve builder derives a migration price and quote threshold from the chosen supply and valuation. The custom-supply Blitz requirement therefore needs an explicit, verified curve/config strategy; a fixed-supply PoolConfig cannot be presented as supporting arbitrary supplies with the same FDV target. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for the corrected tier contract, Meteora constraints and Mainnet release gates.
+The original tier specification is preserved: **Blitz** uses 18 SOL initial FDV and 35 SOL migration FDV with creator-selected positive whole-token supply up to one billion; **Titan** uses 28 SOL initial FDV and 85 SOL migration FDV with fixed one-billion supply.
 
-The shared intended economics remain targets until independently verified on-chain: 0.01 SOL pool-creation fee, intended 90/10 partner/protocol allocation, 20% exponential anti-sniper fee over 120 slots with factor 247, QuoteToken fee collection, 50/50 split of the post-protocol DBC trading fee, and intended 50/50 permanently locked DAMM v2 liquidity. The current Stage 1 harness uses a migrated-pool fee setting that must not be copied into Mainnet: Mainnet's intended DAMM v2 pool fee is 1.00% (100 bps).
+
+
+Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SDK `buildCurveWithMarketCap` derives **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. The migration-supply shares are approximately 41.7635% for Blitz and 36.4653% for Titan. These are calculated outputs, not values manually overwritten into the config.
+
+
+
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio previews the tier/supply/decimal selection; per-launch config provisioning and public launch signing remain disabled.
+
+
+
+The builder derives the 20% to approximately 0.9945% fee schedule with Meteora `getFeeSchedulerParams`, then verifies the 99 bps terminal whole-bps result with `calculateFeeSchedulerEndingBaseFeeBps`. The on-chain verifier compares the decoded fee fields to a fresh SDK build; it does not assume a reduction factor from documentation.
+
+Shared economics: 0.01 SOL pool-creation fee (10% protocol / 90% partner), 20% exponential DBC fee over 120 one-slot periods with reduction factor 247 (approximately 0.9945%, a 99 bps terminal floor), QuoteToken fee collection, 50/50 split of remaining post-protocol DBC fees, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
+
+
+
+See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet remains disabled.
 
 ## Directory and responsive behaviour
 

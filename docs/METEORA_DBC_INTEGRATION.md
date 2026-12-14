@@ -7,12 +7,13 @@
 The public launchpad configuration is in `src/config/launchpad.ts`:
 
 - `ACTIVE_CLUSTER`: pinned in source to `devnet` for Stage 1. A public environment variable does not override this constant.
-- `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG`: cluster-specific PoolConfig addresses.
+- `DEVNET_DBC_CONFIG` / `MAINNET_DBC_CONFIG`: Blitz PoolConfig addresses.
+- `DEVNET_TITAN_DBC_CONFIG` / `MAINNET_TITAN_DBC_CONFIG`: Titan PoolConfig addresses.
 - `PARTNER_FEE_CLAIMER`: the existing Mainnet Trust Wallet public address. The isolated Devnet workflow sets the Devnet PoolConfig fee claimer to the persistent test signer without changing this Mainnet constant.
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-`DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` remain empty until their respective on-chain PoolConfig accounts are independently initialized and verified. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. A blank active config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
+All four tier/cluster PoolConfig constants remain empty until their respective on-chain accounts are independently initialized and verified. Mainnet constants remain empty throughout Devnet certification. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. A blank active config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
 
 ## Existing runtime credentials
 
@@ -32,7 +33,7 @@ Before creating a PoolConfig, the runner follows a recovery-first sequence:
 
 1. If `DEVNET_DBC_CONFIG` is already populated, fetch that exact account and verify it. A missing or mismatched account stops the workflow; it is not silently replaced.
 2. If the public constant is blank, inspect the persistent signer's recent confirmed transaction history for a Meteora DBC account with the PoolConfig discriminator and program owner.
-3. Decode each candidate and check the expected signer as fee claimer, native SOL/WSOL quote mint, DAMM v2 migration, exponential scheduler values, pool-creation fee, 35 SOL quote threshold and QuoteToken collection.
+3. Decode each candidate and check the expected signer as fee claimer, native SOL/WSOL quote mint, DAMM v2 migration, exponential scheduler values, pool-creation fee, exact tier-specific SDK quote threshold (14.617236932 SOL Blitz or 30.995538807 SOL Titan) and QuoteToken collection.
 4. Verify the on-chain dynamic-fee disabled state using `poolFees.dynamicFee.initialized === 0`. Meteora serializes `DynamicFeeConfig` as an inline struct even when it is disabled, so object non-nullness is not an enabled/disabled test.
 5. Reuse the first matching verified config. Create a new config only if no matching account is present in the recent history. If a candidate account is found but cannot be decoded or fails validation, fail closed rather than creating a duplicate.
 
@@ -53,23 +54,33 @@ The certification workflow preserves all remote branches. Branch cleanup is sepa
 - `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
 - `GET /api/meteora-dbc/status` and `/api/meteora-dbc/pools`: compatibility routes now delegate to the canonical launchpad config/read APIs.
 
-## Stage 1 harness profile — separate from Mainnet tiers
+## Blitz and Titan tier profiles
 
-The current Devnet certification harness is intentionally a fixed one-billion-token test profile at six decimals, with approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a 35 SOL **quote-reserve migration threshold**. This value is used to test the DBC lifecycle. It is not a 35 SOL graduation market-cap target and must not be labelled as Blitz.
 
-The SDK curve builder also writes a separate `migration_base_threshold` in base-token units. This is part of the curve's migration/supply requirements; it is not a second graduation trigger. Meteora defines migration readiness by the pool's quote reserve reaching `migration_quote_threshold`. Therefore, a non-zero base-token migration amount is expected for this fixed-supply curve and must not by itself make the PoolConfig unsupported. The runtime continues to verify the exact 35 SOL quote threshold and calculate progress from quote reserves.
 
-The corrected Mainnet product targets are documented in [LAUNCH_TIERS.md](LAUNCH_TIERS.md):
+The SDK curve builder writes a separate `migration_base_threshold` in base-token units. It is part of the curve's migration/supply requirements, not a second graduation trigger. Meteora determines migration readiness from the quote reserve reaching `migration_quote_threshold`; the base-token amount must be checked against the SDK output but must not independently block a valid config.
 
-- **Blitz:** 35 SOL graduation FDV, with a creator-selected positive supply up to one billion tokens. Its custom-supply and fixed-FDV behavior must be proven against Meteora's actual SDK and on-chain config model before launch.
-- **Titan:** 85 SOL graduation FDV, with the standard fixed one-billion-token supply.
-- The original blueprint's 18 SOL Blitz and 28 SOL Titan initial FDV values remain target inputs to validate, not deployed settings.
+The original product FDV specification is preserved: Blitz uses 18 SOL initial FDV to 35 SOL migration FDV; Titan uses 28 SOL initial FDV to 85 SOL migration FDV. The Meteora SDK derives separate quote-reserve thresholds: 14.617236932 SOL for Blitz and 30.995538807 SOL for Titan when DBC migration fee, token vesting and leftover supply are zero.
 
-Meteora's `migration_quote_threshold` is the quote-token reserve at which a DBC pool graduates. It is not a market-cap value. The SDK `buildCurveWithMarketCap` takes token supply, initial market cap and migration market cap, then derives curve values and the quote threshold. When fixed supply is supplied to the builder, it writes pre- and post-migration supply into the resulting PoolConfig. Consequently, the current fixed-supply Stage 1 profile is not a custom-supply Blitz implementation.
 
-The intended shared Mainnet economics are 0.01 SOL pool creation fee with the Meteora 90/10 split, QuoteToken fee collection, 20% exponential fee over 120 one-slot periods using factor 247 (approximately 0.9945% at period 120), and a 50/50 creator/partner split of the remaining post-protocol DBC trading fee. The intended graduated DAMM v2 swap fee is 1.00% (100 bps), not the Stage 1 builder's current migrated-pool fee option. The intended LP position allocation is 50/50 permanently locked for partner and creator, subject to later inspection of the actual DAMM v2 position/escrow state.
 
-These are Mainnet design targets only. No Mainnet tier config is currently deployed or enabled. Do not change `ACTIVE_CLUSTER`, add Mainnet config addresses, or enable browser signing as part of this Stage 1 certification fix.
+The SDK migration-supply shares are approximately 41.7635340942% for Blitz and 36.4653397730% for Titan. These differ by tier and must not be replaced by a universal 80/20 split. The balance is sold through the curve.
+
+
+
+Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts creator-selected positive whole-token supply up to one billion; Titan is fixed at one billion. Meteora DBC supports base decimals 6, 7, 8 or 9; SOL/WSOL quote decimals remain 9. Every different supply/decimal selection requires its own config and a fresh rent estimate.
+
+
+
+Stage 1 creates/verifies both Devnet tier configs. The full pool creation, first buy, follow-up buy, sell, fee claims and API/candle lifecycle currently run only on Blitz. Titan receives exact on-chain PoolConfig verification but still needs its own complete trading/API lifecycle.
+
+
+
+The DAMM v2 fixed-fee setting uses `MigrationFeeOption.FixedBps100` (1.00%). DBC migration fee percentages remain zero. The workflow constructs but does not submit a DAMM v2 migration transaction; actual position/escrow state must be inspected before stating LP is permanently locked.
+
+
+
+No Mainnet tier config is deployed or enabled. Do not change `ACTIVE_CLUSTER`, add Mainnet config addresses or enable browser signing as part of Devnet certification.
 
 ## On-chain history and migration
 

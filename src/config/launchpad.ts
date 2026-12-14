@@ -6,15 +6,26 @@
  * Helius credentials are read only by server-side callers of getRpcUrl().
  */
 export type SolanaCluster = 'devnet' | 'mainnet-beta';
+export type WelpLaunchTier = 'blitz' | 'titan';
 
 export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
-export const DEVNET_DBC_CONFIG = '';
-export const MAINNET_DBC_CONFIG = '';
+export const DEVNET_DBC_CONFIG = ''; // Blitz profile
+export const DEVNET_TITAN_DBC_CONFIG = '';
+export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
+export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
+export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
+  if (cluster === 'devnet') {
+    return tier === 'blitz' ? DEVNET_DBC_CONFIG : DEVNET_TITAN_DBC_CONFIG;
+  }
+  return tier === 'blitz' ? MAINNET_DBC_CONFIG : MAINNET_TITAN_DBC_CONFIG;
+}
+
+/** Backwards-compatible active profile helper; the current pool feed is Blitz-only. */
 export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
-  return cluster === 'devnet' ? DEVNET_DBC_CONFIG : MAINNET_DBC_CONFIG;
+  return getDbcConfigForTier('blitz', cluster);
 }
 
 /** Resolve an HTTPS JSON-RPC endpoint for the selected cluster. */
@@ -47,13 +58,14 @@ export const METEORA_DBC_PROGRAM_ID = 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMa
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 export const LAUNCHPAD_TARGETS = Object.freeze({
+  // Stage 1 Devnet certification profile: Blitz, 1B SPL tokens, 6 decimals.
   tokenStandard: 'SPL',
   tokenSupply: '1000000000',
   tokenDecimals: 6,
   migrationOption: 'DAMM_V2',
   initialVirtualMarketCapTargetSol: '18',
-  graduationMarketCapTargetSol: '128.5243',
-  migrationQuoteThresholdLamports: '35000000000',
+  graduationMarketCapTargetSol: '35',
+  migrationQuoteThresholdLamports: '14617236932',
   poolCreationFeeLamports: '10000000',
   partnerPoolCreationShareBps: 9000,
   meteoraPoolCreationShareBps: 1000,
@@ -62,7 +74,7 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   feeSchedulerMode: 'EXPONENTIAL',
   activationType: 'SLOT',
   initialFeeBps: 2000,
-  steadyFeeBps: 100,
+  steadyFeeBps: 99,
   exponentialFeeSlots: 120,
   exponentialReductionFactor: 247,
   creatorPermanentLockedLiquidityPercent: 50,

@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { Buffer } from 'node:buffer';
+import { getMigrationBaseToken, getMigrationThresholdPrice } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
 import { calculateMarketCapQuote, priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
 import {
   decodeBase58,
@@ -79,7 +81,7 @@ function solToLamports(value: string | null): bigint | null {
   return BigInt(whole) * 1_000_000_000n + BigInt((fraction + '000000000').slice(0, 9));
 }
 
-function matchesSolTarget(actual: string | null, targetSol: string, toleranceBps = 200): boolean {
+function matchesSolTarget(actual: string | null, targetSol: string, toleranceBps = 1): boolean {
   const actualLamports = solToLamports(actual);
   const targetLamports = solToLamports(targetSol);
   if (actualLamports === null || actualLamports <= 0n || targetLamports === null || targetLamports <= 0n) return false;
@@ -100,6 +102,90 @@ export function calculateConfiguredCurveMarketCaps(config: MeteoraDbcPoolConfig)
     initialVirtualMarketCapSol: calculateMarketCapQuote(initialPrice, supply, config.tokenDecimals),
     graduationMarketCapSol: calculateMarketCapQuote(graduationPrice, supply, config.tokenDecimals),
   };
+}
+
+function getSdkBlitzConfigMismatches(config: MeteoraDbcPoolConfig): string[] {
+  try {
+    const sdk = buildWelpCurveConfig({
+      tier: 'blitz',
+      totalTokenSupply: Number(LAUNCHPAD_TARGETS.tokenSupply),
+      tokenDecimals: LAUNCHPAD_TARGETS.tokenDecimals as 6 | 7 | 8 | 9,
+    }).config;
+    const sdkTokenSupply = sdk.tokenSupply;
+    if (!sdkTokenSupply) {
+      return ['The pinned Meteora SDK did not produce token-supply parameters for the Blitz launch profile.'];
+    }
+
+    const migrationSqrtPrice = getMigrationThresholdPrice(
+      sdk.migrationQuoteThreshold,
+      sdk.sqrtStartPrice,
+      sdk.curve,
+    );
+    const migrationBaseThreshold = getMigrationBaseToken(
+      sdk.migrationQuoteThreshold,
+      migrationSqrtPrice,
+      sdk.migrationOption,
+      sdk.migratedPoolFee.collectFeeMode,
+    );
+    const mismatches: string[] = [];
+
+    if (config.migrationQuoteThresholdRaw !== BigInt(sdk.migrationQuoteThreshold.toString())) {
+      mismatches.push('The decoded quote-reserve threshold differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.sqrtStartPriceRaw !== BigInt(sdk.sqrtStartPrice.toString())) {
+      mismatches.push('The decoded start square-root price differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.migrationSqrtPriceRaw !== BigInt(migrationSqrtPrice.toString())) {
+      mismatches.push('The decoded migration square-root price differs from the SDK quote-threshold price calculation.');
+    }
+    if (config.migrationBaseThresholdRaw !== BigInt(migrationBaseThreshold.toString())) {
+      mismatches.push('The decoded base-token migration threshold differs from the SDK migration-price calculation.');
+    }
+    if (config.preMigrationTokenSupplyRaw !== BigInt(sdkTokenSupply.preMigrationTokenSupply.toString())
+      || config.postMigrationTokenSupplyRaw !== BigInt(sdkTokenSupply.postMigrationTokenSupply.toString())) {
+      mismatches.push('The decoded pre-/post-migration raw supply differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.tokenDecimals !== sdk.tokenDecimal) {
+      mismatches.push('The decoded base-token decimal count differs from the exact Meteora SDK Blitz output.');
+    }
+
+    const expectedCurve = sdk.curve;
+    if (config.curve.length !== expectedCurve.length) {
+      mismatches.push('The decoded liquidity curve has a different number of points from the Meteora SDK Blitz output.');
+    } else if (config.curve.some((point, index) =>
+      point.sqrtPriceRaw !== BigInt(expectedCurve[index].sqrtPrice.toString())
+      || point.liquidityRaw !== BigInt(expectedCurve[index].liquidity.toString()))) {
+      mismatches.push('One or more decoded liquidity-curve points differ from the exact Meteora SDK Blitz output.');
+    }
+
+    if (config.baseFee.cliffFeeNumerator !== BigInt(sdk.poolFees.baseFee.cliffFeeNumerator.toString())
+      || config.baseFee.periodFrequency !== BigInt(sdk.poolFees.baseFee.secondFactor.toString())
+      || config.baseFee.reductionFactor !== BigInt(sdk.poolFees.baseFee.thirdFactor.toString())
+      || config.baseFee.numberOfPeriods !== sdk.poolFees.baseFee.firstFactor) {
+      mismatches.push('The decoded base-fee schedule differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.poolCreationFeeRaw !== BigInt(sdk.poolCreationFee.toString())) {
+      mismatches.push('The decoded pool-creation fee differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.migrationFeeOption !== sdk.migrationFeeOption
+      || config.migratedPoolFeeBps !== sdk.migratedPoolFee.poolFeeBps
+      || config.migratedCollectFeeMode !== sdk.migratedPoolFee.collectFeeMode
+      || config.migratedDynamicFee !== sdk.migratedPoolFee.dynamicFee
+      || config.migratedPoolBaseFeeMode !== sdk.migratedPoolBaseFeeMode
+      || config.migratedCompoundingFeeBps !== sdk.compoundingFeeBps) {
+      mismatches.push('The decoded DAMM v2 fee settings differ from the exact Meteora SDK Blitz output.');
+    }
+    if (config.creatorTradingFeePercentage !== sdk.creatorTradingFeePercentage
+      || config.partnerPermanentLockedLiquidityPercentage !== sdk.partnerPermanentLockedLiquidityPercentage
+      || config.creatorPermanentLockedLiquidityPercentage !== sdk.creatorPermanentLockedLiquidityPercentage
+      || config.partnerLiquidityPercentage !== sdk.partnerLiquidityPercentage
+      || config.creatorLiquidityPercentage !== sdk.creatorLiquidityPercentage) {
+      mismatches.push('The decoded DBC fee/LP allocation differs from the exact Meteora SDK Blitz output.');
+    }
+    return mismatches;
+  } catch {
+    return ['The pinned Meteora SDK could not build the requested Blitz profile for comparison.'];
+  }
 }
 
 export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnapshot> {
@@ -141,14 +227,17 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     }
 
     const effectiveClaimer = ACTIVE_CLUSTER === 'devnet' ? config.feeClaimer : (configuredClaimer || config.feeClaimer);
-    const unsupported: string[] = [];
+    const unsupported: string[] = getSdkBlitzConfigMismatches(config);
     const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
     if (config.version !== 1) unsupported.push('The PoolConfig is not version 1; WELP requires the current create_config2-compatible config version.');
     if (config.quoteMint !== METEORA_DBC_WSOL_MINT) unsupported.push('The current WELP launch profile requires WSOL as quote mint.');
     if (config.migrationOption !== 1) unsupported.push('The PoolConfig does not migrate to DAMM v2.');
     if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) {
-      unsupported.push('The PoolConfig applies an additional migration fee; the WELP launch profile requires the full 35 SOL quote threshold without a migration fee.');
+      unsupported.push('The PoolConfig applies an additional DBC migration fee; the reviewed WELP curve requires zero migration fee.');
+    }
+    if (config.migrationFeeOption !== 2) {
+      unsupported.push('The PoolConfig does not select Meteora FixedBps100 for a 1.00% DAMM v2 swap-fee tier.');
     }
     if (config.sqrtStartPriceRaw <= 0n || config.migrationSqrtPriceRaw <= 0n) {
       unsupported.push('The PoolConfig is missing a valid starting or migration square-root price, so the requested market-cap targets cannot be verified.');
@@ -168,19 +257,20 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.enableFirstSwapWithMinFee !== 0) {
       unsupported.push('The PoolConfig enables the minimum-fee first-swap override, which conflicts with the 20% anti-sniper first-period fee.');
     }
-    // Meteora's curve builder encodes a separate base-token migration amount
-    // as part of the curve/supply configuration. It is not a second graduation
-    // trigger: migration readiness is determined by the quote-reserve threshold.
-    // Do not reject a valid fixed-supply config merely because this is non-zero.
+    if (config.migrationBaseThresholdRaw <= 0n
+      || config.preMigrationTokenSupplyRaw <= 0n
+      || config.migrationBaseThresholdRaw >= config.preMigrationTokenSupplyRaw) {
+      unsupported.push('The SDK-derived base-token migration threshold must be positive and smaller than the configured pre-migration supply.');
+    }
     if (config.partnerLiquidityVesting.vestingPercentage !== 0
       || config.creatorLiquidityVesting.vestingPercentage !== 0) {
       unsupported.push('The PoolConfig includes additional time-based vested LP allocations; the requested 50/50 locked split requires zero vested/claimable LP allocation.');
     }
     if (!matchesSolTarget(curveMarketCaps.initialVirtualMarketCapSol, LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig sqrt_start_price does not produce the requested approximately 18 SOL initial virtual market cap (±2%).');
+      unsupported.push('The PoolConfig sqrt_start_price must match the 18 SOL Blitz initial FDV within 1 basis point.');
     }
     if (!matchesSolTarget(curveMarketCaps.graduationMarketCapSol, LAUNCHPAD_TARGETS.graduationMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig migration_sqrt_price does not produce the requested approximately 128.5243 SOL graduation market cap (±2%).');
+      unsupported.push('The PoolConfig migration_sqrt_price must match the 35 SOL Blitz migration FDV within 1 basis point.');
     }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
     if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
@@ -214,10 +304,10 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       || config.baseFee.periodFrequency !== 1n
       || config.baseFee.reductionFactor !== BigInt(LAUNCHPAD_TARGETS.exponentialReductionFactor)
       || config.baseFee.dynamicFeeInitialized !== 0) {
-      unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 1% terminal fee and disabled volatility fee.');
+      unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 0.9945% fixed-point terminal fee (99 bps when floored) and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
-      unsupported.push('The PoolConfig migration quote threshold is not exactly 35 SOL.');
+      unsupported.push('The PoolConfig migration quote threshold is not exactly the SDK-derived 14.617236932 SOL for the 18-to-35 SOL Blitz profile.');
     }
     if (ACTIVE_CLUSTER === 'mainnet-beta' && configuredClaimer && configuredClaimer !== config.feeClaimer) {
       unsupported.push('PARTNER_FEE_CLAIMER does not match the fee claimer decoded from PoolConfig.');
