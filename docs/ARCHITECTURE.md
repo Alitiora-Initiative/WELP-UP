@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-WELP UP is a non-custodial interface for discovering and inspecting Meteora Dynamic Bonding Curve pools. It is not a generic Solana market scanner, AI analyst, autonomous trader, custody vault or swap desk. The current public application is read-only for on-chain transaction actions.
+WELP UP is a non-custodial interface for discovering and inspecting Meteora Dynamic Bonding Curve pools. The current public application is read-only for on-chain transaction actions.
 
 ## Data flow
 
@@ -31,8 +31,7 @@ WELP UP is a non-custodial interface for discovering and inspecting Meteora Dyna
 - Unknown fields remain unknown. No fallback sample data is permitted.
 - Metadata uploaded to public IPFS is publicly accessible.
 - Reading a pool or preparing metadata does not authorize a transaction.
-- No custom WELP Anchor vault/launch program or server-side signer is used by this product.
 
 ## Routes
 
-The user-facing product routes are listed in the repository README. Retired market, AI, vault and legacy swap routes are redirected to the current launchpad rather than kept as hidden product areas.
+The user-facing product routes are listed in the repository README. Legacy URLs redirect to the current launchpad routes.
