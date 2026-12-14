@@ -10,13 +10,13 @@ This document records the founder's corrected tier definitions. It intentionally
 | Setting | Blitz | Titan |
 |---|---:|---:|
 | Graduation market-cap target | **35 SOL FDV** | **85 SOL FDV** |
-| Token supply | Creator-selected, positive amount up to **1,000,000,000** | Fixed **1,000,000,000** |
+| Token supply | Creator-selected nonzero supply, subject to Meteora's minimum, capped at **1,000,000,000** | Fixed **1,000,000,000** |
 | Token decimals | 6 (target) | 6 (target) |
 | Initial valuation carried forward from the original blueprint | 18 SOL FDV (recalculate and verify) | 28 SOL FDV (recalculate and verify) |
 | Quote asset | WSOL (target) | WSOL (target) |
 | DBC graduation destination | Meteora DAMM v2 | Meteora DAMM v2 |
 
-A supply of zero is not a valid token. The Blitz input must therefore accept a positive integer supply from 1 through 1,000,000,000 tokens, subject to Meteora's minimum supply, token-decimal and account constraints. The launch UI must display the selected supply and the exact resulting valuation before wallet approval.
+A supply of zero is not a valid token. The Blitz input must reject zero and any amount that fails Meteora's minimum-base-supply validation, while enforcing a hard ceiling of 1,000,000,000 tokens. The SDK documents that pre-migration supply must cover the minimum base supply with buffer and post-migration supply must cover it without buffer, so the actual lower bound depends on the selected curve. The launch UI must display the selected supply and exact resulting valuation before wallet approval.
 
 Titan uses the standard one-billion-token supply. Its 85 SOL target is a market-cap / fully diluted valuation target, not an 85 SOL quote-reserve target.
 
