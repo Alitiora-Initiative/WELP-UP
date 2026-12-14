@@ -14,7 +14,7 @@ The official SDK `getPercentageSupplyOnMigration` computes the migration-supply 
 | **Blitz** | **18 SOL** | **35 SOL** | **41.7635340942%** | **58.2364659058%** | **14.617236932 SOL** (14,617,236,932 lamports) |
 | **Titan** | **28 SOL** | **85 SOL** | **36.4653397730%** | **63.5346602270%** | **30.995538807 SOL** (30,995,538,807 lamports) |
 
-The SDK-derived **14.617236932 SOL Blitz quote-reserve threshold** and **30.995538807 SOL Titan quote-reserve threshold** are outputs of `buildCurveWithMarketCap`, not independent FDV targets. The FDV targets are preserved from the product specification.
+The SDK-derived **14.617236932 SOL quote-reserve threshold for Blitz** and **30.995538807 SOL quote-reserve threshold for Titan** are outputs of `buildCurveWithMarketCap`, not independent FDV targets. These are reserve amounts, not independent FDV targets; the FDV targets are preserved from the product specification.
 
 ## 2. Token supply and supported Meteora decimals
 
