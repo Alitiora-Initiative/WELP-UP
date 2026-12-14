@@ -18,6 +18,8 @@ npm run launchpad:mainnet:plan -- --tier blitz
 npm run launchpad:mainnet:plan -- --tier titan
 ```
 
+The Mainnet RPC selection is fail-closed: set `MAINNET_RPC_URL` to an HTTPS Mainnet endpoint, or let the tool use the existing `HELIUS_API_KEY` to form the Helius Mainnet endpoint; without that key it falls back to Solana's public Mainnet endpoint. `HELIUS_RPC_URL` is deliberately not reused because the regular app may use it for Devnet. Before reading a balance or preparing a quote, the tool checks `getGenesisHash` against the official Mainnet genesis hash and stops if it does not match. Solana documents `getGenesisHash` as the RPC method for identifying the connected cluster.
+
 The payer is locked to the configured partner fee-claimer address: `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`. The local plan command does not accept an alternate payer. The same Trust Wallet must connect on Solana Mainnet and approve the transaction.
 
 ## Current tier profiles
