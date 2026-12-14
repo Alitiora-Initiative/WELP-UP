@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const cli = readFileSync(new URL('../scripts/mainnet-config.ts', import.meta.url), 'utf8');
+const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const docs = readFileSync(new URL('../docs/MAINNET_CONFIG_TERMINAL.md', import.meta.url), 'utf8');
+const launchpadConfig = readFileSync(new URL('../src/config/launchpad.ts', import.meta.url), 'utf8');
+
+test('Mainnet terminal has explicit read-only status and separate tier planning commands', () => {
+  assert.equal(packageJson.scripts['launchpad:mainnet:status'], 'node --experimental-strip-types scripts/mainnet-config.ts status');
+  assert.equal(packageJson.scripts['launchpad:mainnet:plan'], 'node --experimental-strip-types scripts/mainnet-config.ts plan');
+  assert.match(cli, /command === 'status'/);
+  assert.match(cli, /command === 'plan'/);
+  assert.match(cli, /tier !== 'blitz' && tier !== 'titan'/);
+  assert.match(cli, /getMinimumBalanceForRentExemption/);
+  assert.match(cli, /getFeeForMessage/);
+  assert.match(cli, /buildWelpCurveConfig/);
+});
+
+test('planning stage cannot sign, send or activate Mainnet', () => {
+  assert.doesNotMatch(cli, /sendTransaction\s*\(/);
+  assert.doesNotMatch(cli, /sendRawTransaction\s*\(/);
+  assert.doesNotMatch(cli, /signAndSendMeteoraTransaction/);
+  assert.match(cli, /sendTransaction: false/);
+  assert.match(cli, /Mainnet transaction execution is not implemented in this step/);
+  assert.match(launchpadConfig, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(launchpadConfig, /MAINNET_DBC_CONFIG = ''/);
+  assert.match(launchpadConfig, /MAINNET_TITAN_DBC_CONFIG = ''/);
+});
+
+test('runbook separates the 0.01 SOL token-pool fee from config rent', () => {
+  assert.match(docs, /getMinimumBalanceForRentExemption/);
+  assert.match(docs, /getFeeForMessage/);
+  assert.match(docs, /0\.01 SOL Meteora pool-creation fee is separate/);
+  assert.match(docs, /Never paste a seed phrase or private key/);
+});
