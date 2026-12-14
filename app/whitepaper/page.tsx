@@ -103,7 +103,7 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-07">
           <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
           <h2>Signing stays disabled until the protocol path is verified.</h2>
-          <p>The earlier Meteora SDK transaction dependency tree did not pass the production dependency/security gate, and the full Devnet lifecycle has not been completed. Therefore DBC pool creation, atomic first buy, buy/sell swaps, creator and partner fee claims, and DAMM v2 migration submission remain disabled. Operator scripts currently verify public config, scan fee accumulators and check migration thresholds only; they do not use a partner private key or submit transactions.</p>
+          <p>On-chain transaction submission remains disabled because the complete wallet integration, exact-message simulation, Devnet lifecycle and resulting-account verification gates have not all been independently signed off. Therefore DBC pool creation, atomic first buy, buy/sell swaps, creator and partner fee claims, and DAMM v2 migration submission remain unavailable in the public interface. Operator scripts verify public configuration, scan fee accumulators and inspect migration thresholds; they do not submit transactions.</p>
           <p>Before enabling any transaction, WELP requires a clean pinned SDK dependency graph, Wallet Standard integration, exact transaction simulation, Devnet create/buy/sell/claim/migrate testing, resulting account verification and an independent check of DAMM v2 permanent-lock state.</p>
         </section>
 
