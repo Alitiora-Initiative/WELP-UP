@@ -21,10 +21,10 @@ jobs:
       HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
 
     steps:
-      - name: Check out main
+      - name: Check out the branch selected for this workflow run
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Verify persistent Devnet test signer secret is available
@@ -199,9 +199,10 @@ jobs:
           ].join('\n') + '\n');
           NODE
 
-      - name: Commit verified Devnet PoolConfig and public Devnet test record to main
+      - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch
         shell: bash
         env:
+          TARGET_BRANCH: ${{ github.ref_name }}
           CONFIG_ADDRESS: ${{ steps.e2e.outputs.config_address }}
           PAYER_ADDRESS: ${{ steps.e2e.outputs.payer_address }}
           CONFIG_SIGNATURE: ${{ steps.e2e.outputs.config_signature }}
@@ -216,10 +217,15 @@ jobs:
           CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.creator_claim_signature }}
         run: |
           set -euo pipefail
-          if git show-ref --verify --quiet refs/heads/main; then
-            git switch main
+          set -euo pipefail
+          if [[ -z "${TARGET_BRANCH:-}" ]]; then
+            echo "The workflow must be run from a named branch." >&2
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/heads/$TARGET_BRANCH"; then
+            git switch "$TARGET_BRANCH"
           else
-            git switch -c main
+            git switch --track -c "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -300,7 +306,7 @@ jobs:
           else
             git commit -m "chore(launchpad): save verified Devnet DBC config"
           fi
-          git push origin main:main
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
 
       - name: Preserve repository branches after certification
         shell: bash
@@ -309,9 +315,9 @@ jobs:
             echo ""
             echo "## Repository finalization"
             echo ""
-            echo "- Verified both Blitz and Titan Devnet DBC configs were committed and pushed to main."
+            echo "- Verified both Blitz and Titan Devnet DBC configs were committed and pushed to $TARGET_BRANCH."
             echo "- ACTIVE_CLUSTER remains devnet; MAINNET_DBC_CONFIG and MAINNET_TITAN_DBC_CONFIG remain blank."
             echo "- The Mainnet PARTNER_FEE_CLAIMER constant was not changed."
-            echo "- Remote branches were preserved; branch cleanup is reviewed separately."
+            echo "- Only the selected workflow branch was updated; main and other branches were not changed."
             echo "- ESLint, TypeScript, all Node tests and the Next.js production build passed."
           } >> "$GITHUB_STEP_SUMMARY"
