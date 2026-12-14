@@ -226,7 +226,7 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
   if (config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
   if (config.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
   if (config.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
-  if (config.poolFees.baseFee.thirdFactor.toString() !== '247') throw new Error('The on-chain fee scheduler reduction factor is not 247.');
+  if (config.poolFees.baseFee.thirdFactor.toString() !== expected.poolFees.baseFee.thirdFactor.toString()) throw new Error('The on-chain fee scheduler reduction factor does not match the Meteora SDK output.');
   // PoolConfig stores DynamicFeeConfig as an inline struct even when disabled.
   // The on-chain initialized byte (0 = disabled, 1 = enabled) is the source of truth.
   const dynamicFee = config.poolFees.dynamicFee;
@@ -779,28 +779,38 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   const account = await connection.getAccountInfo(poolAddress, 'confirmed');
   if (!account) throw new Error('The live DBC pool account could not be fetched for price/progress verification.');
 
-  const threshold = 14_617_236_932n;
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const livePool = await client.state.getPool(poolAddress);
+  if (!livePool || !livePool.poolState.config.equals(new PublicKey(configAddress))) {
+    throw new Error('The live DBC pool does not reference the expected verified Blitz PoolConfig.');
+  }
+  const onChainConfig = await client.state.getPoolConfig(new PublicKey(configAddress));
+  if (!onChainConfig) throw new Error('The exact on-chain Blitz PoolConfig could not be read during migration-threshold verification.');
+  const sdkConfig = buildWelpCurveConfig({ tier: 'blitz', totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
+  if (onChainConfig.migrationQuoteThreshold.toString() !== sdkConfig.migrationQuoteThreshold.toString()) {
+    throw new Error('The on-chain Blitz quote-reserve threshold differs from the Meteora SDK builder output.');
+  }
+  const threshold = BigInt(onChainConfig.migrationQuoteThreshold.toString());
   const decoded = decodeMeteoraPoolTelemetry(
     poolAddress.toBase58(),
     account.owner.toBase58(),
     new Uint8Array(account.data),
     configAddress,
     threshold,
-    6,
+    onChainConfig.tokenDecimal,
   );
   if (!decoded || !decoded.spotPriceQuotePerToken) {
     throw new Error('The live DBC pool account did not pass telemetry decoding or had no valid spot price.');
   }
 
-  const supplyRaw = 1_000_000_000_000_000n;
-  const marketCapSol = calculateMarketCapQuote(decoded.spotPriceQuotePerToken, supplyRaw, 6);
+  const supplyRaw = BigInt(onChainConfig.postMigrationTokenSupply.toString());
+  const marketCapSol = calculateMarketCapQuote(decoded.spotPriceQuotePerToken, supplyRaw, onChainConfig.tokenDecimal);
   const progressBps = quoteReserveProgressBps(decoded.quoteReserveRaw, threshold);
   if (!marketCapSol || Number(marketCapSol) <= 0) throw new Error('The Q64.64 spot price did not produce a positive market cap.');
   if (progressBps < 0 || progressBps > 10_000) throw new Error('The quote-reserve migration progress is outside 0–100%.');
   if (decoded.progressBps !== progressBps) throw new Error('Decoded migration progress differs from the independently calculated quote-reserve progress.');
-  if (decoded.quoteReserveRaw >= threshold) throw new Error('The test pool unexpectedly reached the 30 SOL Blitz quote-reserve threshold.');
+  if (decoded.quoteReserveRaw >= threshold) throw new Error('The Blitz test pool unexpectedly reached its on-chain SDK-derived quote-reserve threshold.');
 
-  const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const migrationBuild = await client.migration.migrateToDammV2({
     payer: payer.publicKey,
     pool: poolAddress,

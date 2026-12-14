@@ -178,13 +178,31 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   }
 
   const fee = config.poolFees.baseFee;
+  const sdkFeeSchedule = getFeeSchedulerParams(
+    WELP_CURVE_TARGETS.startFeeBps,
+    WELP_CURVE_TARGETS.endFeeBps,
+    BaseFeeMode.FeeSchedulerExponential,
+    WELP_CURVE_TARGETS.feePeriods,
+    WELP_CURVE_TARGETS.feePeriods * WELP_CURVE_TARGETS.periodFrequencySlots,
+  );
   if (
-    fee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential
-    || fee.firstFactor !== WELP_CURVE_TARGETS.feePeriods
-    || fee.secondFactor.toString() !== String(WELP_CURVE_TARGETS.periodFrequencySlots)
-    || fee.thirdFactor.toString() !== String(WELP_CURVE_TARGETS.reductionFactor)
+    fee.baseFeeMode !== sdkFeeSchedule.baseFeeMode
+    || fee.firstFactor !== sdkFeeSchedule.firstFactor
+    || fee.secondFactor.toString() !== sdkFeeSchedule.secondFactor.toString()
+    || fee.thirdFactor.toString() !== sdkFeeSchedule.thirdFactor.toString()
+    || fee.cliffFeeNumerator.toString() !== sdkFeeSchedule.cliffFeeNumerator.toString()
   ) {
-    throw new Error('The exponential scheduler must use 120 one-slot periods and reduction factor 247.');
+    throw new Error('The exponential scheduler must exactly match the Meteora SDK calculation for 20% to 1% over 120 one-slot periods.');
+  }
+  const sdkEndingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+    Number(fee.cliffFeeNumerator.toString()),
+    fee.firstFactor,
+    Number(fee.secondFactor.toString()),
+    Number(fee.thirdFactor.toString()),
+    fee.baseFeeMode,
+  );
+  if (sdkEndingFeeBps !== WELP_CURVE_TARGETS.endFeeBps) {
+    throw new Error('Meteora SDK scheduler does not produce the requested 100 bps ending fee.');
   }
   if (
     config.creatorTradingFeePercentage !== WELP_CURVE_TARGETS.creatorTradingFeePercent
