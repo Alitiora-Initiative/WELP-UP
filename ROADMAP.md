@@ -26,11 +26,11 @@ Browser transaction controls are restricted to Devnet and are never enabled on M
 - [x] Verify Blitz and Titan one-billion-token / six-decimal PoolConfigs field-by-field against the Meteora SDK.
 - [x] Complete the Blitz funded test lifecycle: atomic first buy, follow-up buy, sell, partner/creator fee claims, live pool/detail/candles APIs and migration transaction construction without submission.
 - [x] Preserve the Devnet certification record and keep its assets labelled as test-only.
-- [ ] Run the Titan-only funded Devnet lifecycle: create/recover Titan pool, buy, sell, creator/partner claims, both-tier APIs and candles. Reuse prior Blitz evidence; do not repeat Blitz transactions.
+- [x] Complete the Titan-only funded Devnet lifecycle: create/recover Titan pool, buy, sell, creator/partner claims, and both-tier APIs/candles. Reuse the passed Blitz evidence; do not repeat Blitz transactions.
 - [ ] Verify other creator-selected Blitz supply and supported-decimal combinations with matching immutable PoolConfigs.
 - [ ] Exercise DAMM v2 migration on Devnet and inspect actual position/escrow lock state.
 
-The previous Blitz certification remains the passed historical record. Titan certification is still pending; this work does not enable Mainnet wallet signing.
+The passed certification archive now records the complete funded Blitz and Titan Devnet lifecycles. These operator-run test receipts do not enable Mainnet wallet signing. Browser/device validation and DAMM v2 migration/position-escrow verification remain separate release gates.
 
 ## Next: transaction bridge certification
 
