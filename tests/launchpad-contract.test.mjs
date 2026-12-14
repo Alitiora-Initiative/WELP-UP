@@ -182,6 +182,10 @@ test('Stage 1 recovers a confirmed pool before creating a duplicate and retries 
   assert.match(e2e, /state\.creator\.equals\(payer\.publicKey\)/);
   assert.match(e2e, /state\.baseReserve\.isZero\(\)/);
   assert.match(e2e, /state\.quoteReserve\.isZero\(\)/);
+  assert.match(e2e, /transaction\.meta\?\.postTokenBalances/);
+  assert.match(e2e, /deriveDbcPoolAddress\(NATIVE_MINT, mint, configKey\)/);
+  assert.match(e2e, /derivedPoolCandidates/);
+  assert.match(e2e, /derived pool account is not visible from this RPC/);
   assert.match(e2e, /Confirmed atomic createPoolWithFirstBuy transaction/);
   assert.match(e2e, /attempt <= 10/);
   assert.match(e2e, /lastReadback=/);
