@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
   Wallet,
 } from 'lucide-react';
 import './launchpad-terminal.css';
@@ -134,8 +133,6 @@ function isDevnetCertification(value: unknown): value is DevnetCertification {
     && record.migrationSubmitted === false;
 }
 
-const QUICK_BUY_PRESETS = ['0.1', '0.25', '0.5', '1.0'] as const;
-
 function shortAddress(value: string) {
   return value.length > 15 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
 }
@@ -155,10 +152,10 @@ function sol(value: string | null) {
     : '—';
 }
 
-function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
+function PoolCard({ pool }: { pool: Pool }) {
   const router = useRouter();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const destination = '/token/' + pool.baseMint + '?buy=' + encodeURIComponent(buySize);
+  const destination = '/token/' + pool.baseMint;
 
   async function copyMint(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
@@ -180,7 +177,7 @@ function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
       className="wl-pool-card"
       role="link"
       tabIndex={0}
-      aria-label={'Open ' + (pool.tokenName || pool.tokenSymbol || shortAddress(pool.baseMint)) + ' trading room'}
+      aria-label={'Open ' + (pool.tokenName || pool.tokenSymbol || shortAddress(pool.baseMint)) + ' token details'}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('a,button')) return;
         openToken();
@@ -258,7 +255,7 @@ function PoolCard({ pool, buySize }: { pool: Pool; buySize: string }) {
 
       <div className="wl-pool-card-actions">
         <Link href={destination} className="wl-pool-primary">
-          View Chart &amp; Trade <ArrowUpRight size={13} />
+          View token details <ArrowUpRight size={13} />
         </Link>
         <a
           href={'https://solscan.io/account/' + encodeURIComponent(pool.poolAddress) + (ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '')}
@@ -277,7 +274,6 @@ function PoolColumn({
   title,
   description,
   pools,
-  buySize,
   loading,
   empty,
   tone,
@@ -285,7 +281,6 @@ function PoolColumn({
   title: string;
   description: string;
   pools: Pool[];
-  buySize: string;
   loading: boolean;
   empty: string;
   tone: 'new' | 'graduating' | 'graduated';
@@ -304,7 +299,7 @@ function PoolColumn({
       </header>
       <div className="wl-column-cards">
         {pools.length ? pools.map((pool) => (
-          <PoolCard key={pool.poolAddress} pool={pool} buySize={buySize} />
+          <PoolCard key={pool.poolAddress} pool={pool} />
         )) : (
           <div className="wl-empty-pools">
             {loading ? <RefreshCw size={17} className="wl-spin" /> : <Activity size={18} />}
@@ -322,7 +317,6 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [buySize, setBuySize] = useState<string>('0.1');
   const [refreshedAt, setRefreshedAt] = useState('');
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
@@ -487,9 +481,9 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
             fee accrual and migration state are read directly from Solana RPC.
           </p>
           <div className="wl-hero-actions">
-            <Link href="/launch" className="wl-hero-primary">Launch a coin <ArrowUpRight size={15} /></Link>
-            <Link href="/coins" className="wl-hero-secondary">Explore All Launched Coins <ArrowUpRight size={14} /></Link>
-            <Link href="/rewards" className="wl-hero-secondary">Creator rewards <ArrowUpRight size={14} /></Link>
+            <Link href="/launch" className="wl-hero-primary">Prepare token metadata <ArrowUpRight size={15} /></Link>
+            <Link href="/coins" className="wl-hero-secondary">Explore all coins <ArrowUpRight size={14} /></Link>
+            <Link href="/rewards" className="wl-hero-secondary">Creator &amp; partner fees <ArrowUpRight size={14} /></Link>
           </div>
         </div>
         <div className="wl-hero-stats">
@@ -530,7 +524,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
       </section>
 
       <section className="wl-king-card">
-        <div className="wl-king-label"><Sparkles size={14} /> KING OF THE HILL <span>LIVE CURVE LEADER</span></div>
+        <div className="wl-king-label"><Activity size={14} /> LEADING ACTIVE CURVE <span>LIVE POOL DATA</span></div>
         {leader ? (
           <>
             <div className="wl-king-main">
@@ -546,7 +540,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
             </div>
             <div className="wl-king-bottom">
               <span>Based on live quote reserve vs the PoolConfig threshold, not a return or price-momentum prediction.</span>
-              <Link href={'/token/' + leader.baseMint}>Open token <ArrowUpRight size={13} /></Link>
+              <Link href={'/token/' + leader.baseMint}>View details <ArrowUpRight size={13} /></Link>
             </div>
           </>
         ) : (
@@ -566,24 +560,14 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
         <label>
           <Search size={16} />
           <input
+            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={directory ? 'Search coin name, ticker, or contract address' : 'Search token mint, symbol, creator or pool'}
+            aria-label="Search by token name, ticker, token address, creator or pool"
+            autoComplete="off"
+            placeholder={directory ? 'Name, ticker, token address or creator' : 'Name, ticker, token address, creator or pool'}
           />
         </label>
-        <div className="wl-quickbuy">
-          <span>QUICK-BUY SIZE</span>
-          {QUICK_BUY_PRESETS.map((value) => (
-            <button
-              type="button"
-              key={value}
-              className={buySize === value ? 'active' : ''}
-              onClick={() => setBuySize(value)}
-            >
-              {value} SOL
-            </button>
-          ))}
-        </div>
       </section>
 
       {directory ? (
@@ -629,7 +613,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
       {directory ? (
         <section className="wl-directory-results" aria-label="Launched coins">
           {directoryPools.length ? directoryPools.map((pool) => (
-            <PoolCard key={pool.baseMint} pool={pool} buySize={buySize} />
+            <PoolCard key={pool.baseMint} pool={pool} />
           )) : (
             <div className="wl-empty-pools wl-directory-empty">
               <Activity size={20} />
@@ -647,7 +631,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           title="New creations"
           description="Active curves with less than 80% of the verified quote threshold."
           pools={matches.fresh}
-          buySize={buySize}
+         
           loading={loading}
           empty="New pools will appear here after the configured DBC account exists on-chain."
           tone="new"
@@ -656,7 +640,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           title="About to graduate"
           description="Live curves at 80% or more of the quote-reserve migration threshold."
           pools={matches.graduating}
-          buySize={buySize}
+         
           loading={loading}
           empty="No active curves are currently within the graduation band."
           tone="graduating"
@@ -665,7 +649,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           title="Graduated to DAMM v2"
           description="Pools whose on-chain DBC state reports migration complete."
           pools={matches.graduated}
-          buySize={buySize}
+         
           loading={loading}
           empty="No migrated pools under this config have been found."
           tone="graduated"
