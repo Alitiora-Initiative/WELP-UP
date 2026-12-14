@@ -1,6 +1,6 @@
 # WELP UP Documentation
 
-All product documentation must describe the current Meteora DBC launchpad. Do not reintroduce removed market-analysis, AI-agent, vault, generic Jupiter-swap or multi-chain risk-console features into user-facing pages or release documentation.
+All product documentation describes the current Meteora DBC launchpad, its data sources and its transaction release boundaries.
 
 ## Start here
 
