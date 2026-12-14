@@ -314,20 +314,20 @@ test('discovery and portfolio scan the default tiers plus creator-specific immut
   assert.match(verifier, /getProgramAccounts/);
   assert.match(verifier, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
   assert.match(verifier, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
-  assert.match(verifier, /getSdkConfigMismatches\\(decoded, 'blitz'\\)/);
+  assert.match(verifier, /getSdkConfigMismatches\(decoded, 'blitz'\)/);
   assert.match(pools, /discoverWelpLaunchpadConfigs/);
-  assert.match(pools, /partnerFeeClaimer: snapshot\\.partnerFeeClaimer/);
-  assert.match(pools, /launchTier: snapshot\\.tier/);
+  assert.match(pools, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
+  assert.match(pools, /launchTier: snapshot\.tier/);
   assert.match(detail, /discoverWelpLaunchpadConfigs/);
-  assert.match(detail, /tokenDecimals: snapshot\\.config\\.tokenDecimals/);
+  assert.match(detail, /tokenDecimals: snapshot\.config\.tokenDecimals/);
   assert.match(portfolio, /discoverWelpLaunchpadConfigs/);
-  assert.match(portfolio, /launchTier: snapshot\\.tier/);
+  assert.match(portfolio, /launchTier: snapshot\.tier/);
 });
 
 test('the Devnet workflow independently certifies both Blitz and Titan pool lifecycles and API detail', () => {
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   const e2e = read('scripts/devnet-e2e.ts');
-  assert.match(e2e, /runTierLifecycle\\(/);
+  assert.match(e2e, /runTierLifecycle\(/);
   assert.match(e2e, /tier: 'blitz'/);
   assert.match(e2e, /tier: 'titan'/);
   assert.match(e2e, /titanPartnerClaimSignature/);
@@ -335,9 +335,9 @@ test('the Devnet workflow independently certifies both Blitz and Titan pool life
   assert.match(e2e, /titanMigration/);
   assert.match(workflow, /TITAN_MINT:/);
   assert.match(workflow, /TITAN_MARKET_CAP_SOL:/);
-  assert.match(workflow, /welp-titan-detail\\.json/);
-  assert.match(workflow, /welp-titan-candles\\.json/);
-  assert.match(workflow, /verifyPool\\(titanMint, titanConfig, 'titan'/);
+  assert.match(workflow, /welp-titan-detail\.json/);
+  assert.match(workflow, /welp-titan-candles\.json/);
+  assert.match(workflow, /verifyPool\(titanMint, titanConfig, 'titan'/);
   assert.match(workflow, /TITAN_PARTNER_CLAIM_SIGNATURE/);
   assert.match(workflow, /titanFollowUpBuy/);
 });
@@ -350,14 +350,14 @@ test('the next manual Devnet run exercises Titan only and reuses prior passed Bl
   assert.match(e2e, /Refusing to spend Devnet SOL on a second Blitz run/);
   assert.match(e2e, /const titan = await runTierLifecycle/);
   assert.doesNotMatch(e2e, /const blitz = await runTierLifecycle/);
-  assert.match(e2e, /verifyPoolMathAndMigrationBuilder\\([\\s\\S]*tier: 'blitz'/);
+  assert.match(e2e, /verifyPoolMathAndMigrationBuilder\([\s\S]*tier: 'blitz'/);
   assert.match(e2e, /titanPartnerClaimSignature/);
   assert.match(e2e, /titanCreatorClaimSignature/);
   assert.match(e2e, /TITAN_MINT/);
   assert.match(archive, /"status": "passed"/);
   assert.match(archive, /"network": "devnet"/);
-  assert.match(workflow, /welp-titan-detail\\.json/);
-  assert.match(workflow, /verifyPool\\(titanMint, titanConfig, 'titan'/);
+  assert.match(workflow, /welp-titan-detail\.json/);
+  assert.match(workflow, /verifyPool\(titanMint, titanConfig, 'titan'/);
 });
 
 test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
