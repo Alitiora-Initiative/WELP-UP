@@ -31,7 +31,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(launchTiers, /Mainnet remains disabled/);
-  assert.match(launchTiers, /full token\/pool.*lifecycle receipts for \*\*both Blitz and Titan\*\*/i);
+  assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
 
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
