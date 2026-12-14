@@ -1,6 +1,6 @@
 # WELP UP launchpad release gates
 
-**Updated:** 13 December 2026. A page, draft or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 14 December 2026. A page, draft or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
@@ -13,6 +13,7 @@
 
 - Helius endpoint is HTTPS and uses the existing `HELIUS_RPC_URL` / `HELIUS_API_KEY` names.
 - PoolConfig account exists on the intended cluster, is owned by Meteora DBC program, and matches the published discriminator/layout.
+- Meteora's inline `PoolFeesConfig.dynamicFee` struct is checked through `initialized`; `0` means disabled. Object non-nullness is not evidence that a separate dynamic/volatility fee is active.
 - PoolConfig public address and the RPC endpoint target the same cluster.
 - Every requested config parameter is independently decoded: quote mint, token standard, decimals, fixed supply, authorities, migration option and quote/base thresholds, zero migration fee, start/migration Q64.64 prices and ascending curve liquidity points, fee scheduler and activation type, quote collection, pool-creation fee, creator/partner trading split, permanent-lock and vesting allocations.
 
@@ -39,9 +40,19 @@ Before enabling pool creation, atomic initial buy, swap, claims or migration:
 2. SDK calls are mapped to the current Solana Kit Wallet Standard bridge.
 3. Any mint/position signer is generated in browser memory only.
 4. The exact serialized transaction is simulated on the intended cluster before wallet approval.
-5. Devnet create, first buy, subsequent buy, sell, creator claim, partner claim, migration and resulting account/position verification pass.
-6. Post-migration DAMM v2 position/escrow proves creator and partner lock amounts and unlock conditions.
+5. The isolated Stage 1 Devnet workflow verifies or recovers the DBC PoolConfig, creates a test pool with an atomic first buy, performs the follow-up buy and sell, validates creator/partner fee claims, checks live pool and candle APIs, and successfully constructs a DAMM v2 migration transaction. Stage 1 deliberately does **not** submit migration.
+6. A separate approved Devnet migration test must then verify the resulting DAMM v2 position/escrow and prove creator and partner lock amounts and unlock conditions before migration can be exposed to users.
 7. Independent security review and explicit production operator approval are recorded.
+
+
+## Interrupted Stage 1 run recovery
+
+- A rerun first validates a configured `DEVNET_DBC_CONFIG` address, when present.
+- If the address is blank, the runner scans recent confirmed transactions for the persistent Devnet signer and looks for an account owned by the Meteora DBC program with the PoolConfig discriminator.
+- Candidate accounts are decoded and checked against the expected fee claimer, WSOL quote mint, DAMM v2 migration option, fee scheduler, disabled dynamic-fee initialized byte, 0.01 SOL creation fee, 35 SOL migration threshold and QuoteToken fee collection.
+- A matching account is reused. A candidate that cannot be decoded or fails validation causes a fail-closed stop; the runner must not create a duplicate in that situation.
+- A new PoolConfig is created only when no matching recent on-chain config is found. Any create-config transaction spends Devnet SOL, so reruns must not blindly create another config.
+- The workflow preserves all remote branches. Branch cleanup is a separate, explicitly reviewed maintenance operation.
 
 ## Production promotion
 
