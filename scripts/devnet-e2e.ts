@@ -371,6 +371,9 @@ async function findRecentVerifiedDbcPool(
     'confirmed',
   );
   const candidateSignatures = new Map<string, string>();
+  const derivedPoolCandidates = new Set<string>();
+  const dbcProgram = new PublicKey(METEORA_DBC_PROGRAM_ID);
+  const quoteMintAddress = NATIVE_MINT.toBase58();
 
   for (const signatureInfo of recentSignatures) {
     if (signatureInfo.err) continue;
@@ -380,9 +383,25 @@ async function findRecentVerifiedDbcPool(
     });
     if (!transaction || transaction.meta?.err) continue;
 
-    for (const accountKey of transaction.transaction.message.staticAccountKeys) {
+    const accountKeys = transaction.transaction.message.staticAccountKeys;
+    for (const accountKey of accountKeys) {
       if (!accountKey.equals(payer.publicKey)) {
         const address = accountKey.toBase58();
+        if (!candidateSignatures.has(address)) {
+          candidateSignatures.set(address, signatureInfo.signature);
+        }
+      }
+    }
+
+    // Derive pool addresses from confirmed token-balance metadata if the RPC
+    // has not yet exposed the corresponding newly-created pool account.
+    if (accountKeys.some((key) => key.equals(configKey)) && accountKeys.some((key) => key.equals(dbcProgram))) {
+      for (const tokenBalance of transaction.meta.postTokenBalances ?? []) {
+        if (tokenBalance.mint === quoteMintAddress) continue;
+        const mint = new PublicKey(tokenBalance.mint);
+        const derivedPool = deriveDbcPoolAddress(NATIVE_MINT, mint, configKey);
+        const address = derivedPool.toBase58();
+        derivedPoolCandidates.add(address);
         if (!candidateSignatures.has(address)) {
           candidateSignatures.set(address, signatureInfo.signature);
         }
@@ -391,7 +410,6 @@ async function findRecentVerifiedDbcPool(
   }
 
   const candidateEntries = [...candidateSignatures.entries()];
-  const dbcProgram = new PublicKey(METEORA_DBC_PROGRAM_ID);
   const virtualPoolDiscriminator = Buffer.from(METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR);
   const transferHookPoolDiscriminator = Buffer.from(METEORA_DBC_TRANSFER_HOOK_POOL_DISCRIMINATOR);
   const matches: Array<{ mint: PublicKey; pool: PublicKey; signature: string }> = [];
@@ -404,16 +422,36 @@ async function findRecentVerifiedDbcPool(
     );
 
     for (let index = 0; index < batch.length; index += 1) {
+      const [address, signature] = batch[index];
+      const derivedFromConfirmedTokenBalance = derivedPoolCandidates.has(address);
       const accountInfo = accountInfos[index];
-      if (!accountInfo || !accountInfo.owner.equals(dbcProgram)) continue;
+      if (!accountInfo) {
+        if (derivedFromConfirmedTokenBalance) {
+          throw new Error(
+            'A confirmed recent DBC transaction references the Stage 1 config and mint, but its derived pool account is not visible from this RPC (' +
+            address + '); refusing to create a duplicate pool. Transaction=' + signature,
+          );
+        }
+        continue;
+      }
+      if (!accountInfo.owner.equals(dbcProgram)) {
+        if (derivedFromConfirmedTokenBalance) {
+          throw new Error('A transaction-derived Stage 1 pool PDA is not owned by the Meteora DBC program; refusing to create a duplicate.');
+        }
+        continue;
+      }
 
       const discriminator = Buffer.from(accountInfo.data.subarray(0, 8));
       if (
         !discriminator.equals(virtualPoolDiscriminator) &&
         !discriminator.equals(transferHookPoolDiscriminator)
-      ) continue;
+      ) {
+        if (derivedFromConfirmedTokenBalance) {
+          throw new Error('A transaction-derived Stage 1 pool PDA does not have a recognized Meteora DBC pool discriminator; refusing to create a duplicate.');
+        }
+        continue;
+      }
 
-      const [address, signature] = batch[index];
       const poolAddress = new PublicKey(address);
       const pool = await client.state.getPool(poolAddress);
       if (!pool) {
