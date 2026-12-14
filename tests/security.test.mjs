@@ -39,6 +39,10 @@ test('retired swap, agent, vault and multi-chain security endpoints are absent',
     'app/api/markets/route.ts',
     'app/api/signals/route.ts',
     'app/api/wallet/route.ts',
+    'app/api/tokens/route.ts',
+    'app/api/history/route.ts',
+    'app/api/leaderboard/route.ts',
+    'app/api/transaction-status/route.ts',
   ]) assert.equal(exists(path), false, path + ' must remain removed');
 });
 
