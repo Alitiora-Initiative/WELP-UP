@@ -31,7 +31,8 @@
     "test:meteora-config-builder": "node --experimental-strip-types --test tests/meteora-config-builder.test.mjs",
     "test:solana-rpc-compat": "node --experimental-strip-types --test tests/solana-rpc-compat.test.mjs",
     "launchpad:mainnet:status": "node --experimental-strip-types scripts/mainnet-config.ts status",
-    "launchpad:mainnet:plan": "node --experimental-strip-types scripts/mainnet-config.ts plan"
+    "launchpad:mainnet:plan": "node --experimental-strip-types scripts/mainnet-config.ts plan",
+    "test:mainnet-config": "node --experimental-strip-types --test tests/mainnet-config-plan.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
