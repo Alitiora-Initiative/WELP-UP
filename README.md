@@ -23,7 +23,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 ## Architecture
 
 - **Protocol:** Meteora's already-deployed Dynamic Bonding Curve program, with DAMM v2 graduation state read where available.
-- **Wallet:** Solana Kit and Wallet Standard. The browser client selects the same cluster as `ACTIVE_CLUSTER`. WELP never asks for a seed phrase or private key.
+- **Wallet:** Solana Kit and Wallet Standard for injected/browser wallet discovery. On mobile, the wallet picker also offers official in-app-browser handoffs for Trust Wallet, Phantom and Solflare. The browser client selects the same cluster as `ACTIVE_CLUSTER`. The 500+ wallet WalletConnect-style aggregator is not yet connected; it requires a Reown AppKit project ID and a tested bridge into WELP's transaction-signing client. WELP never asks for a seed phrase or private key.
 - **RPC:** server-side Helius JSON-RPC using the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` environment values. The public browser wallet client uses the public RPC for the active cluster; Helius credentials stay server-side.
 - **Pool discovery:** validates both default tier configs and scans for additional creator-owned configs whose fee claimer is the WELP partner wallet; all discovered configs must match the Meteora SDK before their pools are listed.
 - **Token details:** recent swaps are parsed from transactions and reconciled against pool-vault token-balance changes. Candles are derived only from parsed swaps; a pool with no trades shows an empty state.
