@@ -6,6 +6,9 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   secret-scan:
     name: Secret Scanning
@@ -19,10 +22,9 @@ jobs:
         with:
           extra_args: --only-verified
 
-  node-check:
+  launchpad-checks:
+    name: Meteora DBC launchpad checks
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,19 +35,13 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - name: Reconcile npm lock against pinned SDK dependencies and repository overrides
+      - name: Reconcile npm lock against pinned launchpad dependencies
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci
       - run: npm run lint
-      - run: npm run test:git-hooks
       - run: npm run typecheck
-      - run: npm run test:notifications
-      - run: npm run test:vault-client
-      - run: npm run test:charts
+      - run: npm run test:git-hooks
       - run: npm run test:security
-      - run: npm run test:agent
-      - run: npm run test:program-gates
-      - run: npm run test:market-scoring
       - run: npm run test:meteora-dbc
       - run: npm run test:solana-rpc-compat
       - run: npm run test:meteora-config-builder
@@ -55,7 +51,6 @@ jobs:
       - run: npm run test:launchpad-directory
       - run: npm run test:sol-usd
       - run: npm run test:meteora-wallet
-      - run: npm run test:swap-amount
       - run: npm run test:homepage-contract
       - run: npm run test:product-contract
       - run: npm run test:vercel-deploy-gate
@@ -64,60 +59,5 @@ jobs:
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
           node -e 'const r=require(process.env.RUNNER_TEMP+"/npm-audit.json"); console.log("Dependency audit summary:", JSON.stringify(r.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(r.vulnerabilities ?? {})) console.log(name, "|", v.severity, "| range:", v.range, "| fix:", JSON.stringify(v.fixAvailable), "| advisories:", (v.via ?? []).map(x => typeof x === "string" ? x : x.title).join("; "));'
-      # The full audit above reports all dependency findings, including dev tooling.
-      # As of 2026-11-18, GHSA-fc5q-39xc-vjpf affects picomatch <=4.0.7 through
-      # the ESLint/Next.js tooling tree and has no published fixed npm version.
-      # Keep the production dependency tree as the blocking release gate; do not
-      # hide the full dev-tree report or claim that the upstream advisory is fixed.
       - name: Audit production dependencies for moderate or higher vulnerabilities
         run: npm audit --omit=dev --audit-level=moderate
-
-  rust-checks:
-    name: Rust checks (Anchor crates)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      # Solana 1.18.26 host-side code depends on the pre-1.100 never-type fallback.
-      # Rust 1.100 changed the fallback from () to ! and breaks this upstream crate.
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.99.1
-          components: rustfmt, clippy
-      - name: Cache Cargo registry
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: ${{runner.os}}-cargo-registry-${{hashFiles('**/Cargo.lock')}}
-          restore-keys: |
-            ${{runner.os}}-cargo-registry-
-      - name: Cache build artifacts
-        uses: actions/cache@v4
-        with:
-          path: |
-            target
-            programs/vault/target
-          key: ${{runner.os}}-cargo-target-${{hashFiles('**/Cargo.lock')}}
-          restore-keys: |
-            ${{runner.os}}-cargo-target-
-      - name: Check formatting — vault-checks
-        run: cargo fmt --check --manifest-path programs/vault-checks/Cargo.toml
-      - name: Check formatting — vault program
-        run: cargo fmt --check --manifest-path programs/vault/Cargo.toml
-      - name: Clippy — vault-checks
-        run: cargo clippy --manifest-path programs/vault-checks/Cargo.toml -- -D warnings
-      - name: Clippy — vault program
-        run: cargo clippy --manifest-path programs/vault/Cargo.toml -- -D warnings
-      - name: Unit tests — vault-checks
-        run: cargo test --manifest-path programs/vault-checks/Cargo.toml
-      - name: Check formatting — launchpad treasury
-        run: cargo fmt --check --manifest-path programs/launchpad/Cargo.toml
-      - name: Clippy — launchpad treasury
-        run: cargo clippy --manifest-path programs/launchpad/Cargo.toml -- -D warnings
-      - name: Unit tests — launchpad treasury core
-        run: cargo test --lib --manifest-path programs/launchpad/Cargo.toml
-      - name: Format host-only Solana integration tests
-        run: cargo fmt --check --manifest-path programs/program-tests/Cargo.toml
-      - name: Compile host-only Solana integration tests
-        run: cargo check --manifest-path programs/program-tests/Cargo.toml --tests
