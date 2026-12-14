@@ -85,6 +85,13 @@ export function MainnetConfigApproval() {
     connect.dispatch(wallet);
   }
 
+  function openInTrustWallet() {
+    const deepLink = new URL('https://link.trustwallet.com/open_url');
+    deepLink.searchParams.set('coin_id', '501');
+    deepLink.searchParams.set('url', window.location.href);
+    window.location.assign(deepLink.toString());
+  }
+
   async function prepare(tier: MainnetConfigTier) {
     if (!session || !walletMatches) {
       setError('Connect the Trust Wallet with the exact WELP fee-claimer address before preparing a Mainnet transaction.');
@@ -176,7 +183,10 @@ export function MainnetConfigApproval() {
               {connect.isRunning ? 'Connecting…' : 'Connect ' + wallet.name}
             </button>
           )) : (
-            <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. Open WELP-UP in a browser where your Trust Wallet is connected, then refresh this page.</p>
+            <>
+              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On a phone, open WELP-UP inside Trust Wallet, then return to this card and connect the exact partner wallet.</p>
+              <button type="button" onClick={openInTrustWallet}>Open WELP-UP in Trust Wallet</button>
+            </>
           )}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
             <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
