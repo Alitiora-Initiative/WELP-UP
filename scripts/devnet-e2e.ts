@@ -252,9 +252,7 @@ async function findRecentVerifiedDbcConfig(
     if (!transaction || transaction.meta?.err) continue;
 
     const message = transaction.transaction.message;
-    const accountKeys = 'staticAccountKeys' in message
-      ? message.staticAccountKeys
-      : message.accountKeys;
+    const accountKeys = message.staticAccountKeys;
     for (const accountKey of accountKeys) {
       if (!accountKey.equals(payer.publicKey)) {
         const address = accountKey.toBase58();
