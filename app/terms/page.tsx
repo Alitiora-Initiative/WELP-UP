@@ -1,15 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Link from 'next/link';
-import { AppSidebar } from '@/components/AppSidebar';
-import { WalletConnectionControl } from '@/components/WalletConnectionControl';
 
 type Block =
   | { kind: 'heading'; text: string; level: number }
   | { kind: 'paragraph'; text: string }
   | { kind: 'list'; items: string[] };
 
-function parseTerms(markdown: string): Block[] {
+function parseDocument(markdown: string): Block[] {
   const blocks: Block[] = [];
   const lines = markdown.split(/\r?\n/);
   let paragraph: string[] = [];
@@ -22,7 +20,6 @@ function parseTerms(markdown: string): Block[] {
     if (list.length) blocks.push({ kind: 'list', items: list });
     list = [];
   };
-
   for (const line of lines) {
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     if (heading) {
@@ -45,108 +42,55 @@ function parseTerms(markdown: string): Block[] {
   return blocks;
 }
 
-function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g).map((part, index) => {
+function inline(value: string) {
+  return value.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith('`') && part.endsWith('`')) return <code key={index}>{part.slice(1, -1)}</code>;
-    const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
-    if (linkMatch) {
-      const [, label, href] = linkMatch;
-      if (href.startsWith('http') || href.startsWith('mailto:')) {
-        return (
-          <a key={index} href={href} target="_blank" rel="noopener noreferrer">
-            {label}
-          </a>
-        );
-      }
-      const path =
-        href === 'PRIVACY.md' || href.toLowerCase() === 'privacy.md'
-          ? '/privacy'
-          : href === 'LIMITS.md'
-            ? '/safety'
-            : href === 'ROADMAP.md'
-              ? '/safety'
-              : href === 'README.md'
-                ? '/'
-                : href.startsWith('/')
-                  ? href
-                  : `/${href}`;
-      return (
-        <Link key={index} href={path}>
-          {label}
-        </Link>
-      );
+    const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+    if (!link) return part;
+    const [, label, href] = link;
+    if (href.startsWith('http') || href.startsWith('mailto:')) {
+      return <a key={index} href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
     }
-    return part;
+    const route = href === 'PRIVACY.md' ? '/privacy'
+      : href === 'TERMS.md' ? '/terms'
+      : href === 'LIMITS.md' ? '/safety'
+      : href === 'ROADMAP.md' ? '/docs'
+      : href === 'README.md' ? '/'
+      : href.startsWith('/') ? href : '/docs';
+    return <Link key={index} href={route}>{label}</Link>;
   });
 }
 
-const terms = readFileSync(join(process.cwd(), 'TERMS.md'), 'utf8');
-const blocks = parseTerms(terms);
+const document = readFileSync(join(process.cwd(), 'TERMS.md'), 'utf8');
+const blocks = parseDocument(document);
 
 export default function TermsPage() {
   return (
-    <main className="app-shell">
-      <AppSidebar active="terms" status="Terms v2.0 · effective 7 Nov 2026" />
-      <section className="workspace" id="top">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <span>WELP UP</span>
-            <span className="crumb-slash">/</span>
-            <strong>Terms &amp; Conditions</strong>
-          </div>
-          <div className="topbar-right"><WalletConnectionControl /></div>
-        </header>
-        <div className="page-content terms-page">
-          <section className="welcome-row">
-            <div>
-              <p className="eyebrow">SERVICE TERMS · VERSION 1.0</p>
-              <h1>
-                Terms &amp; <em>Conditions.</em>
-              </h1>
-              <p className="welcome-copy">
-                Terms for the WELP UP Solana software and protocol interface.
-              </p>
-            </div>
-            <div className="date-pill">
-              <span className="date-dot" /> EFFECTIVE 7 NOV 2026
-            </div>
-          </section>
-          <div className="terms-draft-banner">
-            <strong>Version 1.0 — published terms.</strong>
-            <span>
-              Users create and control their own safes through wallet-signed on-chain instructions. WELP does not receive wallet secrets. Safes remain unavailable until the mainnet program and security gates are verified.
-            </span>
-          </div>
-          <article className="panel terms-document">
-            {blocks.map((block, index) => {
-              if (block.kind === 'heading') {
-                const Heading = block.level === 1 || block.level === 2 ? 'h2' : 'h3';
-                return (
-                  <Heading className={block.level === 1 ? 'terms-title' : 'terms-heading'} key={`${block.text}-${index}`}>
-                    {block.text}
-                  </Heading>
-                );
-              }
-              if (block.kind === 'list') {
-                return (
-                  <ul key={`list-${index}`}>
-                    {block.items.map((item) => (
-                      <li key={item}>{inline(item)}</li>
-                    ))}
-                  </ul>
-                );
-              }
-              return <p key={`paragraph-${index}`}>{inline(block.text)}</p>;
-            })}
-          </article>
-          <footer className="footer">
-            <span>WELP UP · Terms v2.0 · effective 7 November 2026</span>
-            <span>Support Centre: self-service only; no direct contact address is published</span>
-            <Link href="/">Back to home</Link>
-          </footer>
+    <main className="terminal-page feature-page">
+      <header className="page-heading">
+        <div>
+          <div className="eyebrow"><i className="eyebrow-dot" /> WELP UP · TERMS NOTICE</div>
+          <h1>Terms of <span>use.</span></h1>
+          <p>The terms governing use of the WELP UP Meteora DBC launchpad interface.</p>
         </div>
-      </section>
+      </header>
+      <article className="terminal-panel terms-document">
+        {blocks.map((block, index) => {
+          if (block.kind === 'heading') {
+            const Heading = block.level === 1 || block.level === 2 ? 'h2' : 'h3';
+            return <Heading className={block.level === 1 ? 'terms-title' : 'terms-heading'} key={index}>{block.text}</Heading>;
+          }
+          if (block.kind === 'list') {
+            return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{inline(item)}</li>)}</ul>;
+          }
+          return <p key={index}>{inline(block.text)}</p>;
+        })}
+      </article>
+      <footer className="footer">
+        <span>WELP UP · Terms of use</span>
+        <Link href="/">Back to launchpad</Link>
+      </footer>
     </main>
   );
 }
