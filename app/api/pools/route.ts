@@ -146,7 +146,7 @@ export async function GET() {
       launchpadTargets: {
         initialVirtualMarketCapSol: LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol,
         graduationMarketCapSol: LAUNCHPAD_TARGETS.graduationMarketCapTargetSol,
-        migrationQuoteThresholdSol: '35',
+        migrationQuoteThresholdSol: formatBaseUnits(BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports), 9),
       },
       solUsd: await getSolUsd(),
       total: 0,

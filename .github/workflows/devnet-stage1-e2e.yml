@@ -149,7 +149,9 @@ jobs:
           assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
           assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
           assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the persistent test PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
-          assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'Stage 1 harness must report its 35 SOL quote-reserve threshold');
+          assert.equal(Number(list.migrationQuoteThresholdSol), 30, 'Stage 1 Blitz harness must report its exact 30 SOL quote-reserve threshold');
+          assert.equal(Number(list.initialVirtualMarketCapSol), 9.375, 'Stage 1 Blitz initial FDV must match the 9.375 SOL target');
+          assert.equal(Number(list.graduationMarketCapSol), 150, 'Stage 1 Blitz migration FDV must match the 150 SOL target');
           assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
 
           const allPools = [...(list.new ?? []), ...(list.graduating ?? []), ...(list.graduated ?? [])];

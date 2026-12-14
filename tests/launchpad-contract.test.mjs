@@ -46,9 +46,9 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
-  assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
-  assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
-  assert.match(config, /graduationMarketCapTargetSol: '128[.]5243'/);
+  assert.match(config, /migrationQuoteThresholdLamports: '30000000000'/);
+  assert.match(config, /initialVirtualMarketCapTargetSol: '9[.]375'/);
+  assert.match(config, /graduationMarketCapTargetSol: '150'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
@@ -245,20 +245,20 @@ test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () 
   assert.match(step, /fetch_checked_api "http:\/\/127\.0\.0\.1:3000\/api\/pools"/);
 });
 
-test('corrected Mainnet tier specification separates FDV from DBC quote reserve', () => {
+test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and supported decimals', () => {
   const tiers = read('docs/LAUNCH_TIERS.md');
   const readme = read('README.md');
   const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
-  assert.match(tiers, /Blitz[\s\S]*35 SOL FDV/);
-  assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
-  assert.match(tiers, /must reject zero[\s\S]*hard ceiling of 1,000,000,000/);
-  assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(tiers, /This is \*\*not\*\* the final Blitz profile and is \*\*not\*\* the Titan profile/i);
-  assert.match(tiers, /1\.00% \(100 bps\)/);
-  assert.match(readme, /not a 35 SOL market-cap target/i);
-  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
-  assert.match(meteora, /not a 35 SOL graduation market-cap target/i);
+  const builder = read('lib/launchpad/meteora-config.ts');
   const config = read('src/config/launchpad.ts');
+  assert.match(tiers, /Blitz[\s\S]*30 SOL quote-reserve[\s\S]*9\.375 SOL[\s\S]*150 SOL/);
+  assert.match(tiers, /Titan[\s\S]*85 SOL quote-reserve[\s\S]*26\.5625 SOL[\s\S]*425 SOL/);
+  assert.match(tiers, /6, 7, 8 or 9/);
+  assert.match(tiers, /separate immutable PoolConfig/i);
+  assert.match(builder, /getPercentageSupplyOnMigration/);
+  assert.doesNotMatch(builder, /config\.migrationQuoteThreshold\s*=/);
+  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
+  assert.match(meteora, /30 SOL quote-reserve/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });

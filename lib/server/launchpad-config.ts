@@ -79,7 +79,7 @@ function solToLamports(value: string | null): bigint | null {
   return BigInt(whole) * 1_000_000_000n + BigInt((fraction + '000000000').slice(0, 9));
 }
 
-function matchesSolTarget(actual: string | null, targetSol: string, toleranceBps = 200): boolean {
+function matchesSolTarget(actual: string | null, targetSol: string, toleranceBps = 1): boolean {
   const actualLamports = solToLamports(actual);
   const targetLamports = solToLamports(targetSol);
   if (actualLamports === null || actualLamports <= 0n || targetLamports === null || targetLamports <= 0n) return false;
@@ -148,7 +148,10 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.quoteMint !== METEORA_DBC_WSOL_MINT) unsupported.push('The current WELP launch profile requires WSOL as quote mint.');
     if (config.migrationOption !== 1) unsupported.push('The PoolConfig does not migrate to DAMM v2.');
     if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) {
-      unsupported.push('The PoolConfig applies an additional migration fee; the WELP launch profile requires the full 35 SOL quote threshold without a migration fee.');
+      unsupported.push('The PoolConfig applies an additional DBC migration fee; the reviewed WELP curve requires zero migration fee.');
+    }
+    if (config.migrationFeeOption !== 2) {
+      unsupported.push('The PoolConfig does not select Meteora FixedBps100 for a 1.00% DAMM v2 swap-fee tier.');
     }
     if (config.sqrtStartPriceRaw <= 0n || config.migrationSqrtPriceRaw <= 0n) {
       unsupported.push('The PoolConfig is missing a valid starting or migration square-root price, so the requested market-cap targets cannot be verified.');
@@ -168,18 +171,20 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.enableFirstSwapWithMinFee !== 0) {
       unsupported.push('The PoolConfig enables the minimum-fee first-swap override, which conflicts with the 20% anti-sniper first-period fee.');
     }
-    if (config.migrationBaseThresholdRaw !== 0n) {
-      unsupported.push('The PoolConfig has a base-token migration threshold as well as the requested 35 SOL quote threshold.');
+    if (config.migrationBaseThresholdRaw <= 0n
+      || config.preMigrationTokenSupplyRaw <= 0n
+      || config.migrationBaseThresholdRaw >= config.preMigrationTokenSupplyRaw) {
+      unsupported.push('The SDK-derived base-token migration threshold must be positive and smaller than the configured pre-migration supply.');
     }
     if (config.partnerLiquidityVesting.vestingPercentage !== 0
       || config.creatorLiquidityVesting.vestingPercentage !== 0) {
       unsupported.push('The PoolConfig includes additional time-based vested LP allocations; the requested 50/50 locked split requires zero vested/claimable LP allocation.');
     }
     if (!matchesSolTarget(curveMarketCaps.initialVirtualMarketCapSol, LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig sqrt_start_price does not produce the requested approximately 18 SOL initial virtual market cap (±2%).');
+      unsupported.push('The PoolConfig sqrt_start_price must match the 9.375 SOL Blitz initial FDV within 1 basis point.');
     }
     if (!matchesSolTarget(curveMarketCaps.graduationMarketCapSol, LAUNCHPAD_TARGETS.graduationMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig migration_sqrt_price does not produce the requested approximately 128.5243 SOL graduation market cap (±2%).');
+      unsupported.push('The PoolConfig migration_sqrt_price must match the 150 SOL Blitz migration FDV within 1 basis point.');
     }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
     if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
@@ -216,7 +221,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 1% terminal fee and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
-      unsupported.push('The PoolConfig migration quote threshold is not exactly 35 SOL.');
+      unsupported.push('The PoolConfig migration quote threshold is not exactly 30 SOL for the Stage 1 Blitz profile.');
     }
     if (ACTIVE_CLUSTER === 'mainnet-beta' && configuredClaimer && configuredClaimer !== config.feeClaimer) {
       unsupported.push('PARTNER_FEE_CLAIMER does not match the fee claimer decoded from PoolConfig.');

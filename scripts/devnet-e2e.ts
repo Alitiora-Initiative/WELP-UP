@@ -14,6 +14,7 @@ import {
   deriveDbcPoolAddress,
   DynamicBondingCurveClient,
   getCurrentPoint,
+  MigrationFeeOption,
   MigrationOption,
   SwapMode,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
@@ -212,9 +213,12 @@ type Stage1PoolConfig = NonNullable<
 const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR);
 
 function assertStage1PoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey): void {
+  const expected = buildWelpCurveConfig({ tier: 'blitz', totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
   if (!config.feeClaimer.equals(feeClaimer)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
+  if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The on-chain PoolConfig does not select the 1.00% DAMM v2 fee tier.');
+  if (config.migrationFee.feePercentage !== 0 || config.migrationFee.creatorFeePercentage !== 0) throw new Error('The on-chain DBC migration fee must be zero.');
   if (config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
   if (config.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
   if (config.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
@@ -226,7 +230,25 @@ function assertStage1PoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey)
     throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
   }
   if (config.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
-  if (config.migrationQuoteThreshold.toString() !== '35000000000') throw new Error('The on-chain graduation quote threshold is not exactly 35 SOL.');
+  if (config.migrationQuoteThreshold.toString() !== '30000000000') throw new Error('The on-chain Blitz quote-reserve threshold is not exactly 30 SOL.');
+  if (config.tokenDecimal !== 6 || !config.tokenSupply
+    || config.tokenSupply.preMigrationTokenSupply.toString() !== '1000000000000000'
+    || config.tokenSupply.postMigrationTokenSupply.toString() !== '1000000000000000') {
+    throw new Error('The Stage 1 test PoolConfig must be fixed at one billion SPL tokens and six decimals.');
+  }
+  if (!config.migrationBaseThreshold || config.migrationBaseThreshold.isZero()
+    || config.migrationBaseThreshold.gte(config.tokenSupply.preMigrationTokenSupply)) {
+    throw new Error('The SDK-derived base-token migration threshold must be positive and smaller than the configured supply.');
+  }
+  if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expected.migrationSqrtPrice)) {
+    throw new Error('The on-chain start and migration prices do not match the Meteora SDK output.');
+  }
+  const expectedCurve = expected.curve.filter((point) => !point.liquidity.isZero());
+  const actualCurve = config.curve.filter((point) => !point.liquidity.isZero());
+  if (actualCurve.length !== expectedCurve.length || actualCurve.some((point, index) =>
+    !point.sqrtPrice.eq(expectedCurve[index].sqrtPrice) || !point.liquidity.eq(expectedCurve[index].liquidity))) {
+    throw new Error('The on-chain curve liquidity points do not exactly match the Meteora SDK output.');
+  }
   if (config.creatorTradingFeePercentage !== 50) throw new Error('The on-chain creator/partner QuoteToken fee split is not 50/50.');
   if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The on-chain fee collection mode is not QuoteToken.');
 }
@@ -284,6 +306,17 @@ async function findRecentVerifiedDbcConfig(
       const config = await client.state.getPoolConfig(new PublicKey(address));
       if (!config) {
         throw new Error('A recent DBC PoolConfig account was found but the SDK could not decode it; refusing to create a duplicate.');
+      }
+      // Do not reuse the superseded 35 SOL Stage 1 config for the new 30 SOL profile.
+      if (config.feeClaimer.equals(payer.publicKey)
+        && config.quoteMint.equals(NATIVE_MINT)
+        && config.migrationOption === MigrationOption.MET_DAMM_V2
+        && config.poolCreationFee.toString() === '10000000'
+        && config.migrationQuoteThreshold.toString() === '35000000000'
+        && config.creatorTradingFeePercentage === 50
+        && config.collectFeeMode === CollectFeeMode.QuoteToken) {
+        process.stdout.write('Skipping superseded 35 SOL Devnet PoolConfig: ' + address + '\\n');
+        continue;
       }
       assertStage1PoolConfig(config, payer.publicKey);
       return { address, signature };
@@ -716,7 +749,7 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   const account = await connection.getAccountInfo(poolAddress, 'confirmed');
   if (!account) throw new Error('The live DBC pool account could not be fetched for price/progress verification.');
 
-  const threshold = 35_000_000_000n;
+  const threshold = 30_000_000_000n;
   const decoded = decodeMeteoraPoolTelemetry(
     poolAddress.toBase58(),
     account.owner.toBase58(),
@@ -735,7 +768,7 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   if (!marketCapSol || Number(marketCapSol) <= 0) throw new Error('The Q64.64 spot price did not produce a positive market cap.');
   if (progressBps < 0 || progressBps > 10_000) throw new Error('The quote-reserve migration progress is outside 0–100%.');
   if (decoded.progressBps !== progressBps) throw new Error('Decoded migration progress differs from the independently calculated quote-reserve progress.');
-  if (decoded.quoteReserveRaw >= threshold) throw new Error('The test pool unexpectedly reached the 35 SOL graduation quote threshold.');
+  if (decoded.quoteReserveRaw >= threshold) throw new Error('The test pool unexpectedly reached the 30 SOL Blitz quote-reserve threshold.');
 
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const migrationBuild = await client.migration.migrateToDammV2({
@@ -833,12 +866,12 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Pool-creation fee target:** 0.01 SOL (0.009 SOL partner / 0.001 SOL Meteora allocation basis)',
     '- **QuoteToken trading-fee allocation:** 50% creator / 50% partner',
     '- **Fee schedule:** 20% starting fee, 120 one-slot periods, reduction factor 247 (approximately 0.9945% at period 120)',
-    '- **Graduation quote threshold:** 35 SOL',
+    '- **Graduation quote-reserve threshold:** 30 SOL (Blitz: 9.375 SOL initial FDV to 150 SOL migration FDV)',
     '- **Live spot price:** ' + migration.priceSol + ' SOL',
     '- **Total-supply FDV calculation:** ' + migration.marketCapSol + ' SOL',
     '- **Quote-reserve migration progress:** ' + (migration.progressBps / 100).toFixed(2) + '% (' + migration.quoteReserveSol + ' SOL reserve)',
     '- **DAMM v2 migration builder:** ' + (migration.migrationBuilderReady ? 'ready; ' + migration.migrationInstructionCount + ' instructions constructed' : 'not ready'),
-    '- **DAMM v2 migration transaction:** not submitted; pool remains below the 35 SOL threshold',
+    '- **DAMM v2 migration transaction:** not submitted; pool remains below the 30 SOL quote-reserve threshold',
     '',
     'The payer keypair was loaded from the DEVNET_TEST_KEYPAIR GitHub Actions secret, used only in process memory, and zeroed before exit. No keypair file or artifact was created.',
     '',
