@@ -16,6 +16,7 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 - [Meteora DBC integration](METEORA_DBC_INTEGRATION.md) — PoolConfig validation, pool decoding, fee state and graduation reads.
 - [Release gates](RELEASE_GATES.md) — security and Devnet evidence required before transactions are enabled.
 - [Production readiness](PRODUCTION_READINESS.md) — environment and deployment checks.
+- [Vercel deployment runbook](VERCEL_DEPLOYMENT_RUNBOOK.md) — Preview/Production deployment and smoke checks.
 - [UX system](FULL_SITE_UX_SYSTEM.md) — responsive behavior, content hierarchy and accessibility.
 
 ## User disclosures
