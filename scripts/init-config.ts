@@ -5,7 +5,7 @@ async function main() {
   if (!DBC_CONFIG_ADDRESS.trim()) {
     console.error('DBC_CONFIG_ADDRESS is empty.');
     console.error('A Meteora PoolConfig must be created by a partner-authorized wallet signer.');
-    console.error('This script intentionally does not load or create a PARTNER_PRIVATE_KEY secret.');
+    console.error('This script never loads a wallet secret or signs a transaction.');
     console.error('After an independently reviewed PoolConfig is created, set its public address in src/config/launchpad.ts and rerun this verification.');
     process.exitCode = 2;
     return;
