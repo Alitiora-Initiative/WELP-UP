@@ -21,10 +21,10 @@ jobs:
       HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
 
     steps:
-      - name: Check out main
+      - name: Check out the branch selected for this workflow run
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Verify persistent Devnet test signer secret is available
@@ -149,8 +149,10 @@ jobs:
           assert.equal(list.state, 'operational', 'GET /api/pools must be operational');
           assert.equal(list.configAddress, config, 'pool list must expose the tested PoolConfig');
           assert.equal(list.partnerFeeClaimer, process.env.PAYER_ADDRESS, 'Devnet API must report the persistent test PoolConfig fee claimer without replacing the Mainnet Trust Wallet constant');
-          assert.equal(Number(list.migrationQuoteThresholdSol), 35, 'Stage 1 harness must report its 35 SOL quote-reserve threshold');
-          assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
+          assert.equal(Number(list.migrationQuoteThresholdSol), 14.617236932, 'Stage 1 Blitz harness must report the exact SDK-derived quote reserve for the 18-to-35 SOL FDV profile');
+          assert.equal(Number(list.initialVirtualMarketCapSol), 18, 'Stage 1 Blitz initial FDV must match the 18 SOL target');
+          assert.equal(Number(list.graduationMarketCapSol), 35, 'Stage 1 Blitz migration FDV must match the 35 SOL target');
+          assert.equal(String(list.feeSchedule.reductionFactor), '246', 'pool list must expose the Meteora SDK-derived factor 246');
 
           const allPools = [...(list.new ?? []), ...(list.graduating ?? []), ...(list.graduated ?? [])];
           const listed = allPools.find((pool) => pool.baseMint === mint);
@@ -197,12 +199,15 @@ jobs:
           ].join('\n') + '\n');
           NODE
 
-      - name: Commit verified Devnet PoolConfig and public Devnet test record to main
+      - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch
         shell: bash
         env:
+          TARGET_BRANCH: ${{ github.ref_name }}
           CONFIG_ADDRESS: ${{ steps.e2e.outputs.config_address }}
           PAYER_ADDRESS: ${{ steps.e2e.outputs.payer_address }}
           CONFIG_SIGNATURE: ${{ steps.e2e.outputs.config_signature }}
+          TITAN_CONFIG_ADDRESS: ${{ steps.e2e.outputs.titan_config_address }}
+          TITAN_CONFIG_SIGNATURE: ${{ steps.e2e.outputs.titan_config_signature }}
           MINT: ${{ steps.e2e.outputs.mint }}
           POOL: ${{ steps.e2e.outputs.pool }}
           FIRST_BUY_SIGNATURE: ${{ steps.e2e.outputs.first_buy_signature }}
@@ -212,10 +217,14 @@ jobs:
           CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.creator_claim_signature }}
         run: |
           set -euo pipefail
-          if git show-ref --verify --quiet refs/heads/main; then
-            git switch main
+          if [[ -z "${TARGET_BRANCH:-}" ]]; then
+            echo "The workflow must be run from a named branch." >&2
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/heads/$TARGET_BRANCH"; then
+            git switch "$TARGET_BRANCH"
           else
-            git switch -c main
+            git switch --track -c "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -224,6 +233,7 @@ jobs:
           const path = 'public/launchpad/devnet-certifications.json';
           const required = [
             'CONFIG_ADDRESS',
+            'TITAN_CONFIG_ADDRESS',
             'PAYER_ADDRESS',
             'MINT',
             'POOL',
@@ -238,17 +248,25 @@ jobs:
           }
           const base58Address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
           const base58Signature = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
-          for (const key of ['CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL']) {
+          for (const key of ['CONFIG_ADDRESS', 'TITAN_CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL']) {
             if (!base58Address.test(process.env[key])) throw new Error('Invalid public address in Stage 1 output: ' + key);
           }
           for (const key of ['FIRST_BUY_SIGNATURE', 'BUY_SIGNATURE', 'SELL_SIGNATURE', 'PARTNER_CLAIM_SIGNATURE', 'CREATOR_CLAIM_SIGNATURE']) {
             if (!base58Signature.test(process.env[key])) throw new Error('Invalid transaction signature in Stage 1 output: ' + key);
+          }
+          for (const key of ['CONFIG_SIGNATURE', 'TITAN_CONFIG_SIGNATURE']) {
+            if (process.env[key] && !base58Signature.test(process.env[key])) throw new Error('Invalid optional config-creation transaction signature: ' + key);
           }
           const record = {
             status: 'passed',
             network: 'devnet',
             certifiedAt: new Date().toISOString(),
             poolConfigAddress: process.env.CONFIG_ADDRESS,
+            titanPoolConfigAddress: process.env.TITAN_CONFIG_ADDRESS,
+            tierProfiles: {
+              blitz: { initialMarketCapSol: '18', migrationMarketCapSol: '35', migrationQuoteThresholdLamports: '14617236932', migrationSupplyPercent: 41.76353409424863, totalTokenSupply: '1000000000', tokenDecimals: 6 },
+              titan: { initialMarketCapSol: '28', migrationMarketCapSol: '85', migrationQuoteThresholdLamports: '30995538807', migrationSupplyPercent: 36.46533977298574, totalTokenSupply: '1000000000', tokenDecimals: 6 },
+            },
             payerAddress: process.env.PAYER_ADDRESS,
             token: {
               name: 'WELP Devnet Stage 1',
@@ -258,6 +276,7 @@ jobs:
             poolAddress: process.env.POOL,
             transactions: {
               configCreation: process.env.CONFIG_SIGNATURE || null,
+              titanConfigCreation: process.env.TITAN_CONFIG_SIGNATURE || null,
               createPoolAndFirstBuy: process.env.FIRST_BUY_SIGNATURE,
               followUpBuy: process.env.BUY_SIGNATURE,
               sell: process.env.SELL_SIGNATURE,
@@ -286,18 +305,21 @@ jobs:
           else
             git commit -m "chore(launchpad): save verified Devnet DBC config"
           fi
-          git push origin main:main
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
 
       - name: Preserve repository branches after certification
         shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
           {
             echo ""
             echo "## Repository finalization"
             echo ""
-            echo "- Verified the Devnet DBC config was committed and pushed to main."
-            echo "- ACTIVE_CLUSTER remains devnet; MAINNET_DBC_CONFIG remains blank."
+            echo "- Verified both Blitz and Titan Devnet DBC configs were committed and pushed to $TARGET_BRANCH."
+            echo "- ACTIVE_CLUSTER remains devnet; MAINNET_DBC_CONFIG and MAINNET_TITAN_DBC_CONFIG remain blank."
             echo "- The Mainnet PARTNER_FEE_CLAIMER constant was not changed."
-            echo "- Remote branches were preserved; branch cleanup is reviewed separately."
+            echo "- Only the selected workflow branch was updated; main and other branches were not changed."
             echo "- ESLint, TypeScript, all Node tests and the Next.js production build passed."
           } >> "$GITHUB_STEP_SUMMARY"
