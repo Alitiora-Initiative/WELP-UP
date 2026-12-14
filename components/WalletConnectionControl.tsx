@@ -152,7 +152,7 @@ export function WalletConnectionControl() {
                   </p>
                 )}
                 <p className="wallet-picker-empty wallet-picker-handoff-note">
-                  On a phone, open WELP inside your wallet app. These links take you to the wallet's in-app browser; connect from there.
+                  On a phone, open WELP inside your wallet app. These links take you to the wallet&apos;s in-app browser; connect from there.
                 </p>
               </>
             )}
