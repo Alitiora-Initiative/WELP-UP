@@ -24,7 +24,7 @@ The quote thresholds are outputs of `buildCurveWithMarketCap`, not independent F
 
 The creator asked for decimal values 1 through 9. Current Meteora DBC program/SDK validation supports only **6–9**. The SDK `TokenDecimal` enum defines SIX, SEVEN, EIGHT and NINE, and its validator rejects values below 6. The user interface must not offer 1–5 as valid DBC choices.
 
-Token supply and decimals are encoded into the immutable PoolConfig. Every different Blitz supply/decimal combination, and every Titan decimal choice, needs a matching immutable config. A config built for one supply/decimal selection cannot be reused for another. The transaction must query `getMinimumBalanceForRentExemption` for the exact account size and include that cost before wallet approval.
+Token supply and decimals are encoded into the immutable PoolConfig. Each distinct supply/decimal combination therefore requires a separate immutable PoolConfig; a config must not be reused for another token selection. A config built for one supply/decimal selection cannot be reused for another. The transaction must query `getMinimumBalanceForRentExemption` for the exact account size and include that cost before wallet approval.
 
 Creator Studio currently previews tier, supply and decimals. It does not yet provision per-selection PoolConfigs or submit public launch transactions. Do not show success or call a coin launched until the actual wallet-signed transaction confirms and is read back from chain.
 
