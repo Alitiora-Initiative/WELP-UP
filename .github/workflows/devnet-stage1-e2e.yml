@@ -249,7 +249,7 @@ jobs:
             ...archive.certifications.filter((item) => item?.token?.mint !== record.token.mint),
           ].slice(0, 25);
           fs.mkdirSync('public/launchpad', { recursive: true });
-          fs.writeFileSync(path, JSON.stringify(archive, null, 2) + '\\n', { flag: 'w' });
+          fs.writeFileSync(path, JSON.stringify(archive, null, 2) + '\n', { flag: 'w' });
           NODE
           git add src/config/launchpad.ts package-lock.json public/launchpad/devnet-certifications.json
           if git diff --cached --quiet; then
