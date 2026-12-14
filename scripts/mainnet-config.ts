@@ -190,6 +190,13 @@ async function planTier(tier: WelpLaunchTier): Promise<void> {
       estimatedFundingGapSol: formatSol(Math.max(0, totalLamports - payerBalanceLamports)),
       feeCurrency: 'SOL',
       poolCreationFeeLamports: '10000000',
+      poolCreationFeePartnerLamports: built.poolCreationFeeSplit.partnerLamports,
+      poolCreationFeeMeteoraLamports: built.poolCreationFeeSplit.meteoraLamports,
+      dbcTradingFeeSplitOfGrossBps: {
+        meteoraProtocol: 2_000,
+        partnerFeeClaimer: 4_000,
+        tokenCreator: 4_000,
+      },
       poolCreationFeeNote: 'Separate from PoolConfig initialization; applies only when creating a token pool.',
       sendTransaction: false,
       note: 'No signing, account creation, SOL transfer or transaction submission occurs in plan mode.',
