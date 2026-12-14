@@ -140,17 +140,54 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('all transaction signing paths remain disabled until the release gate passes', () => {
+test('transaction capabilities remain read-only until the release gate passes', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
   assert.match(config, /launchTransactionsEnabled: false/);
-  assert.match(launchStudio, /Pool creation is not enabled yet/);
-  assert.match(warRoom, /disabled/);
-  assert.match(rewards, /Claim disabled/);
-  assert.match(portfolio, /disabled/);
+  assert.match(launchStudio, /Pool creation is not available yet/);
+  assert.match(launchStudio, /publishes token metadata only/);
+  assert.doesNotMatch(launchStudio, /initialBuy|First-buy preference/);
+  assert.match(warRoom, /Trading is not enabled yet/);
+  assert.match(warRoom, /Read-only preview/);
+  assert.doesNotMatch(warRoom, /Buy disabled|Sell disabled|wl-side-toggle|wl-trade-amount/);
+  assert.match(rewards, /Read-only\. No wallet approval will be requested\./);
+  assert.doesNotMatch(rewards, /Claim disabled/);
+  assert.match(portfolio, /Selling unavailable/);
+  assert.doesNotMatch(portfolio, /<button disabled[^>]*>.*Sell/s);
+});
+
+test('discovery does not advertise quick buys before trading is enabled', () => {
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  assert.doesNotMatch(discovery, /QUICK_BUY_PRESETS|wl-quickbuy|buySize|View Chart &amp; Trade|\?buy=/);
+  assert.match(discovery, /View token details/);
+  assert.match(discovery, /LEADING ACTIVE CURVE/);
+});
+
+test('browser wallet client and wallet picker follow the active WELP cluster', () => {
+  const providers = read('components/Providers.tsx');
+  const wallet = read('components/WalletConnectionControl.tsx');
+  assert.match(providers, /ACTIVE_CLUSTER/);
+  assert.match(providers, /getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
+  assert.match(providers, /walletSigner\(\{ chain: activeChain \}\)/);
+  assert.match(wallet, /ACTIVE_CHAIN/);
+  assert.match(wallet, /wallet\.chains\.includes\(ACTIVE_CHAIN\)/);
+  assert.match(wallet, /ACTIVE_NETWORK_LABEL/);
+});
+
+test('obsolete market-analysis routes are redirected and excluded from the public sitemap', () => {
+  const config = read('next.config.ts');
+  const sitemap = read('app/sitemap.ts');
+  const metadata = read('app/layout.tsx');
+  assert.match(config, /async redirects\(\)/);
+  assert.match(config, /'\/markets'/);
+  assert.match(config, /'\/signals'/);
+  assert.match(sitemap, /'\/coins'/);
+  assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/automation'|'\/agent'/);
+  assert.match(metadata, /Solana DBC Launchpad/);
+  assert.doesNotMatch(metadata, /Solana Market Console|Jupiter|market scanner/);
 });
 test('Stage 1 verifies disabled on-chain DBC dynamic fees using the initialized byte', () => {
   const e2e = read('scripts/devnet-e2e.ts');
