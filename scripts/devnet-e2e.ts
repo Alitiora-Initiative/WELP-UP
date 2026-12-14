@@ -14,6 +14,8 @@ import {
   deriveDbcPoolAddress,
   DynamicBondingCurveClient,
   getCurrentPoint,
+  getMigrationBaseToken,
+  getMigrationThresholdPrice,
   MigrationFeeOption,
   MigrationOption,
   SwapMode,
