@@ -321,7 +321,7 @@ async function createOrRecoverDbcConfig(
 
   const recovered = await findRecentVerifiedDbcConfig(connection, payer, client);
   if (recovered) {
-    process.stdout.write('Recovered and verified the existing Devnet PoolConfig: ' + recovered.address + '\\n');
+    process.stdout.write('Recovered and verified the existing Devnet PoolConfig: ' + recovered.address + '\n');
     return {
       ...recovered,
       reused: true,
