@@ -168,9 +168,10 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     if (config.enableFirstSwapWithMinFee !== 0) {
       unsupported.push('The PoolConfig enables the minimum-fee first-swap override, which conflicts with the 20% anti-sniper first-period fee.');
     }
-    if (config.migrationBaseThresholdRaw !== 0n) {
-      unsupported.push('The PoolConfig has a base-token migration threshold as well as the requested 35 SOL quote threshold.');
-    }
+    // Meteora's curve builder encodes a separate base-token migration amount
+    // as part of the curve/supply configuration. It is not a second graduation
+    // trigger: migration readiness is determined by the quote-reserve threshold.
+    // Do not reject a valid fixed-supply config merely because this is non-zero.
     if (config.partnerLiquidityVesting.vestingPercentage !== 0
       || config.creatorLiquidityVesting.vestingPercentage !== 0) {
       unsupported.push('The PoolConfig includes additional time-based vested LP allocations; the requested 50/50 locked split requires zero vested/claimable LP allocation.');
