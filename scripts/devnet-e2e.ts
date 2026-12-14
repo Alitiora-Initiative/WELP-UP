@@ -216,6 +216,8 @@ const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from(METEORA_DBC_POOL_CONFIG_DI
 
 function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, tier: 'blitz' | 'titan'): void {
   const expected = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
+  const expectedTokenSupply = expected.tokenSupply;
+  if (!expectedTokenSupply) throw new Error('Meteora SDK builder did not return token supply parameters.');
   if (!config.feeClaimer.equals(feeClaimer)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
@@ -259,8 +261,8 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
   if (!config.migrationBaseThreshold.eq(expectedMigrationBaseThreshold)) {
     throw new Error('The on-chain base-token migration threshold does not match the tier Meteora SDK calculation.');
   }
-  if (!config.preMigrationTokenSupply.eq(expected.tokenSupply.preMigrationTokenSupply)
-    || !config.postMigrationTokenSupply.eq(expected.tokenSupply.postMigrationTokenSupply)
+  if (!config.preMigrationTokenSupply.eq(expectedTokenSupply.preMigrationTokenSupply)
+    || !config.postMigrationTokenSupply.eq(expectedTokenSupply.postMigrationTokenSupply)
     || config.tokenDecimal !== expected.tokenDecimal) {
     throw new Error('The on-chain raw supply and decimals do not match the tier Meteora SDK output.');
   }
