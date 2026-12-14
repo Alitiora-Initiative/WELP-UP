@@ -233,8 +233,9 @@ async function createAndVerifyDbcConfig(
     // PoolConfig stores DynamicFeeConfig as an inline struct even when disabled.
     // The on-chain `initialized` byte (0 = disabled, 1 = enabled) is the source of truth;
     // checking whether the object is non-null incorrectly rejects valid disabled configs.
-    if (Number(confirmed.poolFees.dynamicFee?.initialized ?? 0) !== 0) {
-      throw new Error('A separate volatility fee is enabled on-chain; expected dynamicFee.initialized to be 0.');
+    const dynamicFee = confirmed.poolFees.dynamicFee;
+    if (!dynamicFee || dynamicFee.initialized !== 0) {
+      throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
     }
     if (confirmed.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
     if (confirmed.migrationQuoteThreshold.toString() !== '35000000000') throw new Error('The on-chain graduation quote threshold is not exactly 35 SOL.');
