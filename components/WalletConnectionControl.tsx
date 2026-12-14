@@ -44,11 +44,25 @@ export function WalletConnectionControl() {
     };
   }, [pickerOpen]);
 
-  function openInTrustWallet() {
-    const deepLink = new URL('https://link.trustwallet.com/open_url');
-    deepLink.searchParams.set('coin_id', '501');
-    deepLink.searchParams.set('url', window.location.href);
-    window.location.assign(deepLink.toString());
+  function openInMobileWallet(wallet: 'trust' | 'phantom' | 'solflare') {
+    const currentUrl = window.location.href;
+    const appOrigin = window.location.origin;
+    let deepLink: string;
+
+    if (wallet === 'trust') {
+      const url = new URL('https://link.trustwallet.com/open_url');
+      url.searchParams.set('coin_id', '501');
+      url.searchParams.set('url', currentUrl);
+      deepLink = url.toString();
+    } else {
+      const encodedUrl = encodeURIComponent(currentUrl);
+      const encodedOrigin = encodeURIComponent(appOrigin);
+      deepLink = wallet === 'phantom'
+        ? `https://phantom.com/ul/browse/${encodedUrl}?ref=${encodedOrigin}`
+        : `https://solflare.com/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+    }
+
+    window.location.assign(deepLink);
   }
 
   function connectWallet(wallet: (typeof wallets)[number]) {
@@ -137,11 +151,16 @@ export function WalletConnectionControl() {
                     No wallet supporting {ACTIVE_NETWORK_LABEL} is currently available in this browser. On iPhone, open WELP inside the wallet app, or use a Solana wallet that supports the selected network.
                   </p>
                 )}
-                <button className="wallet-trust-open" type="button" onClick={openInTrustWallet}>
-                  Open this page in Trust Wallet <ExternalLink size={14} />
-                </button>
+                <p className="wallet-picker-empty wallet-picker-handoff-note">
+                  On a phone, open WELP inside your wallet app. These links take you to the wallet's in-app browser; connect from there.
+                </p>
               </>
             )}
+            <div className="wallet-mobile-links" aria-label="Open WELP in a mobile wallet">
+              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('phantom')}>Phantom <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('solflare')}>Solflare <ExternalLink size={13} /></button>
+            </div>
             <p className="wallet-picker-note">
               Wallets are discovered from this browser. WELP does not request seed phrases or private keys.
             </p>
