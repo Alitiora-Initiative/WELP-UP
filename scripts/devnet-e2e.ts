@@ -372,14 +372,38 @@ async function createOrRecoverDbcConfig(
 
   if (configuredAddress) {
     const config = await client.state.getPoolConfig(new PublicKey(configuredAddress));
-    if (!config) throw new Error('DEVNET_DBC_CONFIG is set, but its on-chain PoolConfig account could not be read; refusing to replace it.');
-    assertWelpPoolConfig(config, payer.publicKey, tier);
-    return {
-      address: configuredAddress,
-      signature: null,
-      reused: true,
-      feeSplit: built.poolCreationFeeSplit,
-    };
+    if (!config) throw new Error('The configured Devnet PoolConfig address does not decode on-chain; refusing to overwrite an unreadable account.');
+
+    const expectedThreshold = built.config.migrationQuoteThreshold.toString();
+    if (config.migrationQuoteThreshold.toString() === expectedThreshold) {
+      assertWelpPoolConfig(config, payer.publicKey, tier);
+      return {
+        address: configuredAddress,
+        signature: null,
+        reused: true,
+        feeSplit: built.poolCreationFeeSplit,
+      };
+    }
+
+    // Preserve historical Devnet proofs, but do not keep using the previous
+    // 35 SOL quote-reserve profile (or a different current tier) as the new
+    // original-FDV Blitz/Titan profile.
+    const recognizedWelpIdentity = config.feeClaimer.equals(payer.publicKey)
+      && config.quoteMint.equals(NATIVE_MINT)
+      && config.migrationOption === MigrationOption.MET_DAMM_V2
+      && config.poolCreationFee.toString() === '10000000'
+      && config.creatorTradingFeePercentage === 50
+      && config.collectFeeMode === CollectFeeMode.QuoteToken;
+    const knownTierThresholds = ['14617236932', '30995538807', '35000000000'];
+    if (recognizedWelpIdentity && knownTierThresholds.includes(config.migrationQuoteThreshold.toString())) {
+      process.stdout.write(
+        'Skipping superseded or other-tier Devnet PoolConfig ' + configuredAddress +
+        '; creating or recovering the exact ' + tier.toUpperCase() + ' SDK profile.\\n',
+      );
+    } else {
+      // Unknown config mismatch: fail closed, do not silently replace it.
+      assertWelpPoolConfig(config, payer.publicKey, tier);
+    }
   }
 
   const recovered = await findRecentVerifiedDbcConfig(connection, payer, client, tier);

@@ -10,7 +10,7 @@ export type WelpLaunchTier = 'blitz' | 'titan';
 
 export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
-export const DEVNET_DBC_CONFIG = ''; // Blitz profile
+export const DEVNET_DBC_CONFIG = 'G5KJkM5DpTQuoStqSjT5RjCUtYCpFMZf3oD1d3PNJVn4'; // Previous Stage 1 config; replaced after exact Blitz certification
 export const DEVNET_TITAN_DBC_CONFIG = '';
 export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
