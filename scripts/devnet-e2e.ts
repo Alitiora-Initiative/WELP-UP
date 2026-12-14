@@ -343,7 +343,7 @@ async function findRecentVerifiedDbcConfig(
         && config.poolCreationFee.toString() === '10000000'
         && config.creatorTradingFeePercentage === 50
         && config.collectFeeMode === CollectFeeMode.QuoteToken
-        && ['30000000000', '85000000000', '35000000000'].includes(observedThreshold);
+        && ['14617236932', '30995538807', '35000000000'].includes(observedThreshold);
       if (isKnownWelpConfig && config.migrationQuoteThreshold.toString() !== expectedThreshold) {
         process.stdout.write('Skipping a previously verified but different WELP tier config: ' + address + '\\n');
         continue;
@@ -677,7 +677,7 @@ async function performSwap(params: {
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const pool = await client.state.getPool(poolAddress);
   if (!pool) throw new Error('The test DBC pool could not be read before swap.');
-  if (pool.poolState.isMigrated === 1) throw new Error('The Blitz test pool unexpectedly migrated before reaching its 30 SOL quote-reserve threshold.');
+  if (pool.poolState.isMigrated === 1) throw new Error('The Blitz test pool unexpectedly migrated before reaching its 14.617236932 SOL quote-reserve threshold.');
 
   const config = await client.state.getPoolConfig(pool.poolState.config);
   if (!config) throw new Error('The test pool DBC config could not be read.');
@@ -779,7 +779,7 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   const account = await connection.getAccountInfo(poolAddress, 'confirmed');
   if (!account) throw new Error('The live DBC pool account could not be fetched for price/progress verification.');
 
-  const threshold = 30_000_000_000n;
+  const threshold = 14_617_236_932n;
   const decoded = decodeMeteoraPoolTelemetry(
     poolAddress.toBase58(),
     account.owner.toBase58(),
@@ -905,7 +905,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Pool-creation fee target:** 0.01 SOL (0.009 SOL partner / 0.001 SOL Meteora allocation basis)',
     '- **QuoteToken trading-fee allocation:** 50% creator / 50% partner',
     '- **Fee schedule:** 20% starting fee, 120 one-slot periods, reduction factor 247 (approximately 0.9945% at period 120)',
-    '- **Graduation quote-reserve threshold:** 30 SOL (Blitz: 9.375 SOL initial FDV to 150 SOL migration FDV)',
+    '- **Graduation quote-reserve threshold:** 14.617236932 SOL (Blitz: 18 SOL initial FDV to 35 SOL migration FDV)',
     '- **Live spot price:** ' + migration.priceSol + ' SOL',
     '- **Total-supply FDV calculation:** ' + migration.marketCapSol + ' SOL',
     '- **Quote-reserve migration progress:** ' + (migration.progressBps / 100).toFixed(2) + '% (' + migration.quoteReserveSol + ' SOL reserve)',

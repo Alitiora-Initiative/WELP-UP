@@ -52,9 +52,9 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
-  assert.match(config, /migrationQuoteThresholdLamports: '30000000000'/);
-  assert.match(config, /initialVirtualMarketCapTargetSol: '9[.]375'/);
-  assert.match(config, /graduationMarketCapTargetSol: '150'/);
+  assert.match(config, /migrationQuoteThresholdLamports: '14617236932'/);
+  assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
+  assert.match(config, /graduationMarketCapTargetSol: '35'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);

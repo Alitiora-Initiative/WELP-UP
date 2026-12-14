@@ -19,17 +19,17 @@ export type WelpTokenDecimals = 6 | 7 | 8 | 9;
 
 export const WELP_LAUNCH_TIERS = Object.freeze({
   blitz: Object.freeze({
-    initialMarketCapSol: '9.375',
-    migrationMarketCapSol: '150',
-    migrationQuoteThresholdLamports: '30000000000',
-    migrationSupplyPercent: 20,
+    initialMarketCapSol: '18',
+    migrationMarketCapSol: '35',
+    migrationQuoteThresholdLamports: '14617236932',
+    migrationSupplyPercent: 41.76353409424863,
     maxTokenSupply: 1_000_000_000,
   }),
   titan: Object.freeze({
-    initialMarketCapSol: '26.5625',
-    migrationMarketCapSol: '425',
-    migrationQuoteThresholdLamports: '85000000000',
-    migrationSupplyPercent: 20,
+    initialMarketCapSol: '28',
+    migrationMarketCapSol: '85',
+    migrationQuoteThresholdLamports: '30995538807',
+    migrationSupplyPercent: 36.46533977298574,
     maxTokenSupply: 1_000_000_000,
     fixedTokenSupply: 1_000_000_000,
   }),

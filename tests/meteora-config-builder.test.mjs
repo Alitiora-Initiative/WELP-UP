@@ -5,19 +5,19 @@ import {
   WELP_LAUNCH_TIERS,
 } from '../lib/launchpad/meteora-config.ts';
 
-test('Meteora SDK derives exactly 30 SOL for the 16x Blitz market-cap pair', () => {
+test('Meteora SDK derives the 18-to-35 SOL Blitz FDV pair', () => {
   const built = buildWelpCurveConfig({ tier: 'blitz' });
-  assert.equal(built.initialMarketCapSol.toString(), '9.375');
-  assert.equal(built.migrationMarketCapSol.toString(), '150');
-  assert.equal(built.config.migrationQuoteThreshold.toString(), '30000000000');
-  assert.equal(built.migrationSupplyPercent, 20);
+  assert.equal(built.initialMarketCapSol.toString(), '18');
+  assert.equal(built.migrationMarketCapSol.toString(), '35');
+  assert.equal(built.config.migrationQuoteThreshold.toString(), '14617236932');
+  assert.ok(Math.abs(built.migrationSupplyPercent - 36.46533977298574) < 1e-12);
 });
 
-test('Meteora SDK derives exactly 85 SOL for the 16x Titan market-cap pair', () => {
+test('Meteora SDK derives the 28-to-85 SOL Titan FDV pair', () => {
   const built = buildWelpCurveConfig({ tier: 'titan' });
-  assert.equal(built.initialMarketCapSol.toString(), '26.5625');
-  assert.equal(built.migrationMarketCapSol.toString(), '425');
-  assert.equal(built.config.migrationQuoteThreshold.toString(), '85000000000');
+  assert.equal(built.initialMarketCapSol.toString(), '28');
+  assert.equal(built.migrationMarketCapSol.toString(), '85');
+  assert.equal(built.config.migrationQuoteThreshold.toString(), '30995538807');
   assert.equal(built.migrationSupplyPercent, 20);
 });
 
@@ -29,7 +29,7 @@ test('Blitz supports creator-selected supplies and Meteora-supported decimals 6 
       assert.equal(built.config.tokenDecimal, tokenDecimals);
       assert.equal(built.config.tokenSupply.preMigrationTokenSupply.toString(), expectedRaw.toString());
       assert.equal(built.config.tokenSupply.postMigrationTokenSupply.toString(), expectedRaw.toString());
-      assert.equal(built.config.migrationQuoteThreshold.toString(), '30000000000');
+      assert.equal(built.config.migrationQuoteThreshold.toString(), '14617236932');
       assert.equal(built.migrationSupplyPercent, 20);
     }
   }
@@ -38,7 +38,7 @@ test('Blitz supports creator-selected supplies and Meteora-supported decimals 6 
 test('Titan retains the exact 85 SOL threshold at every Meteora-supported decimal choice', () => {
   for (const tokenDecimals of [6, 7, 8, 9]) {
     const built = buildWelpCurveConfig({ tier: 'titan', totalTokenSupply: 1_000_000_000, tokenDecimals });
-    assert.equal(built.config.migrationQuoteThreshold.toString(), '85000000000');
+    assert.equal(built.config.migrationQuoteThreshold.toString(), '30995538807');
     assert.equal(built.config.tokenDecimal, tokenDecimals);
     assert.equal(built.migrationSupplyPercent, 20);
   }
@@ -69,8 +69,8 @@ test('Meteora decimal and supply limits reject unsupported selections', () => {
 });
 
 test('WELP launch tiers retain exact quote-reserve targets', () => {
-  assert.equal(WELP_LAUNCH_TIERS.blitz.migrationQuoteThresholdLamports, '30000000000');
-  assert.equal(WELP_LAUNCH_TIERS.titan.migrationQuoteThresholdLamports, '85000000000');
+  assert.equal(WELP_LAUNCH_TIERS.blitz.migrationQuoteThresholdLamports, '14617236932');
+  assert.equal(WELP_LAUNCH_TIERS.titan.migrationQuoteThresholdLamports, '30995538807');
 });
 
 test('pool creation fee is 0.01 SOL with the declared 90/10 partner/protocol split', () => {

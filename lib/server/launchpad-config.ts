@@ -181,10 +181,10 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       unsupported.push('The PoolConfig includes additional time-based vested LP allocations; the requested 50/50 locked split requires zero vested/claimable LP allocation.');
     }
     if (!matchesSolTarget(curveMarketCaps.initialVirtualMarketCapSol, LAUNCHPAD_TARGETS.initialVirtualMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig sqrt_start_price must match the 9.375 SOL Blitz initial FDV within 1 basis point.');
+      unsupported.push('The PoolConfig sqrt_start_price must match the 18 SOL Blitz initial FDV within 1 basis point.');
     }
     if (!matchesSolTarget(curveMarketCaps.graduationMarketCapSol, LAUNCHPAD_TARGETS.graduationMarketCapTargetSol)) {
-      unsupported.push('The PoolConfig migration_sqrt_price must match the 150 SOL Blitz migration FDV within 1 basis point.');
+      unsupported.push('The PoolConfig migration_sqrt_price must match the 35 SOL Blitz migration FDV within 1 basis point.');
     }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
     if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
@@ -221,7 +221,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 1% terminal fee and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
-      unsupported.push('The PoolConfig migration quote threshold is not exactly 30 SOL for the Stage 1 Blitz profile.');
+      unsupported.push('The PoolConfig migration quote threshold is not exactly the SDK-derived 14.617236932 SOL for the 18-to-35 SOL Blitz profile.');
     }
     if (ACTIVE_CLUSTER === 'mainnet-beta' && configuredClaimer && configuredClaimer !== config.feeClaimer) {
       unsupported.push('PARTNER_FEE_CLAIMER does not match the fee claimer decoded from PoolConfig.');

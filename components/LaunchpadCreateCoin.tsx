@@ -179,10 +179,11 @@ export function LaunchpadCreateCoin() {
               <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => setTokenSupply(event.target.value)} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
             </div>
             <div className="wl-cost-summary">
-              <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '9.375 SOL' : '26.5625 SOL'}</b></div>
-              <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '150 SOL' : '425 SOL'}</b></div>
-              <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '30 SOL' : '85 SOL'}</b></div>
-              <div><span>Target price / FDV climb</span><b>16× · 80/20 supply</b></div>
+              <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
+              <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
+              <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
+              <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
+              <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
               <p>Meteora DBC supports 6–9 base decimals only. Each distinct supply/decimal selection needs a matching immutable PoolConfig and its own rent estimate. This is a preview; it does not create a config, mint or pool.</p>
             </div>
           </section>
