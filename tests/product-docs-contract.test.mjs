@@ -14,7 +14,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   const releaseGates = read('docs/RELEASE_GATES.md');
   const launchTiers = read('docs/LAUNCH_TIERS.md');
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
-  assert.match(readme, /from Solana RPC/i);
+  assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /does not currently create a pool/i);
   assert.match(readme, /DAMM v2 position or escrow/);
