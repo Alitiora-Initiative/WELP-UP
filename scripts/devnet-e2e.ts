@@ -910,7 +910,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Total-supply FDV calculation:** ' + migration.marketCapSol + ' SOL',
     '- **Quote-reserve migration progress:** ' + (migration.progressBps / 100).toFixed(2) + '% (' + migration.quoteReserveSol + ' SOL reserve)',
     '- **DAMM v2 migration builder:** ' + (migration.migrationBuilderReady ? 'ready; ' + migration.migrationInstructionCount + ' instructions constructed' : 'not ready'),
-    '- **DAMM v2 migration transaction:** not submitted; pool remains below the 30 SOL quote-reserve threshold',
+    '- **DAMM v2 migration transaction:** not submitted; pool remains below the 14.617236932 SOL quote-reserve threshold',
     '',
     'The payer keypair was loaded from the DEVNET_TEST_KEYPAIR GitHub Actions secret, used only in process memory, and zeroed before exit. No keypair file or artifact was created.',
     '',

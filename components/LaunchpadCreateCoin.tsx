@@ -213,8 +213,8 @@ export function LaunchpadCreateCoin() {
               <div><dt>Bonding curve</dt><dd>Meteora DBC</dd></div>
               <div><dt>Graduation</dt><dd>DAMM v2</dd></div>
               <div><dt>Quote token</dt><dd>Native SOL / WSOL</dd></div>
-              <div><dt>Blitz migration target</dt><dd>30 SOL quote reserve</dd></div>
-              <div><dt>Titan migration target</dt><dd>85 SOL quote reserve</dd></div>
+              <div><dt>Blitz quote-reserve threshold</dt><dd>14.617236932 SOL</dd></div>
+              <div><dt>Titan quote-reserve threshold</dt><dd>30.995538807 SOL</dd></div>
               <div><dt>Fee schedule target</dt><dd>20% → ~0.9945% / 120 slots</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>

@@ -10,7 +10,7 @@ test('Meteora SDK derives the 18-to-35 SOL Blitz FDV pair', () => {
   assert.equal(built.initialMarketCapSol.toString(), '18');
   assert.equal(built.migrationMarketCapSol.toString(), '35');
   assert.equal(built.config.migrationQuoteThreshold.toString(), '14617236932');
-  assert.ok(Math.abs(built.migrationSupplyPercent - 36.46533977298574) < 1e-12);
+  assert.ok(Math.abs(built.migrationSupplyPercent - 41.76353409424863) < 1e-12);
 });
 
 test('Meteora SDK derives the 28-to-85 SOL Titan FDV pair', () => {

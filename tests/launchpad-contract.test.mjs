@@ -266,7 +266,7 @@ test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and
   assert.match(builder, /getPercentageSupplyOnMigration/);
   assert.doesNotMatch(builder, /config\.migrationQuoteThreshold\s*=/);
   assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
-  assert.match(meteora, /30 SOL quote-reserve/);
+  assert.match(meteora, /14[.]617236932 SOL/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });
