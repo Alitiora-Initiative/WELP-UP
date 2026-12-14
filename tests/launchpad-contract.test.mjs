@@ -260,8 +260,8 @@ test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and
   const builder = read('lib/launchpad/meteora-config.ts');
   const apiVerifier = read('lib/server/launchpad-config.ts');
   const config = read('src/config/launchpad.ts');
-  assert.match(tiers, /Blitz[\s\S]*30 SOL quote-reserve[\s\S]*9\.375 SOL[\s\S]*150 SOL/);
-  assert.match(tiers, /Titan[\s\S]*85 SOL quote-reserve[\s\S]*26\.5625 SOL[\s\S]*425 SOL/);
+  assert.match(tiers, /Blitz[\s\S]*18 SOL[\s\S]*35 SOL[\s\S]*14\.617236932 SOL/);
+  assert.match(tiers, /Titan[\s\S]*28 SOL[\s\S]*85 SOL[\s\S]*30\.995538807 SOL/);
   assert.match(tiers, /6, 7, 8 or 9/);
   assert.match(tiers, /separate immutable PoolConfig/i);
   assert.match(builder, /getPercentageSupplyOnMigration/);
