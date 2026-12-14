@@ -47,7 +47,7 @@ Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 - `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` are public PoolConfig addresses and must be independently verified for their respective clusters.
 - `PARTNER_FEE_CLAIMER` is a public address. It is not a private key.
 
-Do not add a wallet private key, seed phrase, `PARTNER_PRIVATE_KEY` or Helius credential to browser-visible environment variables.
+Do not add a wallet private key, seed phrase or Helius credential to browser-visible environment variables.
 
 ## Development
 
