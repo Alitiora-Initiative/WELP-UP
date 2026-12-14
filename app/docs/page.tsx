@@ -18,6 +18,7 @@ const groups = [
       ['LIMITS.md', 'Current capabilities and limits', 'What the current release reads, prepares and deliberately does not execute.'],
       ['WHITEPAPER.md', 'Technical whitepaper', 'Meteora DBC, DAMM v2 graduation, data sources and protocol risks.'],
       ['docs/METEORA_DBC_INTEGRATION.md', 'Meteora DBC integration', 'PoolConfig validation, pool decoding, fee telemetry and migration state.'],
+      ['docs/LAUNCH_TIERS.md', 'Blitz & Titan launch tiers', 'Future Mainnet FDV targets, custom-supply feasibility and independent configuration gates.'],
       ['docs/ARCHITECTURE.md', 'Application architecture', 'Solana RPC, Helius DAS, Pinata, wallet connection and route boundaries.'],
     ],
   },
