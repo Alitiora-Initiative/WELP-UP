@@ -205,6 +205,8 @@ jobs:
           CONFIG_ADDRESS: ${{ steps.e2e.outputs.config_address }}
           PAYER_ADDRESS: ${{ steps.e2e.outputs.payer_address }}
           CONFIG_SIGNATURE: ${{ steps.e2e.outputs.config_signature }}
+          TITAN_CONFIG_ADDRESS: ${{ steps.e2e.outputs.titan_config_address }}
+          TITAN_CONFIG_SIGNATURE: ${{ steps.e2e.outputs.titan_config_signature }}
           MINT: ${{ steps.e2e.outputs.mint }}
           POOL: ${{ steps.e2e.outputs.pool }}
           FIRST_BUY_SIGNATURE: ${{ steps.e2e.outputs.first_buy_signature }}
@@ -226,6 +228,7 @@ jobs:
           const path = 'public/launchpad/devnet-certifications.json';
           const required = [
             'CONFIG_ADDRESS',
+            'TITAN_CONFIG_ADDRESS',
             'PAYER_ADDRESS',
             'MINT',
             'POOL',
@@ -240,7 +243,7 @@ jobs:
           }
           const base58Address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
           const base58Signature = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
-          for (const key of ['CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL']) {
+          for (const key of ['CONFIG_ADDRESS', 'TITAN_CONFIG_ADDRESS', 'PAYER_ADDRESS', 'MINT', 'POOL']) {
             if (!base58Address.test(process.env[key])) throw new Error('Invalid public address in Stage 1 output: ' + key);
           }
           for (const key of ['FIRST_BUY_SIGNATURE', 'BUY_SIGNATURE', 'SELL_SIGNATURE', 'PARTNER_CLAIM_SIGNATURE', 'CREATOR_CLAIM_SIGNATURE']) {
@@ -251,6 +254,7 @@ jobs:
             network: 'devnet',
             certifiedAt: new Date().toISOString(),
             poolConfigAddress: process.env.CONFIG_ADDRESS,
+            titanPoolConfigAddress: process.env.TITAN_CONFIG_ADDRESS,
             payerAddress: process.env.PAYER_ADDRESS,
             token: {
               name: 'WELP Devnet Stage 1',
@@ -260,6 +264,7 @@ jobs:
             poolAddress: process.env.POOL,
             transactions: {
               configCreation: process.env.CONFIG_SIGNATURE || null,
+              titanConfigCreation: process.env.TITAN_CONFIG_SIGNATURE || null,
               createPoolAndFirstBuy: process.env.FIRST_BUY_SIGNATURE,
               followUpBuy: process.env.BUY_SIGNATURE,
               sell: process.env.SELL_SIGNATURE,
@@ -297,8 +302,8 @@ jobs:
             echo ""
             echo "## Repository finalization"
             echo ""
-            echo "- Verified the Devnet DBC config was committed and pushed to main."
-            echo "- ACTIVE_CLUSTER remains devnet; MAINNET_DBC_CONFIG remains blank."
+            echo "- Verified both Blitz and Titan Devnet DBC configs were committed and pushed to main."
+            echo "- ACTIVE_CLUSTER remains devnet; MAINNET_DBC_CONFIG and MAINNET_TITAN_DBC_CONFIG remain blank."
             echo "- The Mainnet PARTNER_FEE_CLAIMER constant was not changed."
             echo "- Remote branches were preserved; branch cleanup is reviewed separately."
             echo "- ESLint, TypeScript, all Node tests and the Next.js production build passed."

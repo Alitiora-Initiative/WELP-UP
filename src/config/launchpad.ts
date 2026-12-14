@@ -9,8 +9,10 @@ export type SolanaCluster = 'devnet' | 'mainnet-beta';
 
 export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
-export const DEVNET_DBC_CONFIG = '';
-export const MAINNET_DBC_CONFIG = '';
+export const DEVNET_DBC_CONFIG = ''; // Blitz profile
+export const DEVNET_TITAN_DBC_CONFIG = '';
+export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
+export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
 export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): string {

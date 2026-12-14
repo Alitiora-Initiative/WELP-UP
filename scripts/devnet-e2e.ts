@@ -212,8 +212,8 @@ type Stage1PoolConfig = NonNullable<
 
 const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR);
 
-function assertStage1PoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey): void {
-  const expected = buildWelpCurveConfig({ tier: 'blitz', totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
+function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, tier: 'blitz' | 'titan'): void {
+  const expected = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
   if (!config.feeClaimer.equals(feeClaimer)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
@@ -230,24 +230,24 @@ function assertStage1PoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey)
     throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
   }
   if (config.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
-  if (config.migrationQuoteThreshold.toString() !== '30000000000') throw new Error('The on-chain Blitz quote-reserve threshold is not exactly 30 SOL.');
+  if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold does not match the exact Meteora SDK result.');
   if (config.tokenDecimal !== 6 || !config.tokenSupply
     || config.tokenSupply.preMigrationTokenSupply.toString() !== '1000000000000000'
     || config.tokenSupply.postMigrationTokenSupply.toString() !== '1000000000000000') {
-    throw new Error('The Stage 1 test PoolConfig must be fixed at one billion SPL tokens and six decimals.');
+    throw new Error('The verified WELP Devnet tier config must be fixed at one billion SPL tokens and six decimals.');
   }
   if (!config.migrationBaseThreshold || config.migrationBaseThreshold.isZero()
     || config.migrationBaseThreshold.gte(config.tokenSupply.preMigrationTokenSupply)) {
     throw new Error('The SDK-derived base-token migration threshold must be positive and smaller than the configured supply.');
   }
   if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expected.migrationSqrtPrice)) {
-    throw new Error('The on-chain start and migration prices do not match the Meteora SDK output.');
+    throw new Error('The on-chain start and migration prices do not match the tier Meteora SDK output.');
   }
   const expectedCurve = expected.curve.filter((point) => !point.liquidity.isZero());
   const actualCurve = config.curve.filter((point) => !point.liquidity.isZero());
   if (actualCurve.length !== expectedCurve.length || actualCurve.some((point, index) =>
     !point.sqrtPrice.eq(expectedCurve[index].sqrtPrice) || !point.liquidity.eq(expectedCurve[index].liquidity))) {
-    throw new Error('The on-chain curve liquidity points do not exactly match the Meteora SDK output.');
+    throw new Error('The on-chain curve liquidity points do not exactly match the tier Meteora SDK output.');
   }
   if (config.creatorTradingFeePercentage !== 50) throw new Error('The on-chain creator/partner QuoteToken fee split is not 50/50.');
   if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The on-chain fee collection mode is not QuoteToken.');
@@ -257,6 +257,7 @@ async function findRecentVerifiedDbcConfig(
   connection: Connection,
   payer: Keypair,
   client: DynamicBondingCurveClient,
+  tier: 'blitz' | 'titan',
 ): Promise<{ address: string; signature: string } | null> {
   // Recover a config created by a previous interrupted run before paying to create another.
   const recentSignatures = await connection.getSignaturesForAddress(
@@ -318,7 +319,19 @@ async function findRecentVerifiedDbcConfig(
         process.stdout.write('Skipping superseded 35 SOL Devnet PoolConfig: ' + address + '\\n');
         continue;
       }
-      assertStage1PoolConfig(config, payer.publicKey);
+      const expectedThreshold = buildWelpCurveConfig({ tier }).config.migrationQuoteThreshold.toString();
+      const isKnownWelpConfig = config.feeClaimer.equals(payer.publicKey)
+        && config.quoteMint.equals(NATIVE_MINT)
+        && config.migrationOption === MigrationOption.MET_DAMM_V2
+        && config.poolCreationFee.toString() === '10000000'
+        && config.creatorTradingFeePercentage === 50
+        && config.collectFeeMode === CollectFeeMode.QuoteToken
+        && ['30000000000', '85000000000', '35000000000'].includes(config.migrationQuoteThreshold.toString());
+      if (isKnownWelpConfig && config.migrationQuoteThreshold.toString() !== expectedThreshold) {
+        process.stdout.write('Skipping a previously verified but different WELP tier config: ' + address + '\\n');
+        continue;
+      }
+      assertWelpPoolConfig(config, payer.publicKey, tier);
       return { address, signature };
     }
   }
@@ -330,19 +343,20 @@ async function createOrRecoverDbcConfig(
   connection: Connection,
   payer: Keypair,
   configuredAddress: string,
+  tier: 'blitz' | 'titan',
 ): Promise<{
   address: string;
   signature: string | null;
   reused: boolean;
   feeSplit: { partnerLamports: string; meteoraLamports: string };
 }> {
-  const built = buildWelpCurveConfig();
+  const built = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 });
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
 
   if (configuredAddress) {
     const config = await client.state.getPoolConfig(new PublicKey(configuredAddress));
     if (!config) throw new Error('DEVNET_DBC_CONFIG is set, but its on-chain PoolConfig account could not be read; refusing to replace it.');
-    assertStage1PoolConfig(config, payer.publicKey);
+    assertWelpPoolConfig(config, payer.publicKey, tier);
     return {
       address: configuredAddress,
       signature: null,
@@ -351,7 +365,7 @@ async function createOrRecoverDbcConfig(
     };
   }
 
-  const recovered = await findRecentVerifiedDbcConfig(connection, payer, client);
+  const recovered = await findRecentVerifiedDbcConfig(connection, payer, client, tier);
   if (recovered) {
     process.stdout.write('Recovered and verified the existing Devnet PoolConfig: ' + recovered.address + '\n');
     return {
@@ -376,7 +390,7 @@ async function createOrRecoverDbcConfig(
 
     const confirmed = await client.state.getPoolConfig(configKeypair.publicKey);
     if (!confirmed) throw new Error('The newly created Meteora PoolConfig could not be read back from Devnet.');
-    assertStage1PoolConfig(confirmed, payer.publicKey);
+    assertWelpPoolConfig(confirmed, payer.publicKey, tier);
 
     return {
       address: configKeypair.publicKey.toBase58(),
@@ -520,15 +534,14 @@ async function findRecentVerifiedDbcPool(
   return matches[0] ?? null;
 }
 
-async function saveVerifiedDevnetConfig(address: string): Promise<void> {
+async function saveVerifiedDevnetConfig(address: string, tier: 'blitz' | 'titan'): Promise<void> {
   let source = await readFile(CONFIG_PATH, 'utf8');
-  const current = source.match(/export const DEVNET_DBC_CONFIG = '([^']*)';/);
-  if (!current) throw new Error('Could not find DEVNET_DBC_CONFIG in src/config/launchpad.ts.');
+  const constantName = tier === 'blitz' ? 'DEVNET_DBC_CONFIG' : 'DEVNET_TITAN_DBC_CONFIG';
+  const pattern = new RegExp('export const ' + constantName + " = '([^']*)';");
+  const current = source.match(pattern);
+  if (!current) throw new Error('Could not find ' + constantName + ' in src/config/launchpad.ts.');
   if (current[1] === address) return;
-  source = source.replace(
-    /export const DEVNET_DBC_CONFIG = '[^']*';/,
-    "export const DEVNET_DBC_CONFIG = '" + address + "';",
-  );
+  source = source.replace(pattern, 'export const ' + constantName + " = '" + address + "';");
   await writeFile(CONFIG_PATH, source, 'utf8');
 }
 
@@ -798,6 +811,9 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     payerAddress: string;
     configSignature: string | null;
     configReused: boolean;
+    titanConfigAddress: string;
+    titanConfigSignature: string | null;
+    titanConfigReused: boolean;
     mint: string;
     pool: string;
     firstBuySignature: string;
@@ -822,6 +838,9 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
       'pool=' + result.pool,
       'config_signature=' + (result.configSignature ?? ''),
       'config_reused=' + String(result.configReused),
+      'titan_config_address=' + result.titanConfigAddress,
+      'titan_config_signature=' + (result.titanConfigSignature ?? ''),
+      'titan_config_reused=' + String(result.titanConfigReused),
       'first_buy_signature=' + result.firstBuySignature,
       'buy_signature=' + result.buySignature,
       'sell_signature=' + result.sellSignature,
@@ -853,9 +872,11 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Persistent Devnet test signer / Devnet fee claimer:** [' + result.payerAddress + '](' + explorerAddress(result.payerAddress) + ')',
     '- **Minimum funding gate:** 0.05 Devnet SOL (50,000,000 lamports); no Mainnet funds are used.',
     '- **Funding at start:** ' + solString(BigInt(result.fundingBalanceLamports)) + ' SOL',
-    '- **PoolConfig:** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
+    '- **Blitz PoolConfig (30 SOL):** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
+    '- **Titan PoolConfig (85 SOL):** [' + result.titanConfigAddress + '](' + explorerAddress(result.titanConfigAddress) + ')',
     '- **PoolConfig handling:** ' + (result.configReused ? 'an existing on-chain config was verified and reused; no config-creation transaction was submitted in this run' : 'a new on-chain config was created and verified'),
-    ...(result.configSignature ? ['- **PoolConfig transaction:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')'] : []),
+    ...(result.configSignature ? ['- **Blitz PoolConfig creation transaction:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')'] : []),
+    ...(result.titanConfigSignature ? ['- **Titan PoolConfig creation transaction:** [' + result.titanConfigSignature + '](' + explorerTx(result.titanConfigSignature) + ')'] : []),
     '- **Pool mint:** [' + result.mint + '](' + explorerAddress(result.mint) + ')',
     '- **DBC pool:** [' + result.pool + '](' + explorerAddress(result.pool) + ')',
     '- **Atomic first buy (0.005 Devnet SOL):** [' + result.firstBuySignature + '](' + explorerTx(result.firstBuySignature) + ')',
@@ -897,14 +918,21 @@ async function main(): Promise<void> {
     if (!source.includes("export const PARTNER_FEE_CLAIMER = '" + MAINNET_PARTNER_FEE_CLAIMER + "';")) {
       throw new Error('PARTNER_FEE_CLAIMER must remain the configured Mainnet Trust Wallet address.');
     }
-    if (!/export const DEVNET_DBC_CONFIG = '[^']*';/.test(source)) {
-      throw new Error('DEVNET_DBC_CONFIG must remain a public string constant before creating a fresh Stage 1 test config.');
+    if (!/export const DEVNET_DBC_CONFIG = '[^']*';/.test(source)
+      || !/export const DEVNET_TITAN_DBC_CONFIG = '[^']*';/.test(source)) {
+      throw new Error('Both public Devnet tier config constants must exist before Stage 1 certification.');
+    }
+    if (!/export const MAINNET_TITAN_DBC_CONFIG = '';/.test(source)) {
+      throw new Error('MAINNET_TITAN_DBC_CONFIG must remain empty during Devnet certification.');
     }
 
     const configuredAddress = source.match(/export const DEVNET_DBC_CONFIG = '([^']*)';/)?.[1] ?? '';
+    const configuredTitanAddress = source.match(/export const DEVNET_TITAN_DBC_CONFIG = '([^']*)';/)?.[1] ?? '';
     const { connection, balanceLamports } = await waitForFunding(payer);
-    const config = await createOrRecoverDbcConfig(connection, payer, configuredAddress);
-    await saveVerifiedDevnetConfig(config.address);
+    const config = await createOrRecoverDbcConfig(connection, payer, configuredAddress, 'blitz');
+    await saveVerifiedDevnetConfig(config.address, 'blitz');
+    const titanConfig = await createOrRecoverDbcConfig(connection, payer, configuredTitanAddress, 'titan');
+    await saveVerifiedDevnetConfig(titanConfig.address, 'titan');
 
     const recoveredPool = await findRecentVerifiedDbcPool(connection, payer, config.address);
     if (recoveredPool) {
@@ -970,6 +998,9 @@ async function main(): Promise<void> {
       payerAddress: payer.publicKey.toBase58(),
       configSignature: config.signature,
       configReused: config.reused,
+      titanConfigAddress: titanConfig.address,
+      titanConfigSignature: titanConfig.signature,
+      titanConfigReused: titanConfig.reused,
       mint: pool.mint.toBase58(),
       pool: pool.pool.toBase58(),
       firstBuySignature: pool.signature,
