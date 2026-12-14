@@ -206,10 +206,10 @@ test('Stage 1 recovers a confirmed pool before creating a duplicate and retries 
 
 test('Stage 1 certification updates only the branch selected for the workflow run', () => {
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
-  assert.match(workflow, /ref: \\$\\{\\{ github\\.ref \\}\\}/);
-  assert.match(workflow, /TARGET_BRANCH: \\$\\{\\{ github\\.ref_name \\}\\}/);
+  assert.match(workflow, /ref: \$\{\{ github\.ref \}\}/);
+  assert.match(workflow, /TARGET_BRANCH: \$\{\{ github\.ref_name \}\}/);
   assert.match(workflow, /Only the selected workflow branch was updated; main and other branches were not changed/);
-  assert.match(workflow, /git push origin "HEAD:refs\\/heads\\/\\$TARGET_BRANCH"/);
+  assert.match(workflow, /git push origin "HEAD:refs\/heads\/\$TARGET_BRANCH"/);
   assert.doesNotMatch(workflow, /git push origin --delete/);
   assert.doesNotMatch(workflow, /git push origin main:main/);
 });
