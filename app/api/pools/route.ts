@@ -20,7 +20,9 @@ import {
 } from '@/lib/server/launchpad-config';
 import { getSolUsd } from '@/lib/server/sol-usd';
 import { isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
-import type { WelpLaunchTier } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, type WelpLaunchTier } from '@/src/config/launchpad';
+import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
+import { getDevnetCertifiedTokenMetadata } from '@/lib/launchpad/devnet-certified-metadata';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -292,6 +294,15 @@ export async function GET() {
         Number(snapshot.config.baseFee.reductionFactor),
         elapsedPeriods,
       );
+      const dasMetadata = mintMetadata.get(pool.baseMint);
+      const certifiedMetadata = devnetCertificationArchive.schemaVersion === 1
+        ? getDevnetCertifiedTokenMetadata(ACTIVE_CLUSTER, devnetCertificationArchive.certifications, {
+            tier: snapshot.tier,
+            configAddress: snapshot.address,
+            poolAddress: pool.poolAddress,
+            baseMint: pool.baseMint,
+          })
+        : null;
       return {
         poolAddress: pool.poolAddress,
         configAddress: snapshot.address,
@@ -299,9 +310,9 @@ export async function GET() {
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
         creator: pool.creator,
         baseMint: pool.baseMint,
-        tokenName: mintMetadata.get(pool.baseMint)?.name ?? null,
-        tokenSymbol: mintMetadata.get(pool.baseMint)?.symbol ?? null,
-        tokenImage: mintMetadata.get(pool.baseMint)?.image ?? null,
+        tokenName: dasMetadata?.name ?? certifiedMetadata?.name ?? null,
+        tokenSymbol: dasMetadata?.symbol ?? certifiedMetadata?.symbol ?? null,
+        tokenImage: dasMetadata?.image ?? null,
         baseVault: pool.baseVault,
         quoteVault: pool.quoteVault,
         baseReserveRaw: pool.baseReserveRaw.toString(),
