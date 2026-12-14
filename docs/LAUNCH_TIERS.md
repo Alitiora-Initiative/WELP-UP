@@ -5,7 +5,7 @@
 
 ## 1. Original FDV targets and Meteora SDK results
 
-The WELP product specification defines total-supply fully diluted valuation (FDV) targets. Meteora's `migrationQuoteThreshold` is a separate quote-token reserve quantity; it must not be copied from the FDV number.
+The WELP product specification defines total-supply fully diluted valuation (FDV) targets. Meteora's `migrationQuoteThreshold` is a separate quote-token reserve quantity; it must not be copied from the FDV number. The decoded PoolConfig reserve value is represented as `migration_quote_threshold`; it is a reserve amount, not a market-cap value.
 
 The official SDK `getPercentageSupplyOnMigration` computes the migration-supply share from the square root of initial FDV divided by migration FDV, then applies migration-fee, vesting and leftover adjustments. This profile uses zero DBC migration fee, no locked vesting and no leftover supply.
 
