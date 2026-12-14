@@ -218,7 +218,7 @@ export function LaunchpadCreateCoin() {
               <div><dt>Fee schedule target</dt><dd>20% → 100 bps floor / 120 slots</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
-            <p>The SDK calculates a 246/10,000 reduction factor for the 1.00% ending target. This produces about 1.0068% in the raw fixed-point numerator, which Meteora's whole-basis-point conversion floors to 100 bps. Targets are preview-only until the selected PoolConfig is decoded from Meteora and its curve, threshold, fees and DAMM v2 lock settings are verified.</p>
+            <p>The SDK calculates a 246/10,000 reduction factor for the 1.00% ending target. This produces about 1.0068% in the raw fixed-point numerator, which Meteora&apos;s whole-basis-point conversion floors to 100 bps. Targets are preview-only until the selected PoolConfig is decoded from Meteora and its curve, threshold, fees and DAMM v2 lock settings are verified.</p>
           </section>
 
           <section className="wl-studio-panel wl-studio-result">
