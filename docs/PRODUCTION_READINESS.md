@@ -12,7 +12,7 @@ WELP UP is a Meteora DBC launchpad interface. Stage 1 is pinned to Devnet. The r
 | `HELIUS_API_KEY` | Helius server RPC/DAS access | Server only |
 | `PINATA_JWT` | Authorize metadata JSON and signed image upload URLs | Server only |
 
-The browser wallet provider uses the public RPC for `ACTIVE_CLUSTER`. Never prefix a Helius key with `NEXT_PUBLIC_`. No database, AI provider, Webacy, Jupiter referral or vault signer credential is required by this launchpad.
+The browser wallet provider uses the public RPC for `ACTIVE_CLUSTER`. Never prefix a Helius key with `NEXT_PUBLIC_`. Helius and Pinata credentials remain server-side.
 
 ## Read-service checks
 
@@ -32,6 +32,3 @@ The browser wallet provider uses the public RPC for `ACTIVE_CLUSTER`. Never pref
 6. Confirm every transaction action remains absent/disabled until its release gates pass.
 7. Confirm documentation and safety disclosures match the deployed code.
 
-## Not part of this product
-
-The repository intentionally excludes the former AI analyst, market scoring, autonomous agents, vault custody scaffold, generic Jupiter swap desk, Webacy risk console and custom WELP Anchor token/treasury programs. Do not configure credentials or deploy code for those retired surfaces.
