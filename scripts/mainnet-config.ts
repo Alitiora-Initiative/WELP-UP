@@ -45,7 +45,7 @@ function parseTier(): WelpLaunchTier {
 }
 
 function getMainnetRpcUrl(): string {
-  const configured = process.env.MAINNET_RPC_URL || process.env.HELIUS_RPC_URL;
+  const configured = process.env.MAINNET_RPC_URL;
   if (configured) {
     const url = new URL(configured);
     if (url.protocol !== 'https:') {
@@ -62,6 +62,19 @@ function getMainnetRpcUrl(): string {
   return getPublicRpcUrl('mainnet-beta');
 }
 
+const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
+
+async function assertMainnetRpc(connection: Connection): Promise<void> {
+  const genesisHash = await connection.getGenesisHash();
+  if (genesisHash !== MAINNET_GENESIS_HASH) {
+    throw new Error(
+      'Refusing to continue: this RPC is not Solana Mainnet. Expected Mainnet genesis hash '
+      + MAINNET_GENESIS_HASH + ' but received ' + genesisHash + '. '
+      + 'Check MAINNET_RPC_URL and do not approve any transaction on this endpoint.',
+    );
+  }
+}
+
 function getPayerAddress(): PublicKey {
   try {
     return new PublicKey(PARTNER_FEE_CLAIMER);
@@ -76,6 +89,7 @@ function formatSol(lamports: number): string {
 
 async function readStatus(): Promise<void> {
   const connection = new Connection(getMainnetRpcUrl(), 'confirmed');
+  await assertMainnetRpc(connection);
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
 
   const rows = await Promise.all(
@@ -113,6 +127,7 @@ async function readStatus(): Promise<void> {
 
 async function planTier(tier: WelpLaunchTier): Promise<void> {
   const connection = new Connection(getMainnetRpcUrl(), 'confirmed');
+  await assertMainnetRpc(connection);
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const payer = getPayerAddress();
   const input = {
