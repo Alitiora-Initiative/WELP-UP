@@ -138,7 +138,13 @@ export async function GET(
       state: firstError?.state ?? 'not_configured',
       error: firstError && !firstError.ok ? firstError.error : 'No verified WELP launch tier is configured.',
     }, {
-      status: snapshots.every((snapshot) => snapshot.state === 'n    const searches: Array<{
+      status: snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
+  try {
+    const searches: Array<{
       snapshot: (typeof ready)[number];
       pool: ReturnType<typeof decodeMeteoraPoolTelemetry>;
       error: string | null;
@@ -189,10 +195,7 @@ export async function GET(
             : error instanceof Error ? error.message : 'Pool lookup failed.',
         });
       }
-    }sage : error instanceof Error ? error.message : 'Pool lookup failed.',
-        };
-      }
-    }));
+    }
 
     const matched = searches.find((result) => result.pool !== null);
     if (!matched || !matched.pool) {
