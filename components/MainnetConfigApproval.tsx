@@ -77,7 +77,6 @@ export function MainnetConfigApproval() {
         if (draft) discardWelpMainnetConfigDraft(draft);
         delete draftRef.current[tier];
       }
-      setDrafts({});
     }
   }, [walletMatches]);
 
@@ -199,7 +198,10 @@ export function MainnetConfigApproval() {
           </div>
           <div className="wl-mainnet-tiers">
             {TIERS.map((item) => {
-              const draft = drafts[item.tier];
+              const candidateDraft = drafts[item.tier];
+              const draft = walletMatches && candidateDraft && draftRef.current[item.tier] === candidateDraft
+                ? candidateDraft
+                : undefined;
               const result = completed[item.tier];
               const isBusy = busy === item.tier;
               return (
