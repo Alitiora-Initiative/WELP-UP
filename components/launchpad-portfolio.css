@@ -32,3 +32,12 @@
 .wl-portfolio-note { margin:11px 0 0; color:#7e8b80; font-size:8px; line-height:1.65; }
 @media(max-width:900px) { .wl-portfolio-total { grid-template-columns:1fr 1fr; } .wl-portfolio-total>div:first-child { grid-column:1/-1; } }
 @media(max-width:650px) { .wl-portfolio-page { width:calc(100% - 28px); } .wl-portfolio-head { align-items:flex-start; flex-direction:column; } .wl-holding-row { grid-template-columns:1fr 1fr; } .wl-holding-actions { grid-column:1/-1; } }
+
+
+/* WELP UX refresh — legible holdings and honest action availability. */
+.wl-portfolio-page { width:min(100% - 48px,1380px); }
+.wl-portfolio-head p { color:#aab7ad; font-size:14px; line-height:1.7; }
+.wl-portfolio-head>button { min-height:44px; padding:0 14px; border-radius:8px; font-size:12px; }
+.wl-action-status { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 10px; border:1px solid #414b40; border-radius:7px; color:#a6b2a7; font-size:11px; white-space:nowrap; }
+.wl-portfolio-page a:focus-visible,.wl-portfolio-page button:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+@media(max-width:560px) { .wl-portfolio-page { width:calc(100% - 28px); } }
