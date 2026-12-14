@@ -202,7 +202,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     fee.baseFeeMode,
   );
   if (sdkEndingFeeBps !== WELP_CURVE_TARGETS.endFeeBps) {
-    throw new Error('Meteora SDK scheduler does not produce the requested 99 bps ending-fee floor.');
+    throw new Error('Meteora SDK scheduler does not produce the requested 100 bps ending-fee target.');
   }
   if (
     config.creatorTradingFeePercentage !== WELP_CURVE_TARGETS.creatorTradingFeePercent
