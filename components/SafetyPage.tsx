@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
+import './launchpad-safety.css';
 
 const boundaries = [
   {
