@@ -904,7 +904,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Creator fee claim:** [' + result.creatorClaimSignature + '](' + explorerTx(result.creatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.creatorClaimIncreaseLamports)) + ' SOL',
     '- **Pool-creation fee target:** 0.01 SOL (0.009 SOL partner / 0.001 SOL Meteora allocation basis)',
     '- **QuoteToken trading-fee allocation:** 50% creator / 50% partner',
-    '- **Fee schedule:** 20% starting fee, 120 one-slot periods, reduction factor 247 (approximately 0.9945% at period 120)',
+    '- **Fee schedule:** 20% starting fee, 120 one-slot periods, SDK-derived reduction factor 246 (100 bps at period 120)',
     '- **Graduation quote-reserve threshold:** 14.617236932 SOL (Blitz: 18 SOL initial FDV to 35 SOL migration FDV)',
     '- **Live spot price:** ' + migration.priceSol + ' SOL',
     '- **Total-supply FDV calculation:** ' + migration.marketCapSol + ' SOL',

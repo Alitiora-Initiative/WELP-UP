@@ -152,7 +152,7 @@ jobs:
           assert.equal(Number(list.migrationQuoteThresholdSol), 14.617236932, 'Stage 1 Blitz harness must report the exact SDK-derived quote reserve for the 18-to-35 SOL FDV profile');
           assert.equal(Number(list.initialVirtualMarketCapSol), 18, 'Stage 1 Blitz initial FDV must match the 18 SOL target');
           assert.equal(Number(list.graduationMarketCapSol), 35, 'Stage 1 Blitz migration FDV must match the 35 SOL target');
-          assert.equal(String(list.feeSchedule.reductionFactor), '247', 'pool list must expose factor 247');
+          assert.equal(String(list.feeSchedule.reductionFactor), '246', 'pool list must expose the Meteora SDK-derived factor 246');
 
           const allPools = [...(list.new ?? []), ...(list.graduating ?? []), ...(list.graduated ?? [])];
           const listed = allPools.find((pool) => pool.baseMint === mint);

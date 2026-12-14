@@ -91,7 +91,7 @@ test('DBC exponential fee schedule is 20% to approximately 1% over 120 one-slot 
   assert.equal(fee.baseFeeMode, 1);
   assert.equal(fee.firstFactor, 120);
   assert.equal(fee.secondFactor.toString(), '1');
-  assert.equal(fee.thirdFactor.toString(), '247');
+  assert.equal(fee.thirdFactor.toString(), '246');
   assert.equal(fee.cliffFeeNumerator.toString(), '200000000');
   assert.equal(
     calculateFeeSchedulerEndingBaseFeeBps(
@@ -101,8 +101,8 @@ test('DBC exponential fee schedule is 20% to approximately 1% over 120 one-slot 
       Number(fee.thirdFactor.toString()),
       fee.baseFeeMode,
     ),
-    99,
-    'the exact SDK terminal fee floors to 99 bps (about 0.9945%) after 120 periods',
+    100,
+    'the Meteora SDK terminal fee floors to 100 bps after 120 periods',
   );
 });
 
