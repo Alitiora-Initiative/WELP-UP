@@ -211,7 +211,8 @@ jobs:
             '- Titan pool detail: buy and sell history, exact quote-reserve progress and total-supply FDV verified.',
             '- Both candles endpoints returned real OHLCV candles identical to their detail endpoints.',
             ''
-          ].join('\n') + '\n');          NODE
+          ].join('\n') + '\n');
+          NODE
 
       - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch
         shell: bash
