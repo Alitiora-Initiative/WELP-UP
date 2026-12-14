@@ -42,7 +42,7 @@ export const WELP_CURVE_TARGETS = Object.freeze({
   partnerPoolCreationFeeLamports: '9000000',
   meteoraPoolCreationFeeLamports: '1000000',
   startFeeBps: 2_000,
-  endFeeBps: 100,
+  endFeeBps: 99,
   feePeriods: 120,
   periodFrequencySlots: 1,
   creatorTradingFeePercent: 50,
@@ -202,7 +202,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     fee.baseFeeMode,
   );
   if (sdkEndingFeeBps !== WELP_CURVE_TARGETS.endFeeBps) {
-    throw new Error('Meteora SDK scheduler does not produce the requested 100 bps ending fee.');
+    throw new Error('Meteora SDK scheduler does not produce the requested 99 bps ending-fee floor.');
   }
   if (
     config.creatorTradingFeePercentage !== WELP_CURVE_TARGETS.creatorTradingFeePercent

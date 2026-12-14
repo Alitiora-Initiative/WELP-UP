@@ -304,7 +304,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
       || config.baseFee.periodFrequency !== 1n
       || config.baseFee.reductionFactor !== BigInt(LAUNCHPAD_TARGETS.exponentialReductionFactor)
       || config.baseFee.dynamicFeeInitialized !== 0) {
-      unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 1.0068% raw fixed-point terminal numerator (100 bps when floored) and disabled volatility fee.');
+      unsupported.push('The PoolConfig exponential slot fee schedule does not match the 20% starting fee, 120 one-slot periods, approximately 0.9945% raw fixed-point terminal fee (99 bps when floored) and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(LAUNCHPAD_TARGETS.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig migration quote threshold is not exactly the SDK-derived 14.617236932 SOL for the 18-to-35 SOL Blitz profile.');

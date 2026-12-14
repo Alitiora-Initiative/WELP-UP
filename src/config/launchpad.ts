@@ -74,9 +74,9 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   feeSchedulerMode: 'EXPONENTIAL',
   activationType: 'SLOT',
   initialFeeBps: 2000,
-  steadyFeeBps: 100,
+  steadyFeeBps: 99,
   exponentialFeeSlots: 120,
-  exponentialReductionFactor: 246,
+  exponentialReductionFactor: 247,
   creatorPermanentLockedLiquidityPercent: 50,
   partnerPermanentLockedLiquidityPercent: 50,
 } as const);
