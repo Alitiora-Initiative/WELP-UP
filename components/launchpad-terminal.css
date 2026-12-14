@@ -34,10 +34,6 @@
 .wl-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:13px; margin:18px 0 14px; }
 .wl-toolbar label { display:flex; align-items:center; gap:9px; width:min(100%,430px); height:40px; padding:0 12px; border:1px solid #29332d; border-radius:7px; background:#0f1411; color:#849187; }
 .wl-toolbar input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#e7eee7; font-size:11px; }
-.wl-quickbuy { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
-.wl-quickbuy span { margin-right:5px; color:#718076; font:8px var(--terminal-mono,monospace); letter-spacing:.1em; }
-.wl-quickbuy button { min-height:30px; padding:0 10px; border:1px solid #2b352d; border-radius:6px; background:#101612; color:#9ba99e; font:9px var(--terminal-mono,monospace); cursor:pointer; }
-.wl-quickbuy button.active { border-color:#718d38; background:#1b2815; color:#c6ff3e; }
 .wl-error,.wl-config-notice { margin:13px 0; padding:12px 14px; border:1px solid #604b2d; border-radius:8px; background:#19170f; color:#dfc18c; font-size:10px; line-height:1.65; }
 .wl-config-notice { display:flex; align-items:flex-start; gap:10px; }
 .wl-config-notice svg { flex:0 0 auto; color:#c6ff3e; }
@@ -86,8 +82,7 @@
 @keyframes wlspin { to { transform:rotate(360deg); } }
 @media(max-width:1150px) { .wl-pool-boards { grid-template-columns:1fr 1fr; } .wl-release-strip { grid-template-columns:1fr; } }
 @media(max-width:760px) { .wl-launchpad { width:calc(100% - 28px); padding-top:22px; } .wl-launchpad-hero { grid-template-columns:1fr; } .wl-hero-stats { grid-template-columns:1fr 1fr; } .wl-pool-boards { grid-template-columns:1fr; } .wl-king-bottom { align-items:flex-start; flex-direction:column; } }
-@media(max-width:460px) { .wl-hero-stats { grid-template-columns:1fr; } .wl-quickbuy { width:100%; } .wl-quickbuy button { flex:1; } .wl-toolbar label { width:100%; } }
-
+@media(max-width:460px) { .wl-hero-stats { grid-template-columns:1fr; } 
 .wl-anti-sniper { color:#d5a95c; font:8px var(--terminal-mono,monospace); }
 
 
@@ -104,8 +99,7 @@
 .wl-directory-intro p { max-width:660px; margin:0; color:#94a095; font-size:11px; line-height:1.7; }
 .wl-directory-intro > strong { flex:0 0 auto; color:#c6ff3e; font:700 24px var(--terminal-display,sans-serif); text-align:right; }
 .wl-directory-intro > strong span { display:block; color:#879488; font:8px var(--terminal-mono,monospace); text-transform:uppercase; letter-spacing:.08em; }
-.wl-directory .wl-quickbuy { display:none; }
-.wl-directory-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 13px; }
+.wl-directory .wl-directory-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 13px; }
 .wl-directory-tabs { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
 .wl-directory-tabs button { min-height:32px; padding:0 10px; border:1px solid #29352d; border-radius:6px; background:#0e1410; color:#9ba89d; cursor:pointer; font-size:9px; }
 .wl-directory-tabs button.active { border-color:#68863f; background:#1b2815; color:#c6ff3e; }
@@ -150,4 +144,73 @@
   .wl-devnet-certifications { padding:11px; }
   .wl-devnet-certifications-heading { flex-direction:column; }
   .wl-devnet-certification-top { align-items:flex-start; flex-direction:column; }
+}
+
+
+/* WELP UX refresh — readable labels, consistent controls and accessible focus. */
+.wl-launchpad { width:min(100% - 48px,1500px); }
+.wl-hero-copy p { font-size:15px; line-height:1.7; color:#aab7ad; }
+.wl-hero-primary,.wl-hero-secondary { min-height:46px; padding:0 17px; border-radius:8px; font-size:13px; }
+.wl-hero-secondary:hover { border-color:#65764c; background:#151e17; }
+.wl-king-card { padding:22px; }
+.wl-king-label { font-size:10px; }
+.wl-king-label span { font-size:10px; }
+.wl-king-main small { font-size:10px; }
+.wl-king-main p { font-size:11px; }
+.wl-king-progress span { font-size:11px; }
+.wl-king-bottom { font-size:11px; }
+.wl-king-bottom a { font-size:12px; }
+.wl-king-empty strong { font-size:14px; }
+.wl-king-empty span { font-size:12px; }
+.wl-toolbar { margin:22px 0 16px; }
+.wl-toolbar label { height:48px; width:min(100%,520px); border-radius:8px; padding:0 14px; }
+.wl-toolbar input { font-size:14px; }
+.wl-toolbar input::placeholder { color:#8a978d; }
+.wl-column-kicker { font-size:10px; }
+.wl-pool-column { padding:15px; border-radius:12px; }
+.wl-pool-column h2 { font-size:17px; }
+.wl-pool-column header p { font-size:11px; }
+.wl-pool-card { padding:15px; border-radius:10px; }
+.wl-pool-token-mark { width:36px; height:36px; border-radius:10px; font-size:14px; }
+.wl-pool-token-name strong { font-size:14px; }
+.wl-pool-token-name small { font-size:11px; }
+.wl-pool-state { padding:5px 8px; font-size:10px; }
+.wl-progress-label { font-size:11px; }
+.wl-progress-label strong { font-size:11px; }
+.wl-progress-track { height:7px; }
+.wl-pool-values { gap:12px 10px; margin-top:15px; }
+.wl-pool-values small { color:#8c9a90; font-size:10px; }
+.wl-pool-values b { font-size:12px; }
+.wl-pool-notes { font-size:10px; }
+.wl-pool-primary { min-height:44px; padding:0 13px; border-radius:7px; font-size:12px; }
+.wl-pool-card-actions>a:last-child { width:44px; height:44px; border-radius:7px; }
+.wl-pool-ca { padding:8px 10px; }
+.wl-pool-ca code { font-size:10px; }
+.wl-pool-ca button { min-height:40px; padding:0 10px; border-radius:7px; font-size:11px; }
+.wl-empty-pools strong { font-size:13px; }
+.wl-empty-pools span { max-width:320px; font-size:11px; }
+.wl-release-strip>div { font-size:11px; }
+.wl-footer { font-size:10px; }
+.wl-footer button { min-height:42px; font-size:11px; }
+.wl-directory-intro p { font-size:13px; }
+.wl-directory-intro > strong { font-size:28px; }
+.wl-directory-intro > strong span { font-size:10px; }
+.wl-directory-tabs button { min-height:44px; padding:0 13px; border-radius:8px; font-size:12px; }
+.wl-directory-sort { font-size:12px; }
+.wl-directory-sort select { min-height:44px; padding:0 12px; border-radius:8px; font-size:12px; }
+.wl-launchpad a:focus-visible,.wl-launchpad button:focus-visible,.wl-launchpad input:focus-visible,
+.wl-launchpad select:focus-visible,.wl-directory a:focus-visible,.wl-directory button:focus-visible,
+.wl-directory input:focus-visible,.wl-directory select:focus-visible {
+  outline:2px solid #c6ff3e; outline-offset:3px;
+}
+.wl-launchpad button:disabled,.wl-launchpad a[aria-disabled="true"] { cursor:not-allowed; }
+@media(max-width:760px) {
+  .wl-launchpad { width:calc(100% - 28px); }
+  .wl-hero-copy h1 { font-size:clamp(38px,11vw,54px); }
+  .wl-hero-copy p { font-size:14px; }
+  .wl-pool-column { padding:12px; }
+  .wl-directory-controls { gap:10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .wl-launchpad *, .wl-directory * { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
