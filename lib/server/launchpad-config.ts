@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { Buffer } from 'node:buffer';
+import { getMigrationBaseToken, getMigrationThresholdPrice } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
 import { calculateMarketCapQuote, priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
 import {
   decodeBase58,
@@ -102,6 +104,90 @@ export function calculateConfiguredCurveMarketCaps(config: MeteoraDbcPoolConfig)
   };
 }
 
+function getSdkBlitzConfigMismatches(config: MeteoraDbcPoolConfig): string[] {
+  try {
+    const sdk = buildWelpCurveConfig({
+      tier: 'blitz',
+      totalTokenSupply: Number(LAUNCHPAD_TARGETS.tokenSupply),
+      tokenDecimals: LAUNCHPAD_TARGETS.tokenDecimals as 6 | 7 | 8 | 9,
+    }).config;
+    const sdkTokenSupply = sdk.tokenSupply;
+    if (!sdkTokenSupply) {
+      return ['The pinned Meteora SDK did not produce token-supply parameters for the Blitz launch profile.'];
+    }
+
+    const migrationSqrtPrice = getMigrationThresholdPrice(
+      sdk.migrationQuoteThreshold,
+      sdk.sqrtStartPrice,
+      sdk.curve,
+    );
+    const migrationBaseThreshold = getMigrationBaseToken(
+      sdk.migrationQuoteThreshold,
+      migrationSqrtPrice,
+      sdk.migrationOption,
+      sdk.migratedPoolFee.collectFeeMode,
+    );
+    const mismatches: string[] = [];
+
+    if (config.migrationQuoteThresholdRaw !== BigInt(sdk.migrationQuoteThreshold.toString())) {
+      mismatches.push('The decoded quote-reserve threshold differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.sqrtStartPriceRaw !== BigInt(sdk.sqrtStartPrice.toString())) {
+      mismatches.push('The decoded start square-root price differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.migrationSqrtPriceRaw !== BigInt(migrationSqrtPrice.toString())) {
+      mismatches.push('The decoded migration square-root price differs from the SDK quote-threshold price calculation.');
+    }
+    if (config.migrationBaseThresholdRaw !== BigInt(migrationBaseThreshold.toString())) {
+      mismatches.push('The decoded base-token migration threshold differs from the SDK migration-price calculation.');
+    }
+    if (config.preMigrationTokenSupplyRaw !== BigInt(sdkTokenSupply.preMigrationTokenSupply.toString())
+      || config.postMigrationTokenSupplyRaw !== BigInt(sdkTokenSupply.postMigrationTokenSupply.toString())) {
+      mismatches.push('The decoded pre-/post-migration raw supply differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.tokenDecimals !== sdk.tokenDecimal) {
+      mismatches.push('The decoded base-token decimal count differs from the exact Meteora SDK Blitz output.');
+    }
+
+    const expectedCurve = sdk.curve;
+    if (config.curve.length !== expectedCurve.length) {
+      mismatches.push('The decoded liquidity curve has a different number of points from the Meteora SDK Blitz output.');
+    } else if (config.curve.some((point, index) =>
+      point.sqrtPriceRaw !== BigInt(expectedCurve[index].sqrtPrice.toString())
+      || point.liquidityRaw !== BigInt(expectedCurve[index].liquidity.toString()))) {
+      mismatches.push('One or more decoded liquidity-curve points differ from the exact Meteora SDK Blitz output.');
+    }
+
+    if (config.baseFee.cliffFeeNumerator !== BigInt(sdk.poolFees.baseFee.cliffFeeNumerator.toString())
+      || config.baseFee.periodFrequency !== BigInt(sdk.poolFees.baseFee.secondFactor.toString())
+      || config.baseFee.reductionFactor !== BigInt(sdk.poolFees.baseFee.thirdFactor.toString())
+      || config.baseFee.numberOfPeriods !== sdk.poolFees.baseFee.firstFactor) {
+      mismatches.push('The decoded base-fee schedule differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.poolCreationFeeRaw !== BigInt(sdk.poolCreationFee.toString())) {
+      mismatches.push('The decoded pool-creation fee differs from the exact Meteora SDK Blitz output.');
+    }
+    if (config.migrationFeeOption !== sdk.migrationFeeOption
+      || config.migratedPoolFeeBps !== sdk.migratedPoolFee.poolFeeBps
+      || config.migratedCollectFeeMode !== sdk.migratedPoolFee.collectFeeMode
+      || config.migratedDynamicFee !== sdk.migratedPoolFee.dynamicFee
+      || config.migratedPoolBaseFeeMode !== sdk.migratedPoolBaseFeeMode
+      || config.migratedCompoundingFeeBps !== sdk.compoundingFeeBps) {
+      mismatches.push('The decoded DAMM v2 fee settings differ from the exact Meteora SDK Blitz output.');
+    }
+    if (config.creatorTradingFeePercentage !== sdk.creatorTradingFeePercentage
+      || config.partnerPermanentLockedLiquidityPercentage !== sdk.partnerPermanentLockedLiquidityPercentage
+      || config.creatorPermanentLockedLiquidityPercentage !== sdk.creatorPermanentLockedLiquidityPercentage
+      || config.partnerLiquidityPercentage !== sdk.partnerLiquidityPercentage
+      || config.creatorLiquidityPercentage !== sdk.creatorLiquidityPercentage) {
+      mismatches.push('The decoded DBC fee/LP allocation differs from the exact Meteora SDK Blitz output.');
+    }
+    return mismatches;
+  } catch {
+    return ['The pinned Meteora SDK could not build the requested Blitz profile for comparison.'];
+  }
+}
+
 export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnapshot> {
   const address = DBC_CONFIG_ADDRESS.trim();
   const configuredClaimer = PARTNER_FEE_CLAIMER.trim();
@@ -141,7 +227,7 @@ export async function getLaunchpadConfigSnapshot(): Promise<LaunchpadConfigSnaps
     }
 
     const effectiveClaimer = ACTIVE_CLUSTER === 'devnet' ? config.feeClaimer : (configuredClaimer || config.feeClaimer);
-    const unsupported: string[] = [];
+    const unsupported: string[] = getSdkBlitzConfigMismatches(config);
     const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const targetSupplyRaw = BigInt(LAUNCHPAD_TARGETS.tokenSupply) * (10n ** BigInt(LAUNCHPAD_TARGETS.tokenDecimals));
     if (config.version !== 1) unsupported.push('The PoolConfig is not version 1; WELP requires the current create_config2-compatible config version.');
