@@ -7,12 +7,13 @@
 The public launchpad configuration is in `src/config/launchpad.ts`:
 
 - `ACTIVE_CLUSTER`: pinned in source to `devnet` for Stage 1. A public environment variable does not override this constant.
-- `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG`: cluster-specific PoolConfig addresses.
+- `DEVNET_DBC_CONFIG` / `MAINNET_DBC_CONFIG`: Blitz PoolConfig addresses.
+- `DEVNET_TITAN_DBC_CONFIG` / `MAINNET_TITAN_DBC_CONFIG`: Titan PoolConfig addresses.
 - `PARTNER_FEE_CLAIMER`: the existing Mainnet Trust Wallet public address. The isolated Devnet workflow sets the Devnet PoolConfig fee claimer to the persistent test signer without changing this Mainnet constant.
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-`DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` remain empty until their respective on-chain PoolConfig accounts are independently initialized and verified. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. A blank active config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
+All four tier/cluster PoolConfig constants remain empty until their respective on-chain accounts are independently initialized and verified. Mainnet constants remain empty throughout Devnet certification. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. A blank active config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
 
 ## Existing runtime credentials
 
