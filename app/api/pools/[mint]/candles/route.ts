@@ -56,7 +56,7 @@ export async function GET(
       candles: detail.candles,
       updatedAt: detail.updatedAt ?? new Date().toISOString(),
     }, {
-      headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },
+      headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=30' },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Pool candles are unavailable.';
