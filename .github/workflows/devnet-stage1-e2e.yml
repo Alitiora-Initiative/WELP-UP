@@ -217,7 +217,6 @@ jobs:
           CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.creator_claim_signature }}
         run: |
           set -euo pipefail
-          set -euo pipefail
           if [[ -z "${TARGET_BRANCH:-}" ]]; then
             echo "The workflow must be run from a named branch." >&2
             exit 1
@@ -310,7 +309,10 @@ jobs:
 
       - name: Preserve repository branches after certification
         shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
           {
             echo ""
             echo "## Repository finalization"
