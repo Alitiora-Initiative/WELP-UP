@@ -48,6 +48,8 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /getMinimumBalanceForRentExemption/);
   assert.match(transactions, /getFeeForMessage/);
   assert.match(transactions, /simulateTransaction/);
+  assert.match(transactions, /MAINNET_GENESIS_HASH/);
+  assert.match(transactions, /getGenesisHash\(\)/);
   assert.match(transactions, /signMeteoraLegacyTransaction/);
   assert.match(transactions, /verifySignatures\(true\)/);
   assert.match(transactions, /sendRawTransaction/);
