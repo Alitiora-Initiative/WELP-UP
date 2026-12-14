@@ -15,6 +15,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 5;
 
+const DETAIL_TRANSACTION_BATCH_SIZE = 2;
+
 type RpcProgramAccount = { pubkey: string; account: { owner: string; executable: boolean; data: [string, string] } };
 type TokenBalance = { accountIndex: number; mint: string; uiTokenAmount?: { amount?: string; decimals?: number } };
 type ParsedTransaction = {
@@ -77,8 +79,8 @@ function decimalRatio(
 
 async function getParsedTransactions(signatures: string[]): Promise<Array<{ signature: string; transaction: ParsedTransaction | null }>> {
   const output: Array<{ signature: string; transaction: ParsedTransaction | null }> = [];
-  for (let start = 0; start < signatures.length; start += 8) {
-    const batch = signatures.slice(start, start + 8);
+  for (let start = 0; start < signatures.length; start += DETAIL_TRANSACTION_BATCH_SIZE) {
+    const batch = signatures.slice(start, start + DETAIL_TRANSACTION_BATCH_SIZE);
     const parsed = await Promise.all(batch.map(async (signature) => {
       try {
         const transaction = await launchpadRpc<ParsedTransaction | null>('getTransaction', [
@@ -142,7 +144,12 @@ export async function GET(
   }
 
   try {
-    const searches = await Promise.all(ready.map(async (snapshot) => {
+    const searches: Array<{
+      snapshot: (typeof ready)[number];
+      pool: ReturnType<typeof decodeMeteoraPoolTelemetry>;
+      error: string | null;
+    }> = [];
+    for (const snapshot of ready) {
       try {
         const accounts = await launchpadRpc<RpcProgramAccount[]>('getProgramAccounts', [
           METEORA_DBC_PROGRAM_ID,
@@ -158,7 +165,10 @@ export async function GET(
           },
         ], 15_000);
         const entry = accounts.find((item) => !item.account.executable);
-        if (!entry) return { snapshot, pool: null, error: null as string | null };
+        if (!entry) {
+          searches.push({ snapshot, pool: null, error: null });
+          continue;
+        }
         const pool = decodeMeteoraPoolTelemetry(
           entry.pubkey,
           entry.account.owner,
@@ -168,17 +178,24 @@ export async function GET(
           snapshot.config.tokenDecimals,
         );
         if (!pool || pool.baseMint !== mint) {
-          return { snapshot, pool: null, error: 'The matching DBC account failed owner, discriminator or config validation.' };
+          searches.push({
+            snapshot,
+            pool: null,
+            error: 'The matching DBC account failed owner, discriminator or config validation.',
+          });
+          continue;
         }
-        return { snapshot, pool, error: null as string | null };
+        searches.push({ snapshot, pool, error: null });
       } catch (error) {
-        return {
+        searches.push({
           snapshot,
           pool: null,
-          error: error instanceof LaunchpadRpcError ? error.message : error instanceof Error ? error.message : 'Pool lookup failed.',
-        };
+          error: error instanceof LaunchpadRpcError
+            ? error.message
+            : error instanceof Error ? error.message : 'Pool lookup failed.',
+        });
       }
-    }));
+    }
 
     const matched = searches.find((result) => result.pool !== null);
     if (!matched || !matched.pool) {
@@ -362,7 +379,7 @@ export async function GET(
       candles: buildCandles(sortedTrades),
       topHolders,
       updatedAt: new Date().toISOString(),
-    }, { headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' } });
+    }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=30' } });
   } catch (error) {
     const message = error instanceof LaunchpadRpcError ? error.message : error instanceof Error ? error.message : 'Pool telemetry unavailable.';
     return NextResponse.json({ state: 'rpc_unavailable', error: message }, { status: 503, headers: { 'Cache-Control': 'no-store' } });

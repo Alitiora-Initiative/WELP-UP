@@ -431,3 +431,14 @@ test('mobile wallet picker offers Trust Wallet Solana dApp-browser handoff and e
   assert.ok(wallet.includes('Mainnet, not Devnet'));
   assert.ok(wallet.includes('wallet.chains.includes(ACTIVE_CHAIN)'));
 });
+
+
+test('token detail RPC reads are paced for the Helius Free plan and shared-cached', () => {
+  const detail = read('app/api/pools/[mint]/route.ts');
+  const candles = read('app/api/pools/[mint]/candles/route.ts');
+  assert.match(detail, /DETAIL_TRANSACTION_BATCH_SIZE = 2/);
+  assert.match(detail, /for \(const snapshot of ready\)/);
+  assert.doesNotMatch(detail, /Promise\.all\(ready\.map/);
+  assert.match(detail, /s-maxage=15, stale-while-revalidate=30/);
+  assert.match(candles, /s-maxage=15, stale-while-revalidate=30/);
+});
