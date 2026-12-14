@@ -46,4 +46,4 @@ For every test, reconcile the confirmed signature and reread the expected on-cha
 - Publish reviewed release evidence and updated user-facing disclosures.
 - Enable only the capabilities whose individual gates have passed.
 
-A DBC read path, a successful build, a metadata URI or a migration flag is not a transaction release approval. No custom WELP Anchor launch or vault program is part of this release path.
+A DBC read path, a successful build, a metadata URI or a migration flag is not a transaction release approval.
