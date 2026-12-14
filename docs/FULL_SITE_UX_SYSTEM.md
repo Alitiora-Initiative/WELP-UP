@@ -32,7 +32,3 @@ WELP UP lets a user discover Meteora DBC pools, inspect real on-chain state and 
 - Do not show mock tokens, synthetic trades, synthetic candles, fake fees or fabricated portfolio value.
 - Copy-address controls must expose the exact mint/pool address.
 - External explorer links must use the current active cluster.
-
-## Prohibited legacy surfaces
-
-Do not reintroduce market scoring/analysis, AI assistant or agent, automation, vault, generic swap desk, Webacy risk console, leaderboards or trading performance dashboards. They are outside the launchpad's information architecture.
