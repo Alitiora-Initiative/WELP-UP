@@ -36,6 +36,7 @@ import {
 } from '../lib/launchpad-economics.ts';
 import {
   decodeMeteoraPoolTelemetry,
+  METEORA_DBC_POOL_CONFIG_DISCRIMINATOR,
 } from '../lib/meteora-dbc.ts';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import { METEORA_DBC_PROGRAM_ID } from '../src/config/launchpad.ts';
@@ -206,9 +207,7 @@ type Stage1PoolConfig = NonNullable<
   Awaited<ReturnType<DynamicBondingCurveClient['state']['getPoolConfig']>>
 >;
 
-const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from([
-  0x1a, 0x6c, 0x0e, 0x7b, 0x74, 0xe6, 0x81, 0x2b,
-]);
+const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR);
 
 function assertStage1PoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey): void {
   if (!config.feeClaimer.equals(feeClaimer)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
