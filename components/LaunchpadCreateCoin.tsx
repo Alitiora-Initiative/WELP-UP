@@ -18,7 +18,6 @@ export function LaunchpadCreateCoin() {
   const [twitter, setTwitter] = useState('');
   const [telegram, setTelegram] = useState('');
   const [website, setWebsite] = useState('');
-  const [initialBuy, setInitialBuy] = useState('0');
   const [tier, setTier] = useState<'blitz' | 'titan'>('blitz');
   const [tokenSupply, setTokenSupply] = useState('1000000000');
   const [tokenDecimals, setTokenDecimals] = useState('6');
@@ -190,17 +189,6 @@ export function LaunchpadCreateCoin() {
             </div>
           </section>
 
-          <section className="wl-studio-panel">
-            <div className="wl-studio-panel-head"><div><span>04 / OPTIONAL FIRST BUY</span><h2>First-buy preference</h2></div><LockKeyhole size={18} /></div>
-            <label className="wl-initial-buy"><span>Optional initial buy (SOL)</span><input value={initialBuy} onChange={(event) => setInitialBuy(event.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,9})?" /><small>Planning value only. Atomic create-and-buy is not active in this release.</small></label>
-            <div className="wl-cost-summary">
-              <div><span>Token supply target</span><b>{Number(tokenSupply || 0).toLocaleString('en-US')}</b></div>
-              <div><span>Decimals target</span><b>{tokenDecimals}</b></div>
-              <div><span>Pool creation fee target</span><b>0.01 SOL</b></div>
-              <div><span>Network rent estimate</span><b>~0.015 SOL</b></div>
-              <p>These are estimates only. The matching tier/supply/decimal PoolConfig must be verified first, and actual account rent and fees must be read before wallet approval.</p>
-            </div>
-          </section>
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
           <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
