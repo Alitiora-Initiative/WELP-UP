@@ -262,3 +262,14 @@ test('corrected Mainnet tier specification separates FDV from DBC quote reserve'
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });
+
+test('launchpad validator permits Meteora base migration reserve and still enforces the 35 SOL quote threshold', () => {
+  const implementation = read('lib/server/launchpad-config.ts');
+
+  assert.match(implementation, /Meteora's curve builder encodes a separate base-token migration amount/);
+  assert.doesNotMatch(implementation, /migrationBaseThresholdRaw\s*!==\s*0n/);
+  assert.match(
+    implementation,
+    /config\.migrationQuoteThresholdRaw !== BigInt\(LAUNCHPAD_TARGETS\.migrationQuoteThresholdLamports\)/,
+  );
+});
