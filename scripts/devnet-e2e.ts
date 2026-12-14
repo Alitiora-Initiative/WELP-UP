@@ -242,8 +242,27 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
     || config.migrationBaseThreshold.gte(config.preMigrationTokenSupply)) {
     throw new Error('The SDK-derived base-token migration threshold must be positive and smaller than the configured supply.');
   }
-  if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expected.migrationSqrtPrice)) {
+  const expectedMigrationSqrtPrice = getMigrationThresholdPrice(
+    expected.migrationQuoteThreshold,
+    expected.sqrtStartPrice,
+    expected.curve,
+  );
+  const expectedMigrationBaseThreshold = getMigrationBaseToken(
+    expected.migrationQuoteThreshold,
+    expectedMigrationSqrtPrice,
+    expected.migrationOption,
+    expected.migratedPoolFee.collectFeeMode,
+  );
+  if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expectedMigrationSqrtPrice)) {
     throw new Error('The on-chain start and migration prices do not match the tier Meteora SDK output.');
+  }
+  if (!config.migrationBaseThreshold.eq(expectedMigrationBaseThreshold)) {
+    throw new Error('The on-chain base-token migration threshold does not match the tier Meteora SDK calculation.');
+  }
+  if (!config.preMigrationTokenSupply.eq(expected.tokenSupply.preMigrationTokenSupply)
+    || !config.postMigrationTokenSupply.eq(expected.tokenSupply.postMigrationTokenSupply)
+    || config.tokenDecimal !== expected.tokenDecimal) {
+    throw new Error('The on-chain raw supply and decimals do not match the tier Meteora SDK output.');
   }
   const expectedCurve = expected.curve.filter((point) => !point.liquidity.isZero());
   const actualCurve = config.curve.filter((point) => !point.liquidity.isZero());
