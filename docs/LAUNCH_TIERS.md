@@ -41,7 +41,7 @@ The separate intended migrated LP allocation is 50% permanently locked for the p
 - DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule. Meteora's `getFeeSchedulerParams` derives reduction factor **246** for the requested 100 bps ending target. Its fixed-point terminal numerator is approximately 1.0068%; the SDK's whole-basis-point conversion floors that to 100 bps. Factor 247 would floor below 100 bps and does not satisfy the requested ending target.
 - Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner.
 - DBC migration fee percentages are zero.
-- DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
+- DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% (100 bps) migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
 - Token/update authority options use Meteora's immutable setting; actual mint and metadata authority states must still be read from chain.
 
 ## 5. Exact SDK and on-chain acceptance checks

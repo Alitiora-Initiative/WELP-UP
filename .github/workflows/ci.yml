@@ -36,15 +36,10 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - name: Reconcile npm lock against pinned launchpad dependencies
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Upload reconciled npm lockfile for repository sync
-        uses: actions/upload-artifact@v4
-        with:
-          name: reconciled-package-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 1
+      - name: Verify npm lockfile matches pinned launchpad dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
