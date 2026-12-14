@@ -65,7 +65,7 @@ Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are re
 
 
 
-Shared economics: 0.01 SOL pool-creation fee (10% protocol / 90% partner), 20% exponential DBC fee over 120 one-slot periods with reduction factor 247 (approximately 0.9945% at period 120); the SDK build uses a 0.99% ending-fee floor to obtain factor 247, QuoteToken fee collection, 50/50 split of remaining post-protocol DBC fees, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
+Shared economics: 0.01 SOL pool-creation fee (10% protocol / 90% partner), 20% exponential DBC fee over 120 one-slot periods with the SDK-derived reduction factor 246 (approximately 1.0068% raw; floored to 100 bps by the SDK), QuoteToken fee collection, 50/50 split of remaining post-protocol DBC fees, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
 
 
 

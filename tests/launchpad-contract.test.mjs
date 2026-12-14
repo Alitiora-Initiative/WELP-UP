@@ -59,7 +59,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
   assert.match(config, /exponentialFeeSlots: 120/);
-  assert.match(config, /exponentialReductionFactor: 247/);
+  assert.match(config, /exponentialReductionFactor: 246/);
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
@@ -175,7 +175,7 @@ test('Stage 1 recovers a previously created PoolConfig before creating another',
   assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredTitanAddress, 'titan'\)/);
   assert.match(e2e, /assertWelpPoolConfig/);
   assert.ok(
-    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client)')
+    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client, tier)')
       < e2e.indexOf('client.partner.createConfig2({'),
     'the recent-transaction recovery check must run before creating a new PoolConfig',
   );
@@ -271,6 +271,8 @@ test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and
   assert.doesNotMatch(builder, /config\.migrationQuoteThreshold\s*=/);
   assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
   assert.match(meteora, /14[.]617236932 SOL/);
+  assert.match(builder, /getFeeSchedulerParams/);
+  assert.match(builder, /calculateFeeSchedulerEndingBaseFeeBps/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });
