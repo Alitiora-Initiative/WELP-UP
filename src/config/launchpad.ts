@@ -9,7 +9,7 @@ export type SolanaCluster = 'devnet' | 'mainnet-beta';
 
 export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
 
-export const DEVNET_DBC_CONFIG = '';
+export const DEVNET_DBC_CONFIG = 'G5KJkM5DpTQuoStqSjT5RjCUtYCpFMZf3oD1d3PNJVn4';
 export const MAINNET_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
