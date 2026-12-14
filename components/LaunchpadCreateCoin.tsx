@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, FileImage, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
@@ -18,7 +18,6 @@ export function LaunchpadCreateCoin() {
   const [twitter, setTwitter] = useState('');
   const [telegram, setTelegram] = useState('');
   const [website, setWebsite] = useState('');
-  const [initialBuy, setInitialBuy] = useState('0');
   const [uploading, setUploading] = useState(false);
   const [uploadStage, setUploadStage] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -129,7 +128,7 @@ export function LaunchpadCreateCoin() {
   return (
     <main className="wl-studio-page">
       <div className="wl-studio-head">
-        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Create your <span>coin identity.</span></h1><p>Prepare the Metaplex metadata and pin the image and JSON to public IPFS. Pool creation remains locked until the DBC configuration and transaction release gates are verified.</p></div>
+        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Prepare your <span>coin identity.</span></h1><p>Add your token name, ticker, logo and optional community links, then publish the metadata to public IPFS. This step prepares metadata only; it does not create a DBC pool.</p></div>
         <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
       </div>
 
@@ -145,17 +144,18 @@ export function LaunchpadCreateCoin() {
               onClick={() => fileInput.current?.click()}
               role="button"
               tabIndex={0}
+              aria-label="Choose a token logo"
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
             >
               {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
-              <strong>{file ? file.name : 'Drop your token logo here'}</strong>
-              <span>PNG / JPG / WEBP / GIF · Maximum 5 MB</span>
+              <strong>{file ? file.name : 'Choose a token logo'}</strong>
+              <span id="wl-logo-help">PNG, JPG, WEBP or GIF · Maximum 5 MB</span>
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
             </div>
             <div className="wl-studio-fields">
               <label><span>Token name</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={32} required placeholder="Your coin name" /></label>
-              <label><span>Ticker</span><input value={symbol} onChange={(event) => setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} maxLength={10} required placeholder="TICKER" /></label>
-              <label className="is-wide"><span>Description</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} required rows={4} placeholder="What is this coin about?" /></label>
+              <label><span>Ticker (up to 10 characters)</span><input value={symbol} onChange={(event) => setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} maxLength={10} required placeholder="TICKER" /></label>
+              <label className="is-wide"><span>Description (up to 500 characters)</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} required rows={4} placeholder="What is this coin about?" /></label>
             </div>
           </section>
 
@@ -168,17 +168,7 @@ export function LaunchpadCreateCoin() {
             </div>
           </section>
 
-          <section className="wl-studio-panel">
-            <div className="wl-studio-panel-head"><div><span>03 / LAUNCH PLAN</span><h2>First-buy preference</h2></div><LockKeyhole size={18} /></div>
-            <label className="wl-initial-buy"><span>Optional initial buy (SOL)</span><input value={initialBuy} onChange={(event) => setInitialBuy(event.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,9})?" /><small>Planning value only. Atomic create-and-buy is not active in this release.</small></label>
-            <div className="wl-cost-summary">
-              <div><span>Token supply target</span><b>1,000,000,000</b></div>
-              <div><span>Decimals target</span><b>6</b></div>
-              <div><span>Pool creation fee target</span><b>0.01 SOL</b></div>
-              <div><span>Network rent estimate</span><b>~0.015 SOL</b></div>
-              <p>These are requested launch targets, not verified against a live partner PoolConfig. Actual rent and fees must be read from the transaction/config before any wallet approval.</p>
-            </div>
-          </section>
+          
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
           <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
@@ -187,18 +177,7 @@ export function LaunchpadCreateCoin() {
         </form>
 
         <aside className="wl-studio-side">
-          <section className="wl-studio-panel wl-protocol-card">
-            <div className="wl-studio-panel-head"><div><span>PROTOCOL PROFILE</span><h2>DBC launch target</h2></div><CheckCircle2 size={18} /></div>
-            <dl>
-              <div><dt>Bonding curve</dt><dd>Meteora DBC</dd></div>
-              <div><dt>Graduation</dt><dd>DAMM v2</dd></div>
-              <div><dt>Quote token</dt><dd>Native SOL / WSOL</dd></div>
-              <div><dt>Migration target</dt><dd>35 SOL quote reserve</dd></div>
-              <div><dt>Fee schedule target</dt><dd>20% → ~0.9945% / 120 slots</dd></div>
-              <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
-            </dl>
-            <p>The 247/10,000 reduction factor is the nearest integer schedule parameter to a 1.00% terminal fee: it produces approximately 0.9945% after 120 periods. Targets are not live until a matching PoolConfig is decoded from the Meteora program and its fee, curve and DAMM v2 lock settings are verified.</p>
-          </section>
+          
 
           <section className="wl-studio-panel wl-studio-result">
             <div className="wl-studio-panel-head"><div><span>METADATA RESULT</span><h2>Public IPFS record</h2></div><FileImage size={18} /></div>
@@ -207,7 +186,7 @@ export function LaunchpadCreateCoin() {
             ) : <p className="wl-studio-muted">After uploading, the image and metadata JSON will be pinned separately. The metadata URI can then be used by a supported DBC create-pool transaction.</p>}
           </section>
 
-          <div className="wl-studio-lock"><LockKeyhole size={17} /><div><strong>Pool creation is not enabled yet</strong><span>The SDK build has to clear its production dependency audit and complete the full Devnet create, buy, sell and graduation lifecycle before any signing control is enabled. Your wallet adapter is preserved.</span></div></div>
+          <div className="wl-studio-lock"><div><strong>Pool creation is not available yet</strong><span>This studio publishes token metadata only. It does not create a Meteora DBC pool or ask your wallet to sign a transaction.</span></div></div>
         </aside>
       </div>
     </main>
