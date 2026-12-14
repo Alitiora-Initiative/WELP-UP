@@ -92,3 +92,48 @@ The isolated GitHub Actions Devnet workflow is a certification harness, not a pu
 - `npm run launchpad:migrate-check -- <base-mint>`: reads quote reserve and threshold. It submits no migration transaction.
 
 The GitHub Actions runner cannot create its own repository secret using its default `GITHUB_TOKEN`. If `DEVNET_TEST_KEYPAIR` is absent, run the bootstrap command once from a machine with GitHub CLI authenticated and repository secret-write access. The workflow then reuses that same signer on every rerun. Never paste or print the secret value.
+
+
+## Stage 1 harness profile — separate from Mainnet tiers
+
+The current Devnet certification harness is intentionally a fixed one-billion-token test profile at six decimals, with approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a 35 SOL **quote-reserve migration threshold**. This value is used to test the DBC lifecycle. It is not a 35 SOL graduation market-cap target and must not be labelled as Blitz.
+
+The corrected Mainnet product targets are documented in [LAUNCH_TIERS.md](LAUNCH_TIERS.md):
+
+- **Blitz:** 35 SOL graduation FDV, with a creator-selected positive supply up to one billion tokens. Its custom-supply and fixed-FDV behavior must be proven against Meteora's actual SDK and on-chain config model before launch.
+- **Titan:** 85 SOL graduation FDV, with the standard fixed one-billion-token supply.
+- The original blueprint's 18 SOL Blitz and 28 SOL Titan initial FDV values remain target inputs to validate, not deployed settings.
+
+Meteora's `migration_quote_threshold` is the quote-token reserve at which a DBC pool graduates. It is not a market-cap value. The SDK `buildCurveWithMarketCap` takes token supply, initial market cap and migration market cap, then derives curve values and the quote threshold. When fixed supply is supplied to the builder, it writes pre- and post-migration supply into the resulting PoolConfig. Consequently, the current fixed-supply Stage 1 profile is not a custom-supply Blitz implementation.
+
+The intended shared Mainnet economics are 0.01 SOL pool creation fee with the Meteora 90/10 split, QuoteToken fee collection, 20% exponential fee over 120 one-slot periods using factor 247 (approximately 0.9945% at period 120), and a 50/50 creator/partner split of the remaining post-protocol DBC trading fee. The intended graduated DAMM v2 swap fee is 1.00% (100 bps), not the Stage 1 builder's current migrated-pool fee option. The intended LP position allocation is 50/50 permanently locked for partner and creator, subject to later inspection of the actual DAMM v2 position/escrow state.
+
+These are Mainnet design targets only. No Mainnet tier config is currently deployed or enabled. Do not change `ACTIVE_CLUSTER`, add Mainnet config addresses, or enable browser signing as part of this Stage 1 certification fix.
+
+## On-chain history and migration
+
+Trade tape and candles are derived from parsed transactions by comparing the DBC base/quote vault token balances before and after a successful transaction. If no valid trades are found, the UI reports “Awaiting First Trade”. Total mint supply is shown as FDV; it must not be described as circulating market cap.
+
+The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/escrow accounts and lock parameters must be read and verified separately before displaying any locked-liquidity badge.
+
+## Transaction release gate
+
+All end-user/browser signing actions remain disabled:
+
+- Public UI pool creation and mint signer submission.
+- Public UI atomic first-buy.
+- Public UI DBC buy/sell swaps.
+- Public UI creator/partner fee claims.
+- Public UI manual DAMM v2 migration.
+- Portfolio quick-sell.
+
+The isolated GitHub Actions Devnet workflow is a certification harness, not a public transaction feature. It uses only Devnet, requires at least 50,000,000 lamports (0.05 Devnet SOL), and tests an atomic first buy of 0.005 SOL, a second 0.005 SOL `swap2` buy, a `swap2` sell, live pool/candles APIs and both fee-claim methods. It does not submit DAMM v2 migration. The workflow must pass before Mainnet work can be considered; `ACTIVE_CLUSTER` stays `devnet` and `MAINNET_DBC_CONFIG` stays empty in this stage.
+
+## Operator scripts
+
+- `npm run launchpad:devnet-keypair:init`: one-time local bootstrap. With GitHub CLI authenticated to the repository, it generates a Devnet-only Solana keypair in memory and sends its JSON byte array to `gh secret set DEVNET_TEST_KEYPAIR` via stdin. It refuses to overwrite an existing secret, does not write a keypair file, and prints only the public address.
+- `npm run launchpad:init`: validates a public PoolConfig address. It does not create an account or use `PARTNER_PRIVATE_KEY`.
+- `npm run launchpad:claim-scan`: prints on-chain partner/creator/protocol accrued fee totals. It submits no claim transaction.
+- `npm run launchpad:migrate-check -- <base-mint>`: reads quote reserve and threshold. It submits no migration transaction.
+
+The GitHub Actions runner cannot create its own repository secret using its default `GITHUB_TOKEN`. If `DEVNET_TEST_KEYPAIR` is absent, run the bootstrap command once from a machine with GitHub CLI authenticated and repository secret-write access. The workflow then reuses that same signer on every rerun. Never paste or print the secret value.
