@@ -218,7 +218,7 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
   if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The on-chain PoolConfig does not select the 1.00% DAMM v2 fee tier.');
-  if (config.migrationFee.feePercentage !== 0 || config.migrationFee.creatorFeePercentage !== 0) throw new Error('The on-chain DBC migration fee must be zero.');
+  if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) throw new Error('The on-chain DBC migration fee percentages must both be zero.');
   if (config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
   if (config.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
   if (config.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
@@ -231,13 +231,13 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
   }
   if (config.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
   if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold does not match the exact Meteora SDK result.');
-  if (config.tokenDecimal !== 6 || !config.tokenSupply
-    || config.tokenSupply.preMigrationTokenSupply.toString() !== '1000000000000000'
-    || config.tokenSupply.postMigrationTokenSupply.toString() !== '1000000000000000') {
+  if (config.tokenDecimal !== 6
+    || config.preMigrationTokenSupply.toString() !== '1000000000000000'
+    || config.postMigrationTokenSupply.toString() !== '1000000000000000') {
     throw new Error('The verified WELP Devnet tier config must be fixed at one billion SPL tokens and six decimals.');
   }
   if (!config.migrationBaseThreshold || config.migrationBaseThreshold.isZero()
-    || config.migrationBaseThreshold.gte(config.tokenSupply.preMigrationTokenSupply)) {
+    || config.migrationBaseThreshold.gte(config.preMigrationTokenSupply)) {
     throw new Error('The SDK-derived base-token migration threshold must be positive and smaller than the configured supply.');
   }
   if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expected.migrationSqrtPrice)) {
