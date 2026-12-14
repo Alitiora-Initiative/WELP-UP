@@ -57,6 +57,8 @@ The certification workflow preserves all remote branches. Branch cleanup is sepa
 
 The current Devnet certification harness is intentionally a fixed one-billion-token test profile at six decimals, with approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a 35 SOL **quote-reserve migration threshold**. This value is used to test the DBC lifecycle. It is not a 35 SOL graduation market-cap target and must not be labelled as Blitz.
 
+The SDK curve builder also writes a separate `migration_base_threshold` in base-token units. This is part of the curve's migration/supply requirements; it is not a second graduation trigger. Meteora defines migration readiness by the pool's quote reserve reaching `migration_quote_threshold`. Therefore, a non-zero base-token migration amount is expected for this fixed-supply curve and must not by itself make the PoolConfig unsupported. The runtime continues to verify the exact 35 SOL quote threshold and calculate progress from quote reserves.
+
 The corrected Mainnet product targets are documented in [LAUNCH_TIERS.md](LAUNCH_TIERS.md):
 
 - **Blitz:** 35 SOL graduation FDV, with a creator-selected positive supply up to one billion tokens. Its custom-supply and fixed-FDV behavior must be proven against Meteora's actual SDK and on-chain config model before launch.
