@@ -35,6 +35,15 @@ test('Blitz supports creator-selected supplies and Meteora-supported decimals 6 
   }
 });
 
+test('Titan retains the exact 85 SOL threshold at every Meteora-supported decimal choice', () => {
+  for (const tokenDecimals of [6, 7, 8, 9]) {
+    const built = buildWelpCurveConfig({ tier: 'titan', totalTokenSupply: 1_000_000_000, tokenDecimals });
+    assert.equal(built.config.migrationQuoteThreshold.toString(), '85000000000');
+    assert.equal(built.config.tokenDecimal, tokenDecimals);
+    assert.equal(built.migrationSupplyPercent, 20);
+  }
+});
+
 test('Titan supply is fixed at one billion tokens', () => {
   assert.throws(
     () => buildWelpCurveConfig({ tier: 'titan', totalTokenSupply: 500_000_000 }),

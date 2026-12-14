@@ -15,7 +15,7 @@ import {
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 
 export type WelpLaunchTier = 'blitz' | 'titan';
-export type WelpTokenDecimals = TokenDecimal.SIX | TokenDecimal.SEVEN | TokenDecimal.EIGHT | TokenDecimal.NINE;
+export type WelpTokenDecimals = 6 | 7 | 8 | 9;
 
 export const WELP_LAUNCH_TIERS = Object.freeze({
   blitz: Object.freeze({
@@ -95,7 +95,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   const config = buildCurveWithMarketCap({
     token: {
       tokenType: TokenType.SPLToken,
-      tokenBaseDecimal: tokenDecimals,
+      tokenBaseDecimal: tokenDecimals as TokenDecimal,
       tokenQuoteDecimal: 9,
       tokenAuthorityOption: TokenAuthorityOption.Immutable,
       totalTokenSupply,
@@ -160,7 +160,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     throw new Error('The SDK did not preserve the exact requested token supply for both pre- and post-migration.');
   }
 
-  const lockedVesting = getLockedVestingParams(0, 0, 0, 0, 0, tokenDecimals);
+  const lockedVesting = getLockedVestingParams(0, 0, 0, 0, 0, tokenDecimals as TokenDecimal);
   const migrationSupplyPercent = getPercentageSupplyOnMigration(
     initialMarketCapSol,
     migrationMarketCapSol,
