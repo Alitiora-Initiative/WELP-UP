@@ -40,7 +40,7 @@ Before enabling these actions on Mainnet (the public wallet bridge in this miles
 2. SDK calls are mapped to the current Solana Kit Wallet Standard bridge.
 3. Any mint/position signer is generated in browser memory only.
 4. The exact serialized transaction is simulated on the intended cluster before wallet approval.
-5. The isolated Stage 1 workflow uses the existing passed Blitz certification as historical evidence and runs a Titan-only funded lifecycle: Titan config verification, test pool creation with atomic first buy, follow-up buy/sell, creator/partner fee claims, both-tier pool/detail/candles APIs, and a constructed-but-not-submitted DAMM v2 migration transaction. It must not submit a migration or repeat Blitz swaps/claims.
+5. **Complete on 14 December 2026:** the isolated Stage 1 workflow reused the existing passed Blitz evidence and completed the Titan-only funded lifecycle: Titan config verification, test pool creation with atomic first buy, follow-up buy/sell, creator/partner fee claims, both-tier pool/detail/candles APIs, and a constructed-but-not-submitted DAMM v2 migration transaction. The certification archive records both tiers and the workflow must not repeat their swaps/claims.
 6. A separate approved Devnet migration test must then verify the resulting DAMM v2 position/escrow and prove creator and partner lock amounts and unlock conditions before migration can be exposed to users.
 7. Independent security review, mobile wallet handoff tests, explicit production operator approval and an auditable Mainnet rollback target are recorded.
 
