@@ -12,6 +12,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   const whitepaper = read('WHITEPAPER.md');
   const architecture = read('docs/ARCHITECTURE.md');
   const releaseGates = read('docs/RELEASE_GATES.md');
+  const launchTiers = read('docs/LAUNCH_TIERS.md');
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /from Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
@@ -22,6 +23,11 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
   assert.match(releaseGates, /Devnet lifecycle evidence/);
+  assert.match(releaseGates, /Mainnet launch-tier profiles/);
+  assert.match(launchTiers, /Blitz[\s\S]*35 SOL FDV/);
+  assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
+  assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
+  assert.match(launchTiers, /Mainnet remains disabled/);
 });
 
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
