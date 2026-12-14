@@ -39,7 +39,17 @@ For every test, reconcile the confirmed signature and reread the expected on-cha
 - Verify ownership and allocation of the resulting liquidity positions.
 - Only describe LP as locked when the actual position/escrow and lock conditions are independently proven.
 
-## Gate 5 — production release
+## Gate 5 — Mainnet launch-tier profiles
+
+Mainnet remains disabled and both tier configurations remain undeployed. The intended targets are defined in [LAUNCH_TIERS.md](LAUNCH_TIERS.md):
+
+- **Blitz:** 35 SOL graduation FDV with a creator-selected positive token supply up to 1,000,000,000. Prove a supported variable-supply or supply-specific curve/configuration strategy with SDK quotes and funded Devnet tests. Reject zero and values above the cap.
+- **Titan:** 85 SOL graduation FDV with a fixed 1,000,000,000-token supply. Independently calculate the start/migration prices, curve points and quote-reserve threshold.
+- Keep token supply, FDV, live quote reserve and `migration_quote_threshold` as separate values in config, API and UI. A 35 SOL Devnet quote-reserve threshold is not a 35 SOL FDV.
+- Verify the intended 100 bps migrated DAMM v2 fee and 50/50 creator/partner permanent-liquidity allocation from actual migrated position/escrow accounts; do not infer these from targets.
+- Use separate Mainnet PoolConfig accounts and only show a tier as available after that tier's config is decoded and independently verified.
+
+## Gate 6 — production release
 
 - Repeat the complete verification against the intended Mainnet PoolConfig.
 - Verify Mainnet RPC, wallet cluster selection and explorer links.
