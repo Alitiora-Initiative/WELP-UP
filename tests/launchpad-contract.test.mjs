@@ -253,7 +253,7 @@ test('corrected Mainnet tier specification separates FDV from DBC quote reserve'
   assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
   assert.match(tiers, /must reject zero[\s\S]*hard ceiling of 1,000,000,000/);
   assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(tiers, /Stage 1[\s\S]*not the final Blitz or Titan/i);
+  assert.match(tiers, /This is \*\*not\*\* the final Blitz profile and is \*\*not\*\* the Titan profile/i);
   assert.match(tiers, /1\.00% \(100 bps\)/);
   assert.match(readme, /not a 35 SOL market-cap target/i);
   assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
