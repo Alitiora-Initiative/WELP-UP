@@ -253,7 +253,11 @@ export async function GET(
 
     const largest = largestAccounts.value ?? [];
     const largestInfo = largest.length
-      ? await launchpadRpc<{ value: Array<{ data: { parsed?: { info?: { owner?: string } } | undefined } | [string, string] | null> }>('getMultipleAccounts', [
+      ? await launchpadRpc<{
+          value: Array<{
+            data: { parsed?: { info?: { owner?: string } } } | [string, string] | null;
+          }>;
+        }>('getMultipleAccounts', [
           largest.map((item) => item.address),
           { commitment: 'confirmed', encoding: 'jsonParsed' },
         ], 12_000)

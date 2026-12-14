@@ -301,7 +301,6 @@ export async function createWelpLaunchPool(
     throw new Error('The token metadata must use a public HTTPS IPFS gateway.');
   }
 
-  const built = buildWelpCurveConfig(input);
   const connection = connectionForDevnet();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const configAddress = new PublicKey(input.configAddress);

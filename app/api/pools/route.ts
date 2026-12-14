@@ -15,7 +15,7 @@ import {
   formatExponentialFeePercent,
 } from '@/lib/launchpad-economics';
 import {
-  getLaunchpadConfigSnapshot,
+  discoverWelpLaunchpadConfigs,
   type LaunchpadConfigSnapshot,
 } from '@/lib/server/launchpad-config';
 import { getSolUsd } from '@/lib/server/sol-usd';
