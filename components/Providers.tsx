@@ -14,6 +14,11 @@ export const client = createClient()
   .use(walletSigner({ chain: activeChain }))
   .use(solanaRpc({ rpcUrl }));
 
+// Dedicated Mainnet signer for admin PoolConfig setup; the main app stays on ACTIVE_CLUSTER.
+export const mainnetClient = createClient()
+  .use(walletSigner({ chain: 'solana:mainnet' }))
+  .use(solanaRpc({ rpcUrl: getPublicRpcUrl('mainnet-beta') }));
+
 export type AppClient = Awaited<typeof client>;
 
 export function Providers({ children }: { children: ReactNode }) {

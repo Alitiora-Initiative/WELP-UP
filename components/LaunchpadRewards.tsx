@@ -7,6 +7,7 @@ import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
+import { MainnetConfigApproval } from '@/components/MainnetConfigApproval';
 import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
@@ -128,6 +129,7 @@ export function LaunchpadRewards() {
   return (
     <main className="wl-rewards-page">
       <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>Accrued DBC creator, WELP partner and protocol fees are read from live Meteora pool accounts across Blitz and Titan. Claims are signed by the matching wallet; graduated DAMM v2 LP fees remain a separate release gate.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
+      <MainnetConfigApproval />
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
       {feed?.state === 'not_configured' ? <div className="wl-rewards-error">The public PoolConfig address is empty; no fee accounts can be discovered yet.</div> : null}
       <section className="wl-rewards-summary">

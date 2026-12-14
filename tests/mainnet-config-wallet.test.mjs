@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const transactions = read('lib/launchpad/mainnet-config-transactions.ts');
+const wallet = read('lib/meteora-wallet.ts');
+const providers = read('components/Providers.tsx');
+const component = read('components/MainnetConfigApproval.tsx');
+const rewards = read('components/LaunchpadRewards.tsx');
+const config = read('src/config/launchpad.ts');
+const cli = read('scripts/mainnet-config.ts');
+const packageJson = JSON.parse(read('package.json'));
+const workflow = read('.github/workflows/ci.yml');
+
+test('Mainnet wallet approval is isolated from the active Devnet application', () => {
+  assert.match(providers, /mainnetClient = createClient\(\)/);
+  assert.match(providers, /walletSigner\(\{ chain: 'solana:mainnet' \}\)/);
+  assert.match(component, /useConnectedWallet\(mainnetClient\)/);
+  assert.match(component, /useConnect\(mainnetClient\)/);
+  assert.match(component, /PARTNER_FEE_CLAIMER/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /MAINNET_DBC_CONFIG = ''/);
+  assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
+  assert.match(rewards, /MainnetConfigApproval/);
+});
+
+test('Mainnet transaction preparation requires the exact Trust Wallet address and matching chain', () => {
+  assert.match(transactions, /session\.chain !== 'solana:mainnet'/);
+  assert.match(transactions, /session\.account\.address !== PARTNER_FEE_CLAIMER/);
+  assert.match(transactions, /expectedWalletAddress: PARTNER_FEE_CLAIMER/);
+  assert.match(wallet, /expectedWalletAddress\?: string/);
+  assert.match(wallet, /params\.account\.address !== params\.expectedWalletAddress/);
+  assert.match(component, /walletAddress === PARTNER_FEE_CLAIMER/);
+});
+
+test('each tier checks for an existing config and validates the exact SDK profile before submission', () => {
+  assert.match(transactions, /getProgramAccounts/);
+  assert.match(transactions, /POOL_CONFIG_FEE_CLAIMER_OFFSET = 40/);
+  assert.match(transactions, /assertConfigMatchesSelection\(verifiedConfig, internal\.input, internal\.payer\)/);
+  assert.match(transactions, /assertConfigMatchesSelection\(config, input, payer\)/);
+  assert.match(transactions, /client\.partner\.createConfig2\(/);
+  assert.match(transactions, /config: configKeypair\.publicKey/);
+  assert.match(transactions, /transferFeeParameters: null/);
+});
+
+test('wallet prompt happens only after live cost quote and successful transaction simulation', () => {
+  assert.match(transactions, /getMinimumBalanceForRentExemption/);
+  assert.match(transactions, /getFeeForMessage/);
+  assert.match(transactions, /simulateTransaction/);
+  assert.match(transactions, /signAndSendMeteoraTransaction/);
+  assert.match(transactions, /confirmTransaction/);
+  assert.match(transactions, /getPoolConfig\(configAddress\)/);
+  assert.match(component, /Open Trust Wallet to review & confirm/);
+  assert.match(component, /PoolConfig rent/);
+  assert.match(component, /Network transaction fee/);
+  assert.match(component, /Total debit now/);
+  assert.match(component, /separate 0\.01 SOL token-pool creation fee is not charged/);
+});
+
+test('Mainnet config initialization is not a launch or a Mainnet cluster activation', () => {
+  assert.match(component, /does not launch a token/);
+  assert.match(component, /does not switch the rest of WELP-UP from Devnet to Mainnet/);
+  assert.match(transactions, /Transaction was submitted with signature/);
+  assert.match(transactions, /Do not retry yet/);
+  assert.match(cli, /sendTransaction: false/);
+  assert.doesNotMatch(cli, /MAINNET_PAYER_PUBLIC_KEY|--payer/);
+  assert.equal(packageJson.scripts['test:mainnet-config-wallet'], 'node --experimental-strip-types --test tests/mainnet-config-wallet.test.mjs');
+  assert.match(workflow, /npm run test:mainnet-config-wallet/);
+});

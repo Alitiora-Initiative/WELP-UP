@@ -63,11 +63,10 @@ function getMainnetRpcUrl(): string {
 }
 
 function getPayerAddress(): PublicKey {
-  const configured = getArgument('--payer') || process.env.MAINNET_PAYER_PUBLIC_KEY || PARTNER_FEE_CLAIMER;
   try {
-    return new PublicKey(configured);
+    return new PublicKey(PARTNER_FEE_CLAIMER);
   } catch {
-    throw new Error('The payer address is not a valid Solana public key. Use --payer <base58-address>.');
+    throw new Error('The configured Trust Wallet partner fee-claimer address is not a valid Solana public key.');
   }
 }
 

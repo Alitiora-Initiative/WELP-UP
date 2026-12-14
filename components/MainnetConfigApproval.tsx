@@ -1,0 +1,252 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
+import { mainnetClient } from '@/components/Providers';
+import {
+  discardWelpMainnetConfigDraft,
+  prepareWelpMainnetConfig,
+  submitWelpMainnetConfig,
+  type MainnetConfigDraft,
+  type MainnetConfigReceipt,
+  type MainnetConfigTier,
+} from '@/lib/launchpad/mainnet-config-transactions';
+import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import {
+  MAINNET_DBC_CONFIG,
+  MAINNET_TITAN_DBC_CONFIG,
+  PARTNER_FEE_CLAIMER,
+} from '@/src/config/launchpad';
+
+const TIERS: Array<{ tier: MainnetConfigTier; name: string; initialFdv: string; graduationFdv: string; threshold: string; configuredAddress: string }> = [
+  { tier: 'blitz', name: 'Blitz', initialFdv: '18 SOL', graduationFdv: '35 SOL', threshold: '14.617236932 SOL', configuredAddress: MAINNET_DBC_CONFIG },
+  { tier: 'titan', name: 'Titan', initialFdv: '28 SOL', graduationFdv: '85 SOL', threshold: '30.995538807 SOL', configuredAddress: MAINNET_TITAN_DBC_CONFIG },
+];
+
+type ConnectedSession = {
+  wallet: MeteoraWallet;
+  account: MeteoraWalletAccount;
+  chain: string;
+};
+
+type CompletedTier = {
+  configAddress: string;
+  signature?: string;
+  explorerUrl?: string;
+  alreadyInitialized: boolean;
+};
+
+function short(value: string): string {
+  return value.slice(0, 6) + '…' + value.slice(-5);
+}
+
+export function MainnetConfigApproval() {
+  const connected = useConnectedWallet(mainnetClient);
+  const wallets = useWallets(mainnetClient).filter((wallet) =>
+    wallet.chains.includes('solana:mainnet')
+    && typeof wallet.features['solana:signAndSendTransaction'] === 'object',
+  );
+  const connect = useConnect(mainnetClient);
+  const disconnect = useDisconnect(mainnetClient);
+  const walletAddress = connected?.account.address ?? '';
+  const session: ConnectedSession | null = connected ? {
+    wallet: connected.wallet as unknown as MeteoraWallet,
+    account: connected.account as unknown as MeteoraWalletAccount,
+    chain: 'solana:mainnet',
+  } : null;
+  const [drafts, setDrafts] = useState<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
+  const draftRef = useRef<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
+  const [completed, setCompleted] = useState<Partial<Record<MainnetConfigTier, CompletedTier>>>({});
+  const [busy, setBusy] = useState<MainnetConfigTier | ''>('');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [connectionError, setConnectionError] = useState('');
+
+  const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
+  const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
+
+  useEffect(() => () => {
+    for (const draft of Object.values(draftRef.current)) {
+      if (draft) discardWelpMainnetConfigDraft(draft);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!walletMatches) {
+      for (const [tier, draft] of Object.entries(draftRef.current) as Array<[MainnetConfigTier, MainnetConfigDraft]>) {
+        if (draft) discardWelpMainnetConfigDraft(draft);
+        delete draftRef.current[tier];
+      }
+      setDrafts({});
+    }
+  }, [walletMatches]);
+
+  function connectWallet(wallet: (typeof wallets)[number]) {
+    setConnectionError('');
+    connect.dispatch(wallet);
+  }
+
+  async function prepare(tier: MainnetConfigTier) {
+    if (!session || !walletMatches) {
+      setError('Connect the Trust Wallet with the exact WELP fee-claimer address before preparing a Mainnet transaction.');
+      return;
+    }
+    setError('');
+    setMessage('');
+    setBusy(tier);
+    const oldDraft = draftRef.current[tier];
+    if (oldDraft) discardWelpMainnetConfigDraft(oldDraft);
+    delete draftRef.current[tier];
+    setDrafts((current) => ({ ...current, [tier]: undefined }));
+    try {
+      const result = await prepareWelpMainnetConfig(session, tier);
+      if (result.status === 'already_initialized') {
+        setCompleted((current) => ({
+          ...current,
+          [tier]: { configAddress: result.configAddress, alreadyInitialized: true },
+        }));
+        setMessage(result.tier.toUpperCase() + ' already has a matching verified Mainnet PoolConfig. No SOL was spent.');
+      } else if (result.status === 'insufficient_funds') {
+        setMessage(
+          'Trust Wallet needs ' + result.quote.fundingGapSol +
+          ' SOL more. The live cost is ' + result.quote.totalDebitSol +
+          ' SOL (rent ' + result.quote.rentSol +
+          ' SOL + transaction fee ' + result.quote.transactionFeeSol +
+          ' SOL). Fund the same Trust Wallet, then prepare a fresh transaction.',
+        );
+      } else {
+        draftRef.current[tier] = result.draft;
+        setDrafts((current) => ({ ...current, [tier]: result.draft }));
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not prepare the Mainnet PoolConfig transaction.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function submit(tier: MainnetConfigTier) {
+    const draft = draftRef.current[tier];
+    if (!session || !walletMatches || !draft) {
+      setError('The prepared transaction or approved wallet is no longer available. Prepare the transaction again.');
+      return;
+    }
+    setError('');
+    setMessage('Trust Wallet should now show the ' + tier.toUpperCase() + ' transaction. Review it there and approve only if the details match.');
+    setBusy(tier);
+    delete draftRef.current[tier];
+    setDrafts((current) => ({ ...current, [tier]: undefined }));
+    try {
+      const receipt: MainnetConfigReceipt = await submitWelpMainnetConfig(session, draft);
+      setCompleted((current) => ({
+        ...current,
+        [tier]: {
+          configAddress: receipt.configAddress,
+          signature: receipt.signature,
+          explorerUrl: receipt.explorerUrl,
+          alreadyInitialized: false,
+        },
+      }));
+      setMessage(receipt.tier.toUpperCase() + ' Mainnet PoolConfig confirmed and verified on-chain. This did not create or launch a token.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The Mainnet PoolConfig transaction was not confirmed.');
+      setMessage('');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  if (!hasEmptyMainnetProfile) return null;
+
+  return (
+    <section className="wl-mainnet-admin" aria-labelledby="wl-mainnet-admin-title">
+      <div className="wl-mainnet-admin-heading">
+        <div>
+          <span>ADMIN · MAINNET POOLCONFIG</span>
+          <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
+          <p>This creates only the Meteora PoolConfig account for a tier. It does not launch a token, create a trading pool, or switch the rest of WELP-UP from Devnet to Mainnet.</p>
+        </div>
+        <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
+      </div>
+
+      {!session ? (
+        <div className="wl-mainnet-connect">
+          <p>Connect the Trust Wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
+          {wallets.length ? wallets.map((wallet) => (
+            <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connect.isRunning}>
+              {connect.isRunning ? 'Connecting…' : 'Connect ' + wallet.name}
+            </button>
+          )) : (
+            <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. Open WELP-UP in a browser where your Trust Wallet is connected, then refresh this page.</p>
+          )}
+          {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
+            <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
+          ) : null}
+        </div>
+      ) : !walletMatches ? (
+        <div className="wl-mainnet-connect">
+          <p className="wl-mainnet-error">The connected account does not match the configured partner fee-claimer wallet.</p>
+          <p>Required: <code>{PARTNER_FEE_CLAIMER}</code></p>
+          <p>Connected: <code>{walletAddress}</code></p>
+          <button type="button" onClick={() => disconnect.dispatch()} disabled={disconnect.isRunning}>Disconnect this wallet</button>
+        </div>
+      ) : (
+        <>
+          <div className="wl-mainnet-wallet-row">
+            <span>CONNECTED TRUST WALLET</span>
+            <code>{short(walletAddress)}</code>
+            <span className="wl-mainnet-match">ADDRESS MATCHED</span>
+          </div>
+          <div className="wl-mainnet-tiers">
+            {TIERS.map((item) => {
+              const draft = drafts[item.tier];
+              const result = completed[item.tier];
+              const isBusy = busy === item.tier;
+              return (
+                <article className="wl-mainnet-tier" key={item.tier}>
+                  <div className="wl-mainnet-tier-title">
+                    <div><strong>{item.name}</strong><span>{item.initialFdv} initial · {item.graduationFdv} graduation</span></div>
+                    <small>{item.threshold} quote reserve</small>
+                  </div>
+                  {result ? (
+                    <div className="wl-mainnet-complete">
+                      <strong>{result.alreadyInitialized ? 'EXISTING CONFIG VERIFIED' : 'CONFIG CONFIRMED'}</strong>
+                      <code>{result.configAddress}</code>
+                      {result.signature && result.explorerUrl ? <a href={result.explorerUrl} target="_blank" rel="noreferrer">View confirmed transaction</a> : null}
+                    </div>
+                  ) : draft ? (
+                    <div className="wl-mainnet-quote">
+                      <div><span>PoolConfig rent</span><strong>{draft.rentSol} SOL</strong></div>
+                      <div><span>Network transaction fee</span><strong>{draft.transactionFeeSol} SOL</strong></div>
+                      <div><span>Total debit now</span><strong>{draft.totalDebitSol} SOL</strong></div>
+                      <div><span>Current wallet balance</span><strong>{draft.payerBalanceSol} SOL</strong></div>
+                      <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
+                      <p>The separate 0.01 SOL token-pool creation fee is not charged by this PoolConfig initialization. No priority fee is added.</p>
+                      <button type="button" onClick={() => void submit(item.tier)} disabled={Boolean(busy) || !walletMatches}>
+                        {isBusy ? 'Waiting for Trust Wallet…' : 'Open Trust Wallet to review & confirm'}
+                      </button>
+                      <button className="wl-mainnet-secondary" type="button" onClick={() => {
+                        discardWelpMainnetConfigDraft(draft);
+                        delete draftRef.current[item.tier];
+                        setDrafts((current) => ({ ...current, [item.tier]: undefined }));
+                        setMessage('Prepared ' + item.name + ' transaction discarded. No SOL was sent.');
+                      }} disabled={Boolean(busy)}>Cancel prepared transaction</button>
+                    </div>
+                  ) : (
+                    <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare(item.tier)} disabled={Boolean(busy)}>
+                      {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare ' + item.name}
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
+      {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
+      <p className="wl-mainnet-safety">Every tier is a separate transaction. The wallet must match the configured fee-claimer address. WELP simulates first, then opens the wallet approval screen, and verifies the PoolConfig after confirmation. Rejecting the wallet request sends nothing.</p>
+    </section>
+  );
+}

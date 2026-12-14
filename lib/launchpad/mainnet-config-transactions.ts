@@ -1,0 +1,372 @@
+import {
+  ComputeBudgetProgram,
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+} from '@solana/web3.js';
+import { NATIVE_MINT } from '@solana/spl-token';
+import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import {
+  assertConfigMatchesSelection,
+  type CreateWelpConfigInput,
+  type WelpWalletSession,
+  type WelpTransactionReceipt,
+} from '@/lib/launchpad/browser-transactions';
+import { buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
+import {
+  getMeteoraWalletCapability,
+  signAndSendMeteoraTransaction,
+} from '@/lib/meteora-wallet';
+import {
+  getPublicRpcUrl,
+  METEORA_DBC_PROGRAM_ID,
+  PARTNER_FEE_CLAIMER,
+} from '@/src/config/launchpad';
+
+export type MainnetConfigTier = 'blitz' | 'titan';
+
+export type MainnetConfigCostQuote = {
+  network: 'mainnet-beta';
+  tier: MainnetConfigTier;
+  payer: string;
+  configAddress: string;
+  requiredTransactionSignatures: number;
+  rentLamports: number;
+  rentSol: string;
+  transactionFeeLamports: number;
+  transactionFeeSol: string;
+  optionalPriorityFeeLamports: 0;
+  totalDebitLamports: number;
+  totalDebitSol: string;
+  payerBalanceLamports: number;
+  payerBalanceSol: string;
+  fundingGapLamports: number;
+  fundingGapSol: string;
+};
+
+export type MainnetConfigDraft = MainnetConfigCostQuote & {
+  expiresAtBlockHeight: number;
+};
+
+export type MainnetConfigPreparation =
+  | {
+      status: 'already_initialized';
+      tier: MainnetConfigTier;
+      payer: string;
+      configAddress: string;
+    }
+  | {
+      status: 'insufficient_funds';
+      quote: MainnetConfigCostQuote;
+    }
+  | {
+      status: 'ready';
+      draft: MainnetConfigDraft;
+    };
+
+export type MainnetConfigReceipt = WelpTransactionReceipt & {
+  configAddress: string;
+  tier: MainnetConfigTier;
+  payer: string;
+  rentLamports: number;
+  transactionFeeLamports: number;
+  totalDebitLamports: number;
+};
+
+type InternalDraft = {
+  connection: Connection;
+  client: DynamicBondingCurveClient;
+  transaction: Transaction;
+  configKeypair: Keypair;
+  input: CreateWelpConfigInput;
+  payer: PublicKey;
+  blockhash: string;
+  lastValidBlockHeight: number;
+};
+
+const pendingDrafts = new WeakMap<MainnetConfigDraft, InternalDraft>();
+const POOL_CONFIG_FEE_CLAIMER_OFFSET = 40;
+
+function formatSol(lamports: number): string {
+  return (lamports / 1_000_000_000).toFixed(9);
+}
+
+function explorerUrl(signature: string): string {
+  return 'https://explorer.solana.com/tx/' + encodeURIComponent(signature);
+}
+
+function assertMainnetPartnerWallet(session: WelpWalletSession): PublicKey {
+  if (session.chain !== 'solana:mainnet') {
+    throw new Error('Connect your Trust Wallet to Solana Mainnet before preparing this transaction.');
+  }
+  if (session.account.address !== PARTNER_FEE_CLAIMER) {
+    throw new Error('The connected wallet must exactly match the WELP partner fee-claimer address: ' + PARTNER_FEE_CLAIMER);
+  }
+  const capability = getMeteoraWalletCapability(session.wallet, session.account, session.chain);
+  if (!capability.supported) throw new Error(capability.reason);
+  try {
+    return new PublicKey(session.account.address);
+  } catch {
+    throw new Error('The connected wallet returned an invalid Solana public address.');
+  }
+}
+
+function getPoolConfigAccountSize(client: DynamicBondingCurveClient): number {
+  const account = (client.program.account as unknown as Record<string, { size?: number }>).poolConfig;
+  const size = account?.size;
+  if (!Number.isSafeInteger(size) || !size || size <= 0) {
+    throw new Error('The pinned Meteora SDK did not expose the exact PoolConfig account size. No transaction was prepared.');
+  }
+  return size;
+}
+
+async function findExistingMatchingConfig(
+  connection: Connection,
+  client: DynamicBondingCurveClient,
+  accountSize: number,
+  input: CreateWelpConfigInput,
+  expectedThreshold: string,
+  expectedSupply: string,
+  payer: PublicKey,
+): Promise<string | null> {
+  // Only inspect PoolConfig accounts whose fee-claimer bytes equal this wallet.
+  // This prevents a retry from creating a second copy after a delayed page refresh.
+  const matches = await connection.getProgramAccounts(new PublicKey(METEORA_DBC_PROGRAM_ID), {
+    commitment: 'confirmed',
+    filters: [
+      { dataSize: accountSize },
+      { memcmp: { offset: POOL_CONFIG_FEE_CLAIMER_OFFSET, bytes: PARTNER_FEE_CLAIMER } },
+    ],
+  });
+
+  for (const match of matches) {
+    const config = await client.state.getPoolConfig(match.pubkey);
+    if (!config) continue;
+    if (config.feeClaimer.toBase58() !== PARTNER_FEE_CLAIMER) continue;
+    if (config.tokenDecimal !== input.tokenDecimals) continue;
+    if (config.preMigrationTokenSupply.toString() !== expectedSupply) continue;
+    if (config.postMigrationTokenSupply.toString() !== expectedSupply) continue;
+    if (config.migrationQuoteThreshold.toString() !== expectedThreshold) continue;
+
+    // Same tier, supply and decimals: validate every encoded field before treating it as reusable.
+    assertConfigMatchesSelection(config, input, payer);
+    return match.pubkey.toBase58();
+  }
+
+  return null;
+}
+
+function getSimulationError(simulation: Awaited<ReturnType<Connection['simulateTransaction']>>): string | null {
+  if (!simulation.value.err) return null;
+  const logs = simulation.value.logs?.filter(Boolean).slice(-8).join('\n');
+  return 'Mainnet transaction simulation failed: ' + JSON.stringify(simulation.value.err) + (logs ? '\n' + logs : '');
+}
+
+/**
+ * Build and simulate a single Mainnet PoolConfig transaction.
+ * The generated config keypair remains in memory only and is held in a WeakMap
+ * until the user approves in the connected wallet or discards the draft.
+ */
+export async function prepareWelpMainnetConfig(
+  session: WelpWalletSession,
+  tier: MainnetConfigTier,
+): Promise<MainnetConfigPreparation> {
+  const payer = assertMainnetPartnerWallet(session);
+  const connection = new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const input: CreateWelpConfigInput = {
+    tier,
+    totalTokenSupply: 1_000_000_000,
+    tokenDecimals: 6,
+  };
+  const built = buildWelpCurveConfig(input);
+  const accountSize = getPoolConfigAccountSize(client);
+  const expectedSupply = built.config.tokenSupply;
+  if (!expectedSupply) throw new Error('Meteora SDK did not return the fixed one-billion-token supply for this tier.');
+
+  const existing = await findExistingMatchingConfig(
+    connection,
+    client,
+    accountSize,
+    input,
+    built.config.migrationQuoteThreshold.toString(),
+    expectedSupply.preMigrationTokenSupply.toString(),
+    payer,
+  );
+  if (existing) {
+    return {
+      status: 'already_initialized',
+      tier,
+      payer: payer.toBase58(),
+      configAddress: existing,
+    };
+  }
+
+  const configKeypair = Keypair.generate();
+  let retained = false;
+  try {
+    const transaction = await client.partner.createConfig2({
+      config: configKeypair.publicKey,
+      feeClaimer: new PublicKey(PARTNER_FEE_CLAIMER),
+      leftoverReceiver: payer,
+      quoteMint: NATIVE_MINT,
+      payer,
+      ...built.config,
+      transferFeeParameters: null,
+    });
+
+    transaction.instructions.unshift(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
+    );
+    const latest = await connection.getLatestBlockhash('confirmed');
+    transaction.feePayer = payer;
+    transaction.recentBlockhash = latest.blockhash;
+    transaction.partialSign(configKeypair);
+
+    const simulation = await connection.simulateTransaction(transaction);
+    const simulationFailure = getSimulationError(simulation);
+    if (simulationFailure) throw new Error(simulationFailure);
+
+    const message = transaction.compileMessage();
+    const [rentLamports, feeResponse, payerBalanceLamports] = await Promise.all([
+      connection.getMinimumBalanceForRentExemption(accountSize, 'confirmed'),
+      connection.getFeeForMessage(message, 'confirmed'),
+      connection.getBalance(payer, 'confirmed'),
+    ]);
+    if (feeResponse.value === null) {
+      throw new Error('Mainnet RPC did not return an exact fee quote for the prepared transaction message.');
+    }
+
+    const transactionFeeLamports = feeResponse.value;
+    const totalDebitLamports = rentLamports + transactionFeeLamports;
+    const fundingGapLamports = Math.max(0, totalDebitLamports - payerBalanceLamports);
+    const quote: MainnetConfigCostQuote = {
+      network: 'mainnet-beta',
+      tier,
+      payer: payer.toBase58(),
+      configAddress: configKeypair.publicKey.toBase58(),
+      requiredTransactionSignatures: message.header.numRequiredSignatures,
+      rentLamports,
+      rentSol: formatSol(rentLamports),
+      transactionFeeLamports,
+      transactionFeeSol: formatSol(transactionFeeLamports),
+      optionalPriorityFeeLamports: 0,
+      totalDebitLamports,
+      totalDebitSol: formatSol(totalDebitLamports),
+      payerBalanceLamports,
+      payerBalanceSol: formatSol(payerBalanceLamports),
+      fundingGapLamports,
+      fundingGapSol: formatSol(fundingGapLamports),
+    };
+
+    if (fundingGapLamports > 0) {
+      return { status: 'insufficient_funds', quote };
+    }
+
+    const draft: MainnetConfigDraft = {
+      ...quote,
+      expiresAtBlockHeight: latest.lastValidBlockHeight,
+    };
+    pendingDrafts.set(draft, {
+      connection,
+      client,
+      transaction,
+      configKeypair,
+      input,
+      payer,
+      blockhash: latest.blockhash,
+      lastValidBlockHeight: latest.lastValidBlockHeight,
+    });
+    retained = true;
+    return { status: 'ready', draft };
+  } finally {
+    if (!retained) configKeypair.secretKey.fill(0);
+  }
+}
+
+/** Drop an unsubmitted draft and erase its temporary config-account secret. */
+export function discardWelpMainnetConfigDraft(draft: MainnetConfigDraft): void {
+  const internal = pendingDrafts.get(draft);
+  if (!internal) return;
+  pendingDrafts.delete(draft);
+  internal.configKeypair.secretKey.fill(0);
+}
+
+/**
+ * Invoke only from the explicit user click handler after the cost quote is shown.
+ * The connected wallet signs as payer; the ephemeral config keypair is already
+ * partially signed in memory. No user private key is loaded by WELP-UP.
+ */
+export async function submitWelpMainnetConfig(
+  session: WelpWalletSession,
+  draft: MainnetConfigDraft,
+): Promise<MainnetConfigReceipt> {
+  const internal = pendingDrafts.get(draft);
+  if (!internal) throw new Error('This prepared transaction has expired or was already used. Prepare a new quote.');
+  pendingDrafts.delete(draft);
+
+  let signature = '';
+  try {
+    const payer = assertMainnetPartnerWallet(session);
+    if (!payer.equals(internal.payer) || draft.payer !== PARTNER_FEE_CLAIMER) {
+      throw new Error('The connected Trust Wallet changed after the transaction was prepared. Prepare it again with the approved address.');
+    }
+    const currentHeight = await internal.connection.getBlockHeight('confirmed');
+    if (currentHeight > internal.lastValidBlockHeight) {
+      throw new Error('The prepared transaction blockhash expired. Prepare a fresh quote before approving.');
+    }
+
+    const serialized = internal.transaction.serialize({
+      requireAllSignatures: false,
+      verifySignatures: false,
+    });
+    const sent = await signAndSendMeteoraTransaction({
+      wallet: session.wallet,
+      account: session.account,
+      chain: session.chain,
+      transaction: new Uint8Array(serialized),
+      expectedWalletAddress: PARTNER_FEE_CLAIMER,
+    });
+    signature = sent.signature;
+
+    const confirmation = await internal.connection.confirmTransaction({
+      signature,
+      blockhash: internal.blockhash,
+      lastValidBlockHeight: internal.lastValidBlockHeight,
+    }, 'confirmed');
+    if (confirmation.value.err) {
+      throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err));
+    }
+
+    const configAddress = internal.configKeypair.publicKey;
+    const verifiedConfig = await internal.client.state.getPoolConfig(configAddress);
+    if (!verifiedConfig) {
+      throw new Error('The confirmed transaction did not yet return a readable Meteora PoolConfig account.');
+    }
+    assertConfigMatchesSelection(verifiedConfig, internal.input, internal.payer);
+
+    return {
+      signature,
+      explorerUrl: explorerUrl(signature),
+      confirmed: true,
+      configAddress: configAddress.toBase58(),
+      tier: draft.tier,
+      payer: draft.payer,
+      rentLamports: draft.rentLamports,
+      transactionFeeLamports: draft.transactionFeeLamports,
+      totalDebitLamports: draft.totalDebitLamports,
+    };
+  } catch (error) {
+    if (signature) {
+      const detail = error instanceof Error ? error.message : 'Verification could not be completed.';
+      throw new Error(
+        'Transaction was submitted with signature ' + signature +
+        ', but final confirmation/read-back verification is incomplete. Do not retry yet; inspect the transaction first. ' + detail,
+      );
+    }
+    throw error;
+  } finally {
+    internal.configKeypair.secretKey.fill(0);
+  }
+}

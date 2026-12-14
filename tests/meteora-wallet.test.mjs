@@ -94,3 +94,25 @@ test('sign-and-send rejects malformed wallet signatures', async () => {
     /invalid Solana transaction signature/,
   );
 });
+
+
+test('sign-and-send refuses a connected account that does not match the required fee-claimer wallet', async () => {
+  let called = false;
+  const wallet = makeWallet({
+    signAndSendTransaction: async () => {
+      called = true;
+      return [{ signature: new Uint8Array(64).fill(7) }];
+    },
+  });
+  await assert.rejects(
+    () => signAndSendMeteoraTransaction({
+      wallet,
+      account,
+      chain,
+      transaction: Uint8Array.of(1),
+      expectedWalletAddress: '11111111111111111111111111111111',
+    }),
+    /does not match the required WELP partner fee-claimer wallet/,
+  );
+  assert.equal(called, false);
+});

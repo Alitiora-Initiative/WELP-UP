@@ -49,3 +49,43 @@
 .wl-reward-pool-controls small { color:#9a8963; font-size:7px; }
 .wl-claim-status a { color:#c6ff3e; margin-left:6px; }
 @media(max-width:600px) { .wl-reward-pool-row { grid-template-columns:1fr 1fr; } .wl-reward-pool-controls { grid-column:1/-1; justify-content:flex-start; } }
+
+
+/* Isolated Mainnet PoolConfig admin flow. The rest of the page remains Devnet. */
+.wl-mainnet-admin { margin:18px 0; padding:18px; border:1px solid #43523c; border-radius:10px; background:linear-gradient(145deg,#111a14,#0e1410); color:#edf4ef; }
+.wl-mainnet-admin-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.wl-mainnet-admin-heading>div:first-child>span { color:#c6ff3e; font:9px var(--terminal-mono,monospace); letter-spacing:.12em; }
+.wl-mainnet-admin-heading h2 { margin:8px 0 7px; font:700 clamp(19px,2vw,25px) var(--terminal-display,sans-serif); }
+.wl-mainnet-admin-heading p,.wl-mainnet-connect p,.wl-mainnet-safety { color:#a2b0a4; font-size:12px; line-height:1.65; }
+.wl-mainnet-network-tag { padding:7px 9px; border:1px solid #506044; border-radius:6px; color:#d6e6cb; font:9px var(--terminal-mono,monospace); white-space:nowrap; }
+.wl-mainnet-connect { margin-top:14px; padding:13px; border:1px solid #303c32; border-radius:8px; background:#0b100d; }
+.wl-mainnet-connect button,.wl-mainnet-tier button { min-height:38px; padding:8px 12px; border:1px solid #586f43; border-radius:6px; background:#1a2918; color:#d9f3c4; font-size:11px; cursor:pointer; }
+.wl-mainnet-connect button+button { margin-left:8px; }
+.wl-mainnet-muted { color:#9ba79d!important; }
+.wl-mainnet-error { color:#ffb4a8!important; font-size:11px; line-height:1.6; }
+.wl-mainnet-wallet-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; padding:10px 12px; border:1px solid #344631; border-radius:7px; background:#111a14; }
+.wl-mainnet-wallet-row>span:first-child { color:#94a18f; font:9px var(--terminal-mono,monospace); letter-spacing:.08em; }
+.wl-mainnet-wallet-row code,.wl-mainnet-connect code,.wl-mainnet-complete code { overflow-wrap:anywhere; color:#dbe9d6; font-size:10px; }
+.wl-mainnet-match { color:#c6ff3e; font:9px var(--terminal-mono,monospace); }
+.wl-mainnet-tiers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.wl-mainnet-tier { min-width:0; padding:13px; border:1px solid #2c392f; border-radius:8px; background:#0b100d; }
+.wl-mainnet-tier-title { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
+.wl-mainnet-tier-title>div { display:grid; gap:5px; }
+.wl-mainnet-tier-title strong { color:#edf4e8; font:700 17px var(--terminal-display,sans-serif); }
+.wl-mainnet-tier-title span,.wl-mainnet-tier-title small { color:#95a290; font-size:10px; line-height:1.5; }
+.wl-mainnet-tier-title small { text-align:right; }
+.wl-mainnet-prepare { width:100%; }
+.wl-mainnet-quote { display:grid; gap:8px; }
+.wl-mainnet-quote>div { display:flex; justify-content:space-between; gap:10px; padding-bottom:7px; border-bottom:1px solid #202c23; font-size:10px; }
+.wl-mainnet-quote>div span { color:#91a08f; }
+.wl-mainnet-quote>div strong { color:#e3efdc; font-family:var(--terminal-mono,monospace); }
+.wl-mainnet-quote>p { margin:2px 0 5px; color:#9da99c; font-size:10px; line-height:1.6; }
+.wl-mainnet-quote button { width:100%; }
+.wl-mainnet-quote .wl-mainnet-secondary { border-color:#374238; background:#101612; color:#aeb9ab; }
+.wl-mainnet-complete { display:grid; gap:8px; }
+.wl-mainnet-complete strong { color:#c6ff3e; font:9px var(--terminal-mono,monospace); }
+.wl-mainnet-complete a { color:#c6ff3e; font-size:11px; }
+.wl-mainnet-message { padding:10px 12px; border:1px solid #3b4b35; border-radius:7px; background:#111a14; color:#d7e8d0; font-size:11px; line-height:1.6; }
+.wl-mainnet-safety { margin:12px 0 0; font-size:10px; }
+.wl-mainnet-admin button:disabled { opacity:.5; cursor:wait; }
+@media(max-width:680px) { .wl-mainnet-admin { padding:13px; } .wl-mainnet-admin-heading { flex-direction:column; } .wl-mainnet-tiers { grid-template-columns:1fr; } .wl-mainnet-tier-title { flex-direction:column; } .wl-mainnet-tier-title small { text-align:left; } }

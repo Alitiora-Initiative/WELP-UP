@@ -101,9 +101,14 @@ export async function signAndSendMeteoraTransaction(params: {
   account: MeteoraWalletAccount;
   chain: string;
   transaction: Uint8Array;
+  expectedWalletAddress?: string;
 }): Promise<{ signature: string }> {
   if (!(params.transaction instanceof Uint8Array) || params.transaction.length === 0) {
     throw new TypeError('A serialized legacy transaction is required.');
+  }
+
+  if (params.expectedWalletAddress && params.account.address !== params.expectedWalletAddress) {
+    throw new Error('The connected wallet address does not match the required WELP partner fee-claimer wallet.');
   }
 
   const capability = getMeteoraWalletCapability(params.wallet, params.account, params.chain);

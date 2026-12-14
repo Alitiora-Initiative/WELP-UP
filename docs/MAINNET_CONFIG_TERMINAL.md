@@ -18,14 +18,7 @@ npm run launchpad:mainnet:plan -- --tier blitz
 npm run launchpad:mainnet:plan -- --tier titan
 ```
 
-To plan with a separate payer wallet address:
-
-```powershell
-npm run launchpad:mainnet:plan -- --tier blitz --payer YOUR_PUBLIC_WALLET_ADDRESS
-npm run launchpad:mainnet:plan -- --tier titan --payer YOUR_PUBLIC_WALLET_ADDRESS
-```
-
-The default payer is the configured partner fee-claimer address. Use `--payer` to estimate from another wallet. The payer is the wallet that covers rent and network fees; the configured partner fee-claimer is the destination for partner fees. They do not have to be the same address.
+The payer is locked to the configured partner fee-claimer address: `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`. The local plan command does not accept an alternate payer. The same Trust Wallet must connect on Solana Mainnet and approve the transaction.
 
 ## Current tier profiles
 
@@ -46,12 +39,19 @@ Each different Blitz supply/decimal pair requires its own immutable config. Tita
 - DBC trading fees are a different flow: 20% of gross trading fees goes to Meteora protocol, 40% to the partner fee-claimer and 40% to the token creator. This is encoded in the DBC config, not taken from the 0.01 SOL pool-creation fee.
 - No USD conversion is used for approval. SOL lamports are the exact source of truth.
 
-## Safety boundary
+## Wallet approval and execution
 
-- `status` and `plan` are read-only.
-- The CLI has no signing key loader, no sendTransaction call and no transaction submission path.
-- The `init` command is intentionally unavailable in this stage.
-- The Mainnet config constants remain empty and `ACTIVE_CLUSTER` remains Devnet.
-- A later reviewed implementation must add local wallet signing, explicit per-tier confirmation, exact-message simulation, post-confirmation decoding, and duplicate detection before Mainnet execution is enabled.
+The PowerShell `status` and `plan` commands remain read-only. Actual initialization is a separate browser flow on the Rewards page:
+
+1. Connect the Trust Wallet that owns the configured partner fee-claimer address on Solana Mainnet.
+2. WELP checks the exact address and rejects any other connected wallet.
+3. Choose Blitz or Titan separately. WELP checks for an existing matching PoolConfig, builds the Meteora SDK transaction, fetches live rent and message fees, and simulates it.
+4. Review the rent, network fee, total debit and available balance in WELP.
+5. Click the approval button. Trust Wallet displays the transaction; inspect it and confirm there.
+6. WELP verifies the confirmed signature and reads the created PoolConfig back from Meteora.
+
+The Mainnet wallet client is isolated from the rest of the application. `ACTIVE_CLUSTER` remains Devnet, the Mainnet PoolConfig constants stay empty until their addresses are reviewed and recorded, and no Mainnet token launches, trading, claims or migration controls are enabled by this initialization flow.
+
+Each tier requires a separate wallet approval. Existing matching configs are detected before a new transaction is prepared. If a wallet request is rejected, no transaction is submitted. If the wallet returns a signature but final verification is incomplete, do not retry until the signature is inspected.
 
 Never paste a seed phrase or private key into PowerShell, a command argument, a repository secret or ChatGPT.
