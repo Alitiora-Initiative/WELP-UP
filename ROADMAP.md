@@ -1,6 +1,6 @@
 # WELP UP — Launchpad Roadmap
 
-WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap describes the current codebase and the remaining work for the same product; it does not include the former market-analysis, AI-agent, vault or generic trading-console projects.
+WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap describes the current codebase and the remaining work for the same product.
 
 ## Delivered: launchpad read model
 
@@ -38,4 +38,3 @@ The current application is read-only for on-chain transaction actions. It does n
 - Confirm RPC rate limits, provider failures, stale data handling and service alerts.
 - Publish release evidence and update all user-facing limits before enabling any action.
 
-No custom WELP Anchor vault or launch program is required by this roadmap. The DBC launchpad uses Meteora's deployed protocol program.
