@@ -2,13 +2,13 @@
 .wl-status-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:24px; }
 .wl-status-eyebrow { display:flex; align-items:center; gap:8px; color:#9aa998; font:10px var(--terminal-mono,monospace); letter-spacing:.12em; }
 .wl-status-hero h1 { margin:13px 0 0; color:#f4f7f1; font:800 clamp(36px,5vw,58px)/1 var(--terminal-display,sans-serif); letter-spacing:-.055em; }
-.wl-status-hero h1 span { color:#c6ff3e; }
+.wl-status-hero h1 span { color:#ff8a3d; }
 .wl-status-hero p { max-width:720px; margin:14px 0 0; color:#a6b3a8; font-size:14px; line-height:1.7; }
 .wl-status-refresh { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 15px; border:1px solid #3a493a; border-radius:8px; background:#111812; color:#e5eddf; cursor:pointer; font-size:12px; font-weight:700; white-space:nowrap; }
 .wl-status-refresh:hover:not(:disabled) { border-color:#718c45; background:#172117; }
 .wl-status-refresh:disabled { opacity:.6; cursor:wait; }
 .wl-status-overview { display:flex; align-items:center; gap:14px; padding:19px; border:1px solid #303d31; border-radius:12px; background:linear-gradient(135deg,#141c15,#0d130f); }
-.wl-status-overview-icon { display:grid; place-items:center; width:46px; height:46px; flex:0 0 auto; border:1px solid #425438; border-radius:11px; background:#1b2818; color:#c6ff3e; }
+.wl-status-overview-icon { display:grid; place-items:center; width:46px; height:46px; flex:0 0 auto; border:1px solid #425438; border-radius:11px; background:#1b2818; color:#ff8a3d; }
 .wl-status-overview>div:nth-child(2) { display:grid; min-width:0; gap:4px; }
 .wl-status-overview>div:nth-child(2)>span { color:#899889; font:10px var(--terminal-mono,monospace); letter-spacing:.1em; }
 .wl-status-overview strong { color:#f0f5ed; font-size:17px; }
@@ -31,6 +31,6 @@
 .wl-status-boundary p { margin:5px 0 0; color:#c0ae86; font-size:12px; line-height:1.7; }
 .wl-status-spin { animation:wl-status-spin 1s linear infinite; }
 @keyframes wl-status-spin { to { transform:rotate(360deg); } }
-.wl-status-page :is(a,button):focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+.wl-status-page :is(a,button):focus-visible { outline:2px solid #ff8a3d; outline-offset:3px; }
 @media(max-width:650px) { .wl-status-page { width:calc(100% - 28px); padding-top:24px; } .wl-status-hero { align-items:flex-start; flex-direction:column; } .wl-status-grid { grid-template-columns:1fr; } .wl-status-overview { align-items:flex-start; flex-wrap:wrap; } .wl-status-overview>.wl-status-pill { margin-left:0; } }
 @media(prefers-reduced-motion:reduce) { .wl-status-page * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
