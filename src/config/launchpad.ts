@@ -47,13 +47,14 @@ export const METEORA_DBC_PROGRAM_ID = 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMa
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 export const LAUNCHPAD_TARGETS = Object.freeze({
+  // Stage 1 Devnet certification profile: Blitz, 1B SPL tokens, 6 decimals.
   tokenStandard: 'SPL',
   tokenSupply: '1000000000',
   tokenDecimals: 6,
   migrationOption: 'DAMM_V2',
-  initialVirtualMarketCapTargetSol: '18',
-  graduationMarketCapTargetSol: '128.5243',
-  migrationQuoteThresholdLamports: '35000000000',
+  initialVirtualMarketCapTargetSol: '9.375',
+  graduationMarketCapTargetSol: '150',
+  migrationQuoteThresholdLamports: '30000000000',
   poolCreationFeeLamports: '10000000',
   partnerPoolCreationShareBps: 9000,
   meteoraPoolCreationShareBps: 1000,

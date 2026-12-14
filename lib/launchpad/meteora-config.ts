@@ -5,6 +5,8 @@ import {
   BaseFeeMode,
   buildCurveWithMarketCap,
   CollectFeeMode,
+  getLockedVestingParams,
+  getPercentageSupplyOnMigration,
   MigrationFeeOption,
   MigrationOption,
   TokenAuthorityOption,
@@ -12,12 +14,28 @@ import {
   TokenType,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 
+export type WelpLaunchTier = 'blitz' | 'titan';
+export type WelpTokenDecimals = TokenDecimal.SIX | TokenDecimal.SEVEN | TokenDecimal.EIGHT | TokenDecimal.NINE;
+
+export const WELP_LAUNCH_TIERS = Object.freeze({
+  blitz: Object.freeze({
+    initialMarketCapSol: '9.375',
+    migrationMarketCapSol: '150',
+    migrationQuoteThresholdLamports: '30000000000',
+    migrationSupplyPercent: 20,
+    maxTokenSupply: 1_000_000_000,
+  }),
+  titan: Object.freeze({
+    initialMarketCapSol: '26.5625',
+    migrationMarketCapSol: '425',
+    migrationQuoteThresholdLamports: '85000000000',
+    migrationSupplyPercent: 20,
+    maxTokenSupply: 1_000_000_000,
+    fixedTokenSupply: 1_000_000_000,
+  }),
+});
+
 export const WELP_CURVE_TARGETS = Object.freeze({
-  initialMarketCapSol: new Decimal('18'),
-  migrationQuoteThresholdSol: new Decimal('35'),
-  migrationMarketCapSol: new Decimal('128.52428275864426'),
-  totalSupply: 1_000_000_000,
-  baseDecimals: 6,
   poolCreationFeeLamports: '10000000',
   partnerPoolCreationFeeLamports: '9000000',
   meteoraPoolCreationFeeLamports: '1000000',
@@ -31,44 +49,84 @@ export const WELP_CURVE_TARGETS = Object.freeze({
   creatorPermanentLockedLiquidityPercent: 50,
 });
 
-/** Build the DBC config and pin the reviewed fee scheduler values explicitly. */
-export function buildWelpCurveConfig() {
-  const targets = WELP_CURVE_TARGETS;
+const ALLOWED_DECIMALS = new Set<number>([
+  TokenDecimal.SIX,
+  TokenDecimal.SEVEN,
+  TokenDecimal.EIGHT,
+  TokenDecimal.NINE,
+]);
+
+export type BuildWelpCurveConfigOptions = {
+  tier?: WelpLaunchTier;
+  totalTokenSupply?: number;
+  tokenDecimals?: WelpTokenDecimals;
+};
+
+/**
+ * Build one immutable Meteora PoolConfig for a particular tier, token supply
+ * and base-token decimal choice. Different Blitz supply/decimal selections
+ * produce different PoolConfig values and must not share an incompatible
+ * on-chain config. SOL quote decimals are always 9.
+ */
+export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) {
+  const tier = options.tier ?? 'blitz';
+  const profile = WELP_LAUNCH_TIERS[tier];
+  if (!profile) throw new RangeError('Choose a supported WELP launch tier.');
+
+  const totalTokenSupply = options.totalTokenSupply ?? 1_000_000_000;
+  const tokenDecimals = options.tokenDecimals ?? TokenDecimal.SIX;
+
+  if (!Number.isSafeInteger(totalTokenSupply) || totalTokenSupply <= 0) {
+    throw new RangeError('Token supply must be a positive whole-token amount.');
+  }
+  if (totalTokenSupply > profile.maxTokenSupply) {
+    throw new RangeError('Token supply cannot exceed 1,000,000,000 tokens.');
+  }
+  if (tier === 'titan' && totalTokenSupply !== 1_000_000_000) {
+    throw new RangeError('Titan requires exactly 1,000,000,000 tokens.');
+  }
+  if (!ALLOWED_DECIMALS.has(tokenDecimals)) {
+    throw new RangeError('Meteora DBC supports base-token decimals 6, 7, 8 or 9; SOL quote decimals stay at 9.');
+  }
+
+  const initialMarketCapSol = new Decimal(profile.initialMarketCapSol);
+  const migrationMarketCapSol = new Decimal(profile.migrationMarketCapSol);
+
   const config = buildCurveWithMarketCap({
     token: {
       tokenType: TokenType.SPLToken,
-      tokenBaseDecimal: TokenDecimal.SIX,
+      tokenBaseDecimal: tokenDecimals,
       tokenQuoteDecimal: 9,
       tokenAuthorityOption: TokenAuthorityOption.Immutable,
-      totalTokenSupply: targets.totalSupply,
+      totalTokenSupply,
       leftover: 0,
     },
     fee: {
       baseFeeParams: {
         baseFeeMode: BaseFeeMode.FeeSchedulerExponential,
         feeSchedulerParam: {
-          startingFeeBps: targets.startFeeBps,
-          endingFeeBps: targets.endFeeBps,
-          numberOfPeriod: targets.feePeriods,
-          totalDuration: targets.feePeriods * targets.periodFrequencySlots,
+          startingFeeBps: WELP_CURVE_TARGETS.startFeeBps,
+          endingFeeBps: WELP_CURVE_TARGETS.endFeeBps,
+          numberOfPeriod: WELP_CURVE_TARGETS.feePeriods,
+          totalDuration: WELP_CURVE_TARGETS.feePeriods * WELP_CURVE_TARGETS.periodFrequencySlots,
         },
       },
       dynamicFeeEnabled: false,
       collectFeeMode: CollectFeeMode.QuoteToken,
-      creatorTradingFeePercentage: targets.creatorTradingFeePercent,
+      creatorTradingFeePercentage: WELP_CURVE_TARGETS.creatorTradingFeePercent,
       poolCreationFee: 0.01,
       enableFirstSwapWithMinFee: false,
     },
     migration: {
       migrationOption: MigrationOption.MET_DAMM_V2,
-      migrationFeeOption: MigrationFeeOption.FixedBps200,
+      migrationFeeOption: MigrationFeeOption.FixedBps100,
       migrationFee: { feePercentage: 0, creatorFeePercentage: 0 },
     },
     liquidityDistribution: {
       partnerLiquidityPercentage: 0,
-      partnerPermanentLockedLiquidityPercentage: targets.partnerPermanentLockedLiquidityPercent,
+      partnerPermanentLockedLiquidityPercentage: WELP_CURVE_TARGETS.partnerPermanentLockedLiquidityPercent,
       creatorLiquidityPercentage: 0,
-      creatorPermanentLockedLiquidityPercentage: targets.creatorPermanentLockedLiquidityPercent,
+      creatorPermanentLockedLiquidityPercentage: WELP_CURVE_TARGETS.creatorPermanentLockedLiquidityPercent,
     },
     lockedVesting: {
       totalLockedVestingAmount: 0,
@@ -78,75 +136,96 @@ export function buildWelpCurveConfig() {
       cliffDurationFromMigrationTime: 0,
     },
     activationType: ActivationType.Slot,
-    initialMarketCap: targets.initialMarketCapSol.toNumber(),
-    migrationMarketCap: targets.migrationMarketCapSol.toNumber(),
+    initialMarketCap: initialMarketCapSol.toNumber(),
+    migrationMarketCap: migrationMarketCapSol.toNumber(),
   });
 
-  // The SDK first derives the threshold from the reviewed migration FDV.
-  // Confirm that derivation is within 0.01 SOL of 35 SOL before pinning the
-  // public PoolConfig field to the exact 35,000,000,000-lamport threshold.
-  const expectedThreshold = new Decimal('35000000000');
-  const derivedThreshold = new Decimal(config.migrationQuoteThreshold.toString());
-  if (derivedThreshold.minus(expectedThreshold).abs().gt(10_000_000)) {
+  // Never overwrite the SDK-derived threshold. The builder must independently
+  // produce the exact quote reserve requested by the tier.
+  const expectedThreshold = new BN(profile.migrationQuoteThresholdLamports);
+  if (!config.migrationQuoteThreshold.eq(expectedThreshold)) {
     throw new Error(
-      'The SDK-derived migration quote threshold is not within 0.01 SOL of 35 SOL: ' +
-      derivedThreshold.div(1_000_000_000).toFixed(9) + ' SOL.',
+      tier.toUpperCase() + ' SDK-derived migration quote threshold is ' +
+      config.migrationQuoteThreshold.toString() + ' lamports; expected exactly ' +
+      expectedThreshold.toString() + '.',
     );
   }
-  config.migrationQuoteThreshold = new BN('35000000000');
 
-  // The SDK-rounded integer factor is overridden to the requested nearest
-  // supported setting; 247 yields approximately 0.9945% after 120 periods.
-  config.poolFees.baseFee.thirdFactor = new BN(String(targets.reductionFactor));
-  const actualThreshold = new Decimal(config.migrationQuoteThreshold.toString());
-  if (actualThreshold.minus(expectedThreshold).abs().gt(0)) {
-    throw new Error('The final PoolConfig threshold must equal exactly 35 SOL.');
+  const expectedSupplyRaw = new BN(String(totalTokenSupply)).mul(new BN(10).pow(new BN(tokenDecimals)));
+  if (
+    !config.tokenSupply ||
+    !config.tokenSupply.preMigrationTokenSupply.eq(expectedSupplyRaw) ||
+    !config.tokenSupply.postMigrationTokenSupply.eq(expectedSupplyRaw)
+  ) {
+    throw new Error('The SDK did not preserve the exact requested token supply for both pre- and post-migration.');
   }
-  if (config.poolCreationFee.toString() !== targets.poolCreationFeeLamports) {
-    throw new Error('The SDK did not encode the 0.01 SOL pool-creation fee.');
+
+  const lockedVesting = getLockedVestingParams(0, 0, 0, 0, 0, tokenDecimals);
+  const migrationSupplyPercent = getPercentageSupplyOnMigration(
+    initialMarketCapSol,
+    migrationMarketCapSol,
+    lockedVesting,
+    new BN(0),
+    config.tokenSupply.preMigrationTokenSupply,
+    0,
+  );
+  if (Math.abs(migrationSupplyPercent - profile.migrationSupplyPercent) > 1e-10) {
+    throw new Error(
+      'The SDK curve migrates ' + migrationSupplyPercent +
+      '% of the token supply; expected ' + profile.migrationSupplyPercent + '%.',
+    );
   }
 
   const fee = config.poolFees.baseFee;
   if (
     fee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential
-    || fee.firstFactor !== targets.feePeriods
-    || fee.secondFactor.toString() !== String(targets.periodFrequencySlots)
-    || fee.thirdFactor.toString() !== String(targets.reductionFactor)
+    || fee.firstFactor !== WELP_CURVE_TARGETS.feePeriods
+    || fee.secondFactor.toString() !== String(WELP_CURVE_TARGETS.periodFrequencySlots)
+    || fee.thirdFactor.toString() !== String(WELP_CURVE_TARGETS.reductionFactor)
   ) {
-    throw new Error('The exponential scheduler must be 20% to approximately 1% over 120 slots with factor 247.');
+    throw new Error('The exponential scheduler must use 120 one-slot periods and reduction factor 247.');
   }
   if (
-    config.creatorTradingFeePercentage !== targets.creatorTradingFeePercent
+    config.creatorTradingFeePercentage !== WELP_CURVE_TARGETS.creatorTradingFeePercent
     || config.partnerLiquidityPercentage !== 0
     || config.creatorLiquidityPercentage !== 0
-    || config.partnerPermanentLockedLiquidityPercentage !== targets.partnerPermanentLockedLiquidityPercent
-    || config.creatorPermanentLockedLiquidityPercentage !== targets.creatorPermanentLockedLiquidityPercent
+    || config.partnerPermanentLockedLiquidityPercentage !== WELP_CURVE_TARGETS.partnerPermanentLockedLiquidityPercent
+    || config.creatorPermanentLockedLiquidityPercentage !== WELP_CURVE_TARGETS.creatorPermanentLockedLiquidityPercent
   ) {
     throw new Error('The SDK config does not encode the 50/50 creator/partner fee and permanent LP allocation.');
   }
-  if (!config.tokenSupply) throw new Error('The SDK curve builder did not return a fixed-token-supply record.');
   if (
-    config.tokenDecimal !== TokenDecimal.SIX
-    || config.tokenSupply.preMigrationTokenSupply.toString() !== '1000000000000000'
-    || config.tokenSupply.postMigrationTokenSupply.toString() !== '1000000000000000'
+    config.tokenDecimal !== tokenDecimals
     || config.migrationOption !== MigrationOption.MET_DAMM_V2
+    || config.migrationFeeOption !== MigrationFeeOption.FixedBps100
+    || config.migrationFee.feePercentage !== 0
+    || config.migratedPoolFee.poolFeeBps !== 100
     || config.collectFeeMode !== CollectFeeMode.QuoteToken
   ) {
-    throw new Error('The SDK config does not match the fixed-supply SPL / six-decimal / quote-fee / DAMM v2 profile.');
+    throw new Error('The SDK config does not match the requested decimal, 1% DAMM v2 fee, zero migration fee and QuoteToken profile.');
+  }
+  if (config.poolCreationFee.toString() !== WELP_CURVE_TARGETS.poolCreationFeeLamports) {
+    throw new Error('The SDK did not encode the 0.01 SOL pool-creation fee.');
   }
   if (
-    Number(targets.partnerPoolCreationFeeLamports) + Number(targets.meteoraPoolCreationFeeLamports)
-    !== Number(targets.poolCreationFeeLamports)
+    Number(WELP_CURVE_TARGETS.partnerPoolCreationFeeLamports) + Number(WELP_CURVE_TARGETS.meteoraPoolCreationFeeLamports)
+    !== Number(WELP_CURVE_TARGETS.poolCreationFeeLamports)
   ) {
     throw new Error('The documented partner/Meteora pool-creation fee allocation must add to 0.01 SOL.');
   }
 
   return {
+    tier,
     config,
-    migrationMarketCapSol: targets.migrationMarketCapSol,
+    initialMarketCapSol,
+    migrationMarketCapSol,
+    migrationQuoteThresholdLamports: profile.migrationQuoteThresholdLamports,
+    migrationSupplyPercent,
+    totalTokenSupply,
+    tokenDecimals,
     poolCreationFeeSplit: {
-      partnerLamports: targets.partnerPoolCreationFeeLamports,
-      meteoraLamports: targets.meteoraPoolCreationFeeLamports,
+      partnerLamports: WELP_CURVE_TARGETS.partnerPoolCreationFeeLamports,
+      meteoraLamports: WELP_CURVE_TARGETS.meteoraPoolCreationFeeLamports,
     },
   };
 }
