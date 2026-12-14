@@ -19,6 +19,9 @@ export function LaunchpadCreateCoin() {
   const [telegram, setTelegram] = useState('');
   const [website, setWebsite] = useState('');
   const [initialBuy, setInitialBuy] = useState('0');
+  const [tier, setTier] = useState<'blitz' | 'titan'>('blitz');
+  const [tokenSupply, setTokenSupply] = useState('1000000000');
+  const [tokenDecimals, setTokenDecimals] = useState('6');
   const [uploading, setUploading] = useState(false);
   const [uploadStage, setUploadStage] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -169,14 +172,30 @@ export function LaunchpadCreateCoin() {
           </section>
 
           <section className="wl-studio-panel">
-            <div className="wl-studio-panel-head"><div><span>03 / LAUNCH PLAN</span><h2>First-buy preference</h2></div><LockKeyhole size={18} /></div>
+            <div className="wl-studio-panel-head"><div><span>03 / CURVE PROFILE</span><h2>Choose a launch tier</h2></div><LockKeyhole size={18} /></div>
+            <div className="wl-studio-fields">
+              <label><span>Launch tier</span><select value={tier} onChange={(event) => { const next = event.target.value as 'blitz' | 'titan'; setTier(next); if (next === 'titan') setTokenSupply('1000000000'); }}><option value="blitz">Blitz · custom supply up to 1B</option><option value="titan">Titan · fixed 1B supply</option></select></label>
+              <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => setTokenDecimals(event.target.value)}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
+              <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => setTokenSupply(event.target.value)} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
+            </div>
+            <div className="wl-cost-summary">
+              <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '9.375 SOL' : '26.5625 SOL'}</b></div>
+              <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '150 SOL' : '425 SOL'}</b></div>
+              <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '30 SOL' : '85 SOL'}</b></div>
+              <div><span>Target price / FDV climb</span><b>16× · 80/20 supply</b></div>
+              <p>Meteora DBC supports 6–9 base decimals only. Each distinct supply/decimal selection needs a matching immutable PoolConfig and its own rent estimate. This is a preview; it does not create a config, mint or pool.</p>
+            </div>
+          </section>
+
+          <section className="wl-studio-panel">
+            <div className="wl-studio-panel-head"><div><span>04 / OPTIONAL FIRST BUY</span><h2>First-buy preference</h2></div><LockKeyhole size={18} /></div>
             <label className="wl-initial-buy"><span>Optional initial buy (SOL)</span><input value={initialBuy} onChange={(event) => setInitialBuy(event.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,9})?" /><small>Planning value only. Atomic create-and-buy is not active in this release.</small></label>
             <div className="wl-cost-summary">
-              <div><span>Token supply target</span><b>1,000,000,000</b></div>
-              <div><span>Decimals target</span><b>6</b></div>
+              <div><span>Token supply target</span><b>{Number(tokenSupply || 0).toLocaleString('en-US')}</b></div>
+              <div><span>Decimals target</span><b>{tokenDecimals}</b></div>
               <div><span>Pool creation fee target</span><b>0.01 SOL</b></div>
               <div><span>Network rent estimate</span><b>~0.015 SOL</b></div>
-              <p>These are requested launch targets, not verified against a live partner PoolConfig. Actual rent and fees must be read from the transaction/config before any wallet approval.</p>
+              <p>These are estimates only. The matching tier/supply/decimal PoolConfig must be verified first, and actual account rent and fees must be read before wallet approval.</p>
             </div>
           </section>
 
@@ -193,11 +212,12 @@ export function LaunchpadCreateCoin() {
               <div><dt>Bonding curve</dt><dd>Meteora DBC</dd></div>
               <div><dt>Graduation</dt><dd>DAMM v2</dd></div>
               <div><dt>Quote token</dt><dd>Native SOL / WSOL</dd></div>
-              <div><dt>Migration target</dt><dd>35 SOL quote reserve</dd></div>
+              <div><dt>Blitz migration target</dt><dd>30 SOL quote reserve</dd></div>
+              <div><dt>Titan migration target</dt><dd>85 SOL quote reserve</dd></div>
               <div><dt>Fee schedule target</dt><dd>20% → ~0.9945% / 120 slots</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
-            <p>The 247/10,000 reduction factor is the nearest integer schedule parameter to a 1.00% terminal fee: it produces approximately 0.9945% after 120 periods. Targets are not live until a matching PoolConfig is decoded from the Meteora program and its fee, curve and DAMM v2 lock settings are verified.</p>
+            <p>The 247/10,000 reduction factor is the nearest integer schedule parameter to a 1.00% terminal fee: it produces approximately 0.9945% after 120 periods. Targets are preview-only until the selected PoolConfig is decoded from Meteora and its curve, threshold, fees and DAMM v2 lock settings are verified.</p>
           </section>
 
           <section className="wl-studio-panel wl-studio-result">

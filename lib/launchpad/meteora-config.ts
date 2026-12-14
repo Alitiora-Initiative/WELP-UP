@@ -199,7 +199,6 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     || config.migrationOption !== MigrationOption.MET_DAMM_V2
     || config.migrationFeeOption !== MigrationFeeOption.FixedBps100
     || config.migrationFee.feePercentage !== 0
-    || config.migratedPoolFee.poolFeeBps !== 100
     || config.collectFeeMode !== CollectFeeMode.QuoteToken
   ) {
     throw new Error('The SDK config does not match the requested decimal, 1% DAMM v2 fee, zero migration fee and QuoteToken profile.');

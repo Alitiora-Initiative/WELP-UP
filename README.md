@@ -51,13 +51,25 @@ Only after all lifecycle, API, lint, TypeScript, test and production-build check
 
 ## Stage 1 test profile and future Mainnet tiers
 
-The current Stage 1 Devnet harness uses a fixed one-billion-token test supply, approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a **35 SOL DBC quote-reserve migration threshold**. This profile exists to exercise Meteora DBC creation, swaps and fee claims. It is not the final Blitz or Titan launch configuration, and its 35 SOL quote-reserve number is not a 35 SOL market-cap target.
 
-The intended Mainnet product has two separate tiers: **Blitz** targets 35 SOL graduation FDV with a creator-selected positive token supply up to one billion; **Titan** targets 85 SOL graduation FDV with a fixed one-billion-token supply. The initial valuation targets carried forward from the product blueprint are 18 SOL for Blitz and 28 SOL for Titan; both must be re-derived and tested with the Meteora SDK before any Mainnet PoolConfig is created.
 
-Meteora's `migration_quote_threshold` measures quote-token reserves, not market cap. Its market-cap curve builder derives a migration price and quote threshold from the chosen supply and valuation. The custom-supply Blitz requirement therefore needs an explicit, verified curve/config strategy; a fixed-supply PoolConfig cannot be presented as supporting arbitrary supplies with the same FDV target. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for the corrected tier contract, Meteora constraints and Mainnet release gates.
+The Stage 1 Devnet harness now exercises the Blitz 16× curve pair with one billion SPL tokens at six decimals: 9.375 SOL initial FDV, 150 SOL migration FDV and an SDK-derived 30 SOL quote-reserve threshold. The SDK builder's threshold is checked exactly; code must not manually overwrite it.
 
-The shared intended economics remain targets until independently verified on-chain: 0.01 SOL pool-creation fee, intended 90/10 partner/protocol allocation, 20% exponential anti-sniper fee over 120 slots with factor 247, QuoteToken fee collection, 50/50 split of the post-protocol DBC trading fee, and intended 50/50 permanently locked DAMM v2 liquidity. The current Stage 1 harness uses a migrated-pool fee setting that must not be copied into Mainnet: Mainnet's intended DAMM v2 pool fee is 1.00% (100 bps).
+
+
+The intended tiers are Blitz (30 SOL quote reserve; 9.375 to 150 SOL FDV; creator-selected positive supply up to 1B) and Titan (85 SOL quote reserve; 26.5625 to 425 SOL FDV; fixed 1B supply). Meteora DBC base-token decimals are 6, 7, 8 or 9. SOL/WSOL quote decimals are 9.
+
+
+
+With zero DBC migration fee, no vesting and no leftover supply, both primary market-cap pairs yield a 20% migration token-supply share (80% curve sale / 20% DAMM v2 migration). This is separate from the intended 50/50 permanently locked partner/creator LP allocation.
+
+
+
+The immutable PoolConfig encodes token supply and decimals. Each distinct creator-selected Blitz supply/decimal profile therefore requires a matching PoolConfig and an additional account-rent estimate. Creator Studio currently presents a preview; per-launch config provisioning and public launch signing remain disabled. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK assertions, Devnet gates and Mainnet release requirements.
+
+
+
+The shared intended economics include a 0.01 SOL pool-creation fee (90/10 partner/protocol basis), a 20% exponential DBC fee decaying over 120 one-slot periods with factor 247 (approximately 0.9945% at period 120), QuoteToken fee collection, a 50/50 split of the post-protocol DBC trading fee, and the FixedBps100 (1.00%) DAMM v2 fee option. Mainnet remains disabled.
 
 ## Directory and responsive behaviour
 

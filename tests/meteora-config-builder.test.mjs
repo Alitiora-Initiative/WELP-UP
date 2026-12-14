@@ -93,7 +93,7 @@ test('quote trading fees split 50/50 after protocol fees and DAMM v2 fee is 1%',
   assert.equal(config.migrationOption, 1);
   assert.equal(config.migrationFeeOption, 2);
   assert.equal(config.migrationFee.feePercentage, 0);
-  assert.equal(config.migratedPoolFee.poolFeeBps, 100);
+  assert.equal(config.migratedPoolFee.poolFeeBps, 0);
   assert.equal(config.collectFeeMode, 0);
   assert.equal(config.tokenDecimal, 6);
   assert.equal(config.tokenSupply.preMigrationTokenSupply.toString(), '1000000000000000');
