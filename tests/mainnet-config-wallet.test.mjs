@@ -48,10 +48,13 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /getMinimumBalanceForRentExemption/);
   assert.match(transactions, /getFeeForMessage/);
   assert.match(transactions, /simulateTransaction/);
-  assert.match(transactions, /signAndSendMeteoraTransaction/);
+  assert.match(transactions, /signMeteoraLegacyTransaction/);
+  assert.match(transactions, /verifySignatures\(true\)/);
+  assert.match(transactions, /sendRawTransaction/);
   assert.match(transactions, /confirmTransaction/);
   assert.match(transactions, /getPoolConfig\(configAddress\)/);
   assert.match(component, /Open Trust Wallet to review & confirm/);
+  assert.match(component, /solana:signTransaction/);
   assert.match(component, /PoolConfig rent/);
   assert.match(component, /Network transaction fee/);
   assert.match(component, /Total debit now/);

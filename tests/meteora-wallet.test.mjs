@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getMeteoraWalletCapability,
+  getMeteoraWalletSignCapability,
   signAndSendMeteoraTransaction,
+  signMeteoraLegacyTransaction,
 } from '../lib/meteora-wallet.ts';
 
 const chain = 'solana:mainnet';
@@ -115,4 +117,102 @@ test('sign-and-send refuses a connected account that does not match the required
     /does not match the required WELP partner fee-claimer wallet/,
   );
   assert.equal(called, false);
+});
+
+
+test('sign-only Wallet Standard capability accepts legacy signing', () => {
+  const signWallet = {
+    chains: [chain],
+    features: {
+      'solana:signTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signTransaction: async () => [{ signedTransaction: Uint8Array.of(5, 6, 7) }],
+      },
+    },
+  };
+  const capability = getMeteoraWalletSignCapability(signWallet, {
+    ...account,
+    features: ['solana:signTransaction'],
+  }, chain);
+  assert.equal(capability.supported, true);
+});
+
+test('sign-only transaction passes original bytes to the wallet without broadcasting', async () => {
+  const transaction = Uint8Array.of(9, 8, 7);
+  let received;
+  const signWallet = {
+    chains: [chain],
+    features: {
+      'solana:signTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signTransaction: async (...requests) => {
+          received = requests[0];
+          return [{ signedTransaction: Uint8Array.of(1, 2, 3, 4) }];
+        },
+      },
+    },
+  };
+  const result = await signMeteoraLegacyTransaction({
+    wallet: signWallet,
+    account: { ...account, features: ['solana:signTransaction'] },
+    chain,
+    transaction,
+    expectedWalletAddress: account.address,
+  });
+  assert.deepEqual(received.transaction, transaction);
+  assert.equal(received.account.address, account.address);
+  assert.equal(received.chain, chain);
+  assert.deepEqual(result, Uint8Array.of(1, 2, 3, 4));
+});
+
+test('sign-only transaction rejects a wallet account mismatch before signing', async () => {
+  let called = false;
+  const signWallet = {
+    chains: [chain],
+    features: {
+      'solana:signTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signTransaction: async () => {
+          called = true;
+          return [{ signedTransaction: Uint8Array.of(1) }];
+        },
+      },
+    },
+  };
+  await assert.rejects(
+    () => signMeteoraLegacyTransaction({
+      wallet: signWallet,
+      account,
+      chain,
+      transaction: Uint8Array.of(1),
+      expectedWalletAddress: '11111111111111111111111111111111',
+    }),
+    /does not match the required WELP partner fee-claimer wallet/,
+  );
+  assert.equal(called, false);
+});
+
+test('sign-only transaction rejects wallets returning no signed transaction bytes', async () => {
+  const signWallet = {
+    chains: [chain],
+    features: {
+      'solana:signTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signTransaction: async () => [{ signedTransaction: new Uint8Array() }],
+      },
+    },
+  };
+  await assert.rejects(
+    () => signMeteoraLegacyTransaction({
+      wallet: signWallet,
+      account: { ...account, features: ['solana:signTransaction'] },
+      chain,
+      transaction: Uint8Array.of(1),
+    }),
+    /did not return a signed Solana transaction/,
+  );
 });

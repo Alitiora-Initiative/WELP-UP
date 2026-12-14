@@ -15,8 +15,8 @@ import {
 } from '@/lib/launchpad/browser-transactions';
 import { buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
 import {
-  getMeteoraWalletCapability,
-  signAndSendMeteoraTransaction,
+  getMeteoraWalletSignCapability,
+  signMeteoraLegacyTransaction,
 } from '@/lib/meteora-wallet';
 import {
   getPublicRpcUrl,
@@ -103,7 +103,7 @@ function assertMainnetPartnerWallet(session: WelpWalletSession): PublicKey {
   if (session.account.address !== PARTNER_FEE_CLAIMER) {
     throw new Error('The connected wallet must exactly match the WELP partner fee-claimer address: ' + PARTNER_FEE_CLAIMER);
   }
-  const capability = getMeteoraWalletCapability(session.wallet, session.account, session.chain);
+  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
   if (!capability.supported) throw new Error(capability.reason);
   try {
     return new PublicKey(session.account.address);
@@ -321,14 +321,49 @@ export async function submitWelpMainnetConfig(
       requireAllSignatures: false,
       verifySignatures: false,
     });
-    const sent = await signAndSendMeteoraTransaction({
+    const signedBytes = await signMeteoraLegacyTransaction({
       wallet: session.wallet,
       account: session.account,
       chain: session.chain,
       transaction: new Uint8Array(serialized),
       expectedWalletAddress: PARTNER_FEE_CLAIMER,
     });
-    signature = sent.signature;
+    const signedTransaction = Transaction.from(signedBytes);
+
+    // Wallets are asked to sign only. Before any broadcast, prove they returned
+    // the exact message we prepared and valid signatures for every required signer.
+    const expectedMessage = internal.transaction.serializeMessage();
+    const signedMessage = signedTransaction.serializeMessage();
+    if (
+      expectedMessage.length !== signedMessage.length
+      || expectedMessage.some((byte, index) => byte !== signedMessage[index])
+    ) {
+      throw new Error('The wallet changed the prepared transaction message. Nothing was broadcast.');
+    }
+    if (!signedTransaction.feePayer?.equals(payer)) {
+      throw new Error('The wallet changed the configured Trust Wallet fee payer. Nothing was broadcast.');
+    }
+    const requiredSigners = internal.transaction.compileMessage().accountKeys
+      .slice(0, internal.transaction.compileMessage().header.numRequiredSignatures);
+    if (
+      !requiredSigners.some((key) => key.equals(payer))
+      || !requiredSigners.some((key) => key.equals(internal.configKeypair.publicKey))
+    ) {
+      throw new Error('The transaction does not contain the expected Trust Wallet and temporary config-account signers. Nothing was broadcast.');
+    }
+    if (!signedTransaction.verifySignatures(true)) {
+      throw new Error('Trust Wallet returned a signature that failed local verification. Nothing was broadcast. Check the wallet version before retrying.');
+    }
+    const payerSignature = signedTransaction.signatures.find((entry) => entry.publicKey.equals(payer));
+    if (!payerSignature?.signature) {
+      throw new Error('The Trust Wallet payer signature is missing. Nothing was broadcast.');
+    }
+
+    signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
+      preflightCommitment: 'confirmed',
+      skipPreflight: false,
+      maxRetries: 3,
+    });
 
     const confirmation = await internal.connection.confirmTransaction({
       signature,

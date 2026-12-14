@@ -44,7 +44,7 @@ export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
   const wallets = useWallets(mainnetClient).filter((wallet) =>
     wallet.chains.includes('solana:mainnet')
-    && typeof wallet.features['solana:signAndSendTransaction'] === 'object',
+    && typeof wallet.features['solana:signTransaction'] === 'object',
   );
   const connect = useConnect(mainnetClient);
   const disconnect = useDisconnect(mainnetClient);
@@ -198,10 +198,7 @@ export function MainnetConfigApproval() {
           </div>
           <div className="wl-mainnet-tiers">
             {TIERS.map((item) => {
-              const candidateDraft = drafts[item.tier];
-              const draft = walletMatches && candidateDraft && draftRef.current[item.tier] === candidateDraft
-                ? candidateDraft
-                : undefined;
+              const draft = walletMatches ? drafts[item.tier] : undefined;
               const result = completed[item.tier];
               const isBusy = busy === item.tier;
               return (

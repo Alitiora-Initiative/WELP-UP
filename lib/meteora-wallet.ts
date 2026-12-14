@@ -27,6 +27,24 @@ export type MeteoraSignAndSendFeature = {
   ) => Promise<MeteoraSignAndSendResult[]>;
 };
 
+export type MeteoraSignTransactionRequest = {
+  transaction: Uint8Array;
+  account: MeteoraWalletAccount;
+  chain: string;
+};
+
+export type MeteoraSignTransactionResult = {
+  signedTransaction: Uint8Array;
+};
+
+export type MeteoraSignTransactionFeature = {
+  version: string;
+  supportedTransactionVersions?: readonly ('legacy' | 0)[];
+  signTransaction: (
+    ...requests: MeteoraSignTransactionRequest[]
+  ) => Promise<MeteoraSignTransactionResult[]>;
+};
+
 export type MeteoraWallet = {
   chains: readonly string[];
   features: Record<string, unknown>;
@@ -40,6 +58,34 @@ export type MeteoraWalletCapability = {
 };
 
 const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
+const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
+
+export function getMeteoraWalletSignCapability(
+  wallet: MeteoraWallet | null | undefined,
+  account: MeteoraWalletAccount | null | undefined,
+  chain: string,
+): MeteoraWalletCapability {
+  const base = { chain, transactionVersion: 'legacy' as const };
+  if (!wallet || !account) {
+    return { ...base, supported: false, reason: 'Connect a Solana wallet to check its signing features.' };
+  }
+  if (!wallet.chains.includes(chain) || (account.chains && !account.chains.includes(chain))) {
+    return { ...base, supported: false, reason: `The connected wallet account does not support ${chain}.` };
+  }
+
+  const feature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
+  if (!feature || typeof feature.signTransaction !== 'function') {
+    return { ...base, supported: false, reason: 'This wallet does not expose the Solana sign-transaction feature.' };
+  }
+  if (!feature.supportedTransactionVersions?.includes('legacy')) {
+    return { ...base, supported: false, reason: 'This wallet does not advertise legacy transaction signing required by the Meteora DBC SDK.' };
+  }
+  if (account.features && !account.features.includes(SIGN_TRANSACTION_FEATURE)) {
+    return { ...base, supported: false, reason: 'The selected wallet account does not permit sign-transaction requests.' };
+  }
+
+  return { ...base, supported: true, reason: 'Wallet Standard can sign legacy Solana transactions for this connected account.' };
+}
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
@@ -127,4 +173,39 @@ export async function signAndSendMeteoraTransaction(params: {
     throw new Error('The connected wallet returned an invalid Solana transaction signature.');
   }
   return { signature: encodeSignatureBase58(signature) };
+}
+
+
+/**
+ * Request a signature without broadcasting. Mainnet callers must verify the
+ * returned message and every required signature locally before submitting.
+ */
+export async function signMeteoraLegacyTransaction(params: {
+  wallet: MeteoraWallet;
+  account: MeteoraWalletAccount;
+  chain: string;
+  transaction: Uint8Array;
+  expectedWalletAddress?: string;
+}): Promise<Uint8Array> {
+  if (!(params.transaction instanceof Uint8Array) || params.transaction.length === 0) {
+    throw new TypeError('A serialized legacy transaction is required.');
+  }
+  if (params.expectedWalletAddress && params.account.address !== params.expectedWalletAddress) {
+    throw new Error('The connected wallet address does not match the required WELP partner fee-claimer wallet.');
+  }
+
+  const capability = getMeteoraWalletSignCapability(params.wallet, params.account, params.chain);
+  if (!capability.supported) throw new Error(capability.reason);
+
+  const feature = params.wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature;
+  const outputs = await feature.signTransaction({
+    transaction: params.transaction,
+    account: params.account,
+    chain: params.chain,
+  });
+  const signedTransaction = outputs[0]?.signedTransaction;
+  if (!(signedTransaction instanceof Uint8Array) || signedTransaction.length === 0) {
+    throw new Error('The connected wallet did not return a signed Solana transaction.');
+  }
+  return new Uint8Array(signedTransaction);
 }
