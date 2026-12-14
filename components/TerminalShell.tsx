@@ -31,7 +31,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
-      { label: 'Create coin', href: '/launch', description: 'Prepare token identity and IPFS metadata', icon: Coins },
+      { label: 'Prepare metadata', href: '/launch', description: 'Create token identity and publish IPFS metadata', icon: Coins },
       { label: 'Launch rewards', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
       { label: 'Portfolio', href: '/portfolio', description: 'View your wallet and DBC holdings', icon: Wallet },
     ],
@@ -176,14 +176,6 @@ export function TerminalShell({ children }: { children: ReactNode }) {
               <span>WELP UP</span><i>/</i><strong>{pageTitle}</strong>
             </div>
           </div>
-          <nav className="command-top-nav" aria-label="Primary navigation">
-            <Link href="/" className="command-nav-trigger">Discover</Link>
-            <Link href="/coins" className="command-nav-trigger">All coins</Link>
-            <Link href="/launch" className="command-nav-trigger">Create coin</Link>
-            <Link href="/rewards" className="command-nav-trigger">Rewards</Link>
-            <Link href="/portfolio" className="command-nav-trigger">Portfolio</Link>
-            <Link href="/docs" className="command-nav-trigger">Docs</Link>
-          </nav>
           <div className="command-header-actions">
             <span className="command-header-network"><i /> SOLANA {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
             <WalletConnectionControl />
@@ -196,7 +188,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
           <div className="command-footer-brand">
             <Image src="/welp-up-logo.svg" alt="" width={25} height={25} />
             <strong>WELP UP!</strong>
-            <span>Meteora DBC launch terminal</span>
+            <span>Meteora DBC launchpad</span>
           </div>
           <div className="command-footer-links">
             <Link href="/docs">Docs</Link>
