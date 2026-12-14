@@ -19,3 +19,15 @@ test('the homepage renders the Meteora DBC discovery terminal', () => {
 test('the homepage no longer imports the previous market dashboard', () => {
   assert.doesNotMatch(read('app/page.tsx'), /TerminalHome|Dashboard|MarketBoard|SignalsBoard/);
 });
+
+
+test('certified Devnet test tokens are visible on the homepage as well as the all-coins directory', () => {
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const archive = read('public/launchpad/devnet-certifications.json');
+  assert.ok(discovery.includes('devnet-certifications.json'));
+  assert.ok(discovery.includes('devnetCertifications.length'));
+  assert.ok(!discovery.includes('directory && devnetCertifications.length'));
+  assert.ok(discovery.includes('Verified Devnet launch tests'));
+  assert.ok(archive.includes('WELP Blitz Devnet Stage 1'));
+  assert.ok(archive.includes('WELP Titan Devnet Stage 1'));
+});

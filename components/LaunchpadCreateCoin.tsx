@@ -224,7 +224,31 @@ export function LaunchpadCreateCoin() {
       <div className="wl-studio-grid">
         <form className="wl-studio-form" onSubmit={pinMetadata}>
           <section className="wl-studio-panel">
-            <div className="wl-studio-panel-head"><div><span>01 / TOKEN IDENTITY</span><h2>Tell the story</h2></div><FileImage size={18} /></div>
+            <div className="wl-studio-panel-head"><div><span>01 / LAUNCH CONFIGURATION</span><h2>Choose your launch config</h2></div><LockKeyhole size={18} /></div>
+            <div className="wl-studio-fields">
+              <div className="wl-tier-picker" role="group" aria-label="Choose immutable launch configuration">
+                <button type="button" className={'wl-tier-option' + (tier === 'blitz' ? ' is-selected' : '')} aria-pressed={tier === 'blitz'} onClick={() => { if (tier !== 'blitz') { setTier('blitz'); clearLaunchState(); } }}>
+                  <span>CONFIG 1</span><strong>BLITZ</strong><small>18 → 35 SOL · Custom supply up to 1B</small>
+                </button>
+                <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
+                  <span>CONFIG 3</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
+                </button>
+              </div>
+              <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
+              <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
+            </div>
+            <div className="wl-cost-summary">
+              <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
+              <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
+              <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
+              <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
+              <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
+              <p>Choose the profile first. Each supply and decimal combination creates a separate immutable PoolConfig; changing either selection requires a new config. Meteora DBC supports 6–9 base decimals. Every creator launch gets a separate immutable PoolConfig for its exact supply and decimals; the creator pays about 0.008185 SOL in config rent. This is an estimate, not a fixed network quote. The actual minimum token supply is also checked by Meteora’s SDK and on-chain validation.</p>
+            </div>
+          </section>
+
+          <section className="wl-studio-panel">
+            <div className="wl-studio-panel-head"><div><span>02 / TOKEN IDENTITY</span><h2>Tell the story</h2></div><FileImage size={18} /></div>
             <div
               className={'wl-upload-zone' + (dragging ? ' is-dragging' : '')}
               onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
@@ -250,7 +274,7 @@ export function LaunchpadCreateCoin() {
           </section>
 
           <section className="wl-studio-panel">
-            <div className="wl-studio-panel-head"><div><span>02 / COMMUNITY</span><h2>Social links</h2></div><ArrowUpRight size={18} /></div>
+            <div className="wl-studio-panel-head"><div><span>03 / COMMUNITY</span><h2>Social links</h2></div><ArrowUpRight size={18} /></div>
             <div className="wl-studio-fields">
               <label><span>X / Twitter</span><input value={twitter} onChange={(event) => setTwitter(event.target.value)} type="url" placeholder="https://x.com/..." /></label>
               <label><span>Telegram</span><input value={telegram} onChange={(event) => setTelegram(event.target.value)} type="url" placeholder="https://t.me/..." /></label>
@@ -258,22 +282,7 @@ export function LaunchpadCreateCoin() {
             </div>
           </section>
 
-          <section className="wl-studio-panel">
-            <div className="wl-studio-panel-head"><div><span>03 / CURVE PROFILE</span><h2>Choose a launch tier</h2></div><LockKeyhole size={18} /></div>
-            <div className="wl-studio-fields">
-              <label><span>Launch tier</span><select value={tier} onChange={(event) => { const next = event.target.value as 'blitz' | 'titan'; setTier(next); if (next === 'titan') setTokenSupply('1000000000'); clearLaunchState(); }}><option value="blitz">Blitz · custom supply up to 1B</option><option value="titan">Titan · fixed 1B supply</option></select></label>
-              <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
-              <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
-            </div>
-            <div className="wl-cost-summary">
-              <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
-              <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
-              <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
-              <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
-              <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
-              <p>Meteora DBC supports 6–9 base decimals. Every creator launch gets a separate immutable PoolConfig for its exact supply and decimals; the creator pays about 0.008185 SOL in config rent. This is an estimate, not a fixed network quote. The actual minimum token supply is also checked by Meteora’s SDK and on-chain validation.</p>
-            </div>
-          </section>
+          
 
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
@@ -282,7 +291,7 @@ export function LaunchpadCreateCoin() {
           </button>
           {pinned ? (
             <section className="wl-studio-panel wl-studio-launch-panel">
-              <div className="wl-studio-panel-head"><div><span>04 / ON-CHAIN LAUNCH · DEVNET</span><h2>Create your Meteora coin</h2></div><LockKeyhole size={18} /></div>
+              <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · DEVNET</span><h2>Create your Meteora coin</h2></div><LockKeyhole size={18} /></div>
               <div className="wl-cost-summary">
                 <div><span>Creator-funded PoolConfig rent</span><b>~0.008185 SOL</b></div>
                 <div><span>Meteora pool-creation fee</span><b>0.010000 SOL</b></div>

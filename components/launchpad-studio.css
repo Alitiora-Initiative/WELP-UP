@@ -90,3 +90,20 @@
 .wl-studio-launch-panel .wl-pinned-result a { display:inline-flex; align-items:center; gap:5px; width:max-content; color:#c6ff3e; font-size:9px; text-decoration:none; }
 .wl-studio-launch-panel>small { color:#849287; font-size:8px; }
 @media(max-width:560px) { .wl-studio-launch-panel { padding:12px; } }
+
+
+/* Creator launch profile selector — visible before token metadata on desktop and mobile. */
+.wl-tier-picker { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 15px; }
+.wl-tier-option { display:grid; align-content:start; justify-items:start; gap:6px; min-width:0; min-height:104px; padding:14px; border:1px solid #344137; border-radius:9px; background:#0c120e; color:#dce8dc; text-align:left; cursor:pointer; }
+.wl-tier-option>span { color:#9eaa9d; font:10px var(--terminal-mono,monospace); letter-spacing:.1em; }
+.wl-tier-option strong { color:#eff6e9; font:800 19px var(--terminal-display,sans-serif); letter-spacing:.02em; }
+.wl-tier-option small { color:#9eac9e; font-size:11px; line-height:1.5; }
+.wl-tier-option.is-selected { border-color:#c6ff3e; background:linear-gradient(145deg,#1a2614,#0d130e); box-shadow:inset 0 0 0 1px #c6ff3e55; }
+.wl-tier-option.is-selected>span,.wl-tier-option.is-selected strong { color:#c6ff3e; }
+.wl-tier-option:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+@media(max-width:560px) {
+  .wl-tier-picker { grid-template-columns:1fr 1fr; gap:8px; }
+  .wl-tier-option { min-height:112px; padding:11px; }
+  .wl-tier-option strong { font-size:16px; }
+  .wl-tier-option small { font-size:11px; }
+}

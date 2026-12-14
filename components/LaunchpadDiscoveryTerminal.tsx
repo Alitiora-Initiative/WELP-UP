@@ -454,7 +454,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
         </section>
       ) : null}
-      {directory && devnetCertifications.length ? (
+      {devnetCertifications.length ? (
         <section className="wl-devnet-certifications" aria-labelledby="wl-devnet-certifications-title">
           <header className="wl-devnet-certifications-heading">
             <div>

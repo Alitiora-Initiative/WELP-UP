@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Wallet, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, LogOut, Wallet, X } from 'lucide-react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
@@ -11,7 +11,13 @@ const ACTIVE_NETWORK_LABEL = ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'So
 
 export function WalletConnectionControl() {
   const connected = useConnectedWallet(client);
-  const wallets = useWallets(client).filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
+  const discoveredWallets = useWallets(client);
+  const wallets = discoveredWallets.filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
+  const trustWalletMainnetOnly = discoveredWallets.some((wallet) =>
+    wallet.name.toLowerCase().includes('trust')
+    && wallet.chains.includes('solana:mainnet')
+    && !wallet.chains.includes(ACTIVE_CHAIN),
+  );
   const connect = useConnect(client);
   const disconnect = useDisconnect(client);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -37,6 +43,13 @@ export function WalletConnectionControl() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [pickerOpen]);
+
+  function openInTrustWallet() {
+    const deepLink = new URL('https://link.trustwallet.com/open_url');
+    deepLink.searchParams.set('coin_id', '501');
+    deepLink.searchParams.set('url', window.location.href);
+    window.location.assign(deepLink.toString());
+  }
 
   function connectWallet(wallet: (typeof wallets)[number]) {
     setPickerOpen(false);
@@ -114,10 +127,20 @@ export function WalletConnectionControl() {
                 ))}
               </div>
             ) : (
-              <p className="wallet-picker-empty">
-                No wallet supporting {ACTIVE_NETWORK_LABEL} is currently available in this browser.
-                Install or enable a Solana wallet, then reopen this menu.
-              </p>
+              <>
+                {trustWalletMainnetOnly ? (
+                  <p className="wallet-picker-empty wallet-picker-network-note">
+                    Trust Wallet is detected, but its current Solana provider advertises Mainnet, not Devnet. WELP creator launches are still Devnet-only, so Trust Wallet cannot approve those test transactions. Use a Devnet-compatible wallet for creator launches. The separate Mainnet PoolConfig approval is on Rewards.
+                  </p>
+                ) : (
+                  <p className="wallet-picker-empty">
+                    No wallet supporting {ACTIVE_NETWORK_LABEL} is currently available in this browser. On iPhone, open WELP inside the wallet app, or use a Solana wallet that supports the selected network.
+                  </p>
+                )}
+                <button className="wallet-trust-open" type="button" onClick={openInTrustWallet}>
+                  Open this page in Trust Wallet <ExternalLink size={14} />
+                </button>
+              </>
             )}
             <p className="wallet-picker-note">
               Wallets are discovered from this browser. WELP does not request seed phrases or private keys.
