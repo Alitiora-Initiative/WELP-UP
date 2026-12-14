@@ -92,7 +92,7 @@ test('no unapproved partner private key is introduced into operator scripts', ()
   const claim = read('scripts/claim-fees.ts');
   const migrate = read('scripts/manual-migrate.ts');
   assert.doesNotMatch(init + claim + migrate, /process\.env\.[A-Z_]*PRIVATE_KEY/);
-  assert.match(init, /does not load or create a PARTNER_PRIVATE_KEY/);
+  assert.match(init, /never loads a wallet secret or signs a transaction/);
   assert.match(claim, /claimsSubmitted: false/);
   assert.match(migrate, /migrationSubmitted: false/);
 });
