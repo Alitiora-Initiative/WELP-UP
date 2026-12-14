@@ -20,7 +20,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Mainnet actions remain disabled/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
-  assert.match(limits, /DBC buy or sell transactions/);
+  assert.match(limits, /Devnet DBC buy\/sell transactions/);
+  assert.match(limits, /Mainnet token\/pool launches, swaps or fee claims/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
   assert.match(releaseGates, /Interrupted Stage 1 run recovery/);
@@ -30,6 +31,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(launchTiers, /Mainnet remains disabled/);
+  assert.match(launchTiers, /full token\/pool.*lifecycle receipts for \\*\\*both Blitz and Titan\\*\\*/i);
 });
 
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
