@@ -18,7 +18,7 @@ The quote thresholds are outputs of `buildCurveWithMarketCap`, not independent F
 
 ## 2. Token supply and supported Meteora decimals
 
-- **Blitz:** creator-selected positive whole-token supply up to 1,000,000,000 tokens.
+- **Blitz:** creator-selected positive whole-token supply up to 1,000,000,000 tokens. Zero supply and values above the hard ceiling of 1,000,000,000 are rejected.
 - **Titan:** exactly 1,000,000,000 tokens.
 - **Meteora DBC base-token decimals:** 6, 7, 8 or 9. SOL/WSOL quote decimals remain 9.
 
@@ -57,7 +57,7 @@ The Devnet verifier fetches each PoolConfig from Meteora and compares fee claime
 
 ## 6. Devnet certification scope
 
-Stage 1 creates or recovers both Blitz and Titan Devnet PoolConfigs for one billion tokens at six decimals. The full token creation, buy/sell, fee-claim and live pool/API/candles lifecycle currently runs on Blitz. Titan receives independent on-chain PoolConfig verification; a separate Titan token/pool buy-sell/API lifecycle remains a release gate.
+The 14 December 2026 Stage 1 certification created or recovered and field-by-field verified both Devnet PoolConfigs for one billion tokens at six decimals: Blitz `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84` and Titan `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC`. The full token creation, buy/sell, fee-claim and live pool/API/candles lifecycle passed on Blitz. Titan's on-chain PoolConfig verification passed; its separate token/pool buy-sell/API lifecycle remains a release gate.
 
 The Blitz lifecycle uses an atomic 0.005 Devnet SOL first buy, a 0.005 Devnet SOL follow-up buy, a sell, partner/creator fee claims, live pool/detail/candles API checks and a constructed-but-not-submitted DAMM v2 migration transaction. The pool must remain below the SDK-derived 14.617236932 SOL quote-reserve threshold. The workflow requires at least 0.05 Devnet SOL.
 
@@ -67,8 +67,8 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 
 Mainnet remains disabled until:
 
-1. Blitz passes the full funded Devnet lifecycle and its genuine proof appears on `/coins`.
-2. Titan passes exact SDK builder tests and separate on-chain Devnet PoolConfig verification, then its own token/pool trading/API lifecycle test.
+1. The successful funded Blitz Devnet lifecycle record remains present and visible on `/coins` as `DEVNET · TEST ONLY` evidence.
+2. Titan's exact SDK builder checks and on-chain Devnet PoolConfig verification are complete; its own token/pool trading/API lifecycle test remains required.
 3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
 4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
 5. DAMM v2 migration is exercised on Devnet and actual position NFTs/escrows, fee ownership and permanent-lock state are inspected.

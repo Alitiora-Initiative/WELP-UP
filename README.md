@@ -43,7 +43,7 @@ PINATA_JWT=
 
 Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 
-After both tier configs are verified, the operator-only lifecycle creates a Blitz test SPL token with an atomic **0.005 SOL** first buy, performs a **0.005 SOL** follow-up `swap2` buy, sells 10% of the available test-token balance, verifies partner and creator quote-fee claims, checks live `/api/pools`, `/api/pools/[mint]` and `/api/pools/[mint]/candles` data, and independently checks spot price, FDV and quote-reserve progress. It constructs a DAMM v2 migration transaction for validation but **does not submit migration**; the Blitz test pool must remain below the **30 SOL** quote-reserve threshold. Titan PoolConfig is independently created/recovered and verified on-chain; its full pool/trading/API lifecycle remains a separate release gate.
+The completed Devnet certification created or recovered both tier PoolConfigs and verified them field-by-field against the Meteora SDK. Its Blitz lifecycle created a test SPL token with an atomic **0.005 SOL** first buy, performed a **0.005 SOL** follow-up `swap2` buy, sold 10% of the available test-token balance, verified partner and creator quote-fee claims, checked live `/api/pools`, `/api/pools/[mint]` and `/api/pools/[mint]/candles` data, and independently checked spot price, FDV and quote-reserve progress. It constructed a DAMM v2 migration transaction for validation but **did not submit migration**; the Blitz test pool remained below the SDK-derived **14.617236932 SOL (14,617,236,932 lamports) quote-reserve threshold**. Titan's PoolConfig was independently verified on-chain; its full token/pool trading/API lifecycle remains a separate release gate.
 
 Do not add a wallet private key, seed phrase or Helius credential to browser-visible environment variables.
 
@@ -89,9 +89,9 @@ The intended Mainnet product has two separate launch profiles, neither currently
 | Blitz | 35 SOL | Creator-selected positive supply, up to 1,000,000,000 tokens | 18 SOL |
 | Titan | 85 SOL | Fixed 1,000,000,000 tokens | 28 SOL |
 
-The current Devnet Stage 1 profile is a separate fixed-supply test harness: approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a **35 SOL DBC quote-reserve migration threshold**. That 35 SOL reserve threshold is **not a 35 SOL market-cap target**.
+The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-Blitz's variable-supply/FDV behavior must be proven with the current Meteora SDK and on-chain Devnet tests before it is offered. Titan requires its own verified curve/configuration. Keep Mainnet disabled, Mainnet PoolConfig addresses empty and the app pinned to Devnet until each tier passes its own release gates. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Blitz completed the funded test lifecycle; Titan's separate token/pool buy-sell/API lifecycle remains a release gate. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio preview, but each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Public per-selection provisioning and launch signing remain disabled. Keep Mainnet disabled, both Mainnet PoolConfig addresses empty and the app pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 

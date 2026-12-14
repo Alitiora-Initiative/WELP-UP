@@ -272,23 +272,27 @@ test('coins directory labels Devnet assets and shows only passed, on-chain certi
 });
 
 
-test('corrected Mainnet tier specification separates FDV from DBC quote reserve', () => {
+test('current tier docs distinguish FDV, verified reserve thresholds and legacy certification', () => {
   const tiers = read('docs/LAUNCH_TIERS.md');
   const readme = read('README.md');
   const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
-  assert.match(tiers, /Blitz[\s\S]*35 SOL FDV/);
-  assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
-  assert.match(tiers, /must reject zero[\s\S]*hard ceiling of 1,000,000,000/);
-  assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(tiers, /This is \*\*not\*\* the final Blitz profile and is \*\*not\*\* the Titan profile/i);
+  assert.match(tiers, /Blitz[\s\S]*18 SOL[\s\S]*35 SOL[\s\S]*14\.617236932 SOL/);
+  assert.match(tiers, /Titan[\s\S]*28 SOL[\s\S]*85 SOL[\s\S]*30\.995538807 SOL/);
+  assert.match(tiers, /Zero supply and values above the hard ceiling of 1,000,000,000 are rejected/i);
+  assert.match(tiers, /previous Devnet test config with a 35 SOL quote-reserve threshold is superseded/i);
+  assert.match(tiers, /14\.617236932 SOL quote-reserve threshold/i);
   assert.match(tiers, /1\.00% \(100 bps\)/);
-  assert.match(readme, /not a 35 SOL market-cap target/i);
-  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
-  assert.match(meteora, /not a 35 SOL graduation market-cap target/i);
+  assert.match(readme, /14\.617236932 SOL[\s\S]*quote-reserve threshold/i);
+  assert.match(readme, /35 SOL DBC quote-reserve threshold[\s\S]*historical evidence only/i);
+  assert.match(meteora, /B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84/);
+  assert.match(meteora, /FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC/);
+  assert.match(meteora, /MAINNET_DBC_CONFIG[\s\S]*MAINNET_TITAN_DBC_CONFIG[\s\S]*remain empty/i);
+  assert.doesNotMatch(meteora, /All four tier\/cluster PoolConfig constants remain empty/i);
   const config = read('src/config/launchpad.ts');
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
-});
+  assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
+});;
 
 test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
   const health = read('app/api/health/route.ts');

@@ -20,6 +20,17 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 
 The current application is read-only for on-chain transaction actions. It does not mint tokens, create pools, buy, sell, claim fees or submit migrations. A future feature must not appear as an enabled control until its complete transaction path is implemented and certified.
 
+## Verified on Devnet — operator-only evidence
+
+- [x] Verify Blitz and Titan one-billion-token / six-decimal PoolConfigs field-by-field against the Meteora SDK.
+- [x] Complete the Blitz funded test lifecycle: atomic first buy, follow-up buy, sell, partner/creator fee claims, live pool/detail/candles APIs and migration transaction construction without submission.
+- [x] Preserve the Devnet certification record and keep its assets labelled as test-only.
+- [ ] Complete Titan's separate token/pool trading and API lifecycle.
+- [ ] Verify other creator-selected Blitz supply and supported-decimal combinations with matching immutable PoolConfigs.
+- [ ] Exercise DAMM v2 migration on Devnet and inspect actual position/escrow lock state.
+
+This operator-only Devnet evidence does not enable public wallet signing or change the Mainnet release boundary.
+
 ## Next: transaction bridge certification
 
 1. Complete the production dependency/security review for the pinned Meteora SDK versions.
