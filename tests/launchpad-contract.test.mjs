@@ -278,3 +278,26 @@ test('corrected Mainnet tier specification separates FDV from DBC quote reserve'
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });
+
+test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
+  const health = read('app/api/health/route.ts');
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  assert.match(health, /status:\s*'ok'/);
+  assert.match(health, /service:\s*'welp-up'/);
+  assert.match(health, /Cache-Control.*no-store/);
+  assert.doesNotMatch(health, /launchpadRpc|getLaunchpadConfigSnapshot|HELIUS_API_KEY|HELIUS_RPC_URL/i);
+
+  const stepStart = workflow.indexOf('      - name: Verify live pool APIs and generated candles');
+  const stepEnd = workflow.indexOf('      - name: Commit verified Devnet PoolConfig and public Devnet test record to main', stepStart);
+  assert.ok(stepStart >= 0 && stepEnd > stepStart, 'API verification workflow step must exist');
+  const step = workflow.slice(stepStart, stepEnd);
+  const readinessStart = step.indexOf('# Readiness must only prove');
+  const readinessEnd = step.indexOf('          fetch_checked_api()', readinessStart);
+  const readiness = step.slice(readinessStart, readinessEnd);
+  assert.match(readiness, /\/api\/health/);
+  assert.doesNotMatch(readiness, /\/api\/pools/);
+  assert.match(step, /Meteora DBC config diagnostic/);
+  assert.match(step, /welp-config-status\.json/);
+  assert.match(step, /Next\.js server log/);
+  assert.match(step, /fetch_checked_api "http:\/\/127\.0\.0\.1:3000\/api\/pools"/);
+});
