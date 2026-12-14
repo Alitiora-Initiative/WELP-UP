@@ -5,7 +5,8 @@ This document describes the branch implementation, not a guarantee that the requ
 ## DBC configuration
 
 - `DBC_CONFIG_ADDRESS` and the cluster-specific PoolConfig addresses are public constants in `src/config/launchpad.ts`. Devnet/Mainnet PoolConfig values remain empty until verified; `PARTNER_FEE_CLAIMER` retains the Mainnet Trust Wallet public address.
-- No DBC pool is listed unless a valid PoolConfig account is fetched from Helius and its owner, discriminator, layout and supported profile fields pass checks.
+- No DBC pool is listed unless a valid PoolConfig account is fetched from Solana RPC and its Meteora program owner, discriminator, layout and supported profile fields pass checks.
+- The operator-only Stage 1 workflow uses the persistent `DEVNET_TEST_KEYPAIR` Actions secret only on Devnet. This isolated workflow does not grant the public app/API a server-side signing key.
 - Helius and Pinata runtime credentials use only the existing `HELIUS_RPC_URL`, `HELIUS_API_KEY` and `PINATA_JWT` names. If absent, services show an explicit configuration error.
 - The profile in `LAUNCHPAD_TARGETS` is a requested target, not an assertion that a live PoolConfig matches it.
 
@@ -39,7 +40,16 @@ This document describes the branch implementation, not a guarantee that the requ
 - Quick sell from portfolio.
 - Any 100% LP-locked claim after migration.
 
-These controls stay disabled until the current SDK dependency graph passes the production security audit and the full Devnet lifecycle (create, buy, sell, claims, migration, position-lock verification) passes. No server-side private key is accepted.
+These public controls stay disabled until the SDK dependency graph passes the production security review, the wallet-signing bridge and exact transaction simulation are independently reviewed, and the relevant Devnet release gates pass. The limited Stage 1 workflow tests config verification/recovery, pool create/first-buy, follow-up buy, sell, quote-fee claims and read APIs; it constructs but does not submit DAMM v2 migration. It does not prove the resulting position/escrow lock. Its GitHub Actions signer is restricted to the isolated Devnet workflow; public API routes do not accept signing keys.
+
+
+## Stage 1 certification boundary
+
+- The workflow requires at least 0.05 Devnet SOL and uses the existing persistent `DEVNET_TEST_KEYPAIR` secret. It does not require a new secret or use a faucet.
+- It verifies an existing `DEVNET_DBC_CONFIG` when set. If blank, it checks the test signer's recent confirmed transactions for a matching Meteora PoolConfig and reuses it before creating another.
+- Disabled dynamic fees are proved by `poolFees.dynamicFee.initialized === 0`; the inline dynamic-fee struct being non-null is expected and is not an enabled-state signal.
+- The workflow keeps `ACTIVE_CLUSTER` at `devnet`, leaves `MAINNET_DBC_CONFIG` blank, does not alter the Mainnet partner-claimer constant and preserves remote Git branches.
+- A passing Stage 1 run is not a Mainnet approval, does not enable browser signing and does not prove permanent DAMM v2 LP locking.
 
 ## Security display rules
 
