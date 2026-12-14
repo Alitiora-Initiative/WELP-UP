@@ -6,10 +6,14 @@ if (!key) {
 const host = 'welpup.fun';
 const urlList = [
   `https://${host}/`,
-  `https://${host}/signals`,
-  `https://${host}/dashboard`,
-  `https://${host}/swap`,
-  `https://${host}/autonomous`,
+  `https://${host}/coins`,
+  `https://${host}/launch`,
+  `https://${host}/rewards`,
+  `https://${host}/portfolio`,
+  `https://${host}/system-status`,
+  `https://${host}/docs`,
+  `https://${host}/whitepaper`,
+  `https://${host}/safety`,
 ];
 const response = await fetch('https://api.indexnow.org/indexnow', {
   method: 'POST',

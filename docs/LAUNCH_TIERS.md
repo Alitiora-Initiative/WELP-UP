@@ -5,7 +5,7 @@
 
 ## 1. Original FDV targets and Meteora SDK results
 
-The WELP product specification defines total-supply fully diluted valuation (FDV) targets. Meteora's `migrationQuoteThreshold` is a separate quote-token reserve quantity; it must not be copied from the FDV number.
+The WELP product specification defines total-supply fully diluted valuation (FDV) targets. Meteora's `migrationQuoteThreshold` is a separate quote-token reserve quantity; it must not be copied from the FDV number. The decoded PoolConfig reserve value is represented as `migration_quote_threshold`; it is a reserve amount, not a market-cap value.
 
 The official SDK `getPercentageSupplyOnMigration` computes the migration-supply share from the square root of initial FDV divided by migration FDV, then applies migration-fee, vesting and leftover adjustments. This profile uses zero DBC migration fee, no locked vesting and no leftover supply.
 
@@ -18,7 +18,7 @@ The quote thresholds are outputs of `buildCurveWithMarketCap`, not independent F
 
 ## 2. Token supply and supported Meteora decimals
 
-- **Blitz:** creator-selected positive whole-token supply up to 1,000,000,000 tokens.
+- **Blitz:** creator-selected positive whole-token supply up to 1,000,000,000 tokens. Zero supply and values above the hard ceiling of 1,000,000,000 are rejected.
 - **Titan:** exactly 1,000,000,000 tokens.
 - **Meteora DBC base-token decimals:** 6, 7, 8 or 9. SOL/WSOL quote decimals remain 9.
 
@@ -41,7 +41,7 @@ The separate intended migrated LP allocation is 50% permanently locked for the p
 - DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule. Meteora's `getFeeSchedulerParams` derives reduction factor **246** for the requested 100 bps ending target. Its fixed-point terminal numerator is approximately 1.0068%; the SDK's whole-basis-point conversion floors that to 100 bps. Factor 247 would floor below 100 bps and does not satisfy the requested ending target.
 - Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner.
 - DBC migration fee percentages are zero.
-- DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
+- DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% (100 bps) migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
 - Token/update authority options use Meteora's immutable setting; actual mint and metadata authority states must still be read from chain.
 
 ## 5. Exact SDK and on-chain acceptance checks
@@ -57,7 +57,7 @@ The Devnet verifier fetches each PoolConfig from Meteora and compares fee claime
 
 ## 6. Devnet certification scope
 
-Stage 1 creates or recovers both Blitz and Titan Devnet PoolConfigs for one billion tokens at six decimals. The full token creation, buy/sell, fee-claim and live pool/API/candles lifecycle currently runs on Blitz. Titan receives independent on-chain PoolConfig verification; a separate Titan token/pool buy-sell/API lifecycle remains a release gate.
+The 14 December 2026 Stage 1 certification created or recovered and field-by-field verified both Devnet PoolConfigs for one billion tokens at six decimals: Blitz `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84` and Titan `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC`. The full token creation, buy/sell, fee-claim and live pool/API/candles lifecycle passed on Blitz. Titan's on-chain PoolConfig verification passed; its separate token/pool buy-sell/API lifecycle remains a release gate.
 
 The Blitz lifecycle uses an atomic 0.005 Devnet SOL first buy, a 0.005 Devnet SOL follow-up buy, a sell, partner/creator fee claims, live pool/detail/candles API checks and a constructed-but-not-submitted DAMM v2 migration transaction. The pool must remain below the SDK-derived 14.617236932 SOL quote-reserve threshold. The workflow requires at least 0.05 Devnet SOL.
 
@@ -67,8 +67,8 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 
 Mainnet remains disabled until:
 
-1. Blitz passes the full funded Devnet lifecycle and its genuine proof appears on `/coins`.
-2. Titan passes exact SDK builder tests and separate on-chain Devnet PoolConfig verification, then its own token/pool trading/API lifecycle test.
+1. The successful funded Blitz Devnet lifecycle record remains present and visible on `/coins` as `DEVNET · TEST ONLY` evidence.
+2. Titan's exact SDK builder checks and on-chain Devnet PoolConfig verification are complete; its own token/pool trading/API lifecycle test remains required.
 3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
 4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
 5. DAMM v2 migration is exercised on Devnet and actual position NFTs/escrows, fee ownership and permanent-lock state are inspected.

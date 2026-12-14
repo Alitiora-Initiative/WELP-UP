@@ -13,7 +13,7 @@ The public launchpad configuration is in `src/config/launchpad.ts`:
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-All four tier/cluster PoolConfig constants remain empty until their respective on-chain accounts are independently initialized and verified. Mainnet constants remain empty throughout Devnet certification. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. A blank active config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
+The current Devnet Blitz PoolConfig is `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84`; the Devnet Titan PoolConfig is `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC`. Both were created or recovered and verified field-by-field against the Meteora SDK on 14 December 2026. `MAINNET_DBC_CONFIG` and `MAINNET_TITAN_DBC_CONFIG` remain empty. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. If an active config is blank or fails validation, discovery returns an empty state; no DBC pool is fabricated.
 
 ## Existing runtime credentials
 
@@ -23,7 +23,7 @@ The runtime uses the existing secret names only:
 - `HELIUS_API_KEY`: server-only key, used when the URL is an API-keyless Helius host.
 - `PINATA_JWT`: server-only token for public image/metadata pinning.
 
-No new secret name, database or server-side signing key is introduced. Devnet RPC uses the existing `HELIUS_API_KEY` when available and otherwise falls back to the public Solana Devnet RPC endpoint. Mainnet RPC uses the existing `HELIUS_RPC_URL` or `HELIUS_API_KEY`; no additional RPC URL variable is read. The Vercel project environment inventory checked on 13 December 2026 did not contain `HELIUS_RPC_URL`, `HELIUS_API_KEY` or `PINATA_JWT`. Ordinary Devnet account reads can still use the public fallback, but Helius DAS metadata and Pinata uploads require those existing credentials.
+No new secret name, database or server-side signing key is introduced. Devnet RPC uses the existing `HELIUS_API_KEY` when available and otherwise falls back to the public Solana Devnet RPC endpoint. Mainnet RPC uses the existing `HELIUS_RPC_URL` or `HELIUS_API_KEY`; no additional RPC URL variable is read. Ordinary Devnet account reads can use the public fallback, while Helius DAS metadata and Pinata uploads require their existing credentials to be configured in the relevant server environment. No credential value belongs in source control or browser-visible variables.
 
 ## Stage 1 on-chain config verification and interrupted-run recovery
 
@@ -48,7 +48,7 @@ The certification workflow preserves all remote branches. Branch cleanup is sepa
 ## Implemented read paths
 
 - `GET /api/pools`: fetches DBC VirtualPool accounts by program ID, config memcmp and published account size. Decodes reserves, Q64.64 spot price, mint supply, FDV, migration progress and fee accumulators. Edge cache: `s-maxage=5, stale-while-revalidate=10`.
-- `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, one-minute OHLC candles, mint/freeze authority state, largest token accounts and accrued fee fields. The token room currently refreshes this detail endpoint every 15 seconds. It does not yet expose a dedicated `/candles` subroute, multiple candle intervals or a TradingView Lightweight Charts integration.
+- `GET /api/pools/[mint]`: retrieves one pool, recent signatures, parsed transactions, vault token-balance deltas, one-minute OHLC candles, mint/freeze authority state, largest token accounts and accrued fee fields. The token detail view refreshes this endpoint every 15 seconds. The dedicated `GET /api/pools/[mint]/candles` subroute delegates to the same sourced detail read, validates the mint, and returns its verified one-minute candles. Multiple candle intervals and TradingView Lightweight Charts are not part of the current interface.
 - `POST /api/upload-metadata`: validates image metadata, creates a five-minute Pinata signed URL restricted to the image's declared byte count and MIME type, and pins the Metaplex JSON after the browser uploads the image directly to Pinata. A small multipart compatibility path is retained.
 - SOL/USD reference prices are taken from public DEX Screener WSOL pairs (handling WSOL as either base or quote); token names, symbols and images use Helius DAS `getAssetBatch` for the actual pool mints.
 - `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
@@ -97,7 +97,7 @@ All end-user/browser signing actions remain disabled:
 - Public UI manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The isolated GitHub Actions Devnet workflow is a certification harness, not a public transaction feature. It uses only Devnet, requires at least 50,000,000 lamports (0.05 Devnet SOL), and tests an atomic first buy of 0.005 SOL, a second 0.005 SOL `swap2` buy, a `swap2` sell, live pool/candles APIs and both fee-claim methods. It does not submit DAMM v2 migration. The workflow must pass before Mainnet work can be considered; `ACTIVE_CLUSTER` stays `devnet` and `MAINNET_DBC_CONFIG` stays empty in this stage.
+The isolated GitHub Actions Devnet workflow is a certification harness, not a public transaction feature. It uses only Devnet, requires at least 50,000,000 lamports (0.05 Devnet SOL), and tests an atomic first buy of 0.005 SOL, a second 0.005 SOL `swap2` buy, a `swap2` sell, live pool/candles APIs and both fee-claim methods. It does not submit DAMM v2 migration. The exact-tier Devnet workflow has passed for the currently configured one-billion-token, six-decimal Blitz and Titan profiles. This is operator-only certification evidence, not a public transaction feature. Titan's separate pool/trading/API lifecycle, other Blitz supply/decimal combinations, DAMM v2 migration/position inspection and production approvals remain release gates. `ACTIVE_CLUSTER` stays `devnet`; both Mainnet config constants stay empty.
 
 ## Operator scripts
 

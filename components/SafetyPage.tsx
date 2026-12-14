@@ -1,45 +1,63 @@
-import Link from 'next/link';
-import { ArrowRight, Check, CircleAlert, LockKeyhole, ShieldCheck, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
+import './launchpad-safety.css';
 
-const currentRules = [
-  { value: 'No WELP max', title: 'Manual Jupiter buy size', detail: 'The manual swap amount has no WELP per-buy upper cap. It remains constrained by wallet funds, raw u64 units, route liquidity and the checks below.' },
-  { value: 'u64 + balance', title: 'Exact amount validation', detail: 'Amounts are converted to exact raw units. SOL buys require enough verified wallet SOL to cover the requested amount plus the 0.003 SOL network-fee reserve.' },
-  { value: '50 bps', title: 'Dashboard slippage', detail: 'The current dashboard requests 50 basis points of slippage. The server validates against its configured execution-policy maximum.' },
-  { value: '2.5%', title: 'Price-impact ceiling', detail: 'A Jupiter quote above 2.5% price impact is blocked by the current dashboard before wallet signing.' },
-  { value: 'Webacy', title: 'Token-screen gate', detail: 'The order route requires Webacy to return a positive allow outcome. Unknown or blocked results do not produce a signable order.' },
-  { value: '0–100', title: 'Market-quality score', detail: 'The versioned weighted model uses an 80-point eligibility floor. Watch means below the floor without a hard blocker; Blocked means a hard risk rule failed. Scores are filters, not profit probabilities or safety guarantees.' },
+const boundaries = [
+  {
+    title: 'Your wallet controls signing',
+    detail: 'WELP connects to a compatible Solana wallet. The application must never ask for a seed phrase, private key or wallet export. Review the network and every requested transaction in your wallet.',
+  },
+  {
+    title: 'Pool data comes from the chain',
+    detail: 'Pool discovery and token details are decoded from Meteora DBC accounts through Solana RPC. Missing or invalid fields stay unavailable; they are not replaced with sample values.',
+  },
+  {
+    title: 'Metadata preparation is not a launch',
+    detail: 'The creator studio uploads an image and metadata JSON to public IPFS. It does not mint a token, create a DBC pool or request a transaction signature.',
+  },
+  {
+    title: 'Migration is not proof of a permanent lock',
+    detail: 'A DBC migration flag does not prove the DAMM v2 position, escrow ownership or permanent liquidity lock. WELP labels those details unverified until the accounts are independently decoded.',
+  },
 ];
 
 export function SafetyPage() {
   return (
-    <main className="terminal-page feature-page safety-page safety-page-rebuild">
-      <section className="welcome-row">
+    <main className="wl-safety-page">
+      <header className="wl-safety-hero">
+        <div className="wl-safety-eyebrow"><ShieldCheck size={14} /> WALLET AND PROTOCOL SAFETY</div>
+        <h1>Understand the <span>boundaries.</span></h1>
+        <p>WELP is a non-custodial interface for exploring Meteora DBC pools and preparing token metadata. It does not guarantee a token, pool, transaction or investment outcome is safe.</p>
+      </header>
+
+      <section className="wl-safety-alert">
+        <AlertTriangle size={19} />
+        <div><strong>Digital assets can lose all their value.</strong><p>Token discovery, on-chain metrics, authority checks and liquidity figures are information, not guarantees. Independently verify the mint, pool, token metadata and network before interacting with any asset.</p></div>
+      </section>
+
+      <section className="wl-safety-grid">
+        {boundaries.map((item, index) => (
+          <article className="wl-safety-card" key={item.title}>
+            <span>0{index + 1}</span>
+            <h2>{item.title}</h2>
+            <p>{item.detail}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="wl-safety-release">
+        <div className="wl-safety-release-icon"><LockKeyhole size={19} /></div>
         <div>
-          <p className="eyebrow"><ShieldCheck size={14} /> CURRENT LIMITS AND FUTURE CONTROLS</p>
-          <h1>Know the <em>guardrails.</em></h1>
-          <p className="welcome-copy">This page separates actual checks in the manual wallet-signed app from protocol features that are not yet live.</p>
+          <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
+          <h2>Read-only protocol access</h2>
+          <p>Pool creation, first buy, DBC buy/sell, creator/partner fee claims and DAMM v2 migration submission remain disabled. No wallet transaction should be requested by these features in this release.</p>
         </div>
-        <div className="date-pill"><span className="date-dot" /> NO AUTO-TRADING</div>
+        <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
       </section>
-      <div className="mainnet-banner safety-risk-banner">
-        <CircleAlert size={18} />
-        <div><strong>Digital assets carry substantial risk.</strong><span>Filters do not guarantee safety, liquidity, execution or an exit. You approve each supported swap in your connected wallet.</span></div>
-      </div>
-      <section className="safety-detail-grid" aria-label="Current trading controls">
-        {currentRules.map((rule) => <article className="panel safety-detail-card" key={rule.title}><span className="safety-detail-value">{rule.value}</span><h2>{rule.title}</h2><p>{rule.detail}</p></article>)}
+
+      <section className="wl-safety-wallet-note">
+        <KeyRound size={18} />
+        <div><strong>Never share your recovery phrase.</strong><p>WELP staff, support channels and integrations do not need your seed phrase or private key. Anyone requesting them is not acting on behalf of this application.</p></div>
       </section>
-      <section className="panel safety-mode-card">
-        <div className="safety-mode-heading"><span className="safety-icon"><LockKeyhole size={18} /></span><div><p className="eyebrow">CURRENT EXECUTION MODEL</p><h2>One user signature per swap</h2></div></div>
-        <p>WELP requests a Jupiter order only after input validation and configured risk/provider checks. The connected wallet signs the exact transaction. A market scan or earlier signature does not authorize later swaps.</p>
-        <div className="safety-mode-foot"><span><Check size={14} /> Browser wallet signing</span><span><CircleAlert size={14} /> No autonomous exits or take-profit</span></div>
-      </section>
-      <section className="home-vault-card safety-vault-card">
-        <span className="home-vault-icon"><Wallet size={19} /></span>
-        <div><p className="eyebrow">VAULT SOURCE · NOT DEPLOYED</p><h2>Review the vault release gates</h2><p>Anchor vault source is not a verified production custody service. Do not deposit funds to sample program IDs or derived addresses.</p></div>
-        <Link className="home-vault-link" href="/vault">Open Vault status <ArrowRight size={14} /></Link>
-      </section>
-      <div className="home-minimum-note"><CircleAlert size={16} /><span>A market score, price, quote or route cannot guarantee profit or successful execution.</span><Link href="/activity">View activity</Link></div>
-      <footer className="footer"><span>WELP UP · Safety information</span><span>Updated 13 December 2026</span><Link href="/terms">Terms &amp; Conditions</Link></footer>
     </main>
   );
 }

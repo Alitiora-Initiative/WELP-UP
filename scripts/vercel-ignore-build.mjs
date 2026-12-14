@@ -2,24 +2,19 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// These paths are deliberately narrow. Any unknown path triggers a web build,
-// so new application/config files cannot be silently excluded.
+// Only documentation, tests and CI changes can skip a production web build.
+// Unknown paths always trigger a build so new application files cannot be ignored.
 const NON_WEB_PATHS = [
   /^\.github\//,
   /^docs\//,
-  /^programs\//,
   /^tests\//,
-  /^Anchor\.toml$/,
-  /^LIMITS\.md$/,
-  /^PRIVACY\.md$/,
   /^README\.md$/,
   /^ROADMAP\.md$/,
+  /^LIMITS\.md$/,
+  /^PRIVACY\.md$/,
   /^TERMS\.md$/,
   /^WHITEPAPER\.md$/,
   /^WELPUP_BUILD_BLUEPRINT\.md$/,
-  /^welp-original-source$/,
-  /^welp-markets-[^/]+\.csv$/,
-  /^requirements\.txt$/,
 ];
 
 export function isNonWebPath(path) {
@@ -27,11 +22,7 @@ export function isNonWebPath(path) {
 }
 
 export function shouldIgnoreBuild(changedFiles) {
-  // An empty diff means "no changes detected" (for example a branch deploy
-  // whose head equals its base). Never suppress the build for an empty set.
-  if (!Array.isArray(changedFiles) || changedFiles.length === 0) {
-    return false;
-  }
+  if (!Array.isArray(changedFiles) || changedFiles.length === 0) return false;
   return changedFiles.every(isNonWebPath);
 }
 
@@ -41,9 +32,7 @@ export function readChangedFiles(previousSha, commitSha) {
     typeof commitSha !== 'string' ||
     !/^[0-9a-f]{40}$/i.test(previousSha) ||
     !/^[0-9a-f]{40}$/i.test(commitSha)
-  ) {
-    return null;
-  }
+  ) return null;
 
   try {
     const output = execFileSync(
@@ -53,7 +42,6 @@ export function readChangedFiles(previousSha, commitSha) {
     );
     return output.split('\0').filter(Boolean);
   } catch {
-    // Missing history or a failed diff must never suppress a deployment.
     return null;
   }
 }
@@ -63,23 +51,18 @@ function run() {
     process.env.VERCEL_GIT_PREVIOUS_SHA,
     process.env.VERCEL_GIT_COMMIT_SHA,
   );
-
   if (changedFiles === null) {
     console.log('Vercel Git SHAs unavailable or diff failed; continue with build.');
     process.exitCode = 1;
     return;
   }
-
   if (shouldIgnoreBuild(changedFiles)) {
-    console.log('Only documentation, tests, CI, or Anchor sources changed; skip web build.');
+    console.log('Only documentation, tests or CI changed; skip web build.');
     process.exitCode = 0;
     return;
   }
-
-  console.log('Web application or deployment configuration changed; continue with build.');
+  console.log('Launchpad application or deployment configuration changed; continue with build.');
   process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  run();
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) run();

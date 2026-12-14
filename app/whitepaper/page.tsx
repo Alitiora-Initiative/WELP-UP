@@ -7,7 +7,7 @@ export const metadata = {
 };
 
 const chapters = [
-  ['01', 'Abstract', 'A non-custodial Solana meme-token launchpad terminal using Meteora DBC and DAMM v2 migration telemetry.'],
+  ['01', 'Abstract', 'A non-custodial Solana launchpad using Meteora DBC and DAMM v2 migration telemetry.'],
   ['02', 'Non-custodial architecture', 'Connected-wallet authority, public on-chain reads, no database and no server-side signing keys.'],
   ['03', 'On-chain data model', 'PoolConfig validation, VirtualPool reserves, Q64.64 prices, mint supply, parsed trades and accrued fee state.'],
   ['04', 'Creator metadata', 'Image validation, short-lived Pinata signed uploads and Metaplex-style IPFS metadata.'],
@@ -23,9 +23,9 @@ export default function WhitepaperPage() {
       <article className="editorial-article">
         <header className="editorial-hero">
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 2.0</span><span>13 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
+          <div className="editorial-meta"><span>VERSION 2.0</span><span>14 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
           <h1>WELP UP<span>!</span></h1>
-          <p className="editorial-deck">A non-custodial Solana meme-token launchpad and trading terminal built around live Meteora Dynamic Bonding Curve state and staged DAMM v2 verification.</p>
+          <p className="editorial-deck">A non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve state and staged DAMM v2 verification.</p>
         </header>
 
         <section className="editorial-notice" aria-label="Current product status">
@@ -103,7 +103,7 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-07">
           <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
           <h2>Signing stays disabled until the protocol path is verified.</h2>
-          <p>The earlier Meteora SDK transaction dependency tree did not pass the production dependency/security gate, and the full Devnet lifecycle has not been completed. Therefore DBC pool creation, atomic first buy, buy/sell swaps, creator and partner fee claims, and DAMM v2 migration submission remain disabled. Operator scripts currently verify public config, scan fee accumulators and check migration thresholds only; they do not use a partner private key or submit transactions.</p>
+          <p>On-chain transaction submission remains disabled because the complete wallet integration, exact-message simulation, Devnet lifecycle and resulting-account verification gates have not all been independently signed off. Therefore DBC pool creation, atomic first buy, buy/sell swaps, creator and partner fee claims, and DAMM v2 migration submission remain unavailable in the public interface. Operator scripts verify public configuration, scan fee accumulators and inspect migration thresholds; they do not submit transactions.</p>
           <p>Before enabling any transaction, WELP requires a clean pinned SDK dependency graph, Wallet Standard integration, exact transaction simulation, Devnet create/buy/sell/claim/migrate testing, resulting account verification and an independent check of DAMM v2 permanent-lock state.</p>
         </section>
 

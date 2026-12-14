@@ -75,7 +75,7 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
   assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
-  assert.match(shell, /href=\"\/coins\"/);
+  assert.match(shell, /href: '\/coins'/);
   assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);
   assert.match(env, /HELIUS_RPC_URL=/);
@@ -98,7 +98,7 @@ test('no unapproved partner private key is introduced into operator scripts', ()
   const claim = read('scripts/claim-fees.ts');
   const migrate = read('scripts/manual-migrate.ts');
   assert.doesNotMatch(init + claim + migrate, /process\.env\.[A-Z_]*PRIVATE_KEY/);
-  assert.match(init, /does not load or create a PARTNER_PRIVATE_KEY/);
+  assert.match(init, /never loads a wallet secret or signs a transaction/);
   assert.match(claim, /claimsSubmitted: false/);
   assert.match(migrate, /migrationSubmitted: false/);
 });
@@ -146,17 +146,56 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('all transaction signing paths remain disabled until the release gate passes', () => {
+test('transaction capabilities remain read-only until the release gate passes', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
   assert.match(config, /launchTransactionsEnabled: false/);
-  assert.match(launchStudio, /Pool creation is not enabled yet/);
-  assert.match(warRoom, /disabled/);
-  assert.match(rewards, /Claim disabled/);
-  assert.match(portfolio, /disabled/);
+  assert.match(launchStudio, /Pool creation is not available yet/);
+  assert.match(launchStudio, /publishes token metadata only/);
+  assert.doesNotMatch(launchStudio, /initialBuy|First-buy preference/);
+  assert.match(warRoom, /Trading is not enabled yet/);
+  assert.match(warRoom, /Read-only preview/);
+  assert.doesNotMatch(warRoom, /Buy disabled|Sell disabled|wl-side-toggle|wl-trade-amount/);
+  assert.match(rewards, /Read-only\. No wallet approval will be requested\./);
+  assert.doesNotMatch(rewards, /Claim disabled/);
+  assert.match(portfolio, /Selling unavailable/);
+  assert.doesNotMatch(portfolio, /<button disabled[^>]*>.*Sell/s);
+});
+
+test('discovery does not advertise quick buys before trading is enabled', () => {
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  assert.doesNotMatch(discovery, /QUICK_BUY_PRESETS|wl-quickbuy|buySize|View Chart &amp; Trade|\?buy=/);
+  assert.match(discovery, /View token details/);
+  assert.match(discovery, /LEADING ACTIVE CURVE/);
+});
+
+test('browser wallet client and wallet picker follow the active WELP cluster', () => {
+  const providers = read('components/Providers.tsx');
+  const wallet = read('components/WalletConnectionControl.tsx');
+  assert.match(providers, /ACTIVE_CLUSTER/);
+  assert.match(providers, /getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
+  assert.match(providers, /walletSigner\(\{ chain: activeChain \}\)/);
+  assert.match(wallet, /ACTIVE_CHAIN/);
+  assert.match(wallet, /wallet\.chains\.includes\(ACTIVE_CHAIN\)/);
+  assert.match(wallet, /ACTIVE_NETWORK_LABEL/);
+});
+
+test('retired legacy URLs redirect to the active launchpad and are excluded from the sitemap', () => {
+  const config = read('next.config.ts');
+  const sitemap = read('app/sitemap.ts');
+  const metadata = read('app/layout.tsx');
+  assert.match(config, /async redirects\(\)/);
+  for (const route of ['/markets', '/signals', '/swap', '/vault', '/agent', '/automation', '/risk-dashboard']) {
+    assert.ok(config.includes(route), route + ' must redirect to the active launchpad');
+  }
+  assert.match(sitemap, /'\/coins'/);
+  assert.match(sitemap, /'\/launch'/);
+  assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/automation'|'\/agent'|'\/vault'/);
+  assert.match(metadata, /Solana DBC Launchpad/);
+  assert.doesNotMatch(metadata, /Solana Market Console|Jupiter|market scanner/);
 });
 test('Stage 1 verifies disabled on-chain DBC dynamic fees using the initialized byte', () => {
   const e2e = read('scripts/devnet-e2e.ts');
@@ -232,6 +271,28 @@ test('coins directory labels Devnet assets and shows only passed, on-chain certi
   assert.match(workflow, /migrationSubmitted: false/);
 });
 
+
+test('current tier docs distinguish FDV, verified reserve thresholds and legacy certification', () => {
+  const tiers = read('docs/LAUNCH_TIERS.md');
+  const readme = read('README.md');
+  const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
+  assert.match(tiers, /Blitz[\s\S]*18 SOL[\s\S]*35 SOL[\s\S]*14\.617236932 SOL/);
+  assert.match(tiers, /Titan[\s\S]*28 SOL[\s\S]*85 SOL[\s\S]*30\.995538807 SOL/);
+  assert.match(tiers, /Zero supply and values above the hard ceiling of 1,000,000,000 are rejected/i);
+  assert.match(tiers, /previous Devnet test config with a 35 SOL quote-reserve threshold is superseded/i);
+  assert.match(tiers, /14\.617236932 SOL quote-reserve threshold/i);
+  assert.match(tiers, /1\.00% \(100 bps\)/);
+  assert.match(readme, /14\.617236932 SOL[\s\S]*quote-reserve threshold/i);
+  assert.match(readme, /35 SOL DBC quote-reserve threshold[\s\S]*historical evidence only/i);
+  assert.match(meteora, /B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84/);
+  assert.match(meteora, /FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC/);
+  assert.match(meteora, /MAINNET_DBC_CONFIG[\s\S]*MAINNET_TITAN_DBC_CONFIG[\s\S]*remain empty/i);
+  assert.doesNotMatch(meteora, /All four tier\/cluster PoolConfig constants remain empty/i);
+  const config = read('src/config/launchpad.ts');
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /MAINNET_DBC_CONFIG = ''/);
+  assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
+});;
 
 test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
   const health = read('app/api/health/route.ts');

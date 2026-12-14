@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
-import { ArrowUpRight, LockKeyhole, RefreshCw, Wallet } from 'lucide-react';
+import { ArrowUpRight, RefreshCw, Wallet } from 'lucide-react';
 import { client } from '@/components/Providers';
 import './launchpad-portfolio.css';
 
@@ -80,11 +80,11 @@ export function LaunchpadPortfolio() {
                 <div><strong>{short(holding.mint)}</strong><small>{holding.graduated ? 'DAMM v2 migrated' : 'DBC curve'}</small></div>
                 <div><small>BALANCE</small><b>{Number(holding.amountTokens).toLocaleString('en-US', { maximumFractionDigits: 6 })}</b></div>
                 <div><small>VALUE</small><b>{usd(holding.valueUsd)}</b></div>
-                <div className="wl-holding-actions"><Link href={'/token/' + holding.mint}><ArrowUpRight size={13} /> Details</Link><button disabled title="Trading transaction builder is not release-approved"><LockKeyhole size={12} /> Sell</button></div>
+                <div className="wl-holding-actions"><Link href={'/token/' + holding.mint}><ArrowUpRight size={13} /> Details</Link><span className="wl-action-status">Selling unavailable</span></div>
               </div>
             )) : <div className="wl-portfolio-empty">{loading ? 'Reading wallet token accounts from Helius…' : 'No tokens from the configured WELP DBC launchpad were found in this wallet.'}</div>}
           </section>
-          <p className="wl-portfolio-note">USD values use the live SOL/USD feed and current DBC curve prices. Migrated DAMM v2 prices are left unavailable until a DAMM v2 pool price reader is independently verified. Quick-sell remains disabled pending the SDK security and simulation gates.</p>
+          <p className="wl-portfolio-note">USD values use the live SOL/USD feed and current DBC curve prices. Migrated DAMM v2 prices are left unavailable until a DAMM v2 pool price reader is independently verified. Selling is not enabled in this release.</p>
         </>
       )}
     </main>

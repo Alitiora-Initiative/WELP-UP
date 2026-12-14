@@ -32,3 +32,13 @@
 .wl-rewards-note { margin:12px 0 0; color:#7d897e; font-size:8px; line-height:1.65; }
 @media(max-width:880px) { .wl-rewards-summary { grid-template-columns:1fr 1fr; } }
 @media(max-width:600px) { .wl-rewards-page { width:calc(100% - 28px); } .wl-rewards-head { align-items:flex-start; flex-direction:column; } .wl-reward-actions { grid-template-columns:1fr; } .wl-reward-pool-row { grid-template-columns:1fr 1fr 25px; } .wl-reward-pool-row>div:first-child { grid-column:1/-1; } }
+
+
+/* WELP UX refresh — clear claim availability without disabled controls. */
+.wl-rewards-page { width:min(100% - 48px,1380px); }
+.wl-rewards-head p { font-size:14px; line-height:1.7; color:#aab7ad; }
+.wl-rewards-head>button { min-height:44px; padding:0 14px; border-radius:8px; font-size:12px; }
+.wl-claim-status { display:flex; align-items:center; min-height:36px; margin:10px 0 0!important; padding:8px 10px; border:1px solid #344631; border-radius:7px; background:#111a14; color:#c6d6c3!important; font-size:11px!important; }
+.wl-reward-actions article>p { font-size:12px; line-height:1.7; }
+.wl-rewards-page a:focus-visible,.wl-rewards-page button:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+@media(max-width:560px) { .wl-rewards-page { width:calc(100% - 28px); } }

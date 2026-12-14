@@ -3417,3 +3417,28 @@ html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
   .site-footer { grid-template-columns: minmax(0, 1fr); }
   .workspace .page-content { width: min(100% - 24px, 1280px); }
 }
+
+
+/* WELP UX refresh — shell and wallet controls remain comfortable at touch sizes. */
+.command-menu-button { width:44px; height:44px; }
+.command-header { gap:14px; }
+.command-header-actions { gap:10px; }
+.command-header-network { font-size:10px; }
+.command-breadcrumb strong { font-size:13px; }
+.command-site .connect-wrap .connect-button { min-height:44px!important; }
+.wallet-picker-heading { font-size:10px; }
+.wallet-picker-heading button { width:36px; height:36px; }
+.wallet-picker-option { min-height:52px; padding:8px 11px; }
+.wallet-picker-option small { font-size:10px; }
+.wallet-picker-note { font-size:10px; }
+.wallet-connect-error { font-size:11px; }
+.command-site .connect-wrap :is(button,a):focus-visible,
+.wallet-picker :is(button,a):focus-visible { outline:2px solid #c6ff3e!important; outline-offset:3px!important; }
+@media(max-width:380px) {
+  .command-menu-button { width:40px; height:40px; }
+  .command-header { gap:8px; padding-inline:10px; }
+  .command-header-actions { gap:6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .command-site *, .wallet-picker * { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}

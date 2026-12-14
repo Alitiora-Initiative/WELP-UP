@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, LockKeyhole, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
@@ -106,12 +106,10 @@ function auditState(value: boolean | null | undefined) {
   return value === true ? 'Verified revoked' : value === false ? 'Authority active' : 'Unknown';
 }
 
-export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; initialBuy: string }) {
+export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [buySize, setBuySize] = useState(initialBuy);
-  const [side, setSide] = useState<'buy' | 'sell'>('buy');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   async function copyMint() {
@@ -154,7 +152,7 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
     <main className="wl-war-room">
       <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
       <section className="wl-war-hero">
-        <div><div className="wl-war-eyebrow">TOKEN WAR ROOM / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Helius RPC. Every balance, reserve, trade and authority status is derived from chain data.</p></div>
+        <div><div className="wl-war-eyebrow">TOKEN DETAILS / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Solana RPC. Balances, reserves, parsed swaps and authority status are derived from on-chain data.</p></div>
         <a href={'https://solscan.io/token/' + encodeURIComponent(mint) + solscanCluster} target="_blank" rel="noreferrer" className="wl-war-explorer">View on Solscan <ExternalLink size={13} /></a>
       </section>
 
@@ -181,13 +179,13 @@ export function LaunchpadTokenWarRoom({ mint, initialBuy }: { mint: string; init
               <CandleChart candles={candles} />
               <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
             </div>
-            <aside className="wl-war-panel wl-swap-panel">
-              <div className="wl-war-panel-head"><div><span>TRADE TERMINAL</span><h2>{migrated ? 'DAMM v2 route' : 'DBC curve route'}</h2></div><Wallet size={17} /></div>
-              <div className="wl-side-toggle"><button type="button" className={side === 'buy' ? 'active' : ''} onClick={() => setSide('buy')}>Buy</button><button type="button" className={side === 'sell' ? 'active' : ''} onClick={() => setSide('sell')}>Sell</button></div>
-              <label className="wl-trade-amount"><span>{side === 'buy' ? 'Spend SOL' : 'Token amount'}</span><input value={buySize} onChange={(event) => setBuySize(event.target.value)} inputMode="decimal" /></label>
-              <div className="wl-trade-meta"><span>Quote mode</span><b>{migrated ? 'DAMM v2 / Jupiter routing required' : 'Meteora DBC quote required'}</b></div>
-              <button type="button" className="wl-trade-disabled" disabled>{side === 'buy' ? 'Buy disabled' : 'Sell disabled'} <LockKeyhole size={14} /></button>
-              <p className="wl-trade-reason">The SDK transaction dependency set has unresolved production security findings and the full Devnet lifecycle has not been certified. No transaction is signed or submitted by this screen.</p>
+            <aside className="wl-war-panel wl-availability-panel">
+              <div className="wl-war-panel-head"><div><span>TRADING STATUS</span><h2>Read-only preview</h2></div><ShieldCheck size={17} /></div>
+              <div className="wl-trading-status">
+                <strong>Trading is not enabled yet</strong>
+                <p>This page currently provides live pool data, parsed swap activity and on-chain checks. WELP will only show a wallet approval step when the transaction flow has passed its release checks.</p>
+                <Link href="/safety">Review wallet and transaction safety <ExternalLink size={13} /></Link>
+              </div>
             </aside>
           </section>
 

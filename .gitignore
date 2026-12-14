@@ -1,24 +1,9 @@
-.env
-.env.local
-.vercel
+# Local environment and credentials
+.env*
+!.env.example
+
+# Next.js and Node
+.vercel/
 node_modules/
 .next/
 *.tsbuildinfo
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-data/
-*.sqlite
-*.sqlite3
-.welp.lock
-
-# Anchor / Solana
-target/
-.anchor/
-test-ledger/
-**/*.rs.bk
-programs/**/target/
-.env*
