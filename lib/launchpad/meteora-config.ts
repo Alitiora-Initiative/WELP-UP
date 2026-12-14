@@ -40,7 +40,7 @@ export const WELP_CURVE_TARGETS = Object.freeze({
   partnerPoolCreationFeeLamports: '9000000',
   meteoraPoolCreationFeeLamports: '1000000',
   startFeeBps: 2_000,
-  endFeeBps: 100,
+  endFeeBps: 99,
   feePeriods: 120,
   periodFrequencySlots: 1,
   reductionFactor: 247,

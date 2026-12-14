@@ -38,7 +38,7 @@ The separate intended migrated LP allocation is 50% permanently locked for the p
 
 - SOL/WSOL quote mint and QuoteToken fee collection.
 - 0.01 SOL pool-creation fee. Meteora's SDK defines a 10% protocol share, leaving 90% for the partner under the standard pool-creation fee split.
-- DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule with reduction factor 247. The terminal fee is approximately 0.9945%, not exactly 1.00%.
+- DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule with reduction factor 247. The terminal fee is approximately 0.9945%, not exactly 1.00%. The SDK builder uses a 0.99% ending-fee floor so its exact scheduler calculation produces factor 247; requesting exactly 1.00% makes the SDK select factor 246 instead.
 - Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner.
 - DBC migration fee percentages are zero.
 - DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
