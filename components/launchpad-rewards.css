@@ -2,7 +2,7 @@
 .wl-rewards-head { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:20px; }
 .wl-rewards-eyebrow { color:#92a28f; font:8px var(--terminal-mono,monospace); letter-spacing:.13em; }
 .wl-rewards-head h1 { margin:11px 0 7px; font:800 clamp(32px,4.4vw,52px)/1 var(--terminal-display,sans-serif); letter-spacing:-.05em; }
-.wl-rewards-head h1 span { color:#c6ff3e; }
+.wl-rewards-head h1 span { color:#ff8a3d; }
 .wl-rewards-head p { max-width:690px; margin:0; color:#8b998e; font-size:10px; line-height:1.7; }
 .wl-rewards-head button { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 10px; border:1px solid #303b32; border-radius:5px; background:#101612; color:#a7b6a5; cursor:pointer; font-size:9px; }
 .wl-rewards-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
@@ -40,21 +40,21 @@
 .wl-rewards-head>button { min-height:44px; padding:0 14px; border-radius:8px; font-size:12px; }
 .wl-claim-status { display:flex; align-items:center; min-height:36px; margin:10px 0 0!important; padding:8px 10px; border:1px solid #344631; border-radius:7px; background:#111a14; color:#c6d6c3!important; font-size:11px!important; }
 .wl-reward-actions article>p { font-size:12px; line-height:1.7; }
-.wl-rewards-page a:focus-visible,.wl-rewards-page button:focus-visible { outline:2px solid #c6ff3e; outline-offset:3px; }
+.wl-rewards-page a:focus-visible,.wl-rewards-page button:focus-visible { outline:2px solid #ff8a3d; outline-offset:3px; }
 @media(max-width:560px) { .wl-rewards-page { width:calc(100% - 28px); } }
 
 .wl-reward-pool-controls { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:5px; min-width:0; }
-.wl-reward-pool-controls button { min-height:28px; padding:0 7px; border:1px solid #435a35; border-radius:5px; background:#182316; color:#c6ff3e; font-size:8px; cursor:pointer; }
+.wl-reward-pool-controls button { min-height:28px; padding:0 7px; border:1px solid #435a35; border-radius:5px; background:#182316; color:#ff8a3d; font-size:8px; cursor:pointer; }
 .wl-reward-pool-controls button:disabled { opacity:.5; cursor:wait; }
 .wl-reward-pool-controls small { color:#9a8963; font-size:7px; }
-.wl-claim-status a { color:#c6ff3e; margin-left:6px; }
+.wl-claim-status a { color:#ff8a3d; margin-left:6px; }
 @media(max-width:600px) { .wl-reward-pool-row { grid-template-columns:1fr 1fr; } .wl-reward-pool-controls { grid-column:1/-1; justify-content:flex-start; } }
 
 
 /* Isolated Mainnet PoolConfig admin flow. The rest of the page remains Devnet. */
 .wl-mainnet-admin { margin:18px 0; padding:18px; border:1px solid #43523c; border-radius:10px; background:linear-gradient(145deg,#111a14,#0e1410); color:#edf4ef; }
 .wl-mainnet-admin-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
-.wl-mainnet-admin-heading>div:first-child>span { color:#c6ff3e; font:9px var(--terminal-mono,monospace); letter-spacing:.12em; }
+.wl-mainnet-admin-heading>div:first-child>span { color:#ff8a3d; font:9px var(--terminal-mono,monospace); letter-spacing:.12em; }
 .wl-mainnet-admin-heading h2 { margin:8px 0 7px; font:700 clamp(19px,2vw,25px) var(--terminal-display,sans-serif); }
 .wl-mainnet-admin-heading p,.wl-mainnet-connect p,.wl-mainnet-safety { color:#a2b0a4; font-size:12px; line-height:1.65; }
 .wl-mainnet-network-tag { padding:7px 9px; border:1px solid #506044; border-radius:6px; color:#d6e6cb; font:9px var(--terminal-mono,monospace); white-space:nowrap; }
@@ -66,7 +66,7 @@
 .wl-mainnet-wallet-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; padding:10px 12px; border:1px solid #344631; border-radius:7px; background:#111a14; }
 .wl-mainnet-wallet-row>span:first-child { color:#94a18f; font:9px var(--terminal-mono,monospace); letter-spacing:.08em; }
 .wl-mainnet-wallet-row code,.wl-mainnet-connect code,.wl-mainnet-complete code { overflow-wrap:anywhere; color:#dbe9d6; font-size:10px; }
-.wl-mainnet-match { color:#c6ff3e; font:9px var(--terminal-mono,monospace); }
+.wl-mainnet-match { color:#ff8a3d; font:9px var(--terminal-mono,monospace); }
 .wl-mainnet-tiers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .wl-mainnet-tier { min-width:0; padding:13px; border:1px solid #2c392f; border-radius:8px; background:#0b100d; }
 .wl-mainnet-tier-title { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
@@ -83,8 +83,8 @@
 .wl-mainnet-quote button { width:100%; }
 .wl-mainnet-quote .wl-mainnet-secondary { border-color:#374238; background:#101612; color:#aeb9ab; }
 .wl-mainnet-complete { display:grid; gap:8px; }
-.wl-mainnet-complete strong { color:#c6ff3e; font:9px var(--terminal-mono,monospace); }
-.wl-mainnet-complete a { color:#c6ff3e; font-size:11px; }
+.wl-mainnet-complete strong { color:#ff8a3d; font:9px var(--terminal-mono,monospace); }
+.wl-mainnet-complete a { color:#ff8a3d; font-size:11px; }
 .wl-mainnet-message { padding:10px 12px; border:1px solid #3b4b35; border-radius:7px; background:#111a14; color:#d7e8d0; font-size:11px; line-height:1.6; }
 .wl-mainnet-safety { margin:12px 0 0; font-size:10px; }
 .wl-mainnet-admin button:disabled { opacity:.5; cursor:wait; }
