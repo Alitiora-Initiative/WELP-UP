@@ -1,7 +1,5 @@
 # Local environment and credentials
-.env
-.env.local
-.env.*.local
+.env*
 !.env.example
 
 # Next.js and Node
