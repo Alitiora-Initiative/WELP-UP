@@ -14,7 +14,7 @@ export class LaunchpadRpcError extends Error {
 
 let requestId = 0;
 
-function heliusEndpoint(): string {
+function launchpadRpcEndpoint(): string {
   let endpoint: URL;
   try {
     endpoint = new URL(getRpcUrl());
@@ -33,9 +33,14 @@ function heliusEndpoint(): string {
   return endpoint.toString();
 }
 
-export function isLaunchpadRpcConfigured(): boolean {
-  if (ACTIVE_CLUSTER === 'devnet') return true;
+export function isHeliusCredentialConfigured(): boolean {
   return Boolean(process.env.HELIUS_RPC_URL?.trim() || process.env.HELIUS_API_KEY?.trim());
+}
+
+export function isLaunchpadRpcConfigured(): boolean {
+  // Devnet intentionally falls back to the public Solana RPC when Helius is absent.
+  if (ACTIVE_CLUSTER === 'devnet') return true;
+  return isHeliusCredentialConfigured();
 }
 
 export async function launchpadRpc<T>(
@@ -43,7 +48,7 @@ export async function launchpadRpc<T>(
   params: unknown[] = [],
   timeoutMs = 12_000,
 ): Promise<T> {
-  const endpoint = heliusEndpoint();
+  const endpoint = launchpadRpcEndpoint();
   const id = ++requestId;
 
   let response: Response;
@@ -56,18 +61,18 @@ export async function launchpadRpc<T>(
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
-    throw new LaunchpadRpcError('Helius RPC could not be reached. Check the configured Helius endpoint and network status.', 503);
+    throw new LaunchpadRpcError('The configured Solana RPC endpoint could not be reached. Check its URL and network status.', 503);
   }
 
   if (!response.ok) {
-    throw new LaunchpadRpcError('Helius RPC returned HTTP ' + response.status + '.', 503);
+    throw new LaunchpadRpcError('The configured Solana RPC endpoint returned HTTP ' + response.status + '.', 503);
   }
 
   let payload: { result?: T; error?: { code?: number; message?: string } };
   try {
     payload = await response.json() as typeof payload;
   } catch {
-    throw new LaunchpadRpcError('Helius RPC returned an invalid JSON-RPC response.', 502);
+    throw new LaunchpadRpcError('The configured Solana RPC endpoint returned an invalid JSON-RPC response.', 502);
   }
 
   if (payload.error) {

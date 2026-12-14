@@ -442,3 +442,16 @@ test('token detail RPC reads are paced for the Helius Free plan and shared-cache
   assert.match(detail, /s-maxage=15, stale-while-revalidate=30/);
   assert.match(candles, /s-maxage=15, stale-while-revalidate=30/);
 });
+
+
+test('system status distinguishes public Devnet RPC fallback from Mainnet Helius readiness', () => {
+  const rpc = read('lib/server/launchpad-rpc.ts');
+  const status = read('app/api/status/route.ts');
+  assert.match(rpc, /export function isHeliusCredentialConfigured/);
+  assert.match(rpc, /if \(ACTIVE_CLUSTER === 'devnet'\) return true/);
+  assert.match(status, /name: 'Solana RPC'/);
+  assert.match(status, /public Solana RPC fallback/i);
+  assert.match(status, /name: 'Mainnet RPC credentials'/);
+  assert.match(status, /isHeliusCredentialConfigured/);
+  assert.doesNotMatch(status, /name: 'Helius RPC'/);
+});

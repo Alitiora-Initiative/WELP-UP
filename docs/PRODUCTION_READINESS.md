@@ -16,9 +16,11 @@ The browser wallet provider uses the public RPC for `ACTIVE_CLUSTER`. Never pref
 
 ## Read-service checks
 
-- Helius RPC must respond to the expected account and transaction reads.
+- Devnet may use the public Solana Devnet RPC fallback when no Helius credential is configured; `/api/status` must label that fallback accurately.
+- Mainnet server-side RPC requires the existing `HELIUS_API_KEY` or `HELIUS_RPC_URL` secret in Vercel Production. A Devnet public fallback is not a Mainnet credential.
+- Helius request-rate limits are separate from monthly credits; detail-route RPC calls must remain paced and cached.
 - PoolConfig owner, discriminator and read-profile fields must pass validation.
-- Pinata must be configured before metadata uploads are available.
+- Pinata must be configured before metadata uploads are available; a missing `PINATA_JWT` must be shown as a blocker rather than a successful check.
 - SOL/USD values remain unavailable when no valid liquid WSOL pair is returned.
 - Token authorities and DAMM v2 position/lock details remain unknown when their accounts cannot be decoded.
 

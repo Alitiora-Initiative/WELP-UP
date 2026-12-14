@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
-import { isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
+import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 
 export const runtime = 'nodejs';
@@ -13,13 +13,24 @@ export async function GET() {
     getSolUsd(),
   ]);
   const ready = snapshots.filter((snapshot) => snapshot.ok);
+  const heliusConfigured = isHeliusCredentialConfigured();
+  const rpcAvailable = isLaunchpadRpcConfigured();
   const checks = [
     {
-      name: 'Helius RPC',
-      state: isLaunchpadRpcConfigured() ? 'Configured' : 'Not configured',
-      detail: isLaunchpadRpcConfigured()
-        ? 'Existing Helius RPC credentials are available server-side.'
-        : 'Set the existing HELIUS_RPC_URL or HELIUS_API_KEY secret in the deployment environment.',
+      name: 'Solana RPC',
+      state: rpcAvailable ? 'Available' : 'Not configured',
+      detail: ACTIVE_CLUSTER === 'devnet' && !heliusConfigured
+        ? 'Devnet is using the public Solana RPC fallback. No server-side Helius credential was detected.'
+        : heliusConfigured
+          ? 'A server-side Helius credential is present. The credential value is never returned.'
+          : 'The selected cluster has no usable server-side RPC credential.',
+    },
+    {
+      name: 'Mainnet RPC credentials',
+      state: heliusConfigured ? 'Configured' : 'Not configured',
+      detail: heliusConfigured
+        ? 'A server-side Helius credential is present for Mainnet RPC. Mainnet remains disabled until its separate release gates pass.'
+        : 'Add the existing HELIUS_API_KEY or HELIUS_RPC_URL as a Production secret before enabling server-side Mainnet reads.',
     },
     ...snapshots.map((snapshot) => ({
       name: 'Meteora DBC ' + snapshot.tier.toUpperCase() + ' PoolConfig',
