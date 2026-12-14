@@ -9,8 +9,6 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 
 ## Product scope
 
-WELP is deliberately focused on the Meteora DBC launchpad. It is not a general market-analysis dashboard, AI analyst, autonomous trading bot, custody vault, multi-chain risk console or Jupiter swap terminal. Those older product surfaces and their unused backends are not part of this application.
-
 | Route | Purpose |
 |---|---|
 | `/` | Launchpad discovery: new pools, active curves approaching graduation and migrated pools. |
@@ -24,7 +22,7 @@ WELP is deliberately focused on the Meteora DBC launchpad. It is not a general m
 
 ## Architecture
 
-- **Protocol:** Meteora's already-deployed Dynamic Bonding Curve program, with DAMM v2 graduation state read where available. WELP does not need or deploy a custom Anchor launch or vault program for the current product.
+- **Protocol:** Meteora's already-deployed Dynamic Bonding Curve program, with DAMM v2 graduation state read where available.
 - **Wallet:** Solana Kit and Wallet Standard. The browser client selects the same cluster as `ACTIVE_CLUSTER`. WELP never asks for a seed phrase or private key.
 - **RPC:** server-side Helius JSON-RPC using the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` environment values. The public browser wallet client uses the public RPC for the active cluster; Helius credentials stay server-side.
 - **Pool discovery:** validates the configured PoolConfig owner, discriminator and supported layout before discovering DBC VirtualPool accounts. The visible feed is bounded and does not invent sample tokens.
