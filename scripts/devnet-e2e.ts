@@ -37,6 +37,8 @@ import {
 import {
   decodeMeteoraPoolTelemetry,
   METEORA_DBC_POOL_CONFIG_DISCRIMINATOR,
+  METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR,
+  METEORA_DBC_TRANSFER_HOOK_POOL_DISCRIMINATOR,
 } from '../lib/meteora-dbc.ts';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import { METEORA_DBC_PROGRAM_ID } from '../src/config/launchpad.ts';
@@ -354,6 +356,137 @@ async function createOrRecoverDbcConfig(
   }
 }
 
+async function findRecentVerifiedDbcPool(
+  connection: Connection,
+  payer: Keypair,
+  configAddress: string,
+): Promise<{ mint: PublicKey; pool: PublicKey; signature: string } | null> {
+  // Recover a pool whose atomic create + first buy confirmed before an earlier
+  // run could complete its read-back. Never create another pool blindly.
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const configKey = new PublicKey(configAddress);
+  const recentSignatures = await connection.getSignaturesForAddress(
+    payer.publicKey,
+    { limit: 50 },
+    'confirmed',
+  );
+  const candidateSignatures = new Map<string, string>();
+  const derivedPoolCandidates = new Set<string>();
+  const dbcProgram = new PublicKey(METEORA_DBC_PROGRAM_ID);
+  const quoteMintAddress = NATIVE_MINT.toBase58();
+
+  for (const signatureInfo of recentSignatures) {
+    if (signatureInfo.err) continue;
+    const transaction = await connection.getTransaction(signatureInfo.signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0,
+    });
+    if (!transaction || transaction.meta?.err) continue;
+
+    const accountKeys = transaction.transaction.message.staticAccountKeys;
+    for (const accountKey of accountKeys) {
+      if (!accountKey.equals(payer.publicKey)) {
+        const address = accountKey.toBase58();
+        if (!candidateSignatures.has(address)) {
+          candidateSignatures.set(address, signatureInfo.signature);
+        }
+      }
+    }
+
+    // Derive pool addresses from confirmed token-balance metadata if the RPC
+    // has not yet exposed the corresponding newly-created pool account.
+    if (accountKeys.some((key) => key.equals(configKey)) && accountKeys.some((key) => key.equals(dbcProgram))) {
+      for (const tokenBalance of transaction.meta?.postTokenBalances ?? []) {
+        if (tokenBalance.mint === quoteMintAddress) continue;
+        const mint = new PublicKey(tokenBalance.mint);
+        const derivedPool = deriveDbcPoolAddress(NATIVE_MINT, mint, configKey);
+        const address = derivedPool.toBase58();
+        derivedPoolCandidates.add(address);
+        if (!candidateSignatures.has(address)) {
+          candidateSignatures.set(address, signatureInfo.signature);
+        }
+      }
+    }
+  }
+
+  const candidateEntries = [...candidateSignatures.entries()];
+  const virtualPoolDiscriminator = Buffer.from(METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR);
+  const transferHookPoolDiscriminator = Buffer.from(METEORA_DBC_TRANSFER_HOOK_POOL_DISCRIMINATOR);
+  const matches: Array<{ mint: PublicKey; pool: PublicKey; signature: string }> = [];
+
+  for (let offset = 0; offset < candidateEntries.length; offset += 100) {
+    const batch = candidateEntries.slice(offset, offset + 100);
+    const accountInfos = await connection.getMultipleAccountsInfo(
+      batch.map(([address]) => new PublicKey(address)),
+      'confirmed',
+    );
+
+    for (let index = 0; index < batch.length; index += 1) {
+      const [address, signature] = batch[index];
+      const derivedFromConfirmedTokenBalance = derivedPoolCandidates.has(address);
+      const accountInfo = accountInfos[index];
+      if (!accountInfo) {
+        if (derivedFromConfirmedTokenBalance) {
+          throw new Error(
+            'A confirmed recent DBC transaction references the Stage 1 config and mint, but its derived pool account is not visible from this RPC (' +
+            address + '); refusing to create a duplicate pool. Transaction=' + signature,
+          );
+        }
+        continue;
+      }
+      if (!accountInfo.owner.equals(dbcProgram)) {
+        if (derivedFromConfirmedTokenBalance) {
+          throw new Error('A transaction-derived Stage 1 pool PDA is not owned by the Meteora DBC program; refusing to create a duplicate.');
+        }
+        continue;
+      }
+
+      const discriminator = Buffer.from(accountInfo.data.subarray(0, 8));
+      if (
+        !discriminator.equals(virtualPoolDiscriminator) &&
+        !discriminator.equals(transferHookPoolDiscriminator)
+      ) {
+        if (derivedFromConfirmedTokenBalance) {
+          throw new Error('A transaction-derived Stage 1 pool PDA does not have a recognized Meteora DBC pool discriminator; refusing to create a duplicate.');
+        }
+        continue;
+      }
+
+      const poolAddress = new PublicKey(address);
+      const pool = await client.state.getPool(poolAddress);
+      if (!pool) {
+        throw new Error('A recent Meteora DBC pool account was found but the SDK could not decode it; refusing to create a duplicate.');
+      }
+
+      const state = pool.poolState;
+      if (!state.config.equals(configKey) || !state.creator.equals(payer.publicKey)) continue;
+      if (state.isMigrated === 1) {
+        throw new Error('A recent matching Stage 1 pool is already migrated; refusing to create another test pool.');
+      }
+      if (state.baseReserve.isZero() || state.quoteReserve.isZero()) {
+        throw new Error('A recent matching Stage 1 pool has no verified first-buy reserves; refusing to create another test pool.');
+      }
+
+      const poolHistory = await connection.getSignaturesForAddress(poolAddress, { limit: 100 }, 'confirmed');
+      const firstConfirmedPoolSignature = poolHistory.filter((entry) => !entry.err).at(-1)?.signature ?? signature;
+      matches.push({
+        mint: state.baseMint,
+        pool: poolAddress,
+        signature: firstConfirmedPoolSignature,
+      });
+    }
+  }
+
+  if (matches.length > 1) {
+    throw new Error(
+      'Multiple recent DBC pools match the Stage 1 config and payer (' +
+      matches.map((match) => match.pool.toBase58()).join(', ') +
+      '); refusing to choose one or create another pool.',
+    );
+  }
+  return matches[0] ?? null;
+}
+
 async function saveVerifiedDevnetConfig(address: string): Promise<void> {
   let source = await readFile(CONFIG_PATH, 'utf8');
   const current = source.match(/export const DEVNET_DBC_CONFIG = '([^']*)';/);
@@ -414,9 +547,55 @@ async function createPoolWithFirstBuy(params: {
     });
     withComputeBudget(transaction);
     const signature = await simulateAndSend(connection, payer, transaction, [mintKeypair]);
-    const pool = await client.state.getPool(poolAddress);
-    if (!pool || !pool.poolState.baseMint.equals(mintKeypair.publicKey)) {
-      throw new Error('Atomic createPoolWithFirstBuy confirmed, but the pool/mint could not be verified.');
+    process.stdout.write(
+      'Confirmed atomic createPoolWithFirstBuy transaction: ' + signature + '\n' +
+      'Expected DBC pool: ' + poolAddress.toBase58() + '\n' +
+      'Expected token mint: ' + mintKeypair.publicKey.toBase58() + '\n',
+    );
+
+    let pool: Awaited<ReturnType<typeof client.state.getPool>> = null;
+    let lastReadback = 'SDK has not yet returned a pool account.';
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
+      try {
+        pool = await client.state.getPool(poolAddress);
+        if (pool) {
+          lastReadback = 'SDK decoded the pool account.';
+          break;
+        }
+        const accountInfo = await connection.getAccountInfo(poolAddress, 'confirmed');
+        lastReadback = accountInfo
+          ? 'Account is visible; owner=' + accountInfo.owner.toBase58() +
+            ', dataLength=' + accountInfo.data.length +
+            ', discriminator=' + Buffer.from(accountInfo.data.subarray(0, 8)).toString('hex')
+          : 'Pool account is not visible from this RPC yet.';
+      } catch (error) {
+        lastReadback = 'RPC/SDK read error: ' + safeErrorMessage(error);
+      }
+      if (!pool && attempt < 10) await sleep(2_000);
+    }
+
+    if (!pool) {
+      throw new Error(
+        'Atomic createPoolWithFirstBuy was confirmed, but pool read-back failed after 10 attempts. ' +
+        'Signature=' + signature +
+        ', expectedPool=' + poolAddress.toBase58() +
+        ', expectedMint=' + mintKeypair.publicKey.toBase58() +
+        ', lastReadback=' + lastReadback +
+        '. Reruns will search recent confirmed transactions and recover this pool before creating another.',
+      );
+    }
+    if (!pool.poolState.baseMint.equals(mintKeypair.publicKey)) {
+      throw new Error(
+        'Confirmed DBC pool was decoded, but its base mint did not match. Signature=' + signature +
+        ', expectedMint=' + mintKeypair.publicKey.toBase58() +
+        ', actualMint=' + pool.poolState.baseMint.toBase58(),
+      );
+    }
+    if (!pool.poolState.config.equals(configKey) || !pool.poolState.creator.equals(payer.publicKey)) {
+      throw new Error(
+        'Confirmed DBC pool did not match the expected config and creator. Signature=' + signature +
+        ', pool=' + poolAddress.toBase58(),
+      );
     }
     return { mint: mintKeypair.publicKey, pool: poolAddress, signature };
   } finally {
@@ -694,7 +873,15 @@ async function main(): Promise<void> {
     const config = await createOrRecoverDbcConfig(connection, payer, configuredAddress);
     await saveVerifiedDevnetConfig(config.address);
 
-    const pool = await createPoolWithFirstBuy({
+    const recoveredPool = await findRecentVerifiedDbcPool(connection, payer, config.address);
+    if (recoveredPool) {
+      process.stdout.write(
+        'Recovered existing Stage 1 DBC pool: ' + recoveredPool.pool.toBase58() + '\n' +
+        'Recovered test mint: ' + recoveredPool.mint.toBase58() + '\n' +
+        'Original pool-creation transaction: ' + recoveredPool.signature + '\n',
+      );
+    }
+    const pool = recoveredPool ?? await createPoolWithFirstBuy({
       connection,
       payer,
       configAddress: config.address,
