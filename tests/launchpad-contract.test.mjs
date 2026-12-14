@@ -204,11 +204,14 @@ test('Stage 1 recovers a confirmed pool before creating a duplicate and retries 
 });
 
 
-test('Stage 1 certification preserves unrelated Git branches', () => {
-
+test('Stage 1 certification updates only the branch selected for the workflow run', () => {
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
-  assert.match(workflow, /Remote branches were preserved/);
+  assert.match(workflow, /ref: \\$\\{\\{ github\\.ref \\}\\}/);
+  assert.match(workflow, /TARGET_BRANCH: \\$\\{\\{ github\\.ref_name \\}\\}/);
+  assert.match(workflow, /Only the selected workflow branch was updated; main and other branches were not changed/);
+  assert.match(workflow, /git push origin "HEAD:refs\\/heads\\/\\$TARGET_BRANCH"/);
   assert.doesNotMatch(workflow, /git push origin --delete/);
+  assert.doesNotMatch(workflow, /git push origin main:main/);
 });
 
 
@@ -222,7 +225,7 @@ test('coins directory labels Devnet assets and shows only passed, on-chain certi
   assert.match(coins, /record\.migrationSubmitted === false/);
   assert.match(coins, /STAGE 1 PASSED/);
   assert.match(coins, /\?cluster=devnet/);
-  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to main/);
+  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
   assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
   assert.match(workflow, /public\/launchpad\/devnet-certifications\.json/);
   assert.match(workflow, /status: 'passed'/);
@@ -239,7 +242,7 @@ test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () 
   assert.doesNotMatch(health, /launchpadRpc|getLaunchpadConfigSnapshot|HELIUS_API_KEY|HELIUS_RPC_URL/i);
 
   const stepStart = workflow.indexOf('      - name: Verify live pool APIs and generated candles');
-  const stepEnd = workflow.indexOf('      - name: Commit verified Devnet PoolConfig and public Devnet test record to main', stepStart);
+  const stepEnd = workflow.indexOf('      - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch', stepStart);
   assert.ok(stepStart >= 0 && stepEnd > stepStart, 'API verification workflow step must exist');
   const step = workflow.slice(stepStart, stepEnd);
   const readinessStart = step.indexOf('# Readiness must only prove');
