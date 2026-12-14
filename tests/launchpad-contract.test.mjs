@@ -251,7 +251,7 @@ test('corrected Mainnet tier specification separates FDV from DBC quote reserve'
   const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
   assert.match(tiers, /Blitz[\s\S]*35 SOL FDV/);
   assert.match(tiers, /Titan[\s\S]*85 SOL FDV/);
-  assert.match(tiers, /positive integer supply from 1 through 1,000,000,000/);
+  assert.match(tiers, /must reject zero[\s\S]*hard ceiling of 1,000,000,000/);
   assert.match(tiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(tiers, /Stage 1[\s\S]*not the final Blitz or Titan/i);
   assert.match(tiers, /1\.00% \(100 bps\)/);
