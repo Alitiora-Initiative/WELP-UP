@@ -14,6 +14,7 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 
 - [Architecture](ARCHITECTURE.md) — data sources, wallet and server boundaries.
 - [Meteora DBC integration](METEORA_DBC_INTEGRATION.md) — PoolConfig validation, pool decoding, fee state and graduation reads.
+- [Mainnet launch tiers](LAUNCH_TIERS.md) — Blitz 35 SOL FDV and Titan 85 SOL FDV, supply feasibility and Mainnet gates.
 - [Release gates](RELEASE_GATES.md) — security and Devnet evidence required before transactions are enabled.
 - [Production readiness](PRODUCTION_READINESS.md) — environment and deployment checks.
 - [Vercel deployment runbook](VERCEL_DEPLOYMENT_RUNBOOK.md) — Preview/Production deployment and smoke checks.
