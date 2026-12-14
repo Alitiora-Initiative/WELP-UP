@@ -83,6 +83,19 @@ Useful operator scripts:
 
 Read the relevant script and release requirements before running an operator command.
 
+## Mainnet launch tiers (specification only)
+
+The intended Mainnet product has two separate launch profiles, neither currently deployed or enabled:
+
+| Tier | Intended graduation FDV | Supply target | Initial FDV target |
+|---|---:|---|---:|
+| Blitz | 35 SOL | Creator-selected positive supply, up to 1,000,000,000 tokens | 18 SOL |
+| Titan | 85 SOL | Fixed 1,000,000,000 tokens | 28 SOL |
+
+The current Devnet Stage 1 profile is a separate fixed-supply test harness: approximately 18 SOL initial FDV, approximately 128.5243 SOL graduation FDV and a **35 SOL DBC quote-reserve migration threshold**. That 35 SOL reserve threshold is **not a 35 SOL market-cap target**.
+
+Blitz's variable-supply/FDV behavior must be proven with the current Meteora SDK and on-chain Devnet tests before it is offered. Titan requires its own verified curve/configuration. Keep Mainnet disabled, Mainnet PoolConfig addresses empty and the app pinned to Devnet until each tier passes its own release gates. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+
 ## Transaction boundary
 
 The following remain disabled until the SDK dependency set passes production security review, the exact transaction is simulated on the intended cluster, Devnet lifecycle evidence is complete and all resulting accounts are independently decoded:
