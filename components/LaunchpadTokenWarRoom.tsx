@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
+import { client } from '@/components/Providers';
+import { executeWelpSwap, claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
+import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
 type Trade = { signature: string; timestamp: number; side: 'buy' | 'sell'; amountTokens: string; amountSol: string; priceSol: string; feeLamports: string };
@@ -12,8 +16,20 @@ type Holder = { tokenAccount: string; owner: string | null; amountRaw: string; a
 type Detail = {
   state?: string;
   error?: string;
+  launchTier?: 'blitz' | 'titan';
+  config?: {
+    tier: 'blitz' | 'titan';
+    address: string;
+    partnerFeeClaimer: string;
+    tokenDecimals: number;
+    migrationQuoteThresholdSol: string;
+    initialVirtualMarketCapSol: string;
+    graduationMarketCapSol: string;
+  };
   pool?: {
+    launchTier: 'blitz' | 'titan';
     poolAddress: string;
+    configAddress: string;
     creator: string;
     baseMint: string;
     baseVault: string;
@@ -111,6 +127,15 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const connected = useConnectedWallet(client);
+  const [tradeSide, setTradeSide] = useState<'buy' | 'sell'>('buy');
+  const [tradeAmount, setTradeAmount] = useState('0.01');
+  const [tradeBusy, setTradeBusy] = useState(false);
+  const [tradeError, setTradeError] = useState('');
+  const [tradeReceipt, setTradeReceipt] = useState<{ signature: string; explorerUrl: string } | null>(null);
+  const [claimBusy, setClaimBusy] = useState<'creator' | 'partner' | null>(null);
+  const [claimError, setClaimError] = useState('');
+  const [claimReceipt, setClaimReceipt] = useState<{ type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
 
   async function copyMint() {
     try {
@@ -122,6 +147,58 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   }
 
   const solscanCluster = ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '';
+  const walletSession = connected ? {
+    wallet: connected.wallet as unknown as MeteoraWallet,
+    account: connected.account as unknown as MeteoraWalletAccount,
+    chain: ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
+  } : null;
+
+  async function submitTrade() {
+    setTradeError('');
+    setTradeReceipt(null);
+    if (!walletSession || !pool || !detail?.config) {
+      setTradeError('Connect a supported Solana Devnet wallet to trade.');
+      return;
+    }
+    setTradeBusy(true);
+    try {
+      const receipt = await executeWelpSwap(walletSession, {
+        poolAddress: pool.poolAddress,
+        configAddress: detail.config.address,
+        side: tradeSide,
+        amount: tradeAmount,
+        tokenDecimals: detail.config.tokenDecimals,
+      });
+      setTradeReceipt(receipt);
+      await refresh();
+    } catch (caught) {
+      setTradeError(caught instanceof Error ? caught.message : 'The trade could not be submitted.');
+    } finally {
+      setTradeBusy(false);
+    }
+  }
+
+  async function submitClaim(claimType: 'creator' | 'partner') {
+    setClaimError('');
+    setClaimReceipt(null);
+    if (!walletSession || !pool) {
+      setClaimError('Connect the wallet that owns this accrued fee balance.');
+      return;
+    }
+    setClaimBusy(claimType);
+    try {
+      const receipt = await claimWelpPoolFee(walletSession, {
+        poolAddress: pool.poolAddress,
+        claimType,
+      });
+      setClaimReceipt({ type: claimType, ...receipt });
+      await refresh();
+    } catch (caught) {
+      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be submitted.');
+    } finally {
+      setClaimBusy(null);
+    }
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -150,9 +227,9 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
 
   return (
     <main className="wl-war-room">
-      <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
+      <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{pool?.launchTier === 'titan' ? 'TITAN · 85 SOL FDV' : pool?.launchTier === 'blitz' ? 'BLITZ · 35 SOL FDV' : 'WELP / METEORA DBC'}</span><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
       <section className="wl-war-hero">
-        <div><div className="wl-war-eyebrow">TOKEN DETAILS / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Solana RPC. Balances, reserves, parsed swaps and authority status are derived from on-chain data.</p></div>
+        <div><div className="wl-war-eyebrow">{detail?.launchTier === 'titan' ? 'TITAN / 85 SOL GRADUATION FDV' : detail?.launchTier === 'blitz' ? 'BLITZ / 35 SOL GRADUATION FDV' : 'TOKEN DETAILS'} / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Solana RPC. Balances, reserves, parsed swaps and authority status are derived from on-chain data.</p></div>
         <a href={'https://solscan.io/token/' + encodeURIComponent(mint) + solscanCluster} target="_blank" rel="noreferrer" className="wl-war-explorer">View on Solscan <ExternalLink size={13} /></a>
       </section>
 
@@ -180,10 +257,35 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
               <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
             </div>
             <aside className="wl-war-panel wl-availability-panel">
-              <div className="wl-war-panel-head"><div><span>TRADING STATUS</span><h2>Read-only preview</h2></div><ShieldCheck size={17} /></div>
+              <div className="wl-war-panel-head"><div><span>TRADE THIS COIN</span><h2>{migrated ? 'Graduated pool' : 'DBC buy / sell'}</h2></div><Wallet size={17} /></div>
               <div className="wl-trading-status">
-                <strong>Trading is not enabled yet</strong>
-                <p>This page currently provides live pool data, parsed swap activity and on-chain checks. WELP will only show a wallet approval step when the transaction flow has passed its release checks.</p>
+                {migrated ? (
+                  <>
+                    <strong>DBC trading has ended for this coin</strong>
+                    <p>This coin graduated to DAMM v2. WELP’s DAMM v2 swap path remains disabled until it passes its own transaction and fee-accounting verification.</p>
+                  </>
+                ) : (
+                  <>
+                    <strong>Devnet wallet trading is available</strong>
+                    <p>Buy with SOL or sell this token through Meteora DBC. The app obtains Meteora’s swap quote and minimum output, simulates the transaction, then asks your connected wallet to sign and submit it.</p>
+                    {connected ? <span className="wl-connected-label">Connected {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a wallet in the top navigation first.</span>}
+                    <div className="wl-trade-controls">
+                      <div className="wl-trade-side">
+                        <button type="button" className={tradeSide === 'buy' ? 'is-active' : ''} onClick={() => { setTradeSide('buy'); setTradeAmount('0.01'); }}>Buy</button>
+                        <button type="button" className={tradeSide === 'sell' ? 'is-active' : ''} onClick={() => { setTradeSide('sell'); setTradeAmount('1'); }}>Sell</button>
+                      </div>
+                      <label>{tradeSide === 'buy' ? 'Amount (SOL)' : 'Amount (tokens)'}
+                        <input value={tradeAmount} onChange={(event) => setTradeAmount(event.target.value)} inputMode="decimal" placeholder={tradeSide === 'buy' ? '0.01' : '1000'} />
+                      </label>
+                      <button type="button" className="wl-trade-submit" disabled={!connected || tradeBusy || !tradeAmount.trim()} onClick={() => void submitTrade()}>
+                        {tradeBusy ? 'Simulating and submitting…' : tradeSide === 'buy' ? 'Buy with SOL' : 'Sell for SOL'}
+                      </button>
+                    </div>
+                    <small className="wl-trading-disclaimer">Devnet only · 1% maximum slippage guard · no automatic first buy · no Mainnet trading.</small>
+                    {tradeError ? <div className="wl-war-error" role="alert">{tradeError}</div> : null}
+                    {tradeReceipt ? <div className="wl-transaction-receipt">Trade confirmed. <a href={tradeReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
+                  </>
+                )}
                 <Link href="/safety">Review wallet and transaction safety <ExternalLink size={13} /></Link>
               </div>
             </aside>
@@ -236,7 +338,17 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 <div><span>Protocol accrued</span><strong>{amount(pool.protocolQuoteFeesSol)} SOL</strong></div>
                 <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
               </div>
-              <p className="wl-audit-note">Balances are read from the DBC pool state. They are not proof that a claim transaction can currently execute.</p>
+              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Claims are only supported before migration; DAMM v2 LP fee collection is a separate release gate.</p>
+              <div className="wl-claim-controls">
+                <button type="button" disabled={!connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
+                  {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
+                </button>
+                <button type="button" disabled={!connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
+                  {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
+                </button>
+              </div>
+              {claimError ? <div className="wl-war-error" role="alert">{claimError}</div> : null}
+              {claimReceipt ? <div className="wl-transaction-receipt">{claimReceipt.type} fee claim confirmed. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
             </div>
           </section>
         </>

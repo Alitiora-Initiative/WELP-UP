@@ -1,0 +1,489 @@
+import BN from 'bn.js';
+import {
+  ActivationType,
+  BaseFeeMode,
+  CollectFeeMode,
+  DynamicBondingCurveClient,
+  deriveDbcPoolAddress,
+  getCurrentPoint,
+  MigrationFeeOption,
+  MigrationOption,
+  SwapMode,
+} from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { getMint, NATIVE_MINT, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import {
+  ComputeBudgetProgram,
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+} from '@solana/web3.js';
+import { buildWelpCurveConfig, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import {
+  getMeteoraWalletCapability,
+  signAndSendMeteoraTransaction,
+  type MeteoraWallet,
+  type MeteoraWalletAccount,
+} from '@/lib/meteora-wallet';
+import {
+  ACTIVE_CLUSTER,
+  getPublicRpcUrl,
+  METEORA_DBC_PROGRAM_ID,
+  PARTNER_FEE_CLAIMER,
+} from '@/src/config/launchpad';
+
+export type WelpWalletSession = {
+  wallet: MeteoraWallet;
+  account: MeteoraWalletAccount;
+  chain: string;
+};
+
+export type CreateWelpConfigInput = {
+  tier: WelpLaunchTier;
+  totalTokenSupply: number;
+  tokenDecimals: WelpTokenDecimals;
+};
+
+export type CreateWelpPoolInput = CreateWelpConfigInput & {
+  configAddress: string;
+  name: string;
+  symbol: string;
+  metadataUri: string;
+};
+
+export type WelpTransactionReceipt = {
+  signature: string;
+  explorerUrl: string;
+  confirmed: true;
+};
+
+export type WelpConfigReceipt = WelpTransactionReceipt & {
+  configAddress: string;
+  tier: WelpLaunchTier;
+  totalTokenSupply: number;
+  tokenDecimals: number;
+  rentEstimateSol: '0.008185';
+};
+
+export type WelpPoolReceipt = WelpTransactionReceipt & {
+  mint: string;
+  pool: string;
+  tier: WelpLaunchTier;
+  totalTokenSupply: number;
+  tokenDecimals: number;
+  configAddress: string;
+  mintAuthorityRevoked: boolean;
+  freezeAuthorityRevoked: boolean;
+};
+
+export type WelpTradeInput = {
+  poolAddress: string;
+  configAddress: string;
+  side: 'buy' | 'sell';
+  amount: string;
+  tokenDecimals: number;
+};
+
+export type WelpClaimInput = {
+  poolAddress: string;
+  claimType: 'creator' | 'partner';
+};
+
+function assertDevnetWallet(session: WelpWalletSession): PublicKey {
+  if (ACTIVE_CLUSTER !== 'devnet') {
+    throw new Error('WELP wallet transactions are currently restricted to Devnet. Mainnet activation is a separate operator-approved milestone.');
+  }
+  if (session.chain !== 'solana:devnet') {
+    throw new Error('Connect a wallet account on Solana Devnet before using Stage 1.');
+  }
+  const capability = getMeteoraWalletCapability(session.wallet, session.account, session.chain);
+  if (!capability.supported) throw new Error(capability.reason);
+  try {
+    return new PublicKey(session.account.address);
+  } catch {
+    throw new Error('The connected wallet did not provide a valid Solana public address.');
+  }
+}
+
+function connectionForDevnet(): Connection {
+  return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
+}
+
+function safeExplorerUrl(signature: string): string {
+  return 'https://explorer.solana.com/tx/' + encodeURIComponent(signature) + '?cluster=devnet';
+}
+
+function simulationError(simulation: Awaited<ReturnType<Connection['simulateTransaction']>>): string | null {
+  if (!simulation.value.err) return null;
+  const logs = simulation.value.logs?.filter(Boolean).slice(-8).join('\n');
+  return 'Transaction simulation failed: ' + JSON.stringify(simulation.value.err) + (logs ? '\n' + logs : '');
+}
+
+async function submitReviewedTransaction(params: {
+  connection: Connection;
+  session: WelpWalletSession;
+  payer: PublicKey;
+  transaction: Transaction;
+  extraSigners?: Keypair[];
+  computeUnits?: number;
+}): Promise<WelpTransactionReceipt> {
+  const {
+    connection,
+    session,
+    payer,
+    transaction,
+    extraSigners = [],
+    computeUnits = 1_000_000,
+  } = params;
+
+  transaction.instructions.unshift(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
+  );
+  const latest = await connection.getLatestBlockhash('confirmed');
+  transaction.feePayer = payer;
+  transaction.recentBlockhash = latest.blockhash;
+  if (extraSigners.length) transaction.partialSign(...extraSigners);
+
+  // Simulate the exact instruction set before the wallet sees the transaction.
+  // Wallet signatures are intentionally not verified by this simulation; the
+  // connected wallet signs and submits the transaction immediately afterwards.
+  const simulation = await connection.simulateTransaction(transaction);
+  const error = simulationError(simulation);
+  if (error) throw new Error(error);
+
+  const serialized = transaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  });
+  const sent = await signAndSendMeteoraTransaction({
+    wallet: session.wallet,
+    account: session.account,
+    chain: session.chain,
+    transaction: new Uint8Array(serialized),
+  });
+  const confirmation = await connection.confirmTransaction({
+    signature: sent.signature,
+    blockhash: latest.blockhash,
+    lastValidBlockHeight: latest.lastValidBlockHeight,
+  }, 'confirmed');
+  if (confirmation.value.err) {
+    throw new Error('The wallet submitted the transaction, but Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err));
+  }
+  return {
+    signature: sent.signature,
+    explorerUrl: safeExplorerUrl(sent.signature),
+    confirmed: true,
+  };
+}
+
+function assertConfigMatchesSelection(
+  config: Awaited<ReturnType<DynamicBondingCurveClient['state']['getPoolConfig']>>,
+  input: CreateWelpConfigInput,
+  creator: PublicKey,
+): asserts config is NonNullable<typeof config> {
+  if (!config) throw new Error('Meteora could not read the selected PoolConfig from Devnet.');
+  const expected = buildWelpCurveConfig(input).config;
+  const expectedSupply = expected.tokenSupply;
+  if (!expectedSupply) throw new Error('The SDK did not provide fixed-supply parameters.');
+  if (!config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))) {
+    throw new Error('This PoolConfig does not pay partner fees to the published WELP fee-claimer wallet.');
+  }
+  if (!config.leftoverReceiver.equals(creator)) {
+    throw new Error('This PoolConfig was created for a different creator wallet. Create a new per-launch config rather than reusing it.');
+  }
+  if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The selected PoolConfig does not collect SOL/WSOL quote fees.');
+  if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The selected PoolConfig does not graduate to Meteora DAMM v2.');
+  if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The selected PoolConfig does not use the 1.00% DAMM v2 fee tier.');
+  if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) {
+    throw new Error('The selected PoolConfig has an additional migration charge and cannot be used by WELP.');
+  }
+  if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The selected PoolConfig does not collect all DBC fees in SOL/quote tokens.');
+  if (config.activationType !== ActivationType.Slot) throw new Error('The selected PoolConfig is not activated by Solana slots.');
+  if (config.tokenType !== 0 || config.tokenDecimal !== input.tokenDecimals) {
+    throw new Error('The selected PoolConfig token type or decimal count does not match this launch.');
+  }
+  if (
+    config.preMigrationTokenSupply.toString() !== expectedSupply.preMigrationTokenSupply.toString()
+    || config.postMigrationTokenSupply.toString() !== expectedSupply.postMigrationTokenSupply.toString()
+    || config.tokenDecimal !== expected.tokenDecimal
+  ) {
+    throw new Error('The selected PoolConfig supply or decimals do not match the creator’s selected token supply.');
+  }
+  if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) {
+    throw new Error('The selected PoolConfig quote-reserve graduation threshold does not match the selected tier.');
+  }
+  if (
+    config.poolCreationFee.toString() !== '10000000'
+    || config.creatorTradingFeePercentage !== 50
+    || config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential
+    || config.poolFees.baseFee.firstFactor !== 120
+    || config.poolFees.baseFee.secondFactor.toString() !== '1'
+    || config.poolFees.baseFee.thirdFactor.toString() !== expected.poolFees.baseFee.thirdFactor.toString()
+  ) {
+    throw new Error('The selected PoolConfig fee schedule or pool-creation fee does not match WELP Stage 1.');
+  }
+  const dynamicFee = config.poolFees.dynamicFee;
+  if (!dynamicFee || dynamicFee.initialized !== 0) {
+    throw new Error('The selected PoolConfig has an additional volatility fee enabled.');
+  }
+  if (
+    config.partnerPermanentLockedLiquidityPercentage !== 50
+    || config.creatorPermanentLockedLiquidityPercentage !== 50
+    || config.partnerLiquidityPercentage !== 0
+    || config.creatorLiquidityPercentage !== 0
+  ) {
+    throw new Error('The selected PoolConfig does not encode the WELP 50/50 permanent LP allocation.');
+  }
+  if (config.tokenUpdateAuthority !== 1) {
+    throw new Error('The selected PoolConfig does not set immutable token metadata authority.');
+  }
+}
+
+export async function createWelpLaunchConfig(
+  session: WelpWalletSession,
+  input: CreateWelpConfigInput,
+): Promise<WelpConfigReceipt> {
+  const payer = assertDevnetWallet(session);
+  const creator = payer;
+  const connection = connectionForDevnet();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const built = buildWelpCurveConfig(input);
+  const configKeypair = Keypair.generate();
+
+  try {
+    const transaction = await client.partner.createConfig2({
+      config: configKeypair.publicKey,
+      feeClaimer: new PublicKey(PARTNER_FEE_CLAIMER),
+      leftoverReceiver: creator,
+      quoteMint: NATIVE_MINT,
+      payer,
+      ...built.config,
+    });
+    const receipt = await submitReviewedTransaction({
+      connection,
+      session,
+      payer,
+      transaction,
+      extraSigners: [configKeypair],
+      computeUnits: 1_000_000,
+    });
+
+    const onChain = await client.state.getPoolConfig(configKeypair.publicKey);
+    assertConfigMatchesSelection(onChain, input, creator);
+    return {
+      ...receipt,
+      configAddress: configKeypair.publicKey.toBase58(),
+      tier: input.tier,
+      totalTokenSupply: input.totalTokenSupply,
+      tokenDecimals: input.tokenDecimals,
+      rentEstimateSol: '0.008185',
+    };
+  } finally {
+    configKeypair.secretKey.fill(0);
+  }
+}
+
+export async function createWelpLaunchPool(
+  session: WelpWalletSession,
+  input: CreateWelpPoolInput,
+): Promise<WelpPoolReceipt> {
+  const payer = assertDevnetWallet(session);
+  const creator = payer;
+  if (!input.name.trim() || input.name.trim().length > 32) throw new Error('Token name must contain 1–32 characters.');
+  if (!/^[A-Z0-9]{1,10}$/.test(input.symbol)) throw new Error('Token symbol must contain 1–10 uppercase letters or numbers.');
+  let metadataUrl: URL;
+  try {
+    metadataUrl = new URL(input.metadataUri);
+  } catch {
+    throw new Error('Pin the token metadata to IPFS before creating the pool.');
+  }
+  if (metadataUrl.protocol !== 'https:' || !/^https:\/\/(gateway\.pinata\.cloud|ipfs\.io|[a-z0-9.-]+\.mypinata\.cloud)\//i.test(metadataUrl.toString())) {
+    throw new Error('The token metadata must use a public HTTPS IPFS gateway.');
+  }
+
+  const connection = connectionForDevnet();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const configAddress = new PublicKey(input.configAddress);
+  const onChainConfig = await client.state.getPoolConfig(configAddress);
+  assertConfigMatchesSelection(onChainConfig, input, creator);
+
+  const mintKeypair = Keypair.generate();
+  const poolAddress = deriveDbcPoolAddress(NATIVE_MINT, mintKeypair.publicKey, configAddress);
+  try {
+    const transaction = await client.creator.createPool({
+      name: input.name.trim(),
+      symbol: input.symbol,
+      uri: input.metadataUri,
+      payer: creator,
+      poolCreator: creator,
+      config: configAddress,
+      baseMint: mintKeypair.publicKey,
+    });
+    const receipt = await submitReviewedTransaction({
+      connection,
+      session,
+      payer,
+      transaction,
+      extraSigners: [mintKeypair],
+      computeUnits: 1_000_000,
+    });
+
+    const [pool, mint] = await Promise.all([
+      client.state.getPool(poolAddress),
+      getMint(connection, mintKeypair.publicKey, 'confirmed', TOKEN_PROGRAM_ID),
+    ]);
+    if (!pool || !pool.poolState.config.equals(configAddress) || !pool.poolState.creator.equals(creator)) {
+      throw new Error('Pool creation was confirmed but the resulting DBC pool could not yet be verified. Confirmed signature: ' + receipt.signature);
+    }
+    const expectedSupply = BigInt(input.totalTokenSupply) * (10n ** BigInt(input.tokenDecimals));
+    if (mint.supply !== expectedSupply || mint.decimals !== input.tokenDecimals) {
+      throw new Error('Pool creation was confirmed, but the mint supply or decimal count did not match the requested token profile. Confirmed signature: ' + receipt.signature);
+    }
+    if (mint.mintAuthority !== null) {
+      throw new Error('The newly created token still has a mint authority; the pool will not be described as immutable. Confirmed signature: ' + receipt.signature);
+    }
+    if (mint.freezeAuthority !== null) {
+      throw new Error('The newly created token still has a freeze authority; the pool will not be described as fully immutable. Confirmed signature: ' + receipt.signature);
+    }
+
+    return {
+      ...receipt,
+      mint: mintKeypair.publicKey.toBase58(),
+      pool: poolAddress.toBase58(),
+      tier: input.tier,
+      totalTokenSupply: input.totalTokenSupply,
+      tokenDecimals: input.tokenDecimals,
+      configAddress: configAddress.toBase58(),
+      mintAuthorityRevoked: true,
+      freezeAuthorityRevoked: true,
+    };
+  } finally {
+    mintKeypair.secretKey.fill(0);
+  }
+}
+
+function toRawAmount(amount: string, decimals: number): BN {
+  const value = amount.trim();
+  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) throw new Error('Enter a positive amount using digits and an optional decimal point.');
+  const [whole, fraction = ''] = value.split('.');
+  if (fraction.length > decimals) throw new Error('This token supports at most ' + decimals + ' decimal places.');
+  const raw = BigInt(whole) * (10n ** BigInt(decimals)) + BigInt((fraction + '0'.repeat(decimals)).slice(0, decimals) || '0');
+  if (raw <= 0n || raw > BigInt('18446744073709551615')) throw new Error('The trade amount is outside the supported on-chain range.');
+  return new BN(raw.toString());
+}
+
+export async function executeWelpSwap(
+  session: WelpWalletSession,
+  input: WelpTradeInput,
+): Promise<WelpTransactionReceipt> {
+  const payer = assertDevnetWallet(session);
+  if (!Number.isInteger(input.tokenDecimals) || input.tokenDecimals < 6 || input.tokenDecimals > 9) {
+    throw new Error('The pool has an unsupported SPL token decimal count.');
+  }
+  const connection = connectionForDevnet();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const poolAddress = new PublicKey(input.poolAddress);
+  const pool = await client.state.getPool(poolAddress);
+  if (!pool) throw new Error('The Meteora DBC pool could not be read.');
+  if (!pool.poolState.config.equals(new PublicKey(input.configAddress))) {
+    throw new Error('The supplied PoolConfig does not match this DBC pool. Refresh the token page before trading.');
+  }
+  if (pool.poolState.isMigrated === 1) {
+    throw new Error('This coin has graduated to DAMM v2. DBC swaps are not used after graduation; DAMM v2 trading is a separate integration.');
+  }
+  const config = await client.state.getPoolConfig(pool.poolState.config);
+  if (!config) throw new Error('The Meteora DBC PoolConfig could not be read.');
+  if (pool.poolState.baseMint.equals(PublicKey.default)) throw new Error('The DBC pool returned an invalid token mint.');
+  if (config.tokenDecimal !== input.tokenDecimals) throw new Error('The token decimal count changed; refresh the pool page before trading.');
+
+  const amountIn = toRawAmount(input.amount, input.side === 'buy' ? 9 : config.tokenDecimal);
+  const currentPoint = await getCurrentPoint(connection, config.activationType);
+  const quote = client.pool.swapQuote2({
+    virtualPool: pool,
+    config,
+    swapBaseForQuote: input.side === 'sell',
+    amountIn,
+    swapMode: SwapMode.ExactIn,
+    slippageBps: 100,
+    currentPoint,
+  });
+  if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora returned no positive minimum output for this trade.');
+  }
+
+  const transaction = await client.pool.swap2({
+    owner: payer,
+    payer,
+    pool: poolAddress,
+    swapBaseForQuote: input.side === 'sell',
+    amountIn,
+    minimumAmountOut: quote.minimumAmountOut,
+    swapMode: SwapMode.ExactIn,
+    referralTokenAccount: null,
+  });
+  return submitReviewedTransaction({
+    connection,
+    session,
+    payer,
+    transaction,
+    computeUnits: 800_000,
+  });
+}
+
+export async function claimWelpPoolFee(
+  session: WelpWalletSession,
+  input: WelpClaimInput,
+): Promise<WelpTransactionReceipt> {
+  const payer = assertDevnetWallet(session);
+  const connection = connectionForDevnet();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const poolAddress = new PublicKey(input.poolAddress);
+  const pool = await client.state.getPool(poolAddress);
+  if (!pool) throw new Error('The Meteora DBC pool could not be read.');
+  if (pool.poolState.isMigrated === 1) {
+    throw new Error('DBC fees are no longer the only fee source after graduation. DAMM v2 LP fee collection remains locked until its position/escrow flow is independently verified.');
+  }
+  const config = await client.state.getPoolConfig(pool.poolState.config);
+  if (!config) throw new Error('The Meteora DBC PoolConfig could not be read.');
+
+  if (input.claimType === 'partner' && !config.feeClaimer.equals(payer)) {
+    throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim partner fees.');
+  }
+  if (input.claimType === 'creator' && !pool.poolState.creator.equals(payer)) {
+    throw new Error('Only the creator wallet recorded in this DBC pool can claim creator fees.');
+  }
+
+  const metrics = await client.state.getPoolFeeMetrics(poolAddress);
+  const amount = input.claimType === 'partner'
+    ? metrics.current.partnerQuoteFee
+    : metrics.current.creatorQuoteFee;
+  if (!amount || amount.isZero()) throw new Error('No claimable ' + input.claimType + ' SOL fee balance is currently accrued.');
+
+  const transaction = input.claimType === 'partner'
+    ? await client.partner.claimPartnerTradingFee({
+        feeClaimer: payer,
+        payer,
+        pool: poolAddress,
+        maxBaseAmount: new BN(0),
+        maxQuoteAmount: amount,
+        receiver: payer,
+      })
+    : await client.creator.claimCreatorTradingFee({
+        creator: payer,
+        payer,
+        pool: poolAddress,
+        maxBaseAmount: new BN(0),
+        maxQuoteAmount: amount,
+        receiver: payer,
+      });
+  return submitReviewedTransaction({
+    connection,
+    session,
+    payer,
+    transaction,
+    computeUnits: 800_000,
+  });
+}
+
+/** Keep the DBC program identity available to client-side diagnostics. */
+export const WELP_DBC_PROGRAM_ADDRESS = METEORA_DBC_PROGRAM_ID;

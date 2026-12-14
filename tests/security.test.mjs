@@ -46,16 +46,16 @@ test('retired swap, agent, vault and multi-chain security endpoints are absent',
   ]) assert.equal(exists(path), false, path + ' must remain removed');
 });
 
-test('active API routes remain read-only except creator metadata publication', () => {
+test('active API routes remain server-read-only except creator metadata publication', () => {
   const pools = read('app/api/pools/route.ts');
   const detail = read('app/api/pools/[mint]/route.ts');
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
   const status = read('app/api/status/route.ts');
   const upload = read('app/api/upload-metadata/route.ts');
-  assert.match(pools, /getLaunchpadConfigSnapshot/);
+  assert.match(pools, /getLaunchpadConfigSnapshot|discoverWelpLaunchpadConfigs/);
   assert.match(detail, /getPoolDetail|decodeMeteoraPoolTelemetry/);
   assert.match(portfolio, /getProgramAccounts|getTokenAccountsByOwner/);
-  assert.match(status, /launchTransactionsEnabled: false/);
+  assert.match(status, /mainnetEnabled: false/);
   assert.match(upload, /sign-image|complete/);
   assert.doesNotMatch(pools + detail + portfolio + status + upload, /Keypair\.fromSecretKey|PARTNER_PRIVATE_KEY/);
 });

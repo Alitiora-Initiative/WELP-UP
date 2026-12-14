@@ -566,8 +566,9 @@ async function createPoolWithFirstBuy(params: {
   connection: Connection;
   payer: Keypair;
   configAddress: string;
+  tier: 'blitz' | 'titan';
 }): Promise<{ mint: PublicKey; pool: PublicKey; signature: string }> {
-  const { connection, payer, configAddress } = params;
+  const { connection, payer, configAddress, tier } = params;
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const configKey = new PublicKey(configAddress);
   const config = await client.state.getPoolConfig(configKey);
@@ -593,8 +594,8 @@ async function createPoolWithFirstBuy(params: {
 
     const transaction = await client.creator.createPoolWithFirstBuy({
       createPoolParam: {
-        name: 'WELP Devnet Stage 1',
-        symbol: 'WELPTEST',
+        name: tier === 'blitz' ? 'WELP Blitz Devnet Stage 1' : 'WELP Titan Devnet Stage 1',
+        symbol: tier === 'blitz' ? 'WELPBZ' : 'WELPTN',
         uri: 'https://welpup.fun/metadata/devnet-stage1.json',
         payer: payer.publicKey,
         poolCreator: payer.publicKey,
@@ -672,12 +673,13 @@ async function performSwap(params: {
   poolAddress: PublicKey;
   amountIn: BN;
   swapBaseForQuote: boolean;
+  tier: 'blitz' | 'titan';
 }): Promise<string> {
-  const { connection, payer, poolAddress, amountIn, swapBaseForQuote } = params;
+  const { connection, payer, poolAddress, amountIn, swapBaseForQuote, tier } = params;
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const pool = await client.state.getPool(poolAddress);
   if (!pool) throw new Error('The test DBC pool could not be read before swap.');
-  if (pool.poolState.isMigrated === 1) throw new Error('The Blitz test pool unexpectedly migrated before reaching its 14.617236932 SOL quote-reserve threshold.');
+  if (pool.poolState.isMigrated === 1) throw new Error('The ' + tier.toUpperCase() + ' test pool unexpectedly migrated before reaching its configured quote-reserve threshold.');
 
   const config = await client.state.getPoolConfig(pool.poolState.config);
   if (!config) throw new Error('The test pool DBC config could not be read.');
@@ -767,6 +769,7 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   payer: Keypair;
   configAddress: string;
   poolAddress: PublicKey;
+  tier: 'blitz' | 'titan';
 }): Promise<{
   priceSol: string;
   marketCapSol: string;
@@ -775,20 +778,20 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   migrationBuilderReady: boolean;
   migrationInstructionCount: number;
 }> {
-  const { connection, payer, configAddress, poolAddress } = params;
+  const { connection, payer, configAddress, poolAddress, tier } = params;
   const account = await connection.getAccountInfo(poolAddress, 'confirmed');
   if (!account) throw new Error('The live DBC pool account could not be fetched for price/progress verification.');
 
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const livePool = await client.state.getPool(poolAddress);
   if (!livePool || !livePool.poolState.config.equals(new PublicKey(configAddress))) {
-    throw new Error('The live DBC pool does not reference the expected verified Blitz PoolConfig.');
+    throw new Error('The live DBC pool does not reference the expected verified ' + tier.toUpperCase() + ' PoolConfig.');
   }
   const onChainConfig = await client.state.getPoolConfig(new PublicKey(configAddress));
-  if (!onChainConfig) throw new Error('The exact on-chain Blitz PoolConfig could not be read during migration-threshold verification.');
-  const sdkConfig = buildWelpCurveConfig({ tier: 'blitz', totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
+  if (!onChainConfig) throw new Error('The exact on-chain ' + tier.toUpperCase() + ' PoolConfig could not be read during migration-threshold verification.');
+  const sdkConfig = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
   if (onChainConfig.migrationQuoteThreshold.toString() !== sdkConfig.migrationQuoteThreshold.toString()) {
-    throw new Error('The on-chain Blitz quote-reserve threshold differs from the Meteora SDK builder output.');
+    throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold differs from the Meteora SDK builder output.');
   }
   const threshold = BigInt(onChainConfig.migrationQuoteThreshold.toString());
   const decoded = decodeMeteoraPoolTelemetry(
@@ -809,7 +812,7 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   if (!marketCapSol || Number(marketCapSol) <= 0) throw new Error('The Q64.64 spot price did not produce a positive market cap.');
   if (progressBps < 0 || progressBps > 10_000) throw new Error('The quote-reserve migration progress is outside 0–100%.');
   if (decoded.progressBps !== progressBps) throw new Error('Decoded migration progress differs from the independently calculated quote-reserve progress.');
-  if (decoded.quoteReserveRaw >= threshold) throw new Error('The Blitz test pool unexpectedly reached its on-chain SDK-derived quote-reserve threshold.');
+  if (decoded.quoteReserveRaw >= threshold) throw new Error('The ' + tier.toUpperCase() + ' test pool unexpectedly reached its on-chain SDK-derived quote-reserve threshold.');
 
   const migrationBuild = await client.migration.migrateToDammV2({
     payer: payer.publicKey,
@@ -828,6 +831,85 @@ async function verifyPoolMathAndMigrationBuilder(params: {
     migrationBuilderReady: true,
     migrationInstructionCount: instructionCount,
   };
+}
+
+async function runTierLifecycle(params: {
+  connection: Connection;
+  payer: Keypair;
+  configAddress: string;
+  tier: 'blitz' | 'titan';
+}): Promise<{
+  pool: { mint: PublicKey; pool: PublicKey; signature: string };
+  buySignature: string;
+  sellSignature: string;
+  partnerClaim: Awaited<ReturnType<typeof claimQuoteFee>>;
+  creatorClaim: Awaited<ReturnType<typeof claimQuoteFee>>;
+  migration: Awaited<ReturnType<typeof verifyPoolMathAndMigrationBuilder>>;
+}> {
+  const { connection, payer, configAddress, tier } = params;
+  const recoveredPool = await findRecentVerifiedDbcPool(connection, payer, configAddress);
+  if (recoveredPool) {
+    process.stdout.write(
+      'Recovered existing ' + tier.toUpperCase() + ' Stage 1 DBC pool: ' + recoveredPool.pool.toBase58() + '\n' +
+      'Recovered test mint: ' + recoveredPool.mint.toBase58() + '\n' +
+      'Original pool-creation transaction: ' + recoveredPool.signature + '\n',
+    );
+  }
+  const pool = recoveredPool ?? await createPoolWithFirstBuy({
+    connection,
+    payer,
+    configAddress,
+    tier,
+  });
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const tokenAccount = getAssociatedTokenAddressSync(pool.mint, payer.publicKey);
+  const tokenBalance = await getAccount(connection, tokenAccount);
+  const sellAmount = tokenBalance.amount / 10n;
+  if (sellAmount <= 0n) throw new Error(tier.toUpperCase() + ' test pool has no positive token amount to sell after the first buy.');
+
+  const buySignature = await performSwap({
+    connection,
+    payer,
+    poolAddress: pool.pool,
+    amountIn: new BN(FOLLOW_UP_BUY_LAMPORTS.toString()),
+    swapBaseForQuote: false,
+    tier,
+  });
+  const sellSignature = await performSwap({
+    connection,
+    payer,
+    poolAddress: pool.pool,
+    amountIn: new BN(sellAmount.toString()),
+    swapBaseForQuote: true,
+    tier,
+  });
+
+  const partnerClaim = await claimQuoteFee({
+    connection,
+    payer,
+    poolAddress: pool.pool,
+    claimType: 'partner',
+  });
+  const creatorClaim = await claimQuoteFee({
+    connection,
+    payer,
+    poolAddress: pool.pool,
+    claimType: 'creator',
+  });
+
+  const migration = await verifyPoolMathAndMigrationBuilder({
+    connection,
+    payer,
+    configAddress,
+    poolAddress: pool.pool,
+    tier,
+  });
+
+  const verifiedConfig = await client.state.getPoolConfig(new PublicKey(configAddress));
+  const verifiedPool = await client.state.getPool(pool.pool);
+  if (!verifiedConfig || !verifiedPool) throw new Error(tier.toUpperCase() + ' config or pool could not be read back at the end of the lifecycle.');
+  if (!verifiedPool.poolState.baseMint.equals(pool.mint)) throw new Error(tier.toUpperCase() + ' final DBC pool base mint changed unexpectedly.');
+  return { pool, buySignature, sellSignature, partnerClaim, creatorClaim, migration };
 }
 
 async function writeOutputs(report: Record<string, unknown>): Promise<void> {
@@ -855,6 +937,23 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     progressBps: number;
     priceSol: string;
     quoteReserveSol: string;
+    titanMint: string;
+    titanPool: string;
+    titanFirstBuySignature: string;
+    titanBuySignature: string;
+    titanSellSignature: string;
+    titanPartnerClaimSignature: string;
+    titanCreatorClaimSignature: string;
+    titanPartnerClaimIncreaseLamports: string;
+    titanCreatorClaimIncreaseLamports: string;
+    titanMarketCapSol: string;
+    titanProgressBps: number;
+    titanPriceSol: string;
+    titanQuoteReserveSol: string;
+    titanMigration: {
+      migrationBuilderReady: boolean;
+      migrationInstructionCount: number;
+    };
   };
 
   if (outputPath) {
@@ -880,6 +979,17 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
       'progress_bps=' + String(result.progressBps),
       'price_sol=' + result.priceSol,
       'quote_reserve_sol=' + result.quoteReserveSol,
+      'titan_mint=' + result.titanMint,
+      'titan_pool=' + result.titanPool,
+      'titan_first_buy_signature=' + result.titanFirstBuySignature,
+      'titan_buy_signature=' + result.titanBuySignature,
+      'titan_sell_signature=' + result.titanSellSignature,
+      'titan_partner_claim_signature=' + result.titanPartnerClaimSignature,
+      'titan_creator_claim_signature=' + result.titanCreatorClaimSignature,
+      'titan_market_cap_sol=' + result.titanMarketCapSol,
+      'titan_progress_bps=' + String(result.titanProgressBps),
+      'titan_price_sol=' + result.titanPriceSol,
+      'titan_quote_reserve_sol=' + result.titanQuoteReserveSol,
     ].join('\n') + '\n');
   }
 
@@ -891,13 +1001,14 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     migrationBuilderReady: boolean;
     migrationInstructionCount: number;
   };
+  const titanMigration = result.titanMigration;
   const markdown = [
     '## WELP-UP Stage 1 Devnet lifecycle',
     '',
     '- **Status:** on-chain lifecycle checks passed',
     '- **Cluster:** Devnet',
     '- **Persistent Devnet test signer / Devnet fee claimer:** [' + result.payerAddress + '](' + explorerAddress(result.payerAddress) + ')',
-    '- **Minimum funding gate:** 0.05 Devnet SOL (50,000,000 lamports); no Mainnet funds are used.',
+    '- **Minimum funding gate:** 0.12 Devnet SOL (120,000,000 lamports) for two independent pool lifecycles; no Mainnet funds are used.',
     '- **Funding at start:** ' + solString(BigInt(result.fundingBalanceLamports)) + ' SOL',
     '- **Blitz PoolConfig (14.617236932 SOL quote-reserve threshold; 35 SOL graduation FDV):** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
     '- **Titan PoolConfig (30.995538807 SOL quote-reserve threshold; 85 SOL graduation FDV):** [' + result.titanConfigAddress + '](' + explorerAddress(result.titanConfigAddress) + ')',
@@ -906,12 +1017,18 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     ...(result.configSignature ? ['- **Blitz PoolConfig creation transaction:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')'] : []),
     ...(result.titanConfigSignature ? ['- **Titan PoolConfig creation transaction:** [' + result.titanConfigSignature + '](' + explorerTx(result.titanConfigSignature) + ')'] : []),
     '- **Pool mint:** [' + result.mint + '](' + explorerAddress(result.mint) + ')',
-    '- **DBC pool:** [' + result.pool + '](' + explorerAddress(result.pool) + ')',
+    '- **Blitz DBC pool:** [' + result.pool + '](' + explorerAddress(result.pool) + ')',
+    '- **Titan test mint:** [' + result.titanMint + '](' + explorerAddress(result.titanMint) + ')',
+    '- **Titan DBC pool:** [' + result.titanPool + '](' + explorerAddress(result.titanPool) + ')',
     '- **Atomic first buy (0.005 Devnet SOL):** [' + result.firstBuySignature + '](' + explorerTx(result.firstBuySignature) + ')',
     '- **Follow-up swap2 buy (0.005 Devnet SOL):** [' + result.buySignature + '](' + explorerTx(result.buySignature) + ')',
     '- **Sell:** [' + result.sellSignature + '](' + explorerTx(result.sellSignature) + ')',
-    '- **Partner fee claim:** [' + result.partnerClaimSignature + '](' + explorerTx(result.partnerClaimSignature) + '); net SOL increase ' + solString(BigInt(result.partnerClaimIncreaseLamports)) + ' SOL',
-    '- **Creator fee claim:** [' + result.creatorClaimSignature + '](' + explorerTx(result.creatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.creatorClaimIncreaseLamports)) + ' SOL',
+    '- **Blitz partner and creator fee claims:** already confirmed in the prior passed Devnet certification; not repeated in this Titan-only run.',
+    '- **Titan atomic first buy:** [' + result.titanFirstBuySignature + '](' + explorerTx(result.titanFirstBuySignature) + ')',
+    '- **Titan follow-up buy:** [' + result.titanBuySignature + '](' + explorerTx(result.titanBuySignature) + ')',
+    '- **Titan sell:** [' + result.titanSellSignature + '](' + explorerTx(result.titanSellSignature) + ')',
+    '- **Titan partner fee claim:** [' + result.titanPartnerClaimSignature + '](' + explorerTx(result.titanPartnerClaimSignature) + '); net SOL increase ' + solString(BigInt(result.titanPartnerClaimIncreaseLamports)) + ' SOL',
+    '- **Titan creator fee claim:** [' + result.titanCreatorClaimSignature + '](' + explorerTx(result.titanCreatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.titanCreatorClaimIncreaseLamports)) + ' SOL',
     '- **Pool-creation fee target:** 0.01 SOL (0.009 SOL partner / 0.001 SOL Meteora allocation basis)',
     '- **QuoteToken trading-fee allocation:** 50% creator / 50% partner',
     '- **Fee schedule:** 20% starting fee, 120 one-slot periods, SDK-derived reduction factor 246 (100 bps at period 120)',
@@ -920,7 +1037,10 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Total-supply FDV calculation:** ' + migration.marketCapSol + ' SOL',
     '- **Quote-reserve migration progress:** ' + (migration.progressBps / 100).toFixed(2) + '% (' + migration.quoteReserveSol + ' SOL reserve)',
     '- **DAMM v2 migration builder:** ' + (migration.migrationBuilderReady ? 'ready; ' + migration.migrationInstructionCount + ' instructions constructed' : 'not ready'),
-    '- **DAMM v2 migration transaction:** not submitted; pool remains below the 14.617236932 SOL quote-reserve threshold',
+    '- **Titan FDV calculation:** ' + result.titanMarketCapSol + ' SOL (28 SOL initial FDV → 85 SOL graduation FDV)',
+    '- **Titan quote-reserve progress:** ' + (result.titanProgressBps / 100).toFixed(2) + '% (' + result.titanQuoteReserveSol + ' SOL of 30.995538807 SOL)',
+    '- **Titan DAMM v2 migration builder:** ' + (titanMigration.migrationBuilderReady ? 'ready; ' + titanMigration.migrationInstructionCount + ' instructions constructed' : 'not ready'),
+    '- **DAMM v2 migration transactions:** not submitted; both test pools remain below their respective quote-reserve thresholds',
     '',
     'The payer keypair was loaded from the DEVNET_TEST_KEYPAIR GitHub Actions secret, used only in process memory, and zeroed before exit. No keypair file or artifact was created.',
     '',
@@ -962,64 +1082,58 @@ async function main(): Promise<void> {
     const titanConfig = await createOrRecoverDbcConfig(connection, payer, configuredTitanAddress, 'titan');
     await saveVerifiedDevnetConfig(titanConfig.address, 'titan');
 
-    const recoveredPool = await findRecentVerifiedDbcPool(connection, payer, config.address);
-    if (recoveredPool) {
-      process.stdout.write(
-        'Recovered existing Stage 1 DBC pool: ' + recoveredPool.pool.toBase58() + '\n' +
-        'Recovered test mint: ' + recoveredPool.mint.toBase58() + '\n' +
-        'Original pool-creation transaction: ' + recoveredPool.signature + '\n',
-      );
+    // Blitz already has a passed, public Devnet certification. Reuse that
+    // exact record and re-check its live read state; do not create another
+    // Blitz pool, buy, sell or claim fees in this Titan-only run.
+    const archive = JSON.parse(await readFile(new URL('../public/launchpad/devnet-certifications.json', import.meta.url), 'utf8')) as {
+      schemaVersion: number;
+      certifications: Array<{
+        status: string;
+        network: string;
+        poolConfigAddress: string;
+        token?: { mint?: string };
+        poolAddress?: string;
+        transactions?: {
+          createPoolAndFirstBuy?: string;
+          followUpBuy?: string;
+          sell?: string;
+          partnerFeeClaim?: string;
+          creatorFeeClaim?: string;
+        };
+        migrationSubmitted?: boolean;
+      }>;
+    };
+    if (archive.schemaVersion !== 1 || !Array.isArray(archive.certifications)) {
+      throw new Error('The existing Devnet certification archive is invalid; refusing to repeat the Blitz test.');
     }
-    const pool = recoveredPool ?? await createPoolWithFirstBuy({
+    const blitzRecord = archive.certifications.find((record) =>
+      record.status === 'passed' &&
+      record.network === 'devnet' &&
+      record.poolConfigAddress === config.address &&
+      record.migrationSubmitted === false &&
+      Boolean(record.token?.mint && record.poolAddress && record.transactions?.createPoolAndFirstBuy &&
+        record.transactions?.followUpBuy && record.transactions?.sell &&
+        record.transactions?.partnerFeeClaim && record.transactions?.creatorFeeClaim)
+    );
+    if (!blitzRecord?.token?.mint || !blitzRecord.poolAddress || !blitzRecord.transactions) {
+      throw new Error('A prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found. Refusing to spend Devnet SOL on a second Blitz run.');
+    }
+
+    const blitzPoolAddress = new PublicKey(blitzRecord.poolAddress);
+    const blitzMintAddress = new PublicKey(blitzRecord.token.mint);
+    const blitzMigration = await verifyPoolMathAndMigrationBuilder({
       connection,
       payer,
       configAddress: config.address,
+      poolAddress: blitzPoolAddress,
+      tier: 'blitz',
     });
-    const client = new DynamicBondingCurveClient(connection, 'confirmed');
-    const tokenAccount = getAssociatedTokenAddressSync(pool.mint, payer.publicKey);
-    const tokenBalance = await getAccount(connection, tokenAccount);
-    const sellAmount = tokenBalance.amount / 10n;
-    if (sellAmount <= 0n) throw new Error('The payer has no positive token amount to sell after the first buy.');
-
-    const buySignature = await performSwap({
+    const titan = await runTierLifecycle({
       connection,
       payer,
-      poolAddress: pool.pool,
-      amountIn: new BN(FOLLOW_UP_BUY_LAMPORTS.toString()),
-      swapBaseForQuote: false,
+      configAddress: titanConfig.address,
+      tier: 'titan',
     });
-    const sellSignature = await performSwap({
-      connection,
-      payer,
-      poolAddress: pool.pool,
-      amountIn: new BN(sellAmount.toString()),
-      swapBaseForQuote: true,
-    });
-
-    const partnerClaim = await claimQuoteFee({
-      connection,
-      payer,
-      poolAddress: pool.pool,
-      claimType: 'partner',
-    });
-    const creatorClaim = await claimQuoteFee({
-      connection,
-      payer,
-      poolAddress: pool.pool,
-      claimType: 'creator',
-    });
-
-    const migration = await verifyPoolMathAndMigrationBuilder({
-      connection,
-      payer,
-      configAddress: config.address,
-      poolAddress: pool.pool,
-    });
-
-    const verifiedConfig = await client.state.getPoolConfig(new PublicKey(config.address));
-    const verifiedPool = await client.state.getPool(pool.pool);
-    if (!verifiedConfig || !verifiedPool) throw new Error('The confirmed config or pool could not be read back at the end of the lifecycle.');
-    if (!verifiedPool.poolState.baseMint.equals(pool.mint)) throw new Error('The final DBC pool base mint changed unexpectedly.');
 
     const report = {
       configAddress: config.address,
@@ -1029,22 +1143,36 @@ async function main(): Promise<void> {
       titanConfigAddress: titanConfig.address,
       titanConfigSignature: titanConfig.signature,
       titanConfigReused: titanConfig.reused,
-      mint: pool.mint.toBase58(),
-      pool: pool.pool.toBase58(),
-      firstBuySignature: pool.signature,
-      buySignature,
-      sellSignature,
-      partnerClaimSignature: partnerClaim.signature,
-      creatorClaimSignature: creatorClaim.signature,
-      partnerClaimIncreaseLamports: partnerClaim.increaseLamports,
-      creatorClaimIncreaseLamports: creatorClaim.increaseLamports,
+      mint: blitzMintAddress.toBase58(),
+      pool: blitzPoolAddress.toBase58(),
+      firstBuySignature: blitzRecord.transactions.createPoolAndFirstBuy,
+      buySignature: blitzRecord.transactions.followUpBuy,
+      sellSignature: blitzRecord.transactions.sell,
+      partnerClaimSignature: blitzRecord.transactions.partnerFeeClaim,
+      creatorClaimSignature: blitzRecord.transactions.creatorFeeClaim,
+      partnerClaimIncreaseLamports: '0',
+      creatorClaimIncreaseLamports: '0',
+      marketCapSol: blitzMigration.marketCapSol,
+      progressBps: blitzMigration.progressBps,
+      priceSol: blitzMigration.priceSol,
+      quoteReserveSol: blitzMigration.quoteReserveSol,
+      migration: blitzMigration,
+      titanMint: titan.pool.mint.toBase58(),
+      titanPool: titan.pool.pool.toBase58(),
+      titanFirstBuySignature: titan.pool.signature,
+      titanBuySignature: titan.buySignature,
+      titanSellSignature: titan.sellSignature,
+      titanPartnerClaimSignature: titan.partnerClaim.signature,
+      titanCreatorClaimSignature: titan.creatorClaim.signature,
+      titanPartnerClaimIncreaseLamports: titan.partnerClaim.increaseLamports,
+      titanCreatorClaimIncreaseLamports: titan.creatorClaim.increaseLamports,
+      titanMarketCapSol: titan.migration.marketCapSol,
+      titanProgressBps: titan.migration.progressBps,
+      titanPriceSol: titan.migration.priceSol,
+      titanQuoteReserveSol: titan.migration.quoteReserveSol,
+      titanMigration: titan.migration,
       fundingBalanceLamports: balanceLamports.toString(),
-      migration,
-      marketCapSol: migration.marketCapSol,
-      progressBps: migration.progressBps,
-      priceSol: migration.priceSol,
-      quoteReserveSol: migration.quoteReserveSol,
-      feeSplit: config.feeSplit,
+      feeSplit: titanConfig.feeSplit,
     };
     await writeOutputs(report);
   } finally {

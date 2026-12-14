@@ -8,7 +8,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
 import { formatRawUnits } from '@/lib/launchpad-economics';
-import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 
@@ -41,6 +41,7 @@ function validOwner(owner: string) {
   return Boolean(bytes && bytes.length === 32);
 }
 
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ owner: string }> },
@@ -48,20 +49,24 @@ export async function GET(
   const { owner } = await context.params;
   if (!validOwner(owner)) return NextResponse.json({ error: 'A valid Solana public key is required.' }, { status: 400 });
 
-  const snapshot = await getLaunchpadConfigSnapshot();
-  if (!snapshot.ok) {
+  const snapshots = await discoverWelpLaunchpadConfigs();
+  const ready = snapshots.filter(
+    (snapshot): snapshot is Extract<import('@/lib/server/launchpad-config').LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok,
+  );
+  if (!ready.length) {
+    const firstError = snapshots.find((snapshot) => !snapshot.ok);
     return NextResponse.json({
-      state: snapshot.state,
-      error: snapshot.error,
+      state: firstError?.state ?? 'not_configured',
+      error: firstError && !firstError.ok ? firstError.error : 'No verified WELP launch tier is configured.',
       owner,
       sol: null,
       tokens: [],
       launchTransactionsEnabled: false,
-    }, { status: snapshot.state === 'not_configured' ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+    }, { status: snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
   }
 
   try {
-    const [balance, standardAccounts, token2022Accounts, pools, solUsd] = await Promise.all([
+    const [balance, standardAccounts, token2022Accounts, scans, solUsd] = await Promise.all([
       launchpadRpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }]),
       launchpadRpc<{ value: TokenAccount[] }>('getTokenAccountsByOwner', [
         owner,
@@ -73,34 +78,52 @@ export async function GET(
         { programId: TOKEN_2022_PROGRAM_ID },
         { commitment: 'confirmed', encoding: 'jsonParsed' },
       ]),
-      launchpadRpc<ProgramAccount[]>('getProgramAccounts', [
-        METEORA_DBC_PROGRAM_ID,
-        {
-          commitment: 'confirmed',
-          encoding: 'base64',
-          filters: [
-            { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
-            { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
-          ],
-          dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
-        },
-      ], 15_000),
+      Promise.all(ready.map(async (snapshot) => {
+        try {
+          const pools = await launchpadRpc<ProgramAccount[]>('getProgramAccounts', [
+            METEORA_DBC_PROGRAM_ID,
+            {
+              commitment: 'confirmed',
+              encoding: 'base64',
+              filters: [
+                { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+                { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
+              ],
+              dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+            },
+          ], 15_000);
+          return { snapshot, pools, error: null as string | null };
+        } catch (error) {
+          return {
+            snapshot,
+            pools: [] as ProgramAccount[],
+            error: error instanceof LaunchpadRpcError ? error.message : error instanceof Error ? error.message : 'Pool scan failed.',
+          };
+        }
+      })),
       getSolUsd(),
     ]);
 
-    const poolByMint = new Map<string, { priceSol: string | null; migrated: boolean }>();
-    for (const entry of pools) {
-      if (entry.account.executable) continue;
-      const pool = decodeMeteoraPoolTelemetry(
-        entry.pubkey,
-        entry.account.owner,
-        new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
-        snapshot.address,
-        snapshot.config.migrationQuoteThresholdRaw,
-        snapshot.config.tokenDecimals,
-      );
-      if (pool && !poolByMint.has(pool.baseMint)) {
-        poolByMint.set(pool.baseMint, { priceSol: pool.migrated ? null : pool.spotPriceQuotePerToken, migrated: pool.migrated });
+    const poolByMint = new Map<string, { priceSol: string | null; migrated: boolean; decimals: number; tier: 'blitz' | 'titan' }>();
+    for (const scan of scans) {
+      for (const entry of scan.pools) {
+        if (entry.account.executable) continue;
+        const pool = decodeMeteoraPoolTelemetry(
+          entry.pubkey,
+          entry.account.owner,
+          new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
+          scan.snapshot.address,
+          scan.snapshot.config.migrationQuoteThresholdRaw,
+          scan.snapshot.config.tokenDecimals,
+        );
+        if (pool && !poolByMint.has(pool.baseMint)) {
+          poolByMint.set(pool.baseMint, {
+            priceSol: pool.migrated ? null : pool.spotPriceQuotePerToken,
+            migrated: pool.migrated,
+            decimals: scan.snapshot.config.tokenDecimals,
+            tier: scan.snapshot.tier,
+          });
+        }
       }
     }
 
@@ -111,10 +134,9 @@ export async function GET(
       if (!info?.mint || !info.tokenAmount?.amount) continue;
       if (!poolByMint.has(info.mint)) continue;
       const amountRaw = BigInt(info.tokenAmount.amount);
-      const key = info.mint;
-      const current = deduped.get(key);
-      deduped.set(key, {
-        mint: key,
+      const current = deduped.get(info.mint);
+      deduped.set(info.mint, {
+        mint: info.mint,
         amountRaw: (current?.amountRaw ?? 0n) + amountRaw,
         decimals: info.tokenAmount.decimals ?? current?.decimals ?? 0,
       });
@@ -133,6 +155,7 @@ export async function GET(
         amountRaw: token.amountRaw.toString(),
         decimals: token.decimals,
         amountTokens,
+        launchTier: pool?.tier ?? null,
         spotPriceSol: priceSol,
         priceUsd,
         valueUsd,
@@ -140,8 +163,9 @@ export async function GET(
       };
     });
 
+    const scanErrors = scans.filter((scan) => scan.error).map((scan) => ({ tier: scan.snapshot.tier, error: scan.error }));
     return NextResponse.json({
-      state: 'operational',
+      state: scanErrors.length ? 'partial' : 'operational',
       owner,
       sol: {
         lamports: String(balance.value),
@@ -150,6 +174,12 @@ export async function GET(
         valueUsd: solUsd === null ? null : Number(formatRawUnits(BigInt(balance.value), 9)) * solUsd,
       },
       tokens,
+      launchpadTiers: ready.map((snapshot) => ({
+        tier: snapshot.tier,
+        configAddress: snapshot.address,
+        graduationMarketCapSol: snapshot.graduationMarketCapSol,
+      })),
+      scanErrors,
       launchTransactionsEnabled: false,
       updatedAt: new Date().toISOString(),
     }, { headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' } });

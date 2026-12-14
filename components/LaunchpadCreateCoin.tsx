@@ -5,11 +5,22 @@ import { ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
+import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
+import { client } from '@/components/Providers';
+import {
+  createWelpLaunchConfig,
+  createWelpLaunchPool,
+  type WelpConfigReceipt,
+  type WelpPoolReceipt,
+} from '@/lib/launchpad/browser-transactions';
+import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
 
 export function LaunchpadCreateCoin() {
   const fileInput = useRef<HTMLInputElement>(null);
+  const connected = useConnectedWallet(client);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [name, setName] = useState('');
@@ -26,10 +37,85 @@ export function LaunchpadCreateCoin() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [pinned, setPinned] = useState<UploadResult | null>(null);
+  const [configReceipt, setConfigReceipt] = useState<WelpConfigReceipt | null>(null);
+  const [poolReceipt, setPoolReceipt] = useState<WelpPoolReceipt | null>(null);
+  const [launching, setLaunching] = useState(false);
+  const [launchStage, setLaunchStage] = useState('');
+  const [launchError, setLaunchError] = useState('');
+
+  function clearLaunchState() {
+    setConfigReceipt(null);
+    setPoolReceipt(null);
+    setLaunchError('');
+  }
+
+  function launchInput() {
+    const supply = Number(tokenSupply);
+    if (!Number.isSafeInteger(supply) || supply < 1 || supply > 1_000_000_000) {
+      throw new Error('Enter a whole-token supply from 1 to 1,000,000,000.');
+    }
+    return {
+      tier,
+      totalTokenSupply: supply,
+      tokenDecimals: Number(tokenDecimals) as 6 | 7 | 8 | 9,
+    };
+  }
+
+  function walletSession() {
+    if (!connected) throw new Error('Connect your Solana Devnet wallet before creating a PoolConfig or DBC pool.');
+    return {
+      wallet: connected.wallet as unknown as MeteoraWallet,
+      account: connected.account as unknown as MeteoraWalletAccount,
+      chain: ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
+    };
+  }
+
+  async function initializeLaunchConfig() {
+    setLaunchError('');
+    setLaunching(true);
+    try {
+      const input = launchInput();
+      setLaunchStage('Building the exact Meteora config…');
+      const receipt = await createWelpLaunchConfig(walletSession(), input);
+      setConfigReceipt(receipt);
+      setLaunchStage('');
+    } catch (caught) {
+      setLaunchError(caught instanceof Error ? caught.message : 'The Meteora PoolConfig could not be created.');
+    } finally {
+      setLaunching(false);
+      setLaunchStage('');
+    }
+  }
+
+  async function createCoinPool() {
+    setLaunchError('');
+    setLaunching(true);
+    try {
+      if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
+      if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
+      const input = launchInput();
+      setLaunchStage('Building and simulating the Meteora DBC pool transaction…');
+      const receipt = await createWelpLaunchPool(walletSession(), {
+        ...input,
+        configAddress: configReceipt.configAddress,
+        name,
+        symbol,
+        metadataUri: pinned.metadataUri,
+      });
+      setPoolReceipt(receipt);
+      setLaunchStage('');
+    } catch (caught) {
+      setLaunchError(caught instanceof Error ? caught.message : 'The DBC pool could not be created.');
+    } finally {
+      setLaunching(false);
+      setLaunchStage('');
+    }
+  }
 
   function chooseFile(selected: File | null) {
     setError('');
     setPinned(null);
+    clearLaunchState();
     setFile(null);
     setPreview('');
     if (!selected) return;
@@ -175,9 +261,9 @@ export function LaunchpadCreateCoin() {
           <section className="wl-studio-panel">
             <div className="wl-studio-panel-head"><div><span>03 / CURVE PROFILE</span><h2>Choose a launch tier</h2></div><LockKeyhole size={18} /></div>
             <div className="wl-studio-fields">
-              <label><span>Launch tier</span><select value={tier} onChange={(event) => { const next = event.target.value as 'blitz' | 'titan'; setTier(next); if (next === 'titan') setTokenSupply('1000000000'); }}><option value="blitz">Blitz · custom supply up to 1B</option><option value="titan">Titan · fixed 1B supply</option></select></label>
-              <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => setTokenDecimals(event.target.value)}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
-              <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => setTokenSupply(event.target.value)} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
+              <label><span>Launch tier</span><select value={tier} onChange={(event) => { const next = event.target.value as 'blitz' | 'titan'; setTier(next); if (next === 'titan') setTokenSupply('1000000000'); clearLaunchState(); }}><option value="blitz">Blitz · custom supply up to 1B</option><option value="titan">Titan · fixed 1B supply</option></select></label>
+              <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
+              <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
             </div>
             <div className="wl-cost-summary">
               <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
@@ -185,7 +271,7 @@ export function LaunchpadCreateCoin() {
               <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
               <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
               <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
-              <p>Meteora DBC supports 6–9 base decimals only. Each distinct supply/decimal selection needs a matching immutable PoolConfig and its own rent estimate. This is a preview; it does not create a config, mint or pool.</p>
+              <p>Meteora DBC supports 6–9 base decimals. Every creator launch gets a separate immutable PoolConfig for its exact supply and decimals; the creator pays about 0.008185 SOL in config rent. This is an estimate, not a fixed network quote. The actual minimum token supply is also checked by Meteora’s SDK and on-chain validation.</p>
             </div>
           </section>
 
@@ -194,6 +280,51 @@ export function LaunchpadCreateCoin() {
           <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
             {uploading ? (uploadStage || 'Uploading…') : 'Pin image and metadata'} <UploadCloud size={15} />
           </button>
+          {pinned ? (
+            <section className="wl-studio-panel wl-studio-launch-panel">
+              <div className="wl-studio-panel-head"><div><span>04 / ON-CHAIN LAUNCH · DEVNET</span><h2>Create your Meteora coin</h2></div><LockKeyhole size={18} /></div>
+              <div className="wl-cost-summary">
+                <div><span>Creator-funded PoolConfig rent</span><b>~0.008185 SOL</b></div>
+                <div><span>Meteora pool-creation fee</span><b>0.010000 SOL</b></div>
+                <div><span>Estimated mint / vault account rent</span><b>~0.015004 SOL</b></div>
+                <div><span>Estimated total before network fees</span><b>~0.033189 SOL</b></div>
+                <p>The config and pool are separate wallet-approved transactions. You pay them from your connected wallet. There is no automatic first buy. The 0.01 SOL Meteora pool-creation fee is split 90% to the configured WELP partner fee wallet and 10% to Meteora. Final rent and network fees can vary.</p>
+              </div>
+              {!connected ? <div className="wl-studio-lock"><div><strong>Connect a Solana Devnet wallet</strong><span>No seed phrase or private key is requested by WELP. Your wallet shows and approves each transaction.</span></div></div> : (
+                <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Transactions are currently limited to Solana Devnet. Mainnet stays off until the separate Mainnet release milestone.</span></div></div>
+              )}
+              {configReceipt ? (
+                <div className="wl-pinned-result">
+                  <CheckCircle2 size={18} />
+                  <strong>Creator PoolConfig confirmed</strong>
+                  <small>Config address</small><code>{configReceipt.configAddress}</code>
+                  <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a>
+                </div>
+              ) : null}
+              {poolReceipt ? (
+                <div className="wl-pinned-result">
+                  <CheckCircle2 size={18} />
+                  <strong>{poolReceipt.tier === 'blitz' ? 'Blitz' : 'Titan'} coin created and verified</strong>
+                  <small>Token mint</small><code>{poolReceipt.mint}</code>
+                  <small>DBC pool</small><code>{poolReceipt.pool}</code>
+                  <small>Mint and freeze authorities verified revoked.</small>
+                  <a href={poolReceipt.explorerUrl} target="_blank" rel="noreferrer">View pool transaction</a>
+                  <Link href={'/token/' + poolReceipt.mint}>Open token page <ArrowUpRight size={13} /></Link>
+                </div>
+              ) : (
+                <>
+                  <button className="wl-pin-button" type="button" disabled={launching || !connected || Boolean(configReceipt)} onClick={() => void initializeLaunchConfig()}>
+                    {launching && !configReceipt ? (launchStage || 'Preparing config…') : configReceipt ? '1. PoolConfig already confirmed' : '1. Create my immutable PoolConfig'} <LockKeyhole size={15} />
+                  </button>
+                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt} onClick={() => void createCoinPool()}>
+                    {launching && configReceipt ? (launchStage || 'Creating pool…') : '2. Create coin on Meteora DBC'} <ArrowUpRight size={15} />
+                  </button>
+                </>
+              )}
+              {launchError ? <div className="wl-studio-error" role="alert">{launchError}</div> : null}
+              <small>PoolConfig: {configReceipt ? 'confirmed' : 'not created'} · Pool: {poolReceipt ? 'confirmed and read back' : 'not created'}</small>
+            </section>
+          ) : null}
         </form>
 
         <aside className="wl-studio-side">
@@ -218,7 +349,7 @@ export function LaunchpadCreateCoin() {
             ) : <p className="wl-studio-muted">After uploading, the image and metadata JSON will be pinned separately. The metadata URI can then be used by a supported DBC create-pool transaction.</p>}
           </section>
 
-          <div className="wl-studio-lock"><div><strong>Pool creation is not available yet</strong><span>This studio publishes token metadata only. It does not create a Meteora DBC pool or ask your wallet to sign a transaction.</span></div></div>
+          <div className="wl-studio-lock"><div><strong>Metadata must be pinned before launch</strong><span>After publishing metadata, you can create a matching immutable Meteora PoolConfig and DBC pool using two wallet-approved Devnet transactions.</span></div></div>
         </aside>
       </div>
     </main>

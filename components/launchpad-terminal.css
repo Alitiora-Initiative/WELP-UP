@@ -214,3 +214,5 @@
 @media(prefers-reduced-motion:reduce) {
   .wl-launchpad *, .wl-directory * { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.wl-pool-tier { display:inline-flex; align-items:center; padding:4px 6px; border:1px solid #34432e; border-radius:4px; background:#172015; color:#c6ff3e; font:700 7px var(--terminal-mono,monospace); letter-spacing:.04em; white-space:nowrap; }

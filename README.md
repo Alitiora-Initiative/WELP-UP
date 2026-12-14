@@ -5,7 +5,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP is pinned to Solana Devnet for Stage 1. The app provides on-chain read surfaces and creator metadata preparation. It does not currently create a pool, mint a token, buy, sell, claim fees or submit a DAMM v2 migration transaction.
+> **Current release:** WELP is pinned to Solana Devnet for Stage 1. Creator Studio supports wallet-approved Devnet PoolConfig and DBC pool creation; token pages support Devnet DBC buys/sells and eligible creator/partner claims. Mainnet actions remain disabled. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
 
 ## Product scope
 
@@ -14,8 +14,8 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 | `/` | Launchpad discovery: new pools, active curves approaching graduation and migrated pools. |
 | `/coins` | Searchable on-chain pool directory with filters, sorting and copyable mint addresses. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
-| `/launch` | Creator studio for token identity and public IPFS metadata preparation. It does not mint a token or create a pool. |
-| `/rewards` | Read-only creator, partner and protocol fee telemetry decoded from DBC PoolState. |
+| `/launch` | Creator Studio: metadata upload, creator-selected Blitz supply or fixed Titan supply, per-selection immutable PoolConfig and Devnet DBC pool creation. |
+| `/rewards` | Creator, partner and protocol DBC fee telemetry, with Devnet claims available only to the matching on-chain owner. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |
@@ -25,7 +25,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 - **Protocol:** Meteora's already-deployed Dynamic Bonding Curve program, with DAMM v2 graduation state read where available.
 - **Wallet:** Solana Kit and Wallet Standard. The browser client selects the same cluster as `ACTIVE_CLUSTER`. WELP never asks for a seed phrase or private key.
 - **RPC:** server-side Helius JSON-RPC using the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` environment values. The public browser wallet client uses the public RPC for the active cluster; Helius credentials stay server-side.
-- **Pool discovery:** validates the configured PoolConfig owner, discriminator and supported layout before discovering DBC VirtualPool accounts. The visible feed is bounded and does not invent sample tokens.
+- **Pool discovery:** validates both default tier configs and scans for additional creator-owned configs whose fee claimer is the WELP partner wallet; all discovered configs must match the Meteora SDK before their pools are listed.
 - **Token details:** recent swaps are parsed from transactions and reconciled against pool-vault token-balance changes. Candles are derived only from parsed swaps; a pool with no trades shows an empty state.
 - **Prices:** DBC spot price is decoded from the on-chain Q64.64 square-root price using integer arithmetic. USD reference values use a public DEX Screener WSOL pair. Missing or invalid prices remain unavailable.
 - **Metadata:** the browser uploads an image directly to Pinata using a short-lived signed URL; the server pins the metadata JSON using `PINATA_JWT`.
@@ -43,7 +43,7 @@ PINATA_JWT=
 
 Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 
-The completed Devnet certification created or recovered both tier PoolConfigs and verified them field-by-field against the Meteora SDK. Its Blitz lifecycle created a test SPL token with an atomic **0.005 SOL** first buy, performed a **0.005 SOL** follow-up `swap2` buy, sold 10% of the available test-token balance, verified partner and creator quote-fee claims, checked live `/api/pools`, `/api/pools/[mint]` and `/api/pools/[mint]/candles` data, and independently checked spot price, FDV and quote-reserve progress. It constructed a DAMM v2 migration transaction for validation but **did not submit migration**; the Blitz test pool remained below the SDK-derived **14.617236932 SOL (14,617,236,932 lamports) quote-reserve threshold**. Titan's PoolConfig was independently verified on-chain; its full token/pool trading/API lifecycle remains a separate release gate.
+The passed Blitz Devnet certification created or recovered the one-billion-token/six-decimal Blitz config and test pool, completed the atomic first buy, follow-up buy, sell, creator/partner fee claims and pool/detail/candles API checks, and constructed—but did not submit—the DAMM v2 migration transaction. Titan's one-billion-token/six-decimal PoolConfig is verified on-chain. The next manual workflow is Titan-only: it reuses the passed Blitz record without repeating Blitz transactions and must complete the separate Titan token/pool trading, claims and API/candles lifecycle before Mainnet setup.
 
 Do not add a wallet private key, seed phrase or Helius credential to browser-visible environment variables.
 
@@ -61,7 +61,7 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio previews the tier/supply/decimal selection; per-launch config provisioning and public launch signing remain disabled.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio creates that config on Devnet and the creator approves each transaction in their wallet. Mainnet remains gated.
 
 
 
@@ -91,11 +91,11 @@ The intended Mainnet product has two separate launch profiles, neither currently
 
 The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Blitz completed the funded test lifecycle; Titan's separate token/pool buy-sell/API lifecycle remains a release gate. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio preview, but each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Public per-selection provisioning and launch signing remain disabled. Keep Mainnet disabled, both Mainnet PoolConfig addresses empty and the app pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Blitz completed the funded test lifecycle; Titan's separate token/pool buy-sell/API lifecycle remains the next Devnet release gate. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio; each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Creator-funded per-selection provisioning and pool creation are available on Devnet after wallet approval. Mainnet provisioning, launches, swaps and claims remain disabled; both Mainnet PoolConfig addresses stay empty and the app stays pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 
-The following remain disabled until the SDK dependency set passes production security review, the exact transaction is simulated on the intended cluster, Devnet lifecycle evidence is complete and all resulting accounts are independently decoded:
+The following remain disabled on Mainnet until the SDK dependency set passes production security review, the exact transaction is simulated on the intended cluster, Titan Devnet lifecycle evidence is complete and all resulting accounts are independently decoded:
 
 - DBC pool creation and atomic first buy;
 - DBC buy and sell;

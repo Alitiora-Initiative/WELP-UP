@@ -22,6 +22,9 @@ import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 type Pool = {
   poolAddress: string;
+  configAddress: string;
+  launchTier: 'blitz' | 'titan';
+  partnerFeeClaimer: string;
   creator: string;
   baseMint: string;
   tokenName: string | null;
@@ -70,6 +73,14 @@ type PoolFeed = {
     graduationMarketCapSol?: string;
     migrationQuoteThresholdSol?: string;
   };
+  tiers?: Array<{
+    tier: 'blitz' | 'titan';
+    configAddress: string;
+    verifiedConfigCount?: number;
+    initialVirtualMarketCapSol: string;
+    graduationMarketCapSol: string;
+    migrationQuoteThresholdSol: string;
+  }>;
   solUsd?: number | null;
   total?: number;
   truncated?: boolean;
@@ -87,13 +98,23 @@ type DevnetCertification = {
   payerAddress: string;
   token: { name: string; symbol: string; mint: string };
   poolAddress: string;
+  titanPoolConfigAddress?: string;
+  titanPoolAddress?: string;
+  titanToken?: { name: string; symbol: string; mint: string };
+  tierProfiles?: Record<string, { initialMarketCapSol: string; migrationMarketCapSol: string; migrationQuoteThresholdLamports: string; totalTokenSupply: string; tokenDecimals: number }>;
   transactions: {
     configCreation: string | null;
+    titanConfigCreation?: string | null;
     createPoolAndFirstBuy: string;
     followUpBuy: string;
     sell: string;
     partnerFeeClaim: string;
     creatorFeeClaim: string;
+    titanCreatePoolAndFirstBuy?: string;
+    titanFollowUpBuy?: string;
+    titanSell?: string;
+    titanPartnerFeeClaim?: string;
+    titanCreatorFeeClaim?: string;
   };
   migrationSubmitted: false;
 };
@@ -204,6 +225,7 @@ function PoolCard({ pool }: { pool: Pool }) {
           <span className={pool.migrated ? 'wl-pool-state is-migrated' : 'wl-pool-state'}>
             {pool.migrated ? 'DAMM v2' : 'DBC'}
           </span>
+          <span className="wl-pool-tier">{pool.launchTier === 'titan' ? 'TITAN · 85 SOL' : 'BLITZ · 35 SOL'}</span>
           <span className={ACTIVE_CLUSTER === 'devnet' ? 'wl-pool-network is-devnet' : 'wl-pool-network'}>
             {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET · TEST ONLY' : 'MAINNET'}
           </span>
@@ -418,7 +440,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
     return [...candidates].sort((a, b) => b.progressBps - a.progressBps)[0] ?? null;
   }, [allPools]);
 
-  const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address);
+  const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address || feed?.tiers?.length);
 
   return (
     <main className={directory ? 'wl-launchpad wl-directory' : 'wl-launchpad'}>
@@ -427,7 +449,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           <div>
             <div className="wl-eyebrow"><i /> LIVE ON-CHAIN DIRECTORY</div>
             <h1>All launched coins</h1>
-            <p>Coins are discovered from the configured Meteora DBC PoolConfig. No sample listings or manually entered token cards are used. Every listing is labelled with its network; Devnet coins are test assets, not Mainnet launches.</p>
+            <p>Coins are discovered from verified Blitz and Titan Meteora DBC configs, including matching creator-owned Blitz supply profiles. No sample listings or manually entered token cards are used. Every listing is labelled with its tier and network.</p>
           </div>
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
         </section>
@@ -455,7 +477,13 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
                 <div className="wl-devnet-certification-details">
                   <span>Certified {new Date(record.certifiedAt).toLocaleString()}</span>
                   <code title={record.token.mint}>Mint: {shortAddress(record.token.mint)}</code>
-                  <code title={record.poolAddress}>DBC pool: {shortAddress(record.poolAddress)}</code>
+                  <code title={record.poolAddress}>Blitz pool: {shortAddress(record.poolAddress)}</code>
+                  {record.titanToken && record.titanPoolAddress ? (
+                    <>
+                      <code title={record.titanToken.mint}>Titan mint: {shortAddress(record.titanToken.mint)}</code>
+                      <code title={record.titanPoolAddress}>Titan pool: {shortAddress(record.titanPoolAddress)}</code>
+                    </>
+                  ) : null}
                 </div>
                 <div className="wl-devnet-certification-actions">
                   <a href={'https://solscan.io/account/' + encodeURIComponent(record.token.mint) + '?cluster=devnet'} target="_blank" rel="noreferrer">View Devnet token</a>
@@ -465,6 +493,17 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
                   <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.sell) + '?cluster=devnet'} target="_blank" rel="noreferrer">Sell</a>
                   <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.partnerFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Partner fee claim</a>
                   <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.creatorFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Creator fee claim</a>
+                  {record.titanToken && record.titanPoolAddress ? (
+                    <>
+                      <a href={'https://solscan.io/account/' + encodeURIComponent(record.titanToken.mint) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan token</a>
+                      <a href={'https://solscan.io/account/' + encodeURIComponent(record.titanPoolAddress) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan DBC pool</a>
+                      {record.transactions.titanCreatePoolAndFirstBuy ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanCreatePoolAndFirstBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan create + first buy</a> : null}
+                      {record.transactions.titanFollowUpBuy ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanFollowUpBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan buy</a> : null}
+                      {record.transactions.titanSell ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanSell) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan sell</a> : null}
+                      {record.transactions.titanPartnerFeeClaim ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanPartnerFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan partner claim</a> : null}
+                      {record.transactions.titanCreatorFeeClaim ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanCreatorFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan creator claim</a> : null}
+                    </>
+                  ) : null}
                 </div>
                 <small className="wl-devnet-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked only and was not submitted.</small>
               </article>
@@ -494,31 +533,27 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
               : '—'}</strong>
             <small>Public DEX Screener SOL pairs</small>
           </div>
-          <div><span>DBC POOLS</span><strong>{feed?.total ?? '—'}</strong><small>Verified against configured PoolConfig</small></div>
+          <div><span>DBC POOLS</span><strong>{feed?.total ?? '—'}</strong><small>Verified across Blitz and Titan configs</small></div>
           <div>
             <span>INITIAL VIRTUAL FDV</span>
-            <strong>{feed?.initialVirtualMarketCapSol
-              ? feed.initialVirtualMarketCapSol + ' SOL'
-              : '~' + (feed?.launchpadTargets?.initialVirtualMarketCapSol ?? '18') + ' SOL'}</strong>
-            <small>{feed?.initialVirtualMarketCapSol
-              ? 'Verified from PoolConfig sqrt_start_price'
-              : 'Requested target · not verified yet'}</small>
+            <strong>{feed?.tiers?.length
+              ? feed.tiers.map((tier) => (tier.tier === 'blitz' ? 'Blitz ' : 'Titan ') + tier.initialVirtualMarketCapSol + ' SOL').join(' · ')
+              : 'Blitz 18 · Titan 28 SOL'}</strong>
+            <small>{feed?.tiers?.length === 2 ? 'Initial FDV verified from both tier configs' : 'FDV target · checked per tier'}</small>
           </div>
           <div>
             <span>GRADUATION FDV</span>
-            <strong>{feed?.graduationMarketCapSol
-              ? feed.graduationMarketCapSol + ' SOL'
-              : '~' + (feed?.launchpadTargets?.graduationMarketCapSol ?? '125') + ' SOL'}</strong>
-            <small>{feed?.graduationMarketCapSol
-              ? 'Verified from PoolConfig migration_sqrt_price'
-              : 'Requested target · not verified yet'}</small>
+            <strong>{feed?.tiers?.length
+              ? feed.tiers.map((tier) => (tier.tier === 'blitz' ? 'Blitz ' : 'Titan ') + tier.graduationMarketCapSol + ' SOL').join(' · ')
+              : 'Blitz 35 · Titan 85 SOL'}</strong>
+            <small>{feed?.tiers?.length === 2 ? 'Graduation FDV verified from both tier configs' : 'FDV target · checked per tier'}</small>
           </div>
           <div>
             <span>MIGRATION THRESHOLD</span>
-            <strong>{feed?.migrationQuoteThresholdSol
-              ? feed.migrationQuoteThresholdSol + ' SOL'
-              : '~' + (feed?.launchpadTargets?.migrationQuoteThresholdSol ?? '35') + ' SOL'}</strong>
-            <small>Quote-reserve target, not market cap</small>
+            <strong>{feed?.tiers?.length
+              ? feed.tiers.map((tier) => (tier.tier === 'blitz' ? 'Blitz ' : 'Titan ') + tier.migrationQuoteThresholdSol + ' SOL').join(' · ')
+              : 'Blitz 14.617 · Titan 30.996 SOL'}</strong>
+            <small>Quote-reserve thresholds, not FDV targets</small>
           </div>
         </div>
       </section>

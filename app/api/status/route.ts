@@ -1,67 +1,85 @@
 import { NextResponse } from 'next/server';
-import { getLaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 import { isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function checkSolUsd() {
-  const price = await getSolUsd();
-  return price !== null
-    ? { name: 'SOL / USD price', state: 'Operational', detail: 'Public DEX Screener SOL pair price is available.' }
-    : { name: 'SOL / USD price', state: 'Unavailable', detail: 'No valid liquid SOL/USD pair price is currently available.' };
-}
-
 export async function GET() {
-  const [config, price] = await Promise.all([
-    getLaunchpadConfigSnapshot(),
-    checkSolUsd(),
+  const [snapshots, solUsd] = await Promise.all([
+    discoverWelpLaunchpadConfigs(),
+    getSolUsd(),
   ]);
+  const ready = snapshots.filter((snapshot) => snapshot.ok);
   const checks = [
     {
       name: 'Helius RPC',
       state: isLaunchpadRpcConfigured() ? 'Configured' : 'Not configured',
       detail: isLaunchpadRpcConfigured()
-        ? 'Existing Helius RPC credential name detected; account reads are verified per request.'
-        : 'Configure the existing HELIUS_RPC_URL or HELIUS_API_KEY secret in Vercel.',
+        ? 'Existing Helius RPC credentials are available server-side.'
+        : 'Set the existing HELIUS_RPC_URL or HELIUS_API_KEY secret in the deployment environment.',
     },
+    ...snapshots.map((snapshot) => ({
+      name: 'Meteora DBC ' + snapshot.tier.toUpperCase() + ' PoolConfig',
+      state: snapshot.ok ? 'Verified' : snapshot.state === 'not_configured' ? 'Not configured' : 'Unavailable',
+      detail: snapshot.ok
+        ? snapshot.initialVirtualMarketCapSol + ' SOL initial FDV; ' +
+          snapshot.graduationMarketCapSol + ' SOL graduation FDV; ' +
+          snapshot.migrationQuoteThresholdSol + ' SOL quote reserve; ' +
+          snapshot.config.tokenDecimals + ' base decimals. This specific immutable config was checked against the SDK.'
+        : snapshot.error,
+    })),
     {
-      name: 'Meteora DBC PoolConfig',
-      state: config.ok ? 'Verified read profile' : config.state === 'not_configured' ? 'Not configured' : 'Unavailable',
-      detail: config.ok
-        ? 'PoolConfig owner, discriminator and supported read-profile fields passed validation. Transaction signing remains disabled.'
-        : config.error,
-    },
-    {
-      name: 'Pinata IPFS',
+      name: 'Pinata metadata',
       state: process.env.PINATA_JWT?.trim() ? 'Configured' : 'Not configured',
       detail: process.env.PINATA_JWT?.trim()
-        ? 'Existing PINATA_JWT secret name detected; upload endpoint validates each file and metadata payload.'
-        : 'Configure the existing PINATA_JWT secret in Vercel to enable metadata pinning.',
-    },
-    price,
-    {
-      name: 'Solana transaction actions',
-      state: 'Disabled pending SDK and Devnet gates',
-      detail: 'Pool creation, initial buy, swaps, fee claims and DAMM v2 migration are not enabled in this release.',
+        ? 'Existing server-only PINATA_JWT credential detected.'
+        : 'Set the existing PINATA_JWT secret to enable metadata pinning.',
     },
     {
-      name: 'DAMM v2 LP lock',
-      state: 'Unverified',
-      detail: 'A DBC migration flag alone is not proof of the resulting DAMM v2 position or permanent lock.',
+      name: 'SOL/USD price',
+      state: solUsd === null ? 'Unavailable' : 'Operational',
+      detail: solUsd === null ? 'A valid SOL/USD reference price is not currently available.' : 'Public SOL/USD reference price is available.',
+    },
+    {
+      name: 'Wallet transactions',
+      state: 'Devnet only',
+      detail: 'Creator config/pool creation, DBC swaps and eligible DBC fee claims are restricted to connected Devnet wallets. Mainnet signing remains disabled.',
+    },
+    {
+      name: 'DAMM v2 migration and LP lock',
+      state: 'Not submitted / unverified',
+      detail: 'Migration transactions are build-checked only. Position NFTs, escrow accounts and permanent lock conditions still require a separate Devnet migration test.',
     },
   ];
   const unavailable = checks.some((item) => item.state === 'Unavailable');
-  const missing = checks.some((item) => item.state === 'Not configured');
-  const overall = unavailable
-    ? 'Some launchpad services unavailable'
-    : missing ? 'Launchpad awaiting operator configuration' : 'Launchpad read services operational';
   return NextResponse.json({
     provider: 'Meteora Dynamic Bonding Curve',
-    updatedAt: new Date().toISOString(),
-    overall,
+    cluster: ACTIVE_CLUSTER,
+    mainnetEnabled: false,
+    overall: unavailable ? 'Some launchpad services unavailable' : 'Devnet launchpad configuration checks complete',
+    tiers: snapshots.map((snapshot) => snapshot.ok
+      ? {
+          tier: snapshot.tier,
+          state: snapshot.state,
+          address: snapshot.address,
+          partnerFeeClaimer: snapshot.partnerFeeClaimer,
+          initialVirtualMarketCapSol: snapshot.initialVirtualMarketCapSol,
+          graduationMarketCapSol: snapshot.graduationMarketCapSol,
+          migrationQuoteThresholdSol: snapshot.migrationQuoteThresholdSol,
+          tokenDecimals: snapshot.config.tokenDecimals,
+          totalTokenSupplyRaw: snapshot.config.preMigrationTokenSupplyRaw.toString(),
+        }
+      : {
+          tier: snapshot.tier,
+          state: snapshot.state,
+          address: snapshot.address,
+          error: snapshot.error,
+        }),
+    verifiedConfigCount: ready.length,
     checks,
-    launchTransactionsEnabled: false,
+    updatedAt: new Date().toISOString(),
   }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=45' } });
 }

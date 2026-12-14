@@ -1,6 +1,6 @@
 # WELP-UP launch tiers: Blitz and Titan
 
-**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. Public launch signing remains disabled.
+**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. Mainnet launch signing remains disabled. Devnet-only wallet flows are restricted to the test cluster.
 **Network:** Devnet certification only. `ACTIVE_CLUSTER` remains Devnet; both Mainnet PoolConfig constants remain empty.
 
 ## 1. Original FDV targets and Meteora SDK results
@@ -14,7 +14,7 @@ The official SDK `getPercentageSupplyOnMigration` computes the migration-supply 
 | **Blitz** | **18 SOL** | **35 SOL** | **41.7635340942%** | **58.2364659058%** | **14.617236932 SOL** (14,617,236,932 lamports) |
 | **Titan** | **28 SOL** | **85 SOL** | **36.4653397730%** | **63.5346602270%** | **30.995538807 SOL** (30,995,538,807 lamports) |
 
-The quote thresholds are outputs of `buildCurveWithMarketCap`, not independent FDV targets. The FDV targets are preserved from the product specification.
+The SDK-derived **14.617236932 SOL quote-reserve threshold for Blitz** and **30.995538807 SOL quote-reserve threshold for Titan** are outputs of `buildCurveWithMarketCap`, not independent FDV targets. These are reserve amounts, not independent FDV targets; the FDV targets are preserved from the product specification.
 
 ## 2. Token supply and supported Meteora decimals
 
@@ -26,7 +26,7 @@ The creator asked for decimal values 1 through 9. Current Meteora DBC program/SD
 
 Token supply and decimals are encoded into the immutable PoolConfig. Each distinct supply/decimal combination therefore requires a separate immutable PoolConfig; a config must not be reused for another token selection. A config built for one supply/decimal selection cannot be reused for another. The transaction must query `getMinimumBalanceForRentExemption` for the exact account size and include that cost before wallet approval.
 
-Creator Studio currently previews tier, supply and decimals. It does not yet provision per-selection PoolConfigs or submit public launch transactions. Do not show success or call a coin launched until the actual wallet-signed transaction confirms and is read back from chain.
+Creator Studio now builds a separate immutable PoolConfig for the selected tier, whole-token supply and decimals, then submits the config and DBC pool through separate Devnet wallet approvals. It verifies the config and resulting mint after confirmation. The current browser transaction path refuses Mainnet. Each custom Blitz supply/decimal pair needs its own config; a previously created config must never be reused for a different selection.
 
 ## 3. Curve migration supply is not LP ownership
 
@@ -59,7 +59,7 @@ The Devnet verifier fetches each PoolConfig from Meteora and compares fee claime
 
 The 14 December 2026 Stage 1 certification created or recovered and field-by-field verified both Devnet PoolConfigs for one billion tokens at six decimals: Blitz `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84` and Titan `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC`. The full token creation, buy/sell, fee-claim and live pool/API/candles lifecycle passed on Blitz. Titan's on-chain PoolConfig verification passed; its separate token/pool buy-sell/API lifecycle remains a release gate.
 
-The Blitz lifecycle uses an atomic 0.005 Devnet SOL first buy, a 0.005 Devnet SOL follow-up buy, a sell, partner/creator fee claims, live pool/detail/candles API checks and a constructed-but-not-submitted DAMM v2 migration transaction. The pool must remain below the SDK-derived 14.617236932 SOL quote-reserve threshold. The workflow requires at least 0.05 Devnet SOL.
+The prior Blitz lifecycle used an atomic 0.005 Devnet SOL first buy, a 0.005 Devnet SOL follow-up buy, a sell, partner/creator fee claims, live pool/detail/candles API checks and a constructed-but-not-submitted DAMM v2 migration transaction. The Titan-only workflow now reuses that passed Blitz record and performs no additional Blitz transactions; it creates/reuses a Titan test pool, buys, sells, claims creator/partner fees, verifies both tiers' API/candles, and constructs—but does not submit—the Titan migration transaction. It requires at least 0.05 Devnet SOL.
 
 The previous Devnet test config with a 35 SOL quote-reserve threshold is superseded. It is not the 35 SOL Blitz FDV target, and it must not be reused as the new profile.
 
@@ -68,7 +68,7 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 Mainnet remains disabled until:
 
 1. The successful funded Blitz Devnet lifecycle record remains present and visible on `/coins` as `DEVNET · TEST ONLY` evidence.
-2. Titan's exact SDK builder checks and on-chain Devnet PoolConfig verification are complete; its own token/pool trading/API lifecycle test remains required.
+2. Titan's exact SDK builder checks and on-chain Devnet PoolConfig verification are complete; its Titan-only token/pool trading, claims and API lifecycle must pass.
 3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
 4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
 5. DAMM v2 migration is exercised on Devnet and actual position NFTs/escrows, fee ownership and permanent-lock state are inspected.
