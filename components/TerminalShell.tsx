@@ -32,7 +32,7 @@ const navGroups: NavGroup[] = [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
       { label: 'Prepare metadata', href: '/launch', description: 'Create token identity and publish IPFS metadata', icon: Coins },
-      { label: 'Launch rewards', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
+      { label: 'Creator fees', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
       { label: 'Portfolio', href: '/portfolio', description: 'View your wallet and DBC holdings', icon: Wallet },
     ],
   },
@@ -94,7 +94,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         <div className="command-brand">
           <Link href="/" className="command-brand-link" aria-label="WELP UP overview">
             <Image src="/welp-up-logo.svg" alt="" width={38} height={38} priority />
-            <span><strong>WELP UP!</strong><small>SOLANA LAUNCH TERMINAL</small></span>
+            <span><strong>WELP UP!</strong><small>SOLANA DBC LAUNCHPAD</small></span>
           </Link>
           <span className="command-network"><i /> {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
         </div>
