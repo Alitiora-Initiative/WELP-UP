@@ -36,8 +36,10 @@ import {
 } from '../lib/launchpad-economics.ts';
 import {
   decodeMeteoraPoolTelemetry,
+  METEORA_DBC_POOL_CONFIG_DISCRIMINATOR,
 } from '../lib/meteora-dbc.ts';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
+import { METEORA_DBC_PROGRAM_ID } from '../src/config/launchpad.ts';
 
 const LAMPORTS_PER_SOL = 1_000_000_000n;
 const MINIMUM_FUNDING_LAMPORTS = 50_000_000n;
@@ -201,15 +203,131 @@ async function simulateAndSend(
   });
 }
 
-async function createAndVerifyDbcConfig(
+type Stage1PoolConfig = NonNullable<
+  Awaited<ReturnType<DynamicBondingCurveClient['state']['getPoolConfig']>>
+>;
+
+const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR);
+
+function assertStage1PoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey): void {
+  if (!config.feeClaimer.equals(feeClaimer)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
+  if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
+  if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
+  if (config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
+  if (config.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
+  if (config.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
+  if (config.poolFees.baseFee.thirdFactor.toString() !== '247') throw new Error('The on-chain fee scheduler reduction factor is not 247.');
+  // PoolConfig stores DynamicFeeConfig as an inline struct even when disabled.
+  // The on-chain initialized byte (0 = disabled, 1 = enabled) is the source of truth.
+  const dynamicFee = config.poolFees.dynamicFee;
+  if (!dynamicFee || dynamicFee.initialized !== 0) {
+    throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
+  }
+  if (config.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
+  if (config.migrationQuoteThreshold.toString() !== '35000000000') throw new Error('The on-chain graduation quote threshold is not exactly 35 SOL.');
+  if (config.creatorTradingFeePercentage !== 50) throw new Error('The on-chain creator/partner QuoteToken fee split is not 50/50.');
+  if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The on-chain fee collection mode is not QuoteToken.');
+}
+
+async function findRecentVerifiedDbcConfig(
   connection: Connection,
   payer: Keypair,
-): Promise<{ address: string; signature: string; feeSplit: { partnerLamports: string; meteoraLamports: string } }> {
-  const configKeypair = Keypair.generate();
+  client: DynamicBondingCurveClient,
+): Promise<{ address: string; signature: string } | null> {
+  // Recover a config created by a previous interrupted run before paying to create another.
+  const recentSignatures = await connection.getSignaturesForAddress(
+    payer.publicKey,
+    { limit: 50 },
+    'confirmed',
+  );
+  const candidateSignatures = new Map<string, string>();
+
+  for (const signatureInfo of recentSignatures) {
+    if (signatureInfo.err) continue;
+    const transaction = await connection.getTransaction(signatureInfo.signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0,
+    });
+    if (!transaction || transaction.meta?.err) continue;
+
+    const message = transaction.transaction.message;
+    const accountKeys = message.staticAccountKeys;
+    for (const accountKey of accountKeys) {
+      if (!accountKey.equals(payer.publicKey)) {
+        const address = accountKey.toBase58();
+        if (!candidateSignatures.has(address)) {
+          candidateSignatures.set(address, signatureInfo.signature);
+        }
+      }
+    }
+  }
+
+  const candidateEntries = [...candidateSignatures.entries()];
+  const dbcProgram = new PublicKey(METEORA_DBC_PROGRAM_ID);
+
+  // Solana getMultipleAccounts accepts batches of at most 100 addresses.
+  for (let offset = 0; offset < candidateEntries.length; offset += 100) {
+    const batch = candidateEntries.slice(offset, offset + 100);
+    const accountInfos = await connection.getMultipleAccountsInfo(
+      batch.map(([address]) => new PublicKey(address)),
+      'confirmed',
+    );
+
+    for (let index = 0; index < batch.length; index += 1) {
+      const accountInfo = accountInfos[index];
+      if (!accountInfo || !accountInfo.owner.equals(dbcProgram)) continue;
+      if (!Buffer.from(accountInfo.data.subarray(0, 8)).equals(POOL_CONFIG_ACCOUNT_DISCRIMINATOR)) continue;
+
+      const [address, signature] = batch[index];
+      const config = await client.state.getPoolConfig(new PublicKey(address));
+      if (!config) {
+        throw new Error('A recent DBC PoolConfig account was found but the SDK could not decode it; refusing to create a duplicate.');
+      }
+      assertStage1PoolConfig(config, payer.publicKey);
+      return { address, signature };
+    }
+  }
+
+  return null;
+}
+
+async function createOrRecoverDbcConfig(
+  connection: Connection,
+  payer: Keypair,
+  configuredAddress: string,
+): Promise<{
+  address: string;
+  signature: string | null;
+  reused: boolean;
+  feeSplit: { partnerLamports: string; meteoraLamports: string };
+}> {
+  const built = buildWelpCurveConfig();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
 
+  if (configuredAddress) {
+    const config = await client.state.getPoolConfig(new PublicKey(configuredAddress));
+    if (!config) throw new Error('DEVNET_DBC_CONFIG is set, but its on-chain PoolConfig account could not be read; refusing to replace it.');
+    assertStage1PoolConfig(config, payer.publicKey);
+    return {
+      address: configuredAddress,
+      signature: null,
+      reused: true,
+      feeSplit: built.poolCreationFeeSplit,
+    };
+  }
+
+  const recovered = await findRecentVerifiedDbcConfig(connection, payer, client);
+  if (recovered) {
+    process.stdout.write('Recovered and verified the existing Devnet PoolConfig: ' + recovered.address + '\n');
+    return {
+      ...recovered,
+      reused: true,
+      feeSplit: built.poolCreationFeeSplit,
+    };
+  }
+
+  const configKeypair = Keypair.generate();
   try {
-    const built = buildWelpCurveConfig();
     const transaction = await client.partner.createConfig2({
       config: configKeypair.publicKey,
       feeClaimer: payer.publicKey,
@@ -223,22 +341,12 @@ async function createAndVerifyDbcConfig(
 
     const confirmed = await client.state.getPoolConfig(configKeypair.publicKey);
     if (!confirmed) throw new Error('The newly created Meteora PoolConfig could not be read back from Devnet.');
-    if (!confirmed.feeClaimer.equals(payer.publicKey)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
-    if (!confirmed.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
-    if (confirmed.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
-    if (confirmed.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
-    if (confirmed.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
-    if (confirmed.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
-    if (confirmed.poolFees.baseFee.thirdFactor.toString() !== '247') throw new Error('The on-chain fee scheduler reduction factor is not 247.');
-    if (confirmed.poolFees.dynamicFee != null) throw new Error('A separate volatility fee is unexpectedly enabled.');
-    if (confirmed.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
-    if (confirmed.migrationQuoteThreshold.toString() !== '35000000000') throw new Error('The on-chain graduation quote threshold is not exactly 35 SOL.');
-    if (confirmed.creatorTradingFeePercentage !== 50) throw new Error('The on-chain creator/partner QuoteToken fee split is not 50/50.');
-    if (confirmed.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The on-chain fee collection mode is not QuoteToken.');
+    assertStage1PoolConfig(confirmed, payer.publicKey);
 
     return {
       address: configKeypair.publicKey.toBase58(),
       signature,
+      reused: false,
       feeSplit: built.poolCreationFeeSplit,
     };
   } finally {
@@ -250,6 +358,7 @@ async function saveVerifiedDevnetConfig(address: string): Promise<void> {
   let source = await readFile(CONFIG_PATH, 'utf8');
   const current = source.match(/export const DEVNET_DBC_CONFIG = '([^']*)';/);
   if (!current) throw new Error('Could not find DEVNET_DBC_CONFIG in src/config/launchpad.ts.');
+  if (current[1] === address) return;
   source = source.replace(
     /export const DEVNET_DBC_CONFIG = '[^']*';/,
     "export const DEVNET_DBC_CONFIG = '" + address + "';",
@@ -475,7 +584,8 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
   const result = report as {
     configAddress: string;
     payerAddress: string;
-    configSignature: string;
+    configSignature: string | null;
+    configReused: boolean;
     mint: string;
     pool: string;
     firstBuySignature: string;
@@ -498,7 +608,8 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
       'payer_address=' + result.payerAddress,
       'mint=' + result.mint,
       'pool=' + result.pool,
-      'config_signature=' + result.configSignature,
+      'config_signature=' + (result.configSignature ?? ''),
+      'config_reused=' + String(result.configReused),
       'first_buy_signature=' + result.firstBuySignature,
       'buy_signature=' + result.buySignature,
       'sell_signature=' + result.sellSignature,
@@ -531,7 +642,8 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Minimum funding gate:** 0.05 Devnet SOL (50,000,000 lamports); no Mainnet funds are used.',
     '- **Funding at start:** ' + solString(BigInt(result.fundingBalanceLamports)) + ' SOL',
     '- **PoolConfig:** [' + result.configAddress + '](' + explorerAddress(result.configAddress) + ')',
-    '- **PoolConfig creation:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')',
+    '- **PoolConfig handling:** ' + (result.configReused ? 'an existing on-chain config was verified and reused; no config-creation transaction was submitted in this run' : 'a new on-chain config was created and verified'),
+    ...(result.configSignature ? ['- **PoolConfig transaction:** [' + result.configSignature + '](' + explorerTx(result.configSignature) + ')'] : []),
     '- **Pool mint:** [' + result.mint + '](' + explorerAddress(result.mint) + ')',
     '- **DBC pool:** [' + result.pool + '](' + explorerAddress(result.pool) + ')',
     '- **Atomic first buy (0.005 Devnet SOL):** [' + result.firstBuySignature + '](' + explorerTx(result.firstBuySignature) + ')',
@@ -577,8 +689,9 @@ async function main(): Promise<void> {
       throw new Error('DEVNET_DBC_CONFIG must remain a public string constant before creating a fresh Stage 1 test config.');
     }
 
+    const configuredAddress = source.match(/export const DEVNET_DBC_CONFIG = '([^']*)';/)?.[1] ?? '';
     const { connection, balanceLamports } = await waitForFunding(payer);
-    const config = await createAndVerifyDbcConfig(connection, payer);
+    const config = await createOrRecoverDbcConfig(connection, payer, configuredAddress);
     await saveVerifiedDevnetConfig(config.address);
 
     const pool = await createPoolWithFirstBuy({
@@ -636,6 +749,7 @@ async function main(): Promise<void> {
       configAddress: config.address,
       payerAddress: payer.publicKey.toBase58(),
       configSignature: config.signature,
+      configReused: config.reused,
       mint: pool.mint.toBase58(),
       pool: pool.pool.toBase58(),
       firstBuySignature: pool.signature,

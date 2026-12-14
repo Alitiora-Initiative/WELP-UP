@@ -6,13 +6,13 @@
 
 The public launchpad configuration is in `src/config/launchpad.ts`:
 
-- `ACTIVE_CLUSTER`: defaults to `devnet`; `NEXT_PUBLIC_SOLANA_CLUSTER` can select `devnet` or `mainnet-beta`.
+- `ACTIVE_CLUSTER`: pinned in source to `devnet` for Stage 1. A public environment variable does not override this constant.
 - `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG`: cluster-specific PoolConfig addresses.
-- `PARTNER_FEE_CLAIMER`: expected partner fee claimer public key.
+- `PARTNER_FEE_CLAIMER`: the existing Mainnet Trust Wallet public address. The isolated Devnet workflow sets the Devnet PoolConfig fee claimer to the persistent test signer without changing this Mainnet constant.
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-Both cluster addresses and the explicit partner claimer remain empty until on-chain initialization and verification. A blank config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
+`DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` remain empty until their respective on-chain PoolConfig accounts are independently initialized and verified. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. A blank active config returns an empty discovery state. No DBC pool is fabricated to make the UI look populated.
 
 ## Existing runtime credentials
 
@@ -23,6 +23,22 @@ The runtime uses the existing secret names only:
 - `PINATA_JWT`: server-only token for public image/metadata pinning.
 
 No new secret name, database or server-side signing key is introduced. Devnet RPC uses the existing `HELIUS_API_KEY` when available and otherwise falls back to the public Solana Devnet RPC endpoint. Mainnet RPC uses the existing `HELIUS_RPC_URL` or `HELIUS_API_KEY`; no additional RPC URL variable is read. The Vercel project environment inventory checked on 13 December 2026 did not contain `HELIUS_RPC_URL`, `HELIUS_API_KEY` or `PINATA_JWT`. Ordinary Devnet account reads can still use the public fallback, but Helius DAS metadata and Pinata uploads require those existing credentials.
+
+## Stage 1 on-chain config verification and interrupted-run recovery
+
+The Devnet E2E runner uses the persistent `DEVNET_TEST_KEYPAIR` GitHub Actions secret. Private key bytes are held in process memory only, never written to a keypair file, workflow artifact or repository, and zeroed before exit.
+
+Before creating a PoolConfig, the runner follows a recovery-first sequence:
+
+1. If `DEVNET_DBC_CONFIG` is already populated, fetch that exact account and verify it. A missing or mismatched account stops the workflow; it is not silently replaced.
+2. If the public constant is blank, inspect the persistent signer's recent confirmed transaction history for a Meteora DBC account with the PoolConfig discriminator and program owner.
+3. Decode each candidate and check the expected signer as fee claimer, native SOL/WSOL quote mint, DAMM v2 migration, exponential scheduler values, pool-creation fee, 35 SOL quote threshold and QuoteToken collection.
+4. Verify the on-chain dynamic-fee disabled state using `poolFees.dynamicFee.initialized === 0`. Meteora serializes `DynamicFeeConfig` as an inline struct even when it is disabled, so object non-nullness is not an enabled/disabled test.
+5. Reuse the first matching verified config. Create a new config only if no matching account is present in the recent history. If a candidate account is found but cannot be decoded or fails validation, fail closed rather than creating a duplicate.
+
+The account discriminator is checked before SDK decoding; the DBC program owner and the full decoded config are both verified. This recovery path is intended to resume after a run that submitted a config-creation transaction but stopped before saving its public address. It does not recover a signer secret and does not expose one.
+
+The certification workflow preserves all remote branches. Branch cleanup is separate repository maintenance and is not a side effect of running Devnet tests.
 
 ## Implemented read paths
 
@@ -39,7 +55,7 @@ The target values are one billion fixed-supply SPL tokens at six decimals, WSOL 
 
 Meteora takes its protocol fee share before creator/partner division. Thus the intended 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. Actual account layout and on-chain values always take precedence over this target description.
 
-The current PoolConfig decoder checks Meteora program ownership, discriminator and the published 1,048-byte layout. It validates WSOL quote mint, DAMM v2 migration, zero migration-fee percentages and base-token graduation threshold, the approximate 18 SOL initial and 128.5243 SOL graduation FDV derived from the configured Q64.64 start/migration prices, a non-empty ascending liquidity curve, no additional liquidity vesting, quote-token fee collection, slot activation, standard SPL token type, six decimals, fixed one-billion-token supply before and after migration, a non-default leftover receiver, immutable token authority, 50/50 creator trading-fee split, 50/50 permanently locked LP percentages with no unlocked LP share, 0.01 SOL pool-creation fee, and the 20% exponential fee schedule over 120 one-slot periods with reduction factor 247. Meteora enforces the pool-creation fee split (90% partner / 10% protocol). Passing these read-profile checks still does not prove the resulting DAMM v2 position/escrow state or enable transaction signing.
+The current PoolConfig decoder checks Meteora program ownership, discriminator and the published 1,048-byte layout. The Stage 1 runner additionally checks the inline dynamic-fee struct's `initialized` byte equals `0` to prove separate volatility fees are disabled. It validates WSOL quote mint, DAMM v2 migration, zero migration-fee percentages and base-token graduation threshold, the approximate 18 SOL initial and 128.5243 SOL graduation FDV derived from the configured Q64.64 start/migration prices, a non-empty ascending liquidity curve, no additional liquidity vesting, quote-token fee collection, slot activation, standard SPL token type, six decimals, fixed one-billion-token supply before and after migration, a non-default leftover receiver, immutable token authority, 50/50 creator trading-fee split, 50/50 permanently locked LP percentages with no unlocked LP share, 0.01 SOL pool-creation fee, and the 20% exponential fee schedule over 120 one-slot periods with reduction factor 247. Meteora enforces the pool-creation fee split (90% partner / 10% protocol). Passing these read-profile checks still does not prove the resulting DAMM v2 position/escrow state or enable transaction signing.
 
 ## On-chain history and migration
 

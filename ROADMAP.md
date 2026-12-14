@@ -1,6 +1,6 @@
 # WELP UP launchpad roadmap
 
-**Updated:** 13 December 2026  
+**Updated:** 14 December 2026  
 **Product direction:** one non-custodial Solana launchpad and trading terminal built around Meteora DBC reads, creator metadata preparation and on-chain wallet visibility.
 
 This roadmap separates implemented read paths from future transaction capabilities. A target PoolConfig, disabled button, local transaction builder or test fixture is not proof of a live launch or trade.
@@ -18,6 +18,16 @@ This roadmap separates implemented read paths from future transaction capabiliti
 - [x] Read-only operator config validation, fee scan and migration threshold preflight scripts.
 - [x] Regression tests for the DBC decoders, integer economics, metadata upload contract and transaction safety boundaries.
 
+## Stage 1 — Devnet certification status
+
+The isolated manual workflow and persistent Devnet test signer are implemented. The first on-chain attempt successfully submitted the Meteora PoolConfig creation transaction, then stopped because the verifier incorrectly treated the always-present `DynamicFeeConfig` struct as evidence that volatility fees were enabled. The on-chain disabled state is the struct's `initialized = 0` byte.
+
+PR #79 corrects that verifier, adds regression coverage, synchronizes the npm lockfile, and adds recovery-first behavior: on rerun, the workflow checks an explicitly configured PoolConfig first, then searches the persistent signer's recent confirmed transactions for the interrupted run's Meteora PoolConfig and verifies it before considering a new creation transaction. It fails closed if a candidate exists but cannot be verified.
+
+The Stage 1 workflow tests Devnet config verification/recovery, pool creation with a 0.005 SOL atomic first buy, a 0.005 SOL follow-up buy, a 10% token sell, partner and creator quote-fee claims, live pool detail/candle APIs, spot price, FDV and quote-reserve progress, and DAMM v2 migration-builder construction. It does **not** submit migration or test the final DAMM v2 escrow lock. It requires at least 0.05 Devnet SOL and uses the existing `DEVNET_TEST_KEYPAIR` GitHub Actions secret; no additional secret is required.
+
+**Status:** not yet certified. Static tests, production build and a later Vercel preview have passed for the code correction, but a complete successful on-chain Stage 1 run is still required. Remote branches are preserved by the workflow.
+
 ## Phase 1 — runtime readiness
 
 1. Configure the existing Helius and Pinata credentials in the Vercel project (no new secret names).
@@ -34,8 +44,8 @@ This roadmap separates implemented read paths from future transaction capabiliti
 2. Integrate an audited, pinned SDK adapter with the current Solana Kit Wallet Standard connection without exporting keys.
 3. Implement in browser memory only: mint signer generation, create-pool builder, optional atomic first-buy, DBC swap quotes, DBC swap, creator and partner fee claims, and DAMM v2 migration.
 4. Simulate the exact serialized message on the intended Devnet before wallet signing; bind payer, wallet, program IDs, accounts, recent blockhash, token decimals, quote mint, slippage and minimum output.
-5. Run the full Devnet lifecycle: create, first-buy, buy, sell, creator claim, partner claim, threshold transition and migration.
-6. Validate the resulting mint, curve pool, DAMM v2 pool, position NFT, creator/partner LP allocation and lock/escrow behavior.
+5. Complete Stage 1 on Devnet: config verification/recovery, create with first-buy, follow-up buy, sell, creator/partner claims and live API verification. Stage 1 only constructs a DAMM v2 migration transaction; it does not submit it.
+6. In a separate approved Devnet phase, test actual DAMM v2 migration and validate the resulting pool, position NFT, creator/partner LP allocation and lock/escrow behavior.
 
 **Acceptance:** complete test evidence, no unresolved blocking dependency/security issue, deterministic account verification and a reviewed rollback/recovery procedure. Only then may explicitly scoped transaction controls be proposed for release.
 

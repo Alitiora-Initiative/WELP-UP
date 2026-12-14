@@ -152,3 +152,29 @@ test('all transaction signing paths remain disabled until the release gate passe
   assert.match(rewards, /Claim disabled/);
   assert.match(portfolio, /disabled/);
 });
+test('Stage 1 verifies disabled on-chain DBC dynamic fees using the initialized byte', () => {
+  const e2e = read('scripts/devnet-e2e.ts');
+  assert.match(e2e, /const dynamicFee = config\.poolFees\.dynamicFee/);
+  assert.match(e2e, /if \(!dynamicFee \|\| dynamicFee\.initialized !== 0\)/);
+  assert.doesNotMatch(e2e, /confirmed\.poolFees\.dynamicFee != null/);
+});
+
+
+test('Stage 1 recovers a previously created PoolConfig before creating another', () => {
+  const e2e = read('scripts/devnet-e2e.ts');
+  assert.match(e2e, /getSignaturesForAddress/);
+  assert.match(e2e, /POOL_CONFIG_ACCOUNT_DISCRIMINATOR/);
+  assert.match(e2e, /findRecentVerifiedDbcConfig/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress\)/);
+  assert.ok(
+    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client)')
+      < e2e.indexOf('client.partner.createConfig2({'),
+    'the recent-transaction recovery check must run before creating a new PoolConfig',
+  );
+});
+
+test('Stage 1 certification preserves unrelated Git branches', () => {
+  const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
+  assert.match(workflow, /Remote branches were preserved/);
+  assert.doesNotMatch(workflow, /git push origin --delete/);
+});
