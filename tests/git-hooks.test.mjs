@@ -15,21 +15,18 @@ test('npm prepare installs the native Git hook outside CI and Vercel builds', ()
   assert.match(installer, /core\.hooksPath/);
 });
 
-test('pre-commit hook runs the repository-wide quality sweep', () => {
+test('pre-commit hook runs the launchpad quality sweep without retired program checks', () => {
   assert.match(hook, /scripts\/pre-commit-checks\.sh/);
   for (const command of [
     'npm run lint',
     'npm run typecheck',
-    'npm run test:charts',
-    'npm run build',
+    'npm run test:security',
+    'npm run test:meteora-dbc',
     'npm run test:launchpad-contract',
     'npm run test:launchpad-metadata',
-    'cargo clippy',
-    'cargo test',
-    'cargo check',
-  ]) {
-    assert.ok(checks.includes(command), `Expected pre-commit checks to include ${command}`);
-  }
+    'npm run build',
+  ]) assert.ok(checks.includes(command), `Expected pre-commit checks to include ${command}`);
+  assert.doesNotMatch(checks, /cargo|test:agent|test:market-scoring|test:vault/);
 });
 
 test('Git hook is executable and the hook test runs in CI', () => {
