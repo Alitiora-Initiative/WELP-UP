@@ -187,42 +187,16 @@ jobs:
           fi
           git push origin main:main
 
-      - name: Delete all non-main branches after successful certification
+      - name: Preserve repository branches after certification
         shell: bash
         run: |
-          set -euo pipefail
-          git fetch origin --prune
-
-          mapfile -t remote_branches < <(
-            git ls-remote --heads origin |
-            awk '$2 != "refs/heads/main" { sub(/^refs\/heads\//, "", $2); print $2 }'
-          )
-          for branch in "${remote_branches[@]}"; do
-            echo "Deleting remote branch: $branch"
-            git push origin --delete "$branch"
-          done
-
-          git checkout main
-          while IFS= read -r branch; do
-            if [ "$branch" != "main" ]; then
-              git branch -D "$branch"
-            fi
-          done < <(git for-each-ref --format='%(refname:short)' refs/heads)
-
-          remaining="$(git ls-remote --heads origin | awk '$2 != "refs/heads/main" { print $2 }')"
-          if [ -n "$remaining" ]; then
-            echo "Non-main remote branches remain:"
-            echo "$remaining"
-            exit 1
-          fi
-
           {
             echo ""
             echo "## Repository finalization"
             echo ""
-            echo "- Verified `DEVNET_DBC_CONFIG` committed and pushed to `main`."
-            echo "- `ACTIVE_CLUSTER` remains `devnet`; `MAINNET_DBC_CONFIG` remains blank."
-            echo "- `PARTNER_FEE_CLAIMER` remains the Mainnet Trust Wallet public address."
-            echo "- All non-main local and origin branches were deleted."
+            echo "- Verified the Devnet DBC config was committed and pushed to main."
+            echo "- ACTIVE_CLUSTER remains devnet; MAINNET_DBC_CONFIG remains blank."
+            echo "- The Mainnet PARTNER_FEE_CLAIMER constant was not changed."
+            echo "- Remote branches were preserved; branch cleanup is reviewed separately."
             echo "- ESLint, TypeScript, all Node tests and the Next.js production build passed."
           } >> "$GITHUB_STEP_SUMMARY"
