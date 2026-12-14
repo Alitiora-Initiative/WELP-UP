@@ -53,43 +53,31 @@ The certification workflow preserves all remote branches. Branch cleanup is sepa
 - `GET /api/portfolio/[owner]`: reads wallet SOL and SPL/Token-2022 accounts, filtered against DBC pools under the configured PoolConfig.
 - `GET /api/meteora-dbc/status` and `/api/meteora-dbc/pools`: compatibility routes now delegate to the canonical launchpad config/read APIs.
 
-## Stage 1 and Mainnet tier profiles
+## Blitz and Titan tier profiles
 
 
 
-The Devnet certification harness now creates/verifies both one-billion-token, six-decimal Blitz and Titan PoolConfigs. The full pool, buy/sell, fee-claim and API lifecycle currently runs on Blitz. It uses the **Blitz 16× profile** at one billion SPL tokens and six base decimals: 9.375 SOL initial FDV, 150 SOL migration FDV and an SDK-derived 30 SOL quote-reserve threshold. The SDK output is never overwritten.
+The original product FDV specification is preserved: Blitz uses 18 SOL initial FDV to 35 SOL migration FDV; Titan uses 28 SOL initial FDV to 85 SOL migration FDV. The Meteora SDK derives separate quote-reserve thresholds: 14.617236932 SOL for Blitz and 30.995538807 SOL for Titan when DBC migration fee, token vesting and leftover supply are zero.
 
 
 
-The Mainnet product has two separate target profiles:
+The SDK migration-supply shares are approximately 41.7635340942% for Blitz and 36.4653397730% for Titan. These differ by tier and must not be replaced by a universal 80/20 split. The balance is sold through the curve.
 
 
 
-- **Blitz:** 30 SOL migration quote-reserve threshold, 9.375 SOL initial FDV and 150 SOL migration FDV. Creators may choose positive whole-token supply up to one billion.
-
-- **Titan:** 85 SOL migration quote-reserve threshold, 26.5625 SOL initial FDV and 425 SOL migration FDV. Supply is fixed at one billion.
-
-- Both tiers support Meteora base decimals 6, 7, 8 or 9. SOL/WSOL quote decimals are 9.
+Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts creator-selected positive whole-token supply up to one billion; Titan is fixed at one billion. Meteora DBC supports base decimals 6, 7, 8 or 9; SOL/WSOL quote decimals remain 9. Every different supply/decimal selection requires its own config and a fresh rent estimate.
 
 
 
-With no migration fee, locked token vesting or leftover supply, the SDK derives a 20% migration token-supply share for both 16× profiles. The 80/20 curve/migration allocation is distinct from the 50/50 partner/creator permanent LP position allocation.
+Stage 1 creates/verifies both Devnet tier configs. The full pool creation, first buy, follow-up buy, sell, fee claims and API/candle lifecycle currently run only on Blitz. Titan receives exact on-chain PoolConfig verification but still needs its own complete trading/API lifecycle.
 
 
 
-buildCurveWithMarketCap derives the migration threshold from the valuation inputs. Unit tests require exactly 30,000,000,000 lamports for Blitz and 85,000,000,000 lamports for Titan, and the SDK-reported migration supply share must be 20%. The Devnet verifier compares actual PoolConfig thresholds, prices, curve points, raw supply, decimals and fee settings against SDK output.
+The DAMM v2 fixed-fee setting uses `MigrationFeeOption.FixedBps100` (1.00%). DBC migration fee percentages remain zero. The workflow constructs but does not submit a DAMM v2 migration transaction; actual position/escrow state must be inspected before stating LP is permanently locked.
 
 
 
-Meteora DBC does not support base decimals 1–5. Since the selected supply and decimals are encoded into the immutable PoolConfig, each distinct Blitz supply/decimal combination requires a matching PoolConfig; that config account rent must be included in the creator's cost preview. The Creator Studio currently previews these selections only. Per-launch config provisioning and pool-creation signing remain disabled.
-
-
-
-The migrated DAMM v2 fee uses MigrationFeeOption.FixedBps100 (1.00%). The DBC migration fee percentage remains zero; these are separate settings. Stage 1 builds but does not submit the migration transaction. Actual DAMM v2 position/escrow accounts must be verified before claiming the LP is permanently locked.
-
-
-
-No Mainnet tier config is deployed or enabled. Do not change ACTIVE_CLUSTER, add Mainnet config addresses or enable browser signing as part of this Devnet certification.
+No Mainnet tier config is deployed or enabled. Do not change `ACTIVE_CLUSTER`, add Mainnet config addresses or enable browser signing as part of Devnet certification.
 
 ## On-chain history and migration
 

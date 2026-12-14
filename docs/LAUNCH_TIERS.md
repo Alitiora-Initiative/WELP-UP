@@ -1,90 +1,85 @@
 # WELP-UP launch tiers: Blitz and Titan
 
-**Status:** exact Meteora SDK tier builders and Devnet certification profile; public launch signing remains disabled.
-**Network:** Mainnet remains disabled. ACTIVE_CLUSTER is pinned to Devnet and MAINNET_DBC_CONFIG remains empty.
+**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. Public launch signing remains disabled.
+**Network:** Devnet certification only. `ACTIVE_CLUSTER` remains Devnet; both Mainnet PoolConfig constants remain empty.
 
-## 1. Primary tier mathematics
+## 1. Original FDV targets and Meteora SDK results
 
-The primary model uses Meteora DBC's buildCurveWithMarketCap helper to derive the curve and quote-reserve migration threshold. With zero DBC migration fee, no locked token vesting and no leftover supply, the SDK derives the migration token-supply percentage from the square root of initial FDV divided by migration FDV.
+The WELP product specification defines total-supply fully diluted valuation (FDV) targets. Meteora's `migrationQuoteThreshold` is a separate quote-token reserve quantity; it must not be copied from the FDV number.
 
-| Profile | Initial FDV | Migration FDV | SDK migration supply | Quote reserve trigger | FDV/price climb |
+The official SDK `getPercentageSupplyOnMigration` computes the migration-supply share from the square root of initial FDV divided by migration FDV, then applies migration-fee, vesting and leftover adjustments. This profile uses zero DBC migration fee, no locked vesting and no leftover supply.
+
+| Tier | Initial FDV | Migration FDV | SDK migration supply | Curve-sale supply | SDK quote-reserve threshold |
 |---|---:|---:|---:|---:|---:|
-| Blitz — primary | 9.375 SOL | 150 SOL | 20% | **30 SOL** (30,000,000,000 lamports) | 16× |
-| Titan — primary | 26.5625 SOL | 425 SOL | 20% | **85 SOL** (85,000,000,000 lamports) | 16× |
+| **Blitz** | **18 SOL** | **35 SOL** | **41.7635340942%** | **58.2364659058%** | **14.617236932 SOL** (14,617,236,932 lamports) |
+| **Titan** | **28 SOL** | **85 SOL** | **36.4653397730%** | **63.5346602270%** | **30.995538807 SOL** (30,995,538,807 lamports) |
 
-The 30 SOL and 85 SOL values are quote-token reserve migration thresholds, not market caps. The 150 SOL and 425 SOL values are the corresponding total-supply FDV targets at the migration price.
+The quote thresholds are outputs of `buildCurveWithMarketCap`, not independent FDV targets. The FDV targets are preserved from the product specification.
 
-Optional tighter 9× mathematical alternatives are Blitz 13.333333… to 120 SOL and Titan 37.777777… to 340 SOL. They would imply 25% migration supply and 30/85 SOL quote triggers. These alternatives are not enabled presets and must independently pass exact SDK output assertions before being offered.
+## 2. Token supply and supported Meteora decimals
 
-## 2. Supported token decimals and supply selection
+- **Blitz:** creator-selected positive whole-token supply up to 1,000,000,000 tokens.
+- **Titan:** exactly 1,000,000,000 tokens.
+- **Meteora DBC base-token decimals:** 6, 7, 8 or 9. SOL/WSOL quote decimals remain 9.
 
-Meteora DBC base-token decimals are **6, 7, 8 or 9**. Values 1–5 are not supported by the current DBC program/SDK. SOL/WSOL quote decimals remain 9.
+The creator asked for decimal values 1 through 9. Current Meteora DBC program/SDK validation supports only **6–9**. The SDK `TokenDecimal` enum defines SIX, SEVEN, EIGHT and NINE, and its validator rejects values below 6. The user interface must not offer 1–5 as valid DBC choices.
 
-- **Blitz:** creator-selected positive whole-token supply, up to 1,000,000,000 tokens; decimals 6–9.
-- **Titan:** exactly 1,000,000,000 tokens; decimals 6–9.
-- Zero supply, fractional whole-token supply and values greater than one billion are rejected.
+Token supply and decimals are encoded into the immutable PoolConfig. Every different Blitz supply/decimal combination, and every Titan decimal choice, needs a matching immutable config. A config built for one supply/decimal selection cannot be reused for another. The transaction must query `getMinimumBalanceForRentExemption` for the exact account size and include that cost before wallet approval.
 
-The SDK builder writes selected decimals and pre-/post-migration raw supply into the immutable PoolConfig and calculates the price curve for that exact supply. Each distinct Blitz supply/decimal selection therefore needs its own matching immutable PoolConfig. A config built for one supply or decimal value must never be reused for another. The same applies to Titan's decimal choice.
+Creator Studio currently previews tier, supply and decimals. It does not yet provision per-selection PoolConfigs or submit public launch transactions. Do not show success or call a coin launched until the actual wallet-signed transaction confirms and is read back from chain.
 
-This per-profile configuration adds an account-creation/rent cost beyond token mint, metadata and pool costs. The launch transaction must query Solana's getMinimumBalanceForRentExemption using the actual account size and include that amount in the wallet preview. Do not hardcode an old rent estimate or promise one universal config is free. The current Creator Studio offers a profile preview only; it does not provision these per-launch configs or enable pool creation.
+## 3. Curve migration supply is not LP ownership
 
-## 3. 80/20 curve allocation versus 50/50 LP ownership
+The SDK migration-supply percentages are different for Blitz and Titan because the FDV ratios differ. The remaining percentage is sold through the bonding curve. Do not describe either tier as an 80/20 supply split.
 
-The 80%/20% figures refer to the curve's total token-supply distribution at migration: approximately 80% is sold through the bonding curve and 20% is reserved for the migrated DAMM v2 pool under the selected 16× market-cap pair, zero migration fee, no vesting and no leftover.
+The separate intended migrated LP allocation is 50% permanently locked for the partner and 50% permanently locked for the creator, with zero unlocked allocation. These config percentages are not proof that DAMM v2 positions are already locked. The actual post-migration position and escrow accounts must be decoded before the UI claims a live lock.
 
-The separate DBC liquidityDistribution fields allocate migrated LP positions: 50% permanently locked for the partner and 50% permanently locked for the creator. This 50/50 LP allocation is not the curve token-supply split.
+## 4. Shared launch economics
 
-## 4. Shared economics encoded by the tier builder
+- SOL/WSOL quote mint and QuoteToken fee collection.
+- 0.01 SOL pool-creation fee. Meteora's SDK defines a 10% protocol share, leaving 90% for the partner under the standard pool-creation fee split.
+- DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule with reduction factor 247. The terminal fee is approximately 0.9945%, not exactly 1.00%.
+- Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner.
+- DBC migration fee percentages are zero.
+- DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
+- Token/update authority options use Meteora's immutable setting; actual mint and metadata authority states must still be read from chain.
 
-- Native SOL/WSOL quote asset and QuoteToken fee collection.
-- 0.01 SOL pool-creation fee, intended 0.009 SOL partner / 0.001 SOL Meteora protocol allocation.
-- DBC trading fee starts at 20% and follows a 120 one-slot exponential scheduler with reduction factor 247. The resulting terminal fee is approximately 0.9945%, not mathematically exactly 1.00%.
-- Meteora's protocol share is 20% of gross DBC trading fees. creatorTradingFeePercentage = 50 splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner.
-- DBC migration fee percentage is zero.
-- DAMM v2 migration fee option is MigrationFeeOption.FixedBps100, the fixed 1.00% migrated-pool swap-fee tier.
-- Migrated LP positions are configured 50% permanently locked to partner and 50% permanently locked to creator. The resulting DAMM v2 position/escrow must still be decoded before the product claims these locks are live.
-- Token authority uses Meteora's immutable authority option; final mint and metadata authority states must be read from chain.
+## 5. Exact SDK and on-chain acceptance checks
 
-## 5. Exact SDK and on-chain verification
+Unit tests require `buildCurveWithMarketCap` to derive exactly:
 
-The implementation uses the Meteora SDK market-cap builder without manually overwriting its output. Unit tests require:
+- Blitz: quote threshold 14,617,236,932 lamports and migration supply approximately 41.7635340942% from 18 → 35 SOL FDV.
+- Titan: quote threshold 30,995,538,807 lamports and migration supply approximately 36.4653397730% from 28 → 85 SOL FDV.
+- Both profiles preserve exact pre-/post-migration raw supply across the tested supply and decimal combinations.
+- Both profiles select the FixedBps100 DAMM v2 fee tier, zero DBC migration fee, QuoteToken collection, intended exponential schedule and 50/50 permanent LP settings.
 
-1. Blitz SDK migrationQuoteThreshold exactly 30,000,000,000 lamports.
-2. Titan SDK migrationQuoteThreshold exactly 85,000,000,000 lamports.
-3. SDK getPercentageSupplyOnMigration returns 20% for both primary 16× profiles.
-4. Blitz supply variants and each supported decimal choice preserve the requested raw supply, decimal, curve and exact quote threshold.
-5. Titan rejects any supply other than one billion.
-6. SDK output selects FixedBps100 for DAMM v2, zero DBC migration fee, 50/50 LP split and the reviewed DBC fee schedule.
+The Devnet verifier fetches each PoolConfig from Meteora and compares fee claimer, quote mint, migration-fee option, quote threshold, start/migration prices, base-token migration threshold, raw supply, decimals and every liquidity curve point against a fresh SDK build. The public API also checks the configured Blitz profile. A documentation value or builder-only test is not evidence of an on-chain match.
 
-The on-chain Devnet verifier decodes the PoolConfig and compares its quote threshold, starting/migration prices, every non-empty curve point, token decimals, raw supply and fee settings against a freshly generated SDK profile. The API verifier independently computes FDV from decoded Q64.64 prices. A documentation target or builder-only unit test is not an on-chain match.
+## 6. Devnet certification scope
 
-## 6. Devnet certification profile
+Stage 1 creates or recovers both Blitz and Titan Devnet PoolConfigs for one billion tokens at six decimals. The full token creation, buy/sell, fee-claim and live pool/API/candles lifecycle currently runs on Blitz. Titan receives independent on-chain PoolConfig verification; a separate Titan token/pool buy-sell/API lifecycle remains a release gate.
 
-The separate Stage 1 workflow tests the primary Blitz profile using one billion SPL tokens at six decimals. It creates or recovers a Devnet PoolConfig, launches a real test token with an atomic first buy, executes a follow-up buy and sell, claims partner and creator quote fees, validates live pool/detail/candles APIs, and constructs—but does not submit—a DAMM v2 migration transaction.
+The Blitz lifecycle uses an atomic 0.005 Devnet SOL first buy, a 0.005 Devnet SOL follow-up buy, a sell, partner/creator fee claims, live pool/detail/candles API checks and a constructed-but-not-submitted DAMM v2 migration transaction. The pool must remain below the SDK-derived 14.617236932 SOL quote-reserve threshold. The workflow requires at least 0.05 Devnet SOL.
 
-The workflow uses 0.005 Devnet SOL for its atomic buy and another 0.005 Devnet SOL for the follow-up buy. It requires at least 0.05 Devnet SOL. Devnet tokens have no Mainnet value; no Mainnet transaction or custom Rust program deployment is part of Stage 1.
-
-The previous 35 SOL quote-threshold test PoolConfig is superseded and must not be reused for the new 30 SOL profile. The recovery logic skips any recognized older or other-tier config and creates/verifies the requested exact profile; it does not reuse a pool tied to a different config. This workflow fully exercises Blitz; Titan receives independent on-chain config verification but not yet a Titan token/pool trading lifecycle.
-
-A STAGE 1 PASSED record appears in /coins only after on-chain lifecycle, API/candle, lint, typecheck, tests and production build all pass. The public record remains labelled Devnet/Test Only after Mainnet is later activated.
+The previous Devnet test config with a 35 SOL quote-reserve threshold is superseded. It is not the 35 SOL Blitz FDV target, and it must not be reused as the new profile.
 
 ## 7. Mainnet release gates
 
-Mainnet remains disabled until all of the following have been separately completed and reviewed:
+Mainnet remains disabled until:
 
-1. The 30 SOL Blitz Devnet profile passes the full workflow and its genuine transaction proof appears in /coins.
-2. The 85 SOL Titan SDK profile and separate on-chain Devnet PoolConfig pass exact verification. A Titan token/pool buy-sell/API lifecycle certification remains a separate required test before Mainnet.
-3. Blitz custom supplies are tested at the minimum valid supply, a representative middle supply and the one-billion maximum for every supported decimal selection. Each test verifies its own immutable PoolConfig on-chain.
-4. Mainnet PoolConfigs are independently initialized and decoded. Exact SDK parameters, curve points, decimals, supplies and fee settings must match the reviewed profiles.
-5. DAMM v2 migration is exercised on Devnet to inspect actual LP position NFTs/escrows, fee ownership and lock state. The current Stage 1 workflow only builds the migration transaction; it does not submit it.
-6. Browser wallet transactions are correctly simulated and signed by the connected wallet. Creator/partner claims and resulting balance deltas are verified.
-7. Security, dependency, deployment and device/browser checks pass, followed by explicit operator approval.
+1. Blitz passes the full funded Devnet lifecycle and its genuine proof appears on `/coins`.
+2. Titan passes exact SDK builder tests and separate on-chain Devnet PoolConfig verification, then its own token/pool trading/API lifecycle test.
+3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
+4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
+5. DAMM v2 migration is exercised on Devnet and actual position NFTs/escrows, fee ownership and permanent-lock state are inspected.
+6. Browser wallet transactions are simulated, signed and receipt-verified before enabling public launch/trade/claim controls.
+7. Security, dependency, deployment and device/browser checks pass, followed by separate operator approval.
 
-Until those gates pass, keep ACTIVE_CLUSTER = 'devnet', MAINNET_DBC_CONFIG = '', and public launch, trading, claims and migration signing disabled.
+Until then keep `ACTIVE_CLUSTER = 'devnet'`, `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''`. No Mainnet transactions or custom Rust program deployment are part of Stage 1.
 
-## 8. Official Meteora references
+## 8. Official references
 
-- [Dynamic Bonding Curve program](https://github.com/MeteoraAg/dynamic-bonding-curve)
-- [Dynamic Bonding Curve SDK](https://github.com/MeteoraAg/dynamic-bonding-curve-sdk)
+- [Meteora DBC SDK](https://github.com/MeteoraAg/dynamic-bonding-curve-sdk)
+- [SDK token decimals and validators](https://github.com/MeteoraAg/dynamic-bonding-curve-sdk/blob/main/packages/dynamic-bonding-curve/src/types.ts)
+- [SDK market-cap curve builder](https://github.com/MeteoraAg/dynamic-bonding-curve-sdk/blob/main/packages/dynamic-bonding-curve/src/helpers/buildCurve.ts)
 - [Meteora DBC configuration documentation](https://docs.meteora.ag/developer-guides/dynamic-bonding-curve/dbc-configuration)
-- [Meteora DBC developer documentation](https://docs.meteora.ag/developer-guides/dynamic-bonding-curve)

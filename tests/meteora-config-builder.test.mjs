@@ -18,7 +18,7 @@ test('Meteora SDK derives the 28-to-85 SOL Titan FDV pair', () => {
   assert.equal(built.initialMarketCapSol.toString(), '28');
   assert.equal(built.migrationMarketCapSol.toString(), '85');
   assert.equal(built.config.migrationQuoteThreshold.toString(), '30995538807');
-  assert.equal(built.migrationSupplyPercent, 20);
+  assert.ok(Math.abs(built.migrationSupplyPercent - 41.76353409424863) < 1e-12);
 });
 
 test('Blitz supports creator-selected supplies and Meteora-supported decimals 6 through 9', () => {
@@ -30,17 +30,17 @@ test('Blitz supports creator-selected supplies and Meteora-supported decimals 6 
       assert.equal(built.config.tokenSupply.preMigrationTokenSupply.toString(), expectedRaw.toString());
       assert.equal(built.config.tokenSupply.postMigrationTokenSupply.toString(), expectedRaw.toString());
       assert.equal(built.config.migrationQuoteThreshold.toString(), '14617236932');
-      assert.equal(built.migrationSupplyPercent, 20);
+      assert.ok(Math.abs(built.migrationSupplyPercent - 36.46533977298574) < 1e-12);
     }
   }
 });
 
-test('Titan retains the exact 85 SOL threshold at every Meteora-supported decimal choice', () => {
+test('Titan retains the exact SDK-derived quote threshold at every Meteora-supported decimal choice', () => {
   for (const tokenDecimals of [6, 7, 8, 9]) {
     const built = buildWelpCurveConfig({ tier: 'titan', totalTokenSupply: 1_000_000_000, tokenDecimals });
     assert.equal(built.config.migrationQuoteThreshold.toString(), '30995538807');
     assert.equal(built.config.tokenDecimal, tokenDecimals);
-    assert.equal(built.migrationSupplyPercent, 20);
+    assert.ok(Math.abs(built.migrationSupplyPercent - 36.46533977298574) < 1e-12);
   }
 });
 

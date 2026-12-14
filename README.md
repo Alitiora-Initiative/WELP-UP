@@ -53,23 +53,23 @@ Only after all lifecycle, API, lint, TypeScript, test and production-build check
 
 
 
-The Stage 1 Devnet harness now exercises the Blitz 16× curve pair with one billion SPL tokens at six decimals: 9.375 SOL initial FDV, 150 SOL migration FDV and an SDK-derived 30 SOL quote-reserve threshold. The SDK builder's threshold is checked exactly; code must not manually overwrite it.
+The original tier specification is preserved: **Blitz** uses 18 SOL initial FDV and 35 SOL migration FDV with creator-selected positive whole-token supply up to one billion; **Titan** uses 28 SOL initial FDV and 85 SOL migration FDV with fixed one-billion supply.
 
 
 
-The intended tiers are Blitz (30 SOL quote reserve; 9.375 to 150 SOL FDV; creator-selected positive supply up to 1B) and Titan (85 SOL quote reserve; 26.5625 to 425 SOL FDV; fixed 1B supply). Meteora DBC base-token decimals are 6, 7, 8 or 9. SOL/WSOL quote decimals are 9.
+Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SDK `buildCurveWithMarketCap` derives **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. The migration-supply shares are approximately 41.7635% for Blitz and 36.4653% for Titan. These are calculated outputs, not values manually overwritten into the config.
 
 
 
-With zero DBC migration fee, no vesting and no leftover supply, both primary market-cap pairs yield a 20% migration token-supply share (80% curve sale / 20% DAMM v2 migration). This is separate from the intended 50/50 permanently locked partner/creator LP allocation.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio previews the tier/supply/decimal selection; per-launch config provisioning and public launch signing remain disabled.
 
 
 
-The immutable PoolConfig encodes token supply and decimals. Each distinct creator-selected Blitz supply/decimal profile therefore requires a matching PoolConfig and an additional account-rent estimate. Creator Studio currently presents a preview; per-launch config provisioning and public launch signing remain disabled. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK assertions, Devnet gates and Mainnet release requirements.
+Shared economics: 0.01 SOL pool-creation fee (10% protocol / 90% partner), 20% exponential DBC fee over 120 one-slot periods with reduction factor 247 (approximately 0.9945% at period 120), QuoteToken fee collection, 50/50 split of remaining post-protocol DBC fees, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
 
 
 
-The shared intended economics include a 0.01 SOL pool-creation fee (90/10 partner/protocol basis), a 20% exponential DBC fee decaying over 120 one-slot periods with factor 247 (approximately 0.9945% at period 120), QuoteToken fee collection, a 50/50 split of the post-protocol DBC trading fee, and the FixedBps100 (1.00%) DAMM v2 fee option. Mainnet remains disabled.
+See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet remains disabled.
 
 ## Directory and responsive behaviour
 
