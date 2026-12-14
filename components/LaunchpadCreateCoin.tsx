@@ -145,6 +145,7 @@ export function LaunchpadCreateCoin() {
               role="button"
               tabIndex={0}
               aria-label="Choose a token logo"
+              aria-describedby="wl-logo-help"
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
             >
               {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
