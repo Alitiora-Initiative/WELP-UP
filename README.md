@@ -43,9 +43,7 @@ PINATA_JWT=
 
 Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 
-- `ACTIVE_CLUSTER` currently selects `devnet`.
-- `DEVNET_DBC_CONFIG` and `MAINNET_DBC_CONFIG` are public PoolConfig addresses and must be independently verified for their respective clusters.
-- `PARTNER_FEE_CLAIMER` is a public address. It is not a private key.
+After both tier configs are verified, the operator-only lifecycle creates a Blitz test SPL token with an atomic **0.005 SOL** first buy, performs a **0.005 SOL** follow-up `swap2` buy, sells 10% of the available test-token balance, verifies partner and creator quote-fee claims, checks live `/api/pools`, `/api/pools/[mint]` and `/api/pools/[mint]/candles` data, and independently checks spot price, FDV and quote-reserve progress. It constructs a DAMM v2 migration transaction for validation but **does not submit migration**; the Blitz test pool must remain below the **30 SOL** quote-reserve threshold. Titan PoolConfig is independently created/recovered and verified on-chain; its full pool/trading/API lifecycle remains a separate release gate.
 
 Do not add a wallet private key, seed phrase or Helius credential to browser-visible environment variables.
 
@@ -53,28 +51,27 @@ Do not add a wallet private key, seed phrase or Helius credential to browser-vis
 
 Requirements: Node.js 24+ and npm.
 
-```bash
-npm ci
-npm run dev
-```
 
-Quality checks:
 
-```bash
-npm run lint
-npm run typecheck
-npm run test:launchpad-contract
-npm run test:meteora-dbc
-npm run test:launchpad-directory
-npm run test:launchpad-economics
-npm run test:launchpad-metadata
-npm run test:meteora-config-builder
-npm run test:meteora-wallet
-npm run test:solana-rpc-compat
-npm run build
-```
+The original tier specification is preserved: **Blitz** uses 18 SOL initial FDV and 35 SOL migration FDV with creator-selected positive whole-token supply up to one billion; **Titan** uses 28 SOL initial FDV and 85 SOL migration FDV with fixed one-billion supply.
 
-Useful operator scripts:
+
+
+Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SDK `buildCurveWithMarketCap` derives **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. The migration-supply shares are approximately 41.7635% for Blitz and 36.4653% for Titan. These are calculated outputs, not values manually overwritten into the config.
+
+
+
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio previews the tier/supply/decimal selection; per-launch config provisioning and public launch signing remain disabled.
+
+
+
+The builder derives the 20% to 100 bps fee schedule with Meteora `getFeeSchedulerParams`, then verifies the terminal whole-bps result with `calculateFeeSchedulerEndingBaseFeeBps`. The on-chain verifier compares the decoded fee fields to a fresh SDK build; it does not assume a reduction factor from documentation.
+
+Shared economics: 0.01 SOL pool-creation fee (10% protocol / 90% partner), 20% exponential DBC fee over 120 one-slot periods with the SDK-derived reduction factor 246 (approximately 1.0068% raw; floored to 100 bps by the SDK), QuoteToken fee collection, 50/50 split of remaining post-protocol DBC fees, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
+
+
+
+See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet remains disabled.
 
 - `npm run launchpad:init` — inspect/prepare the configured Meteora DBC config through the documented operator flow.
 - `npm run launchpad:devnet-e2e` — run the explicitly configured Devnet lifecycle certification.

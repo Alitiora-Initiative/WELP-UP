@@ -16,6 +16,7 @@ export async function GET() {
           quoteMint: snapshot.config.quoteMint,
           feeClaimer: snapshot.config.feeClaimer,
           migrationOption: snapshot.config.migrationOption,
+          migrationFeeOption: snapshot.config.migrationFeeOption,
           tokenType: snapshot.config.tokenType,
           tokenDecimals: snapshot.config.tokenDecimals,
           fixedTokenSupplyFlag: snapshot.config.fixedTokenSupplyFlag,

@@ -34,26 +34,32 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   const config = read('src/config/launchpad.ts');
   const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
   assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
+  const devnetTitanConfig = config.match(/export const DEVNET_TITAN_DBC_CONFIG = '([^']*)'/);
+  assert.ok(devnetTitanConfig, 'DEVNET_TITAN_DBC_CONFIG must remain a public cluster-specific constant');
+  assert.ok(devnetTitanConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetTitanConfig[1]));
   assert.ok(
     devnetConfig[1] === '' || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(devnetConfig[1]),
     'DEVNET_DBC_CONFIG must be empty before certification or a valid Base58 public key afterwards',
   );
   assert.match(config, /export const MAINNET_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
+  assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
   assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
   assert.match(config, /export function getActiveDbcConfig/);
+  assert.match(config, /export function getDbcConfigForTier/);
   assert.match(config, /export function getRpcUrl/);
   assert.doesNotMatch(config, /NEXT_PUBLIC_SOLANA_RPC_URL|process\.env\.SOLANA_RPC_URL/);
   assert.match(config, /tokenSupply: '1000000000'/);
   assert.match(config, /tokenDecimals: 6/);
-  assert.match(config, /migrationQuoteThresholdLamports: '35000000000'/);
+  assert.match(config, /migrationQuoteThresholdLamports: '14617236932'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
-  assert.match(config, /graduationMarketCapTargetSol: '128[.]5243'/);
+  assert.match(config, /graduationMarketCapTargetSol: '35'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
   assert.match(config, /initialFeeBps: 2000/);
   assert.match(config, /steadyFeeBps: 100/);
   assert.match(config, /exponentialFeeSlots: 120/);
-  assert.match(config, /exponentialReductionFactor: 247/);
+  assert.match(config, /exponentialReductionFactor: 246/);
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
@@ -204,9 +210,11 @@ test('Stage 1 recovers a previously created PoolConfig before creating another',
   assert.match(e2e, /getSignaturesForAddress/);
   assert.match(e2e, /POOL_CONFIG_ACCOUNT_DISCRIMINATOR/);
   assert.match(e2e, /findRecentVerifiedDbcConfig/);
-  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress\)/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredAddress, 'blitz'\)/);
+  assert.match(e2e, /createOrRecoverDbcConfig\(connection, payer, configuredTitanAddress, 'titan'\)/);
+  assert.match(e2e, /assertWelpPoolConfig/);
   assert.ok(
-    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client)')
+    e2e.indexOf('findRecentVerifiedDbcConfig(connection, payer, client, tier)')
       < e2e.indexOf('client.partner.createConfig2({'),
     'the recent-transaction recovery check must run before creating a new PoolConfig',
   );
@@ -235,11 +243,14 @@ test('Stage 1 recovers a confirmed pool before creating a duplicate and retries 
 });
 
 
-test('Stage 1 certification preserves unrelated Git branches', () => {
-
+test('Stage 1 certification updates only the branch selected for the workflow run', () => {
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
-  assert.match(workflow, /Remote branches were preserved/);
+  assert.match(workflow, /ref: \$\{\{ github\.ref \}\}/);
+  assert.match(workflow, /TARGET_BRANCH: \$\{\{ github\.ref_name \}\}/);
+  assert.match(workflow, /Only the selected workflow branch was updated; main and other branches were not changed/);
+  assert.match(workflow, /git push origin "HEAD:refs\/heads\/\$TARGET_BRANCH"/);
   assert.doesNotMatch(workflow, /git push origin --delete/);
+  assert.doesNotMatch(workflow, /git push origin main:main/);
 });
 
 
@@ -253,7 +264,7 @@ test('coins directory labels Devnet assets and shows only passed, on-chain certi
   assert.match(coins, /record\.migrationSubmitted === false/);
   assert.match(coins, /STAGE 1 PASSED/);
   assert.match(coins, /\?cluster=devnet/);
-  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to main/);
+  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
   assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
   assert.match(workflow, /public\/launchpad\/devnet-certifications\.json/);
   assert.match(workflow, /status: 'passed'/);
@@ -288,7 +299,7 @@ test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () 
   assert.doesNotMatch(health, /launchpadRpc|getLaunchpadConfigSnapshot|HELIUS_API_KEY|HELIUS_RPC_URL/i);
 
   const stepStart = workflow.indexOf('      - name: Verify live pool APIs and generated candles');
-  const stepEnd = workflow.indexOf('      - name: Commit verified Devnet PoolConfig and public Devnet test record to main', stepStart);
+  const stepEnd = workflow.indexOf('      - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch', stepStart);
   assert.ok(stepStart >= 0 && stepEnd > stepStart, 'API verification workflow step must exist');
   const step = workflow.slice(stepStart, stepEnd);
   const readinessStart = step.indexOf('# Readiness must only prove');
@@ -300,4 +311,28 @@ test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () 
   assert.match(step, /welp-config-status\.json/);
   assert.match(step, /Next\.js server log/);
   assert.match(step, /fetch_checked_api "http:\/\/127\.0\.0\.1:3000\/api\/pools"/);
+});
+
+test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and supported decimals', () => {
+  const tiers = read('docs/LAUNCH_TIERS.md');
+  const readme = read('README.md');
+  const meteora = read('docs/METEORA_DBC_INTEGRATION.md');
+  const builder = read('lib/launchpad/meteora-config.ts');
+  const apiVerifier = read('lib/server/launchpad-config.ts');
+  const config = read('src/config/launchpad.ts');
+  assert.match(tiers, /Blitz[\s\S]*18 SOL[\s\S]*35 SOL[\s\S]*14\.617236932 SOL/);
+  assert.match(tiers, /Titan[\s\S]*28 SOL[\s\S]*85 SOL[\s\S]*30\.995538807 SOL/);
+  assert.match(tiers, /6, 7, 8 or 9/);
+  assert.match(tiers, /separate immutable PoolConfig/i);
+  assert.match(builder, /getPercentageSupplyOnMigration/);
+  assert.match(apiVerifier, /getMigrationThresholdPrice/);
+  assert.match(apiVerifier, /getMigrationBaseToken/);
+  assert.match(apiVerifier, /getSdkBlitzConfigMismatches/);
+  assert.doesNotMatch(builder, /config\.migrationQuoteThreshold\s*=/);
+  assert.match(readme, /docs\/LAUNCH_TIERS\.md/);
+  assert.match(meteora, /14[.]617236932 SOL/);
+  assert.match(builder, /getFeeSchedulerParams/);
+  assert.match(builder, /calculateFeeSchedulerEndingBaseFeeBps/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /MAINNET_DBC_CONFIG = ''/);
 });

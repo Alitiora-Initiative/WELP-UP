@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "certifications": [
+    {
+      "status": "passed",
+      "network": "devnet",
+      "certifiedAt": "2026-12-14T12:45:30.287Z",
+      "poolConfigAddress": "B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84",
+      "titanPoolConfigAddress": "FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC",
+      "tierProfiles": {
+        "blitz": {
+          "initialMarketCapSol": "18",
+          "migrationMarketCapSol": "35",
+          "migrationQuoteThresholdLamports": "14617236932",
+          "migrationSupplyPercent": 41.76353409424863,
+          "totalTokenSupply": "1000000000",
+          "tokenDecimals": 6
+        },
+        "titan": {
+          "initialMarketCapSol": "28",
+          "migrationMarketCapSol": "85",
+          "migrationQuoteThresholdLamports": "30995538807",
+          "migrationSupplyPercent": 36.46533977298574,
+          "totalTokenSupply": "1000000000",
+          "tokenDecimals": 6
+        }
+      },
+      "payerAddress": "GhCXCeZN1PyaEdCr7TJSrjy1UGds5PzHy94WzbHs3mxr",
+      "token": {
+        "name": "WELP Devnet Stage 1",
+        "symbol": "WELPTEST",
+        "mint": "4KGNdXZy33gzHWEgD5zFdnEFoBoi5nrTUug7HZSQVr5G"
+      },
+      "poolAddress": "CeaKsrWvQUbmrhLF7gNLGefGYxjSEy1sLMLN1vQaZciQ",
+      "transactions": {
+        "configCreation": "5cegiFCtTTKdJ9DC6eTPY7StGV2qAZ4QEEycEzeD31R8Dbm9WmC6azXtGZw7Zf6ybjg8KtyrbAhDnAmrH3L73uWR",
+        "titanConfigCreation": "5uXmwarFGrTDubCbukgJJz13JCjhAAzd8LqqX7dQ4u7hN3FWqz2XiFGiQsfGCYR6TQ3YRKEVUwiV8HvKjvU5eDAn",
+        "createPoolAndFirstBuy": "2LSyM9EScgakKhQrsebnFfZVAdtFe1zwxbC6o6VCYGdj3zK44Mn2w5JYq3DYkFLatFXx8vm6YEzUUKfNooouMs2Y",
+        "followUpBuy": "4Tg24Hm7GqBQkuTGPnzXJUq8YLtH5mA7D2zP1r1dr52YaVokMr51irdaoqAorJe8sJ2HRsRw5hGHCUF78G2iroeG",
+        "sell": "26WvPdj9HC8f9ebCBLUhzjzZi5ajAsP7ppGQ7piwjsS92prTM5u6vG8BsMxDEkiPZtJvhvHdBzHgApf1Mx8TACnb",
+        "partnerFeeClaim": "ybFepiRt4BSnntuBEQAsLgMjZyUfTddEpnLUsv43aBM1KkKayJvkAZZRpT9Zh4hqU1oP5BGa7HiB1hvrtbcYFoM",
+        "creatorFeeClaim": "4B8mCp2UQVQKrocvZfyHeDWmg7wbGa8x1rZwLSGa7BNKcs9qQ5KMSdpUWDb6oGRqAiLXZg58yUSbWtktiMM2zVKL"
+      },
+      "migrationSubmitted": false
+    },
+    {
+      "status": "passed",
+      "network": "devnet",
+      "certifiedAt": "2026-12-14T11:10:28.083Z",
+      "poolConfigAddress": "G5KJkM5DpTQuoStqSjT5RjCUtYCpFMZf3oD1d3PNJVn4",
+      "payerAddress": "GhCXCeZN1PyaEdCr7TJSrjy1UGds5PzHy94WzbHs3mxr",
+      "token": {
+        "name": "WELP Devnet Stage 1",
+        "symbol": "WELPTEST",
+        "mint": "FKh4AKAWkX6SSKw6xVbbHRewRohJzYku4AzXANLb3pET"
+      },
+      "poolAddress": "4GsafbSncmkpcU9kXTcxLoPAvT2YoH6demhrqbUd8xgi",
+      "transactions": {
+        "configCreation": "SNoUZjhcPVqvcJa59Z2B3NpNnVghim34Jg75TMvvaupk4S82fvbMb1VsRs6Xwp3sdFcwCneLUmPgzxpM5qiVzK4",
+        "createPoolAndFirstBuy": "3ChNMYHKgRREx9KGeWGGiUogaFdARVhtGY27dEHxPZHQ5y8qUUZQgcA6occ5naXbi3bD11g11woo7Ha7pgnKrahk",
+        "followUpBuy": "4YPg2JYLSuBfwYhLS3WZDUb6GgFdRn2cSkreeQT3XcVjwtJnv6sJNPPpf4Drf7NbKRbd6cCYJJstKUEiZbBbdQi4",
+        "sell": "5p5p4vuS5yi5jFoBGGxiq7MK5sJBmJrmefixEnypKVxrRXW7sPeATJgfLATUDP3TDruqB92o9XUqTYYGhTNbYrMB",
+        "partnerFeeClaim": "2enUTMe1xZhYDoonboUsDeRqFCeXG7PSihbuDED2n9BR2T328pVFoh3D8jdHXC7aMzRaUFyw8vN4TDLaYTmXgbN7",
+        "creatorFeeClaim": "3aaH7PKRmgo3oaAkd61ndmRCfm22bjtFXqLAaG6bLCmx6ikqD6eXuQvJeZkkz2ZfwkFeH9zHhPjDntS6DzTeDNdu"
+      },
+      "migrationSubmitted": false
+    }
+  ]
+}
