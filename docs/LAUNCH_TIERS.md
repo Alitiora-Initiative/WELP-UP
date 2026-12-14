@@ -64,7 +64,7 @@ The separate Stage 1 workflow tests the primary Blitz profile using one billion 
 
 The workflow uses 0.005 Devnet SOL for its atomic buy and another 0.005 Devnet SOL for the follow-up buy. It requires at least 0.05 Devnet SOL. Devnet tokens have no Mainnet value; no Mainnet transaction or custom Rust program deployment is part of Stage 1.
 
-The previous 35 SOL quote-threshold test PoolConfig is superseded and must not be reused for the new 30 SOL profile. The recovery logic skips that known old profile and creates/verifies a replacement; it does not reuse the old test pool because that pool belongs to a different config.
+The previous 35 SOL quote-threshold test PoolConfig is superseded and must not be reused for the new 30 SOL profile. The recovery logic skips any recognized older or other-tier config and creates/verifies the requested exact profile; it does not reuse a pool tied to a different config. This workflow fully exercises Blitz; Titan receives independent on-chain config verification but not yet a Titan token/pool trading lifecycle.
 
 A STAGE 1 PASSED record appears in /coins only after on-chain lifecycle, API/candle, lint, typecheck, tests and production build all pass. The public record remains labelled Devnet/Test Only after Mainnet is later activated.
 
@@ -73,7 +73,7 @@ A STAGE 1 PASSED record appears in /coins only after on-chain lifecycle, API/can
 Mainnet remains disabled until all of the following have been separately completed and reviewed:
 
 1. The 30 SOL Blitz Devnet profile passes the full workflow and its genuine transaction proof appears in /coins.
-2. The 85 SOL Titan profile independently passes SDK unit tests and a Devnet config/pool/API lifecycle test.
+2. The 85 SOL Titan SDK profile and separate on-chain Devnet PoolConfig pass exact verification. A Titan token/pool buy-sell/API lifecycle certification remains a separate required test before Mainnet.
 3. Blitz custom supplies are tested at the minimum valid supply, a representative middle supply and the one-billion maximum for every supported decimal selection. Each test verifies its own immutable PoolConfig on-chain.
 4. Mainnet PoolConfigs are independently initialized and decoded. Exact SDK parameters, curve points, decimals, supplies and fee settings must match the reviewed profiles.
 5. DAMM v2 migration is exercised on Devnet to inspect actual LP position NFTs/escrows, fee ownership and lock state. The current Stage 1 workflow only builds the migration transaction; it does not submit it.
