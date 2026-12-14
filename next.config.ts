@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const retiredRoutes = [
+  '/dashboard',
   '/markets',
   '/signals',
   '/swap',
@@ -20,18 +21,23 @@ const retiredRoutes = [
   '/referral',
   '/token-explorer',
   '/support',
+  '/leaderboard',
+  '/activity',
 ];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  turbopack: {
-    root: process.cwd(),
-  },
+  turbopack: { root: process.cwd() },
   async redirects() {
     return retiredRoutes.map((source) => ({
       source,
-      destination: source === '/markets' || source === '/signals' || source === '/token-explorer' ? '/coins' : '/',
+      destination:
+        source === '/markets' || source === '/signals' || source === '/token-explorer' || source === '/leaderboard'
+          ? '/coins'
+          : source === '/profile' || source === '/activity'
+            ? '/portfolio'
+            : '/',
       permanent: true,
     }));
   },
