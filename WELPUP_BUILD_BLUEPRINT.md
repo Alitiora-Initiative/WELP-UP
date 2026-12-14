@@ -25,7 +25,7 @@
 6. Parse trades from confirmed transaction data and reconcile vault token-balance deltas.
 7. Keep migrated DAMM v2 position and liquidity-lock status unverified until the resulting accounts are decoded.
 8. Keep wallet signing user initiated and tied to the active network.
-9. Do not add server-side signing keys, seed phrases, delegated execution, AI analysis or vault custody to this product.
+9. Keep all transaction actions disabled until their individual release gates pass.
 10. Fail closed when RPC, configuration, transaction simulation or account verification is unavailable.
 
 ## Future transaction contract
