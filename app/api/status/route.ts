@@ -46,7 +46,7 @@ export async function GET() {
     {
       name: 'Wallet transactions',
       state: 'Devnet only',
-      detail: 'Creator config/pool creation, DBC swaps and eligible DBC fee claims are restricted to connected Devnet wallets. Mainnet signing remains disabled.',
+      detail: 'Creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet. Mainnet signing remains disabled.',
     },
     {
       name: 'DAMM v2 migration and LP lock',

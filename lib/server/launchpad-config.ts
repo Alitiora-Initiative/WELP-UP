@@ -66,7 +66,7 @@ export type LaunchpadConfigSnapshot =
     };
 
 const transactionBlockers = [
-  'Browser wallet launch, buy/sell and fee-claim actions remain disabled until their signed transactions have passed the complete Devnet lifecycle for this exact tier.',
+  'Mainnet launch, swap and fee-claim transactions remain disabled. The passed Blitz/Titan operator-run Devnet receipts are test-network evidence only and do not authorize Mainnet activation.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
 ];
 
