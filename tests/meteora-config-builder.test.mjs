@@ -39,3 +39,13 @@ test('WELP DBC builder allocates quote-token trading fees 50/50 and configures D
   assert.equal(config.tokenSupply.preMigrationTokenSupply.toString(), '1000000000000000');
   assert.equal(config.tokenSupply.postMigrationTokenSupply.toString(), '1000000000000000');
 });
+
+test('WELP DBC builder reserves base-token migration inventory without changing the 35 SOL quote trigger', () => {
+  const { config } = buildWelpCurveConfig();
+  const migrationBase = BigInt(config.migrationBaseThreshold.toString());
+  const preMigrationSupply = BigInt(config.tokenSupply.preMigrationTokenSupply.toString());
+
+  assert.ok(migrationBase > 0n, 'Meteora curve builder must include its base-token migration reserve');
+  assert.ok(migrationBase < preMigrationSupply, 'migration base reserve must fit inside the fixed pre-migration supply');
+  assert.equal(config.migrationQuoteThreshold.toString(), '35000000000', 'graduation trigger remains exactly 35 SOL of quote reserve');
+});
