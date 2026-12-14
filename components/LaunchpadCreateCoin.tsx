@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowUpRight, CheckCircle2, FileImage, UploadCloud } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
