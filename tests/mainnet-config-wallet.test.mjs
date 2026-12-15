@@ -25,7 +25,7 @@ test('Mainnet wallet approval is isolated from the active Devnet application', (
   assert.match(rewards, /MainnetConfigApproval/);
 });
 
-test('Mainnet transaction preparation requires the exact Trust Wallet address and matching chain', () => {
+test('Mainnet transaction preparation requires the exact partner wallet address and matching chain', () => {
   assert.match(transactions, /session\.chain !== 'solana:mainnet'/);
   assert.match(transactions, /session\.account\.address !== PARTNER_FEE_CLAIMER/);
   assert.match(transactions, /expectedWalletAddress: PARTNER_FEE_CLAIMER/);
@@ -55,10 +55,12 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /sendRawTransaction/);
   assert.match(transactions, /confirmTransaction/);
   assert.match(transactions, /getPoolConfig\(configAddress\)/);
-  assert.match(component, /Open Trust Wallet to review & confirm/);
+  assert.match(component, /Review & confirm in wallet/);
   assert.match(component, /solana:signTransaction/);
   assert.match(component, /link\.trustwallet\.com\/open_url/);
-  assert.match(component, /Open WELP-UP in Trust Wallet/);
+  assert.match(component, /openInMobileWallet/);
+  assert.match(component, /link\\.metamask\\.io\\/dapp/);
+  assert.match(component, /backpack\\.app\\/ul\\/v1\\/browse/);
   assert.match(component, /PoolConfig rent/);
   assert.match(component, /Network transaction fee/);
   assert.match(component, /Total debit now/);
@@ -76,13 +78,15 @@ test('Mainnet config initialization is not a launch or a Mainnet cluster activat
   assert.match(workflow, /npm run test:mainnet-config-wallet/);
 });
 
-test('Trust Wallet mobile deep link returns to Rewards and requests an in-app connection approval', () => {
-  assert.match(component, /returnUrl\.searchParams\.set\('welp_wallet_connect', 'trust'\)/);
-  assert.match(component, /returnUrl\.searchParams\.get\('welp_wallet_connect'\) === 'trust'/);
-  assert.match(component, /wallets\.find\(\(wallet\) => wallet\.name\.toLowerCase\(\)\.includes\('trust'\)\)/);
-  assert.match(component, /dispatchConnect\(trustWallet\)/);
-  assert.match(component, /returnUrl\.searchParams\.delete\('welp_wallet_connect'\)/);
-  assert.match(component, /Approve the connection request in Trust Wallet, then return here/);
-  assert.match(component, /Trust Wallet is connected/);
-  assert.match(component, /trustAutoConnectAttempted\.current = true/);
+test('mobile wallet deep links return to Rewards and request in-app connection approval', () => {
+  assert.match(component, /welp_wallet_connect/);
+  assert.match(component, /requestedWallet/);
+  assert.match(component, /mobileAutoConnectAttempted\.current = true/);
+  assert.match(component, /Approve the connection request in your wallet, then return here/);
+  assert.match(component, /Your wallet is connected/);
+  assert.match(component, /openInMobileWallet\('phantom'\)/);
+  assert.match(component, /openInMobileWallet\('solflare'\)/);
+  assert.match(component, /openInMobileWallet\('trust'\)/);
+  assert.match(component, /openInMobileWallet\('metamask'\)/);
+  assert.match(component, /openInMobileWallet\('backpack'\)/);
 });
