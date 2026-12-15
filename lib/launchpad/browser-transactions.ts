@@ -182,7 +182,14 @@ export function assertConfigMatchesSelection(
   creator: PublicKey,
 ): asserts config is NonNullable<typeof config> {
   if (!config) throw new Error('Meteora could not read the selected PoolConfig from the selected Solana RPC.');
-  const expected = buildWelpCurveConfig(input).config;
+  const actualPoolCreationFeeLamports = BigInt(config.poolCreationFee.toString());
+  if (actualPoolCreationFeeLamports !== 1_000_000n && actualPoolCreationFeeLamports !== 10_000_000n) {
+    throw new Error('The selected PoolConfig uses an unsupported pool-creation fee. New WELP configs use 0.001 SOL; only the already-certified 0.01 SOL Devnet profile is accepted as legacy.');
+  }
+  const expected = buildWelpCurveConfig({
+    ...input,
+    poolCreationFeeSol: Number(actualPoolCreationFeeLamports) / 1_000_000_000,
+  }).config;
   const expectedSupply = expected.tokenSupply;
   if (!expectedSupply) throw new Error('The SDK did not provide fixed-supply parameters.');
   if (!config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))) {
@@ -213,7 +220,7 @@ export function assertConfigMatchesSelection(
     throw new Error('The selected PoolConfig quote-reserve graduation threshold does not match the selected tier.');
   }
   if (
-    config.poolCreationFee.toString() !== '10000000'
+    config.poolCreationFee.toString() !== actualPoolCreationFeeLamports.toString()
     || config.creatorTradingFeePercentage !== 50
     || config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential
     || config.poolFees.baseFee.firstFactor !== 120
