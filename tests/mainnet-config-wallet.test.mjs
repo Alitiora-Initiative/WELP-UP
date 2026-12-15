@@ -118,6 +118,7 @@ test('Mainnet initializer respects creator-selected Blitz supply and anti-sniper
 
 test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the browser public RPC', () => {
   const proxy = read('app/api/mainnet-config/rpc/route.ts');
+  const policy = read('lib/server/mainnet-config-rpc-policy.ts');
   assert.match(transactions, /new URL\('\/api\/mainnet-config\/rpc', window\.location\.origin\)/);
   assert.doesNotMatch(transactions, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(proxy, /launchpadRpc<unknown>\(body\.method, params, 20_000\)/);
@@ -126,7 +127,12 @@ test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the bro
   assert.match(proxy, /MAX_REQUEST_BODY_BYTES/);
   assert.match(proxy, /PARTNER_FEE_CLAIMER/);
   assert.match(proxy, /METEORA_DBC_PROGRAM_ID/);
-  assert.match(proxy, /transaction\.feePayer\?\.toBase58\(\) !== PARTNER_FEE_CLAIMER/);
-  assert.match(proxy, /transaction\.verifySignatures\(true\)/);
+  assert.match(proxy, /validateMainnetConfigRpcRequest/);
+  assert.match(policy, /CREATE_CONFIG2_DISCRIMINATOR/);
+  assert.match(policy, /transaction\.feePayer\?\.equals\(payer\)/);
+  assert.match(policy, /transaction\.verifySignatures\(true\)/);
+  assert.match(policy, /MAX_COMPUTE_UNITS = 1_000_000/);
+  assert.match(policy, /keys\.length !== 8/);
+  assert.match(policy, /preflight enabled/);
   assert.match(proxy, /Too many WELP Admin RPC requests/);
 });
