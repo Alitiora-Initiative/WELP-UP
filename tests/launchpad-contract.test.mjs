@@ -45,7 +45,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
-  assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getDbcConfigForTier/);
   assert.match(config, /export function getRpcUrl/);
@@ -112,7 +112,7 @@ test('pool routes use the requested short cache and no database runtime', () => 
   const detail = read('app/api/pools/[mint]/route.ts');
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
   assert.match(pools, /s-maxage=5, stale-while-revalidate=10/);
-  assert.match(detail, /s-maxage=5, stale-while-revalidate=10/);
+  assert.match(detail, /s-maxage=30, stale-while-revalidate=60/);
   assert.match(portfolio, /s-maxage=5, stale-while-revalidate=10/);
   assert.doesNotMatch(pools + detail + portfolio, /prisma|supabase|postgres|mongodb|mongoose/i);
 });
@@ -476,8 +476,10 @@ test('token detail RPC reads are paced for the Helius Free plan and shared-cache
   assert.match(detail, /DETAIL_TRANSACTION_BATCH_SIZE = 2/);
   assert.match(detail, /for \(const snapshot of ready\)/);
   assert.doesNotMatch(detail, /Promise\.all\(ready\.map/);
-  assert.match(detail, /s-maxage=15, stale-while-revalidate=30/);
-  assert.match(candles, /s-maxage=15, stale-while-revalidate=30/);
+  assert.match(detail, /DETAIL_SIGNATURE_LIMIT = 20/);
+  assert.match(detail, /s-maxage=30, stale-while-revalidate=60/);
+  assert.match(detail, /Retry-After/);
+  assert.match(candles, /s-maxage=30, stale-while-revalidate=60/);
 });
 
 
