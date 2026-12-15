@@ -57,6 +57,10 @@ export type MeteoraWalletCapability = {
   reason: string;
 };
 
+export type MeteoraWalletSignCapability = MeteoraWalletCapability & {
+  method: 'sign' | 'sign-and-send' | null;
+};
+
 const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
 const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
 
@@ -64,27 +68,58 @@ export function getMeteoraWalletSignCapability(
   wallet: MeteoraWallet | null | undefined,
   account: MeteoraWalletAccount | null | undefined,
   chain: string,
-): MeteoraWalletCapability {
+): MeteoraWalletSignCapability {
   const base = { chain, transactionVersion: 'legacy' as const };
+  const unsupported = (reason: string): MeteoraWalletSignCapability => ({
+    ...base, supported: false, method: null, reason,
+  });
   if (!wallet || !account) {
-    return { ...base, supported: false, reason: 'Connect a Solana wallet to check its signing features.' };
+    return unsupported('Connect a Solana wallet to check its signing features.');
   }
   if (!wallet.chains.includes(chain) || (account.chains && !account.chains.includes(chain))) {
-    return { ...base, supported: false, reason: `The connected wallet account does not support ${chain}.` };
+    return unsupported(`The connected wallet account does not support ${chain}.`);
   }
 
-  const feature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
-  if (!feature || typeof feature.signTransaction !== 'function') {
-    return { ...base, supported: false, reason: 'This wallet does not expose the Solana sign-transaction feature.' };
-  }
-  if (!feature.supportedTransactionVersions?.includes('legacy')) {
-    return { ...base, supported: false, reason: 'This wallet does not advertise legacy transaction signing required by the Meteora DBC SDK.' };
-  }
-  if (account.features && !account.features.includes(SIGN_TRANSACTION_FEATURE)) {
-    return { ...base, supported: false, reason: 'The selected wallet account does not permit sign-transaction requests.' };
+  const signFeature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
+  if (
+    signFeature
+    && typeof signFeature.signTransaction === 'function'
+    && signFeature.supportedTransactionVersions?.includes('legacy')
+    && (!account.features || account.features.includes(SIGN_TRANSACTION_FEATURE))
+  ) {
+    return {
+      ...base,
+      supported: true,
+      method: 'sign',
+      reason: 'Wallet Standard can sign legacy Solana transactions for this connected account.',
+    };
   }
 
-  return { ...base, supported: true, reason: 'Wallet Standard can sign legacy Solana transactions for this connected account.' };
+  // Some mobile wallets expose signAndSendTransaction without exposing
+  // signTransaction. This is a separate Wallet Standard capability, not an
+  // incomplete connection; it broadcasts only after explicit wallet approval.
+  const sendFeature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
+  if (
+    sendFeature
+    && typeof sendFeature.signAndSendTransaction === 'function'
+    && sendFeature.supportedTransactionVersions?.includes('legacy')
+    && (!account.features || account.features.includes(SIGN_AND_SEND_FEATURE))
+  ) {
+    return {
+      ...base,
+      supported: true,
+      method: 'sign-and-send',
+      reason: 'Wallet Standard can sign and submit legacy Solana transactions after explicit wallet approval.',
+    };
+  }
+
+  if (signFeature && typeof signFeature.signTransaction === 'function') {
+    return unsupported('This wallet does not advertise legacy transaction signing for the selected account.');
+  }
+  if (sendFeature && typeof sendFeature.signAndSendTransaction === 'function') {
+    return unsupported('This wallet does not advertise legacy sign-and-send support for the selected account.');
+  }
+  return unsupported('This wallet exposes neither Solana sign-transaction nor sign-and-send transaction support.');
 }
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
