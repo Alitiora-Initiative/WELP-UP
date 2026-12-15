@@ -208,6 +208,27 @@ test('retired legacy URLs redirect to the active launchpad and are excluded from
   assert.match(metadata, /Solana DBC Launchpad/);
   assert.doesNotMatch(metadata, /Solana Market Console|Jupiter|market scanner/);
 });
+test('WELP revenue model keeps the 0.01 SOL pool fee and separate partner creation-fee claim', () => {
+  const builder = read('lib/launchpad/meteora-config.ts');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const rewards = read('components/LaunchpadRewards.tsx');
+  const pools = read('app/api/pools/route.ts');
+  const docs = read('docs/LAUNCH_TIERS.md');
+  assert.match(builder, /poolCreationFeeLamports: '10000000'/);
+  assert.match(builder, /partnerPoolCreationFeeLamports: '9000000'/);
+  assert.match(builder, /meteoraPoolCreationFeeLamports: '1000000'/);
+  assert.match(builder, /creatorTradingFeePercent: 50/);
+  assert.match(transactions, /client\.partner\.claimPartnerPoolCreationFee\(/);
+  assert.match(transactions, /claimType: 'creator' \| 'partner' \| 'partner_creation'/);
+  assert.match(pools, /poolCreationFeeRaw: snapshot\.config\.poolCreationFeeRaw\.toString\(\)/);
+  assert.match(rewards, /Claim WELP launch fee/);
+  assert.match(rewards, /Configured WELP share \/ pool/);
+  assert.match(docs, /0\.01 SOL pool-creation fee/);
+  assert.match(docs, /0\.009 SOL/);
+  assert.match(docs, /0\.001 SOL/);
+  assert.match(docs, /40% of gross fees to creator and 40% to partner/);
+});
+
 test('Stage 1 verifies disabled on-chain DBC dynamic fees using the initialized byte', () => {
   const e2e = read('scripts/devnet-e2e.ts');
   assert.match(e2e, /const dynamicFee = config\.poolFees\.dynamicFee/);
