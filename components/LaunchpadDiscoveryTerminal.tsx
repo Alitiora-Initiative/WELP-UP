@@ -45,8 +45,8 @@ type Pool = {
   hasSwap: boolean;
   activationPoint: string;
   antiSniperActive: boolean;
-  antiSniperSlotsRemaining: number;
-  antiSniperSecondsEstimate: number;
+  antiSniperPeriodsRemaining: number;
+  antiSniperSecondsRemaining: number;
   currentFeePercent: string | null;
   creatorQuoteFeeRaw: string;
   partnerQuoteFeeRaw: string;
@@ -206,7 +206,7 @@ function PoolCard({ pool }: { pool: Pool }) {
           ? <span className="wl-lock-note">LP lock verification pending</span>
           : pool.antiSniperActive
             ? <span className="wl-anti-sniper">
-                Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperSlotsRemaining} slots (~{Math.ceil(pool.antiSniperSecondsEstimate)}s)
+                Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods (~{Math.ceil(pool.antiSniperSecondsRemaining)}s)
               </span>
             : <span>{pool.poolType === 'spl' ? 'SPL curve · fee floor reached' : 'Curve · fee floor reached'}</span>}
       </div>
