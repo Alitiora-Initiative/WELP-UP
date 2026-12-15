@@ -3,6 +3,7 @@ import 'server-only';
 import { Buffer } from 'node:buffer';
 import {
   calculateFeeSchedulerEndingBaseFeeBps,
+  getFeeSchedulerParams,
   getMigrationBaseToken,
   getMigrationThresholdPrice,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
@@ -159,10 +160,37 @@ function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSni
     || endingFeeBps > WELP_CURVE_TARGETS.antiSniperMaxEndingFeeBps
   ) return null;
 
+  let schedulerTargetFeeBps: number | null = null;
+  for (let candidate = endingFeeBps; candidate >= 25; candidate -= 1) {
+    try {
+      const expected = getFeeSchedulerParams(
+        WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
+        candidate,
+        mode === 'linear' ? 0 : 1,
+        config.baseFee.numberOfPeriods,
+        durationSeconds,
+      );
+      if (
+        expected.baseFeeMode === config.baseFee.mode
+        && expected.firstFactor === config.baseFee.numberOfPeriods
+        && BigInt(expected.secondFactor.toString()) === config.baseFee.periodFrequency
+        && BigInt(expected.thirdFactor.toString()) === config.baseFee.reductionFactor
+        && BigInt(expected.cliffFeeNumerator.toString()) === config.baseFee.cliffFeeNumerator
+      ) {
+        schedulerTargetFeeBps = candidate;
+        break;
+      }
+    } catch {
+      // This candidate does not produce a valid schedule for the pinned SDK.
+    }
+  }
+  if (schedulerTargetFeeBps === null) return null;
+
   return {
     durationSeconds: durationSeconds as WelpAntiSniperSettings['durationSeconds'],
     decayMode: mode,
     endingFeeBps,
+    schedulerTargetFeeBps,
   };
 }
 
