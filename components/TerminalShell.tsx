@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import {
   Activity,
@@ -31,6 +31,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
+      { label: 'Pool stages', href: '/pool-stages', description: 'Explore new, graduating and migrated pools', icon: Activity },
       { label: 'Prepare metadata', href: '/launch', description: 'Create token identity and publish IPFS metadata', icon: Coins },
       { label: 'Creator fees', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
       { label: 'Portfolio', href: '/portfolio', description: 'View your wallet and DBC holdings', icon: Wallet },
@@ -53,24 +54,50 @@ function isActivePath(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 }
 
+function subscribeToRouteChanges(onChange: () => void) {
+  window.addEventListener('popstate', onChange);
+  return () => window.removeEventListener('popstate', onChange);
+}
+
 export function TerminalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({});
-
-  const currentPage = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
   const activeGroup = navGroups.find((group) =>
     group.items.some((item) => isActivePath(pathname, item.href)),
   )?.label;
-  const pageTitle = currentPage?.label ?? 'WELP UP';
+  const pageTitle = useSyncExternalStore(
+    subscribeToRouteChanges,
+    () => {
+      const page = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
+      return page?.label ?? (pathname === '/liquidity'
+        ? 'Liquidity and locks'
+        : pathname === '/devnet-evidence'
+          ? 'Devnet evidence'
+          : pathname === '/admin'
+            ? 'Partner administration'
+            : pathname.startsWith('/token/')
+              ? 'Token details'
+              : 'WELP UP');
+    },
+    () => 'WELP UP',
+  );
 
   useEffect(() => {
+    const media = window.matchMedia('(max-width: 900px)');
+    const updateMobileLayout = () => setIsMobile(media.matches);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
+    updateMobileLayout();
+    media.addEventListener('change', updateMobileLayout);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      media.removeEventListener('change', updateMobileLayout);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   function toggleSidebar() {
@@ -167,7 +194,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
               className="command-menu-button"
               onClick={toggleSidebar}
               aria-label="Toggle application navigation"
-              aria-expanded={mobileOpen || !collapsed}
+              aria-expanded={isMobile ? mobileOpen : !collapsed}
               aria-controls="welp-app-navigation"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
@@ -194,6 +221,8 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <Link href="/docs">Docs</Link>
             <Link href="/whitepaper">Whitepaper</Link>
             <Link href="/safety">Safety</Link>
+            <Link href="/liquidity">Liquidity</Link>
+            <Link href="/devnet-evidence">Devnet records</Link>
             <a href="https://github.com/Alitiora-Initiative/WELP-UP" target="_blank" rel="noreferrer">Source <ArrowUpRight size={12} /></a>
           </div>
           <small>Digital assets can lose all value. Review every wallet transaction.</small>

@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, CheckCircle2, CircleAlert, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowUpRight, CheckCircle2, CircleAlert, RefreshCw, ShieldCheck } from 'lucide-react';
 import './launchpad-status.css';
 
 type Check = { name: string; state: string; detail: string };
@@ -93,6 +94,10 @@ export function LaunchpadSystemStatus() {
           <p>Pool creation, first buy, DBC swaps, creator/partner claims and DAMM v2 migration submission remain disabled. This status page does not test or authorize a wallet transaction.</p>
         </div>
       </section>
+      <nav className="wl-status-resource-links" aria-label="Related system pages">
+        <Link href="/devnet-evidence">Review public Devnet test records <ArrowUpRight size={14} /></Link>
+        <Link href="/liquidity">Inspect liquidity and lock evidence <ArrowUpRight size={14} /></Link>
+      </nav>
     </main>
   );
 }

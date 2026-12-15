@@ -90,70 +90,6 @@ type PoolFeed = {
   updatedAt?: string;
 };
 
-type DevnetCertification = {
-  status: 'passed';
-  network: 'devnet';
-  certifiedAt: string;
-  poolConfigAddress: string;
-  payerAddress: string;
-  token: { name: string; symbol: string; mint: string };
-  poolAddress: string;
-  titanPoolConfigAddress?: string;
-  titanPoolAddress?: string;
-  titanToken?: { name: string; symbol: string; mint: string };
-  tierProfiles?: Record<string, { initialMarketCapSol: string; migrationMarketCapSol: string; migrationQuoteThresholdLamports: string; totalTokenSupply: string; tokenDecimals: number }>;
-  transactions: {
-    configCreation: string | null;
-    titanConfigCreation?: string | null;
-    createPoolAndFirstBuy: string;
-    followUpBuy: string;
-    sell: string;
-    partnerFeeClaim: string;
-    creatorFeeClaim: string;
-    titanCreatePoolAndFirstBuy?: string;
-    titanFollowUpBuy?: string;
-    titanSell?: string;
-    titanPartnerFeeClaim?: string;
-    titanCreatorFeeClaim?: string;
-  };
-  migrationSubmitted: false;
-};
-
-type DevnetCertificationArchive = {
-  schemaVersion: 1;
-  certifications: DevnetCertification[];
-};
-
-function isBase58Address(value: unknown): value is string {
-  return typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
-}
-
-function isBase58Signature(value: unknown): value is string {
-  return typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(value);
-}
-
-function isDevnetCertification(value: unknown): value is DevnetCertification {
-  if (!value || typeof value !== 'object') return false;
-  const record = value as Partial<DevnetCertification>;
-  const token = record.token;
-  const transactions = record.transactions;
-  return record.status === 'passed'
-    && record.network === 'devnet'
-    && typeof record.certifiedAt === 'string'
-    && isBase58Address(record.poolConfigAddress)
-    && isBase58Address(record.payerAddress)
-    && isBase58Address(record.poolAddress)
-    && Boolean(token && typeof token.name === 'string' && typeof token.symbol === 'string' && isBase58Address(token.mint))
-    && Boolean(transactions
-      && (transactions.configCreation === null || isBase58Signature(transactions.configCreation))
-      && isBase58Signature(transactions.createPoolAndFirstBuy)
-      && isBase58Signature(transactions.followUpBuy)
-      && isBase58Signature(transactions.sell)
-      && isBase58Signature(transactions.partnerFeeClaim)
-      && isBase58Signature(transactions.creatorFeeClaim))
-    && record.migrationSubmitted === false;
-}
-
 function shortAddress(value: string) {
   return value.length > 15 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
 }
@@ -267,7 +203,7 @@ function PoolCard({ pool }: { pool: Pool }) {
       <div className="wl-pool-notes">
         <span>{pool.hasSwap ? 'Trading activity observed' : 'Awaiting first swap'}</span>
         {pool.migrated
-          ? <span className="wl-lock-note">LP lock verification pending</span>
+          ? <span className="wl-lock-note">Position and escrow data not verified</span>
           : pool.antiSniperActive
             ? <span className="wl-anti-sniper">
                 Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperSlotsRemaining} slots (~{Math.ceil(pool.antiSniperSecondsEstimate)}s)
@@ -334,7 +270,7 @@ function PoolColumn({
   );
 }
 
-export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: boolean }) {
+export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, liquidity = false }: { directory?: boolean; stages?: boolean; liquidity?: boolean }) {
   const [feed, setFeed] = useState<PoolFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -342,35 +278,28 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
   const [refreshedAt, setRefreshedAt] = useState('');
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
-  const [devnetCertifications, setDevnetCertifications] = useState<DevnetCertification[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch('/launchpad/devnet-certifications.json', {
-      cache: 'no-store',
-      signal: controller.signal,
-    }).then(async (response) => {
-      if (!response.ok) return null;
-      return await response.json() as Partial<DevnetCertificationArchive>;
-    }).then((archive) => {
-      if (!archive || archive.schemaVersion !== 1 || !Array.isArray(archive.certifications)) return;
-      const verified = archive.certifications
-        .filter(isDevnetCertification)
-        .sort((a, b) => Date.parse(b.certifiedAt) - Date.parse(a.certifiedAt))
-        .slice(0, 10);
-      setDevnetCertifications(verified);
-    }).catch(() => {
-      // No certification record exists before the complete Stage 1 workflow passes.
-    });
-    return () => controller.abort();
-  }, []);
 
   const refresh = useCallback(async () => {
     try {
       const response = await fetch('/api/pools', { cache: 'no-store' });
-      const data = await response.json() as PoolFeed;
+      const body = await response.text();
+      let data: PoolFeed;
+      try {
+        const parsed: unknown = JSON.parse(body);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid pool feed');
+        data = parsed as PoolFeed;
+      } catch {
+        data = {
+          state: 'rpc_unavailable',
+          error: 'The live pool feed returned incomplete data. Try refreshing.',
+          total: 0,
+          new: [],
+          graduating: [],
+          graduated: [],
+        };
+      }
       setFeed(data);
-      setError(response.ok || data.state === 'not_configured'
+      setError(response.ok && data.state !== 'rpc_unavailable' || data.state === 'not_configured'
         ? ''
         : (data.error || 'On-chain DBC pool data is unavailable.'));
       setRefreshedAt(new Date().toLocaleTimeString([], {
@@ -441,76 +370,115 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
   }, [allPools]);
 
   const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address || feed?.tiers?.length);
+  const activeLiquidityPools = [...(feed?.new ?? []), ...(feed?.graduating ?? [])];
+  const migratedPools = (feed?.graduated ?? []).filter((pool) => pool.migrated);
+
+  if (liquidity) {
+    return (
+      <main className="wl-launchpad wl-liquidity-page">
+        <header className="wl-stage-intro">
+          <div>
+            <div className="wl-eyebrow"><i /> LIVE CURVE + MIGRATION DATA</div>
+            <h1>Liquidity <span>and locks.</span></h1>
+            <p>Track active bonding curves and confirmed migrations. Lock details appear only when position and escrow evidence can be verified independently.</p>
+          </div>
+          <button type="button" className="wl-liquidity-refresh" onClick={() => void refresh()}>
+            <RefreshCw size={14} /> Refresh live data
+          </button>
+        </header>
+        {error ? <p className="wl-liquidity-error" role="status">{error}</p> : null}
+        <div className="wl-liquidity-columns">
+          <PoolColumn
+            title="Active bonding curves"
+            description="Pools that have not migrated from their DBC curve."
+            pools={activeLiquidityPools}
+            loading={loading}
+            empty="No active curve data is available from the current RPC response."
+            tone="new"
+          />
+          <PoolColumn
+            title="Graduated pools"
+            description="Migrations confirmed by the live pool feed."
+            pools={migratedPools}
+            loading={loading}
+            empty="No migrated pools are currently reported by the live feed."
+            tone="graduated"
+          />
+        </div>
+        <section className="wl-liquidity-locks" aria-labelledby="wl-liquidity-locks-title">
+          <header>
+            <div>
+              <div className="wl-eyebrow"><i /> ON-CHAIN POSITION EVIDENCE</div>
+              <h2 id="wl-liquidity-locks-title">LP lock records</h2>
+              <p>Migration status is not proof of a locked position. Unknown fields stay unknown until their accounts can be decoded.</p>
+            </div>
+            <span className="wl-lock-status-unknown">LOCK DATA UNKNOWN</span>
+          </header>
+          {migratedPools.length ? (
+            <div className="wl-liquidity-records">
+              {migratedPools.map((pool) => (
+                <article className="wl-liquidity-record" key={pool.poolAddress}>
+                  <div>
+                    <strong>{pool.tokenName || shortAddress(pool.baseMint)}</strong>
+                    <span>{pool.tokenSymbol ? '$' + pool.tokenSymbol + ' · ' : ''}{pool.launchTier.toUpperCase()} · {shortAddress(pool.baseMint)}</span>
+                  </div>
+                  <span className="wl-lock-status-unknown">Unknown</span>
+                  <dl>
+                    <div><dt>Position NFT</dt><dd>Not verified</dd></div>
+                    <div><dt>Escrow</dt><dd>Not verified</dd></div>
+                    <div><dt>Locked amount</dt><dd>Unavailable</dd></div>
+                    <div><dt>Unlock date</dt><dd>Unavailable</dd></div>
+                  </dl>
+                  <a href={'https://solscan.io/account/' + encodeURIComponent(pool.poolAddress) + (ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '')} target="_blank" rel="noreferrer">
+                    View source pool <ExternalLink size={13} />
+                  </a>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="wl-liquidity-empty">
+              <ShieldCheck size={18} />
+              <strong>{loading ? 'Reading migration state' : error ? 'Lock data not checked' : 'No verified lock records'}</strong>
+              <span>{loading
+                ? 'Checking the connected Solana RPC for migrated pools.'
+                : error
+                  ? 'Pool state is unavailable, so migration and lock details cannot be checked right now.'
+                  : 'The live feed has no migrated pools with position and escrow evidence to display.'}</span>
+            </div>
+          )}
+          <p className="wl-liquidity-disclaimer">The current pool feed does not expose decoded DAMM v2 position NFTs or escrow accounts. No lock percentage, unlock date, or permanent-lock claim is inferred from configuration alone.</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
-    <main className={directory ? 'wl-launchpad wl-directory' : 'wl-launchpad'}>
+    <main className={directory ? 'wl-launchpad wl-directory' : stages ? 'wl-launchpad wl-launch-stages' : 'wl-launchpad'}>
       {directory ? (
         <section className="wl-directory-intro">
           <div>
             <div className="wl-eyebrow"><i /> LIVE ON-CHAIN DIRECTORY</div>
             <h1>All launched coins</h1>
             <p>Coins are discovered from verified Blitz and Titan Meteora DBC configs, including matching creator-owned Blitz supply profiles. No sample listings or manually entered token cards are used. Every listing is labelled with its tier and network.</p>
+            <Link href="/devnet-evidence" className="wl-evidence-route-link">View historical Devnet test records <ArrowUpRight size={13} /></Link>
           </div>
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
         </section>
       ) : null}
-      {devnetCertifications.length ? (
-        <section className="wl-devnet-certifications" aria-labelledby="wl-devnet-certifications-title">
-          <header className="wl-devnet-certifications-heading">
-            <div>
-              <div className="wl-eyebrow"><i /> PUBLIC PRE-MAINNET TEST RECORD</div>
-              <h2 id="wl-devnet-certifications-title">Verified Devnet launch tests</h2>
-              <p>These records are written only after the complete on-chain lifecycle and software checks pass. They prove test-network execution; they are not Mainnet launches or evidence of Mainnet liquidity.</p>
-            </div>
-            <span className="wl-pool-network is-devnet">DEVNET · TEST ONLY</span>
-          </header>
-          <div className="wl-devnet-certification-list">
-            {devnetCertifications.map((record) => (
-              <article className="wl-devnet-certification" key={record.transactions.sell}>
-                <div className="wl-devnet-certification-top">
-                  <div>
-                    <strong>{record.token.name}</strong>
-                    <small>${record.token.symbol} · Stage 1 test token</small>
-                  </div>
-                  <span className="wl-devnet-pass">STAGE 1 PASSED</span>
-                </div>
-                <div className="wl-devnet-certification-details">
-                  <span>Certified {new Date(record.certifiedAt).toLocaleString()}</span>
-                  <code title={record.token.mint}>Mint: {shortAddress(record.token.mint)}</code>
-                  <code title={record.poolAddress}>Blitz pool: {shortAddress(record.poolAddress)}</code>
-                  {record.titanToken && record.titanPoolAddress ? (
-                    <>
-                      <code title={record.titanToken.mint}>Titan mint: {shortAddress(record.titanToken.mint)}</code>
-                      <code title={record.titanPoolAddress}>Titan pool: {shortAddress(record.titanPoolAddress)}</code>
-                    </>
-                  ) : null}
-                </div>
-                <div className="wl-devnet-certification-actions">
-                  <a href={'https://solscan.io/account/' + encodeURIComponent(record.token.mint) + '?cluster=devnet'} target="_blank" rel="noreferrer">View Devnet token</a>
-                  <a href={'https://solscan.io/account/' + encodeURIComponent(record.poolAddress) + '?cluster=devnet'} target="_blank" rel="noreferrer">View DBC pool</a>
-                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.createPoolAndFirstBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Create + first buy</a>
-                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.followUpBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Follow-up buy</a>
-                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.sell) + '?cluster=devnet'} target="_blank" rel="noreferrer">Sell</a>
-                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.partnerFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Partner fee claim</a>
-                  <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.creatorFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Creator fee claim</a>
-                  {record.titanToken && record.titanPoolAddress ? (
-                    <>
-                      <a href={'https://solscan.io/account/' + encodeURIComponent(record.titanToken.mint) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan token</a>
-                      <a href={'https://solscan.io/account/' + encodeURIComponent(record.titanPoolAddress) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan DBC pool</a>
-                      {record.transactions.titanCreatePoolAndFirstBuy ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanCreatePoolAndFirstBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan create + first buy</a> : null}
-                      {record.transactions.titanFollowUpBuy ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanFollowUpBuy) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan buy</a> : null}
-                      {record.transactions.titanSell ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanSell) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan sell</a> : null}
-                      {record.transactions.titanPartnerFeeClaim ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanPartnerFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan partner claim</a> : null}
-                      {record.transactions.titanCreatorFeeClaim ? <a href={'https://solscan.io/tx/' + encodeURIComponent(record.transactions.titanCreatorFeeClaim) + '?cluster=devnet'} target="_blank" rel="noreferrer">Titan creator claim</a> : null}
-                    </>
-                  ) : null}
-                </div>
-                <small className="wl-devnet-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked only and was not submitted.</small>
-              </article>
-            ))}
+      {stages ? (
+        <section className="wl-stage-intro">
+          <div>
+            <div className="wl-eyebrow"><i /> LIVE POOL LIFECYCLE</div>
+            <h1>Every pool, <span>its next stage.</span></h1>
+            <p>Follow verified Meteora DBC pools from first discovery through the graduation threshold and into DAMM v2.</p>
+          </div>
+          <div className="wl-stage-actions">
+            <Link href="/coins" className="wl-hero-secondary">Browse all coins <ArrowUpRight size={14} /></Link>
+            <Link href="/liquidity" className="wl-hero-secondary">Liquidity &amp; locks <ArrowUpRight size={14} /></Link>
           </div>
         </section>
       ) : null}
+      {!directory && !stages ? (
       <section className="wl-launchpad-hero">
         <div className="wl-hero-copy">
           <div className="wl-eyebrow"><i /> SOLANA / METEORA DBC / ON-CHAIN POOLS</div>
@@ -522,6 +490,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           <div className="wl-hero-actions">
             <Link href="/launch" className="wl-hero-primary">Prepare token metadata <ArrowUpRight size={15} /></Link>
             <Link href="/coins" className="wl-hero-secondary">Explore all coins <ArrowUpRight size={14} /></Link>
+            <Link href="/pool-stages" className="wl-hero-secondary">Pool stages <ArrowUpRight size={14} /></Link>
             <Link href="/rewards" className="wl-hero-secondary">Creator &amp; partner fees <ArrowUpRight size={14} /></Link>
           </div>
         </div>
@@ -557,7 +526,9 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           </div>
         </div>
       </section>
+      ) : null}
 
+      {!directory && !stages ? (
       <section className="wl-king-card">
         <div className="wl-king-label"><Activity size={14} /> LEADING ACTIVE CURVE <span>LIVE POOL DATA</span></div>
         {leader ? (
@@ -590,6 +561,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           </div>
         )}
       </section>
+      ) : null}
 
       <section className="wl-toolbar">
         <label>
@@ -661,6 +633,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
         </section>
       ) : null}
 
+      {stages ? (
       <section className="wl-pool-boards">
         <PoolColumn
           title="New creations"
@@ -690,15 +663,16 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           tone="graduated"
         />
       </section>
+      ) : null}
 
       {feed?.truncated ? (
         <div className="wl-error">Pool discovery is capped at 250 accounts per response. Fee and pool totals may be partial.</div>
       ) : null}
 
-      <section className="wl-release-strip">
-        <div><ShieldCheck size={16} /><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
-        <div><Clock3 size={16} /><span>Anti-sniper countdowns use the verified PoolConfig activation mode and current Solana slot. Slot count is authoritative; seconds are estimates.</span></div>
-        <div><Wallet size={16} /><span>Quick-buy sizes are wallet handoff preferences only. DBC transaction signing remains disabled pending the SDK security audit and Devnet lifecycle gate.</span></div>
+      <section className="wl-release-strip" aria-label="Wallet and launch safety notes">
+        <div className="wl-release-card wl-release-wallet"><span className="wl-release-icon"><ShieldCheck size={18} aria-hidden="true" /></span><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
+        <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns use the verified PoolConfig activation mode and current Solana slot. Slot count is authoritative; seconds are estimates.</span></div>
+        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Quick-buy sizes are wallet handoff preferences only. DBC transaction signing remains disabled pending the SDK security audit and Devnet lifecycle gate.</span></div>
       </section>
 
       <footer className="wl-footer">

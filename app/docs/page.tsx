@@ -74,7 +74,7 @@ export default function DocsPage() {
         })}
       </section>
       <p className="wl-docs-note">Documentation describes implementation and release intent; it is not proof that a PoolConfig is initialized, a transaction is enabled or a liquidity position is locked.</p>
-      <div className="wl-docs-footer"><Link href="/safety">Read safety boundaries <ArrowUpRight size={13} /></Link><Link href="/system-status">View service status <ArrowUpRight size={13} /></Link></div>
+      <div className="wl-docs-footer"><Link href="/safety">Read safety boundaries <ArrowUpRight size={13} /></Link><Link href="/system-status">View service status <ArrowUpRight size={13} /></Link><Link href="/devnet-evidence">Browse Devnet test records <ArrowUpRight size={13} /></Link><Link href="/liquidity">Inspect liquidity and locks <ArrowUpRight size={13} /></Link></div>
     </main>
   );
 }

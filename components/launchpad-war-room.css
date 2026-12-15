@@ -125,3 +125,142 @@
 .wl-claim-controls { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
 .wl-claim-controls button { min-height:32px; border:1px solid #465b36; border-radius:5px; background:#182315; color:#ff8a3d; font-size:8px; cursor:pointer; }
 .wl-claim-controls button:disabled { opacity:.4; cursor:not-allowed; }
+
+/* Token detail surfaces: layered, low-contrast glass with warm edge light. */
+.wl-war-room {
+  color: #f3ebd8;
+  background:
+    radial-gradient(ellipse at 18% 4%, rgb(255 107 26 / 7%), transparent 32rem),
+    radial-gradient(ellipse at 88% 28%, rgb(16 185 129 / 5%), transparent 30rem);
+}
+.wl-war-ca,
+.wl-war-kpis > div,
+.wl-war-panel,
+.wl-war-progress-panel,
+.wl-trading-status,
+.wl-anti-sniper-banner {
+  border-color: rgb(243 235 216 / 12%);
+  background-color: rgb(13 15 18 / 76%);
+  background-image: linear-gradient(145deg, rgb(243 235 216 / 4%), transparent 46%);
+  box-shadow: inset 0 1px 0 rgb(243 235 216 / 7%), 0 16px 42px rgb(0 0 0 / 22%);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.wl-war-ca,
+.wl-war-kpis > div,
+.wl-war-panel,
+.wl-war-progress-panel { border-radius: 14px; }
+.wl-war-kpis > div { border-color: rgb(243 235 216 / 9%); }
+.wl-war-hero h1,
+.wl-war-panel-head h2,
+.wl-war-kpis strong,
+.wl-chart-empty strong { color: #f3ebd8; }
+.wl-war-eyebrow,
+.wl-war-panel-head span,
+.wl-war-kpis small,
+.wl-war-ca > div > span,
+.wl-war-hero p,
+.wl-chart-foot { color: #b8af9e; }
+.wl-war-explorer,
+.wl-war-ca button,
+.wl-trading-status > a,
+.wl-claim-controls button {
+  border-color: rgb(243 235 216 / 16%);
+  background: rgb(243 235 216 / 5%);
+  color: #f3ebd8;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.wl-war-explorer:hover,
+.wl-war-ca button:hover:not(:disabled),
+.wl-trading-status > a:hover {
+  border-color: rgb(255 107 26 / 55%);
+  background: rgb(255 107 26 / 12%);
+}
+.wl-trade-submit {
+  border: 1px solid rgb(255 255 255 / 25%);
+  background: linear-gradient(180deg, #ff8c42 0%, #ff6b1a 76%);
+  color: #07080a;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), 0 7px 18px rgb(255 107 26 / 16%);
+}
+.wl-trade-side button.is-active {
+  border-color: rgb(16 185 129 / 55%);
+  background: linear-gradient(180deg, rgb(34 197 94 / 20%), rgb(16 185 129 / 11%));
+  color: #d8f5e4;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+}
+.wl-onchain-tag,
+.wl-connected-label { color: #a7e8c5 !important; }
+.wl-onchain-tag i { background: #10b981; box-shadow: 0 0 10px rgb(16 185 129 / 70%); }
+.wl-war-progress-track { background: rgb(243 235 216 / 9%); }
+.wl-war-progress-track span { background: linear-gradient(90deg, #10b981, #22c55e); }
+.wl-transaction-receipt {
+  border-color: rgb(16 185 129 / 35%);
+  background: linear-gradient(145deg, rgb(16 185 129 / 12%), rgb(13 15 18 / 65%));
+  color: #c8f1d8;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+.wl-war-room a:focus-visible,
+.wl-war-room button:focus-visible,
+.wl-trade-controls input:focus-visible { outline-color: #ff8c42; }
+@media (prefers-reduced-transparency: reduce) {
+  .wl-war-ca,
+  .wl-war-kpis > div,
+  .wl-war-panel,
+  .wl-war-progress-panel,
+  .wl-trading-status,
+  .wl-anti-sniper-banner { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+.wl-war-hero {
+  position: relative;
+  align-items: center;
+  min-height: 190px;
+  padding: clamp(20px, 3vw, 34px);
+  overflow: hidden;
+  border: 1px solid rgb(243 235 216 / 14%);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgb(255 107 26 / 12%), transparent 58%),
+    linear-gradient(145deg, rgb(243 235 216 / 8%), rgb(13 15 18 / 42%) 58%, rgb(16 185 129 / 3%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 22px 55px rgb(0 0 0 / 24%);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+.wl-war-hero h1 { text-shadow: 0 2px 24px rgb(243 235 216 / 12%); }
+.wl-war-explorer {
+  flex: 0 0 auto;
+  border-color: rgb(243 235 216 / 22%);
+  background: linear-gradient(145deg, rgb(243 235 216 / 10%), rgb(243 235 216 / 4%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), 0 8px 22px rgb(0 0 0 / 14%);
+}
+.wl-war-ca {
+  position: relative;
+  overflow: hidden;
+  border-color: rgb(243 235 216 / 16%);
+  background:
+    linear-gradient(120deg, rgb(243 235 216 / 7%), transparent 60%),
+    rgb(13 15 18 / 72%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 14px 34px rgb(0 0 0 / 20%);
+}
+.wl-war-ca button {
+  border-color: rgb(243 235 216 / 24%);
+  background: linear-gradient(180deg, rgb(243 235 216 / 12%), rgb(243 235 216 / 5%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%);
+}
+.wl-war-kpis > div {
+  background-image: linear-gradient(145deg, rgb(243 235 216 / 7%), rgb(13 15 18 / 50%) 66%);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.wl-war-kpis > div:hover {
+  transform: translateY(-2px);
+  border-color: rgb(243 235 216 / 22%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 18px 38px rgb(0 0 0 / 26%);
+}
+.wl-war-panel-head { padding-bottom: 11px; border-bottom: 1px solid rgb(243 235 216 / 8%); }
+@media (max-width: 760px) {
+  .wl-war-hero { min-height: 0; padding: 20px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .wl-war-hero { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

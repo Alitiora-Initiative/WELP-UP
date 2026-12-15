@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/Providers';
 import { TerminalShell } from '@/components/TerminalShell';
 import './globals.css';
 import './terminal.css';
 
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://welpup.fun'),
-  title: { default: 'WELP UP! — Solana DBC Launchpad', template: '%s · WELP UP!' },
-  description: 'A non-custodial Solana launchpad for exploring Meteora Dynamic Bonding Curve pools, preparing token metadata and viewing on-chain activity.',
+  title: { default: 'WELP UP! — Solana Launch Studio', template: '%s · WELP UP!' },
+  description: 'Discover on-chain launches, prepare token metadata and explore Meteora Dynamic Bonding Curve pools with WELP UP!',
   applicationName: 'WELP UP!',
   keywords: ['Solana', 'Meteora', 'Dynamic Bonding Curve', 'token launchpad', 'on-chain token discovery'],
   alternates: { canonical: 'https://welpup.fun' },
@@ -32,13 +36,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <body>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "(function(){try{var t=localStorage.getItem('welp-theme');if(t==='dark'){document.documentElement.classList.add('dark');}else if(t==='light'){document.documentElement.classList.add('light');}else if(window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.classList.add('dark');}else{document.documentElement.classList.add('light');}var s=localStorage.getItem('welp-text-scale');if(s==='compact'){document.documentElement.style.setProperty('--text-scale','0.875');}else if(s==='large'){document.documentElement.style.setProperty('--text-scale','1.125');}else{document.documentElement.style.setProperty('--text-scale','1');}}catch(e){}})();",
-          }}
-        />
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} bg-background`}>
+      <body className="font-sans">
         <Providers><TerminalShell>{children}</TerminalShell></Providers>
       </body>
     </html>

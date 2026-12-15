@@ -8,6 +8,7 @@ const wallet = read('lib/meteora-wallet.ts');
 const providers = read('components/Providers.tsx');
 const component = read('components/MainnetConfigApproval.tsx');
 const rewards = read('components/LaunchpadRewards.tsx');
+const adminPage = read('app/admin/page.tsx');
 const config = read('src/config/launchpad.ts');
 const cli = read('scripts/mainnet-config.ts');
 const packageJson = JSON.parse(read('package.json'));
@@ -22,7 +23,10 @@ test('Mainnet wallet approval is isolated from the active Devnet application', (
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
-  assert.match(rewards, /MainnetConfigApproval/);
+  assert.match(adminPage, /MainnetConfigApproval/);
+  assert.match(adminPage, /index: false/);
+  assert.doesNotMatch(rewards, /<MainnetConfigApproval/);
+  assert.match(rewards, /walletAddress === PARTNER_FEE_CLAIMER/);
 });
 
 test('Mainnet transaction preparation requires the exact Trust Wallet address and matching chain', () => {

@@ -21,15 +21,31 @@ test('the homepage no longer imports the previous market dashboard', () => {
 });
 
 
-test('certified Devnet test tokens are visible on the homepage as well as the all-coins directory', () => {
+test('Devnet certification receipts live on their own evidence page, not in coin discovery', () => {
   const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const evidenceRoute = read('app/devnet-evidence/page.tsx');
+  const evidencePage = read('components/DevnetEvidencePage.tsx');
   const archive = read('public/launchpad/devnet-certifications.json');
-  assert.ok(discovery.includes('devnet-certifications.json'));
-  assert.ok(discovery.includes('devnetCertifications.length'));
-  assert.ok(!discovery.includes('directory && devnetCertifications.length'));
-  assert.ok(discovery.includes('Verified Devnet launch tests'));
+  assert.match(discovery, /href="\/devnet-evidence"/);
+  assert.doesNotMatch(discovery, /devnet-certifications\.json|Verified Devnet launch tests/);
+  assert.match(evidenceRoute, /DevnetEvidencePage/);
+  assert.match(evidencePage, /devnet-certifications\.json/);
+  assert.match(evidencePage, /Blitz lifecycle/);
+  assert.match(evidencePage, /Titan lifecycle/);
+  assert.match(evidencePage, /migration was build-checked only and was not submitted/);
   assert.ok(archive.includes('WELP Blitz Devnet Stage 1'));
   assert.ok(archive.includes('WELP Titan Devnet Stage 1'));
+});
+
+test('liquidity page separates live migration data from unverified LP locks', () => {
+  const route = read('app/liquidity/page.tsx');
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  assert.match(route, /LaunchpadDiscoveryTerminal liquidity/);
+  assert.match(discovery, /LP lock records/);
+  assert.match(discovery, /Position and escrow data not verified/);
+  assert.match(discovery, /Lock data not checked/);
+  assert.match(discovery, /Pool state is unavailable, so migration and lock details cannot be checked right now/);
+  assert.match(discovery, /No lock percentage, unlock date, or permanent-lock claim is inferred/);
 });
 
 test('mobile wallet handoff supports Trust Wallet, Phantom and Solflare deep links', () => {
