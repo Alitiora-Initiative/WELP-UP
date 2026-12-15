@@ -18,6 +18,7 @@ type PoolFee = {
   configAddress: string;
   launchTier: 'blitz' | 'titan';
   partnerFeeClaimer: string;
+  poolCreationFeeRaw: string;
   creatorQuoteFeeRaw: string;
   partnerQuoteFeeRaw: string;
   protocolQuoteFeeRaw: string;
@@ -59,7 +60,7 @@ export function LaunchpadRewards() {
   const connected = useConnectedWallet(client);
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
-  const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
+  const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string } | null>(null);
   const walletAddress = connected?.account.address ?? '';
   const walletSession = connected ? {
     wallet: connected.wallet as unknown as MeteoraWallet,
@@ -97,7 +98,7 @@ export function LaunchpadRewards() {
   const protocol = sum(pools, 'protocolQuoteFeeRaw');
   const total = sum(pools, 'totalTradingQuoteFeeRaw');
 
-  async function claim(pool: PoolFee, claimType: 'creator' | 'partner') {
+  async function claim(pool: PoolFee, claimType: 'creator' | 'partner' | 'partner_creation') {
     setClaimError('');
     setClaimReceipt(null);
     if (!walletSession) {
@@ -120,15 +121,19 @@ export function LaunchpadRewards() {
     }
   }
 
-  function canClaim(pool: PoolFee, type: 'creator' | 'partner') {
-    if (!walletAddress || ACTIVE_CLUSTER !== 'devnet' || pool.migrated) return false;
+  function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
+    if (!walletAddress || ACTIVE_CLUSTER !== 'devnet') return false;
+    if (type === 'partner_creation') {
+      return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
+    }
+    if (pool.migrated) return false;
     if (type === 'creator') return pool.creator === walletAddress;
     return pool.partnerFeeClaimer === walletAddress;
   }
 
   return (
     <main className="wl-rewards-page">
-      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>Accrued DBC creator, WELP partner and protocol fees are read from live Meteora pool accounts across Blitz and Titan. Claims are signed by the matching wallet; graduated DAMM v2 LP fees remain a separate release gate.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
+      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>See the separate pool-creation fee and DBC trading-fee shares for each launch. Creators retain their 40% gross trading-fee share; WELP receives 40%, and Meteora receives 20%. The WELP partner wallet can claim the 90% partner share of each pool-creation fee independently of graduation.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
       <MainnetConfigApproval />
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
       {feed?.state === 'not_configured' ? <div className="wl-rewards-error">The public PoolConfig address is empty; no fee accounts can be discovered yet.</div> : null}
@@ -143,7 +148,7 @@ export function LaunchpadRewards() {
         <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>Only the public partner fee-claimer address encoded in each pool’s immutable PoolConfig can claim the WELP share. No private key is stored by WELP.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet claims only · wallet approval required' : 'Mainnet claims remain disabled until the Mainnet release milestone.'}</p></article>
       </section>
       {claimError ? <div className="wl-rewards-error" role="alert">{claimError}</div> : null}
-      {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type} fee claim for {short(claimReceipt.mint)}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
+      {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
       {feed?.truncated ? <div className="wl-rewards-error">Fee totals are limited to the first 250 discovered pools. The RPC discovery endpoint returned a truncated pool list; totals below are partial.</div> : null}
       <section className="wl-reward-pools">
         <div className="wl-reward-section-head"><div><span>ON-CHAIN FEE DETAIL</span><h2>Pools and accrued SOL</h2></div><small>{pools.length} pools · updated {updated || '—'}</small></div>
@@ -151,18 +156,20 @@ export function LaunchpadRewards() {
           <div className="wl-reward-pool-row" key={pool.baseMint}>
             <div><strong>{short(pool.baseMint)}</strong><small>{pool.launchTier.toUpperCase()} · {pool.migrated ? 'DAMM v2 migrated' : 'DBC curve'}</small></div>
             <div><small>CREATOR</small><b>{sol(BigInt(pool.creatorQuoteFeeRaw))} SOL</b></div>
-            <div><small>PARTNER</small><b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b></div>
+            <div><small>PARTNER TRADING</small><b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b></div>
+            <div><small>WELP LAUNCH SHARE / POOL</small><b>{sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL</b></div>
             <div className="wl-reward-pool-controls">
               {canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Claiming…' : 'Claim creator'}</button> : null}
-              {canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : 'Claim partner'}</button> : null}
-              {pool.migrated ? <small>DBC claims unavailable after migration</small> : null}
+              {canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : 'Claim partner trading fees'}</button> : null}
+              {canClaim(pool, 'partner_creation') ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Claiming…' : 'Claim WELP launch fee'}</button> : null}
+              {pool.migrated ? <small>DBC trading-fee claims unavailable after migration; pool-creation fee claims remain separate.</small> : null}
               {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') ? <small>Connect the recorded fee owner</small> : null}
               <Link href={'/token/' + pool.baseMint} aria-label="Open token details"><ArrowUpRight size={14} /></Link>
             </div>
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Claims are currently available only for ungraduated DBC pools on Devnet and only to the on-chain creator or partner fee-claimer wallet. DAMM v2 LP fee collection and Mainnet claims remain disabled until their separate verification steps pass.</p>
+      <p className="wl-rewards-note">Trading-fee claims are available only for ungraduated DBC pools on Devnet. Partner pool-creation-fee claims are a separate per-pool instruction and may remain available after curve migration. Every claim requires the matching on-chain wallet. Mainnet claims and DAMM v2 LP fee collection remain disabled until their separate verification steps pass.</p>
     </main>
   );
 }
