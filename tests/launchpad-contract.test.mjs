@@ -266,16 +266,20 @@ test('Stage 1 certification updates only the branch selected for the workflow ru
 });
 
 
-test('coins directory labels Devnet assets and shows only passed, on-chain certification records', () => {
+test('live coin discovery stays separate from passed Devnet certification evidence', () => {
   const coins = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const evidence = read('components/LaunchpadDevnetEvidence.tsx');
+  const route = read('app/devnet-evidence/page.tsx');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
-  assert.match(coins, /devnet-certifications\.json/);
-  assert.match(coins, /record\.status === 'passed'/);
-  assert.match(coins, /record\.network === 'devnet'/);
-  assert.match(coins, /record\.migrationSubmitted === false/);
-  assert.match(coins, /STAGE 1 PASSED/);
-  assert.match(coins, /\?cluster=devnet/);
+  assert.doesNotMatch(coins, /devnet-certifications\.json|Verified Devnet launch tests/);
+  assert.match(evidence, /devnet-certifications\.json/);
+  assert.match(evidence, /record\.status === 'passed'/);
+  assert.match(evidence, /record\.network === 'devnet'/);
+  assert.match(evidence, /record\.migrationSubmitted === false/);
+  assert.match(evidence, /Stage 1 passed/);
+  assert.match(evidence, /\?cluster=devnet/);
+  assert.match(route, /LaunchpadDevnetEvidence/);
   assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
   assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
   assert.match(workflow, /public\/launchpad\/devnet-certifications\.json/);
