@@ -107,3 +107,308 @@
   .wl-tier-option strong { font-size:16px; }
   .wl-tier-option small { font-size:11px; }
 }
+
+/* Stage 2 — creator form clarity, consistent controls and narrow-screen spacing. */
+.wl-studio-page {
+  width: min(100% - clamp(24px, 5vw, 64px), 1380px);
+}
+.wl-studio-grid {
+  gap: clamp(14px, 1.8vw, 22px);
+}
+.wl-studio-form,
+.wl-studio-side {
+  gap: 16px;
+}
+.wl-studio-panel {
+  padding: clamp(15px, 2vw, 22px);
+  border-color: #344137;
+  border-radius: 13px;
+}
+.wl-studio-panel-head {
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #28352d;
+}
+.wl-studio-panel-head h2 {
+  line-height: 1.3;
+}
+.wl-studio-fields {
+  gap: 16px;
+}
+.wl-studio-fields label {
+  gap: 8px;
+}
+.wl-studio-fields label > span {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wl-studio-fields input,
+.wl-studio-fields textarea,
+.wl-studio-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid #405044;
+  border-radius: 9px;
+  background: #0b120d;
+  color: #f0f5ef;
+  font: 15px/1.5 var(--terminal-sans, sans-serif);
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.wl-studio-fields textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+.wl-studio-fields input:hover,
+.wl-studio-fields textarea:hover,
+.wl-studio-fields select:hover {
+  border-color: #657d50;
+}
+.wl-studio-fields input:focus-visible,
+.wl-studio-fields textarea:focus-visible,
+.wl-studio-fields select:focus-visible {
+  border-color: #ff8a3d;
+  outline: 2px solid #ff8a3d;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #ff8a3d18;
+}
+.wl-studio-fields input:disabled,
+.wl-studio-fields select:disabled {
+  opacity: .68;
+  cursor: not-allowed;
+}
+.wl-studio-fields input::placeholder,
+.wl-studio-fields textarea::placeholder {
+  color: #91a095;
+  opacity: 1;
+}
+.wl-tier-picker {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.wl-tier-option {
+  min-height: 118px;
+  padding: 15px;
+  border-radius: 11px;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.wl-tier-option:hover {
+  border-color: #708b50;
+  background: #111b13;
+}
+.wl-tier-option.is-selected {
+  border-color: #ff8a3d;
+  box-shadow: inset 0 0 0 1px #ff8a3d66, 0 8px 22px #0002;
+}
+.wl-tier-option small {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.wl-upload-zone {
+  min-height: 176px;
+  border-radius: 11px;
+  transition: border-color .16s ease, background .16s ease;
+}
+.wl-upload-zone:hover {
+  border-color: #829b63;
+  background: #101a12;
+}
+.wl-cost-summary {
+  gap: 0;
+  padding: 13px 14px;
+  border-radius: 9px;
+}
+.wl-cost-summary div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, auto);
+  align-items: start;
+  gap: 8px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid #202b23;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.wl-cost-summary div:first-child {
+  padding-top: 2px;
+}
+.wl-cost-summary b {
+  max-width: 100%;
+  color: #eef5eb;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.wl-cost-summary p {
+  margin: 5px 0 0;
+  padding-top: 12px;
+  color: #a7b39f;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.wl-pin-button {
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 1px solid #ff9a57;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.35;
+  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.wl-pin-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #ffa15f;
+  box-shadow: 0 8px 22px #ff8a3d20;
+}
+.wl-pin-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.wl-pin-button:disabled {
+  border-color: #485247;
+  background: #303a30;
+  color: #a0ada0;
+  opacity: 1;
+}
+.wl-studio-error {
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.wl-studio-lock {
+  gap: 12px;
+  padding: 15px;
+}
+.wl-studio-lock strong {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wl-studio-lock span {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.wl-pinned-result code {
+  padding: 8px 9px;
+  border: 1px solid #2b3a2e;
+  border-radius: 7px;
+  background: #09100b;
+  font-size: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.wl-studio-side .wl-studio-panel > p,
+.wl-studio-muted {
+  color: #a5b2a7;
+  font-size: 12px;
+  line-height: 1.75;
+}
+@media (max-width: 900px) {
+  .wl-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wl-studio-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .wl-studio-page {
+    width: calc(100% - 24px);
+    padding-top: 25px;
+  }
+  .wl-studio-head {
+    gap: 12px;
+    margin-bottom: 17px;
+  }
+  .wl-studio-head h1 {
+    font-size: clamp(32px, 9vw, 43px);
+    line-height: 1.05;
+  }
+  .wl-studio-head p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .wl-studio-grid,
+  .wl-studio-form,
+  .wl-studio-side {
+    gap: 12px;
+  }
+  .wl-studio-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wl-studio-panel {
+    padding: 14px;
+  }
+  .wl-studio-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .wl-studio-fields label.is-wide {
+    grid-column: auto;
+  }
+  .wl-studio-fields input,
+  .wl-studio-fields textarea,
+  .wl-studio-fields select {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .wl-studio-fields textarea {
+    min-height: 140px;
+  }
+  .wl-tier-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .wl-tier-option {
+    min-height: 122px;
+    padding: 11px;
+  }
+  .wl-tier-option strong {
+    font-size: 16px;
+  }
+  .wl-tier-option small {
+    font-size: 11px;
+  }
+  .wl-cost-summary {
+    padding: 11px;
+  }
+  .wl-cost-summary div {
+    grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
+    gap: 7px;
+    font-size: 10px;
+  }
+  .wl-cost-summary b {
+    font-size: 10px;
+  }
+  .wl-cost-summary p {
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .wl-studio-page {
+    width: calc(100% - 20px);
+  }
+  .wl-studio-panel {
+    padding: 12px;
+  }
+  .wl-tier-option {
+    min-height: 128px;
+    padding: 10px;
+  }
+  .wl-cost-summary div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .wl-cost-summary b {
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-studio-page *,
+  .wl-studio-page *::before,
+  .wl-studio-page *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
