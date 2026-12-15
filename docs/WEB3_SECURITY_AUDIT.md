@@ -51,9 +51,9 @@ The hardening branch replaces that check with a dedicated policy that accepts on
 - a valid temporary PoolConfig partial signature before simulation and complete valid signatures before broadcast;
 - preflight-enabled submission, base64 encoding and no more than three retries.
 
-Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. A dedicated regression test suite is added to CI. This fix is pending the branch's CI result and must not be treated as deployed until it has passed and been promoted.
+Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. A dedicated regression test suite is added to CI. The hardening branch passed CI at commit `f8ba25784e40f0b6fe19d9dbf112d002a83811e7` (run `49564449973`): lint, typecheck, all test scripts including the new RPC-policy suite, Next.js production build and secret scanning passed. `npm audit` reported zero vulnerabilities, including zero moderate-or-higher production dependency findings. The PR remains open and the fix is not deployed until it is merged and a Production deployment succeeds.
 
-### Medium — Per-instance request rate limiting is not a global quota
+### Medium — Secret-scanning action uses a moving reference\n\nThe CI workflow invokes `trufflesecurity/trufflehog@main`. A moving branch can change without a repository commit, which weakens reproducibility of the security pipeline. Pin this action to a reviewed immutable commit SHA and keep its version updates explicit.\n\n### Medium — Per-instance request rate limiting is not a global quota
 
 The RPC route uses an in-memory per-instance counter keyed from the request IP headers. On a serverless platform, separate instances do not share that state. Treat it as an abuse guard, not a durable global limit. Keep the strict RPC and transaction allowlists as the primary safety boundary; add Vercel Firewall/WAF rate limits or a durable shared limiter if observed traffic justifies it.
 
