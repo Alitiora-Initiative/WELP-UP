@@ -14,6 +14,9 @@ export async function GET() {
   ]);
   const ready = snapshots.filter((snapshot) => snapshot.ok);
   const isMainnet = ACTIVE_CLUSTER === 'mainnet-beta';
+  const releaseSha = process.env.NEXT_PUBLIC_WELP_RELEASE_SHA?.trim()
+    || process.env.VERCEL_GIT_COMMIT_SHA?.trim()
+    || null;
   const heliusConfigured = isHeliusCredentialConfigured();
   const rpcAvailable = isLaunchpadRpcConfigured();
   const checks = [
@@ -74,10 +77,13 @@ export async function GET() {
     cluster: ACTIVE_CLUSTER,
     mainnetEnabled: false,
     mainnetConfigInitializationEnabled: isMainnet,
+    releaseSha,
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? 'Mainnet PoolConfig setup checks complete; token actions remain disabled'
+        ? ready.length > 0
+          ? 'Mainnet infrastructure checks complete; one or more WELP PoolConfigs are verified; token actions remain disabled'
+          : 'Mainnet RPC and service checks complete; no WELP PoolConfig is configured or verified; token actions remain disabled'
         : 'Devnet launchpad configuration checks complete',
     tiers: snapshots.map((snapshot) => snapshot.ok
       ? {
