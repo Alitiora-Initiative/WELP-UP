@@ -16,8 +16,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
-  assert.match(readme, /Creator Studio supports wallet-approved Devnet PoolConfig and DBC pool creation/i);
-  assert.match(readme, /Mainnet actions remain disabled/i);
+  assert.match(readme, /live wallet and RPC are pinned to Solana Mainnet/i);
+  assert.match(readme, /Token creation, trading-pool creation, swaps, and fee claims remain disabled/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /Devnet DBC buy\/sell transactions/);
@@ -151,9 +151,10 @@ test('Mainnet wallet is active while token and pool transactions remain disabled
   assert.match(creator, /createWelpLaunchPool/);
   assert.match(creator, /no automatic first buy/i);
   assert.doesNotMatch(creator, /initialBuy|First-buy preference/);
-  assert.match(token, /executeWelpSwap/);
+  assert.match(token, /Mainnet token trading is disabled/);
   assert.match(token, /claimWelpPoolFee/);
-  assert.match(token, /Devnet wallet trading is available/);
+  assert.doesNotMatch(token, /executeWelpSwap/);
+  assert.match(token, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
   assert.match(portfolio, /Selling unavailable/);
