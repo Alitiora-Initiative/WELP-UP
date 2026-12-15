@@ -37,8 +37,8 @@ Each different Blitz supply/decimal pair requires its own immutable config. Tita
 - Rent is fetched at runtime using Solana `getMinimumBalanceForRentExemption`.
 - Transaction fee is fetched using `getFeeForMessage` for the exact built message, including its required signer count and compute-unit limit instruction.
 - Priority fee is zero in this stage.
-- The 0.01 SOL Meteora pool-creation fee is separate. It is not charged by PoolConfig initialization. Per actual pool: 0.009 SOL (90%) goes to the configured partner fee-claimer wallet and 0.001 SOL (10%) goes to Meteora.
-- DBC trading fees are a different flow: 20% of gross trading fees goes to Meteora protocol, 40% to the partner fee-claimer and 40% to the token creator. This is encoded in the DBC config, not taken from the 0.01 SOL pool-creation fee.
+- The 0.001 SOL Meteora pool-creation fee is separate. It is not charged by PoolConfig initialization. Per newly created pool: 0.0009 SOL (90%) goes to the configured partner fee-claimer wallet and 0.0001 SOL (10%) goes to Meteora. Existing certified Devnet configs at 0.01 SOL remain legacy-only.
+- DBC trading fees are a different flow: 20% of gross trading fees goes to Meteora protocol, 40% to the partner fee-claimer and 40% to the token creator. Both creator and partner claims accrue during curve trading; neither depends on graduation. This is encoded in the DBC config, not taken from the 0.001 SOL pool-creation fee.
 - No USD conversion is used for approval. SOL lamports are the exact source of truth.
 
 ## Wallet approval and execution
