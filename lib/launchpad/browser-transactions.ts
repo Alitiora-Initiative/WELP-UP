@@ -86,7 +86,7 @@ export type WelpTradeInput = {
 
 export type WelpClaimInput = {
   poolAddress: string;
-  claimType: 'creator' | 'partner';
+  claimType: 'creator' | 'partner' | 'partner_creation';
 };
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
@@ -447,24 +447,45 @@ export async function claimWelpPoolFee(
   const poolAddress = new PublicKey(input.poolAddress);
   const pool = await client.state.getPool(poolAddress);
   if (!pool) throw new Error('The Meteora DBC pool could not be read.');
-  if (pool.poolState.isMigrated === 1) {
-    throw new Error('DBC fees are no longer the only fee source after graduation. DAMM v2 LP fee collection remains locked until its position/escrow flow is independently verified.');
-  }
   const config = await client.state.getPoolConfig(pool.poolState.config);
   if (!config) throw new Error('The Meteora DBC PoolConfig could not be read.');
 
+  if (input.claimType === 'partner_creation') {
+    if (!config.feeClaimer.equals(payer)) {
+      throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim the pool-creation fee.');
+    }
+    if (config.poolCreationFee.isZero()) {
+      throw new Error('This PoolConfig does not charge a pool-creation fee.');
+    }
+    // Meteora ties this claim to pool creation, not curve completion, so it remains claimable after graduation.
+    const transaction = await client.partner.claimPartnerPoolCreationFee({
+      pool: poolAddress,
+      feeReceiver: payer,
+    });
+    return submitReviewedTransaction({
+      connection,
+      session,
+      payer,
+      transaction,
+      computeUnits: 800_000,
+    });
+  }
+
+  if (pool.poolState.isMigrated === 1) {
+    throw new Error('DBC trading-fee claims are unavailable after graduation. DAMM v2 LP fees use a separate position/escrow verification flow.');
+  }
   if (input.claimType === 'partner' && !config.feeClaimer.equals(payer)) {
-    throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim partner fees.');
+    throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim partner trading fees.');
   }
   if (input.claimType === 'creator' && !pool.poolState.creator.equals(payer)) {
-    throw new Error('Only the creator wallet recorded in this DBC pool can claim creator fees.');
+    throw new Error('Only the creator wallet recorded in this DBC pool can claim creator trading fees.');
   }
 
   const metrics = await client.state.getPoolFeeMetrics(poolAddress);
   const amount = input.claimType === 'partner'
     ? metrics.current.partnerQuoteFee
     : metrics.current.creatorQuoteFee;
-  if (!amount || amount.isZero()) throw new Error('No claimable ' + input.claimType + ' SOL fee balance is currently accrued.');
+  if (!amount || amount.isZero()) throw new Error('No claimable ' + input.claimType + ' SOL trading-fee balance is currently accrued.');
 
   const transaction = input.claimType === 'partner'
     ? await client.partner.claimPartnerTradingFee({
