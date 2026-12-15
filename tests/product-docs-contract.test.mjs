@@ -149,7 +149,7 @@ test('Mainnet wallet is active while token and pool transactions remain disabled
   assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(transactions, /Only Blitz\/Titan Mainnet PoolConfig initialization is enabled/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });
