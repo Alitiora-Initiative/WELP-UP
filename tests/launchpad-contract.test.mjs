@@ -111,7 +111,7 @@ test('pool routes use the requested short cache and no database runtime', () => 
   const pools = read('app/api/pools/route.ts');
   const detail = read('app/api/pools/[mint]/route.ts');
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
-  assert.match(pools, /s-maxage=5, stale-while-revalidate=10/);
+  assert.match(pools, /s-maxage=30, stale-while-revalidate=60/);
   assert.match(detail, /s-maxage=30, stale-while-revalidate=60/);
   assert.match(portfolio, /s-maxage=5, stale-while-revalidate=10/);
   assert.doesNotMatch(pools + detail + portfolio, /prisma|supabase|postgres|mongodb|mongoose/i);
