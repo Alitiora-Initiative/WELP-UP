@@ -2,6 +2,7 @@ import 'server-only';
 
 import { Buffer } from 'node:buffer';
 import {
+  BaseFeeMode,
   calculateFeeSchedulerEndingBaseFeeBps,
   getFeeSchedulerParams,
   getMigrationBaseToken,
@@ -166,7 +167,7 @@ function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSni
       const expected = getFeeSchedulerParams(
         WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
         candidate,
-        mode === 'linear' ? 0 : 1,
+        mode === 'linear' ? BaseFeeMode.FeeSchedulerLinear : BaseFeeMode.FeeSchedulerExponential,
         config.baseFee.numberOfPeriods,
         durationSeconds,
       );
