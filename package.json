@@ -50,6 +50,7 @@
     "bn.js": "5.2.5",
     "decimal.js": "10.6.0",
     "@solana/spl-token": "0.4.15",
+    "@wallet-standard/ui-features": "1.0.3",
     "bigint-buffer": "file:vendor/bigint-buffer"
   },
   "optionalDependencies": {
