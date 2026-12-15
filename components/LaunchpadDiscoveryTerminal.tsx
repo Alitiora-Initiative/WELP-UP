@@ -361,8 +361,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
         <section className="wl-directory-intro">
           <div>
             <div className="wl-eyebrow"><i /> LIVE ON-CHAIN DIRECTORY</div>
-            <h1>All launched coins</h1>
-            <p>Coins are discovered from verified Blitz and Titan Meteora DBC configs, including matching creator-owned Blitz supply profiles. No sample listings or manually entered token cards are used. Every listing is labelled with its tier and network.</p>
+            <h1>All coins</h1>
+            <p>Live pools discovered from verified Blitz and Titan Meteora DBC configurations, including matching creator-owned Blitz profiles. Every listing uses on-chain data and shows its tier and network.</p>
           </div>
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
         </section>
