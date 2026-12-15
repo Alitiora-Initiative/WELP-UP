@@ -1,14 +1,15 @@
 /**
  * Public, non-secret launchpad configuration.
  *
- * Stage 1 is deliberately pinned to Devnet. The Mainnet PoolConfig remains
- * empty until a separate, manually approved Mainnet initialization.
+ * The live application is pinned to Solana Mainnet. Historical Devnet
+ * PoolConfig addresses remain available only to explicit certification and
+ * archive code; they are never selected by the active application.
  * Helius credentials are read only by server-side callers of getRpcUrl().
  */
 export type SolanaCluster = 'devnet' | 'mainnet-beta';
 export type WelpLaunchTier = 'blitz' | 'titan';
 
-export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
+export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta';
 
 export const DEVNET_DBC_CONFIG = 'B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84'; // Blitz profile
 export const DEVNET_TITAN_DBC_CONFIG = 'FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC';
@@ -41,7 +42,9 @@ export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (endpoint) return endpoint;
   const apiKey = process.env.HELIUS_API_KEY?.trim();
   if (apiKey) return 'https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey);
-  throw new Error('Mainnet RPC is unavailable until the existing Helius RPC secret is configured.');
+  // Helius is optional for low-volume preview/read-only use; wallet transactions
+  // still require explicit user approval through the connected wallet.
+  return 'https://api.mainnet-beta.solana.com';
 }
 
 /** Public RPC for browser wallet clients; never exposes a Helius secret. */
@@ -58,7 +61,7 @@ export const METEORA_DBC_PROGRAM_ID = 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMa
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 export const LAUNCHPAD_TARGETS = Object.freeze({
-  // Stage 1 Devnet certification profile: Blitz, 1B SPL tokens, 6 decimals.
+  // Default Mainnet launch profile: Blitz, 1B SPL tokens, 6 decimals.
   tokenStandard: 'SPL',
   tokenSupply: '1000000000',
   tokenDecimals: 6,
@@ -71,12 +74,15 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   meteoraPoolCreationShareBps: 1000,
   creatorTradingFeeSharePercent: 50,
   feeCollection: 'QUOTE_TOKEN',
-  feeSchedulerMode: 'EXPONENTIAL',
-  activationType: 'SLOT',
-  initialFeeBps: 2000,
-  steadyFeeBps: 100,
-  exponentialFeeSlots: 120,
-  exponentialReductionFactor: 246,
+  feeSchedulerMode: 'CREATOR_SELECTABLE',
+  activationType: 'TIMESTAMP',
+  initialFeeBps: 9900,
+  minEndingFeeBps: 100,
+  maxEndingFeeBps: 1500,
+  minDurationSeconds: 60,
+  defaultDurationSeconds: 180,
+  maxDurationSeconds: 300,
+  periodFrequencySeconds: 1,
   creatorPermanentLockedLiquidityPercent: 50,
   partnerPermanentLockedLiquidityPercent: 50,
 } as const);
