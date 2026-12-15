@@ -18,6 +18,19 @@ import {
 
 export type WelpLaunchTier = 'blitz' | 'titan';
 export type WelpTokenDecimals = 6 | 7 | 8 | 9;
+export type WelpAntiSniperDecayMode = 'linear' | 'exponential';
+export type WelpAntiSniperDurationSeconds = 60 | 120 | 180 | 240 | 300;
+export type WelpAntiSniperSettings = {
+  durationSeconds: WelpAntiSniperDurationSeconds;
+  decayMode: WelpAntiSniperDecayMode;
+  endingFeeBps: number;
+};
+
+export const DEFAULT_ANTI_SNIPER_SETTINGS: WelpAntiSniperSettings = Object.freeze({
+  durationSeconds: 180,
+  decayMode: 'exponential',
+  endingFeeBps: 100,
+});
 
 export const WELP_LAUNCH_TIERS = Object.freeze({
   blitz: Object.freeze({
@@ -41,10 +54,10 @@ export const WELP_CURVE_TARGETS = Object.freeze({
   poolCreationFeeLamports: '10000000',
   partnerPoolCreationFeeLamports: '9000000',
   meteoraPoolCreationFeeLamports: '1000000',
-  startFeeBps: 2_000,
-  endFeeBps: 100,
-  feePeriods: 120,
-  periodFrequencySlots: 1,
+  antiSniperStartingFeeBps: 9_900,
+  antiSniperMinEndingFeeBps: 100,
+  antiSniperMaxEndingFeeBps: 1_500,
+  antiSniperPeriodFrequencySeconds: 1,
   creatorTradingFeePercent: 50,
   partnerPermanentLockedLiquidityPercent: 50,
   creatorPermanentLockedLiquidityPercent: 50,
@@ -61,6 +74,7 @@ export type BuildWelpCurveConfigOptions = {
   tier?: WelpLaunchTier;
   totalTokenSupply?: number;
   tokenDecimals?: WelpTokenDecimals;
+  antiSniper?: WelpAntiSniperSettings;
   /** WELP's per-pool launch fee is 0.01 SOL. */
   poolCreationFeeSol?: 0.01;
 };
@@ -79,6 +93,21 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   const totalTokenSupply = options.totalTokenSupply ?? 1_000_000_000;
   const tokenDecimals = options.tokenDecimals ?? TokenDecimal.SIX;
   const poolCreationFeeSol = options.poolCreationFeeSol ?? 0.01;
+  const antiSniper = options.antiSniper ?? DEFAULT_ANTI_SNIPER_SETTINGS;
+  const allowedDurations = new Set<number>([60, 120, 180, 240, 300]);
+  if (!allowedDurations.has(antiSniper.durationSeconds)) {
+    throw new RangeError('Anti-sniper duration must be between 1 and 5 minutes in whole-minute steps.');
+  }
+  if (antiSniper.decayMode !== 'linear' && antiSniper.decayMode !== 'exponential') {
+    throw new RangeError('Choose linear or exponential anti-sniper decay.');
+  }
+  if (
+    !Number.isSafeInteger(antiSniper.endingFeeBps)
+    || antiSniper.endingFeeBps < WELP_CURVE_TARGETS.antiSniperMinEndingFeeBps
+    || antiSniper.endingFeeBps > WELP_CURVE_TARGETS.antiSniperMaxEndingFeeBps
+  ) {
+    throw new RangeError('The anti-sniper ending fee must be between 1% and 15%.');
+  }
 
   if (!Number.isSafeInteger(totalTokenSupply) || totalTokenSupply <= 0) {
     throw new RangeError('Token supply must be a positive whole-token amount.');
@@ -98,6 +127,18 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
 
   const initialMarketCapSol = new Decimal(profile.initialMarketCapSol);
   const migrationMarketCapSol = new Decimal(profile.migrationMarketCapSol);
+  const schedulerMode = antiSniper.decayMode === 'linear'
+    ? BaseFeeMode.FeeSchedulerLinear
+    : BaseFeeMode.FeeSchedulerExponential;
+  const numberOfPeriods = antiSniper.durationSeconds;
+  const totalDuration = antiSniper.durationSeconds;
+  const sdkFeeSchedule = getFeeSchedulerParams(
+    WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
+    antiSniper.endingFeeBps,
+    schedulerMode,
+    numberOfPeriods,
+    totalDuration,
+  );
 
   const config = buildCurveWithMarketCap({
     token: {
@@ -110,12 +151,12 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     },
     fee: {
       baseFeeParams: {
-        baseFeeMode: BaseFeeMode.FeeSchedulerExponential,
+        baseFeeMode: schedulerMode,
         feeSchedulerParam: {
-          startingFeeBps: WELP_CURVE_TARGETS.startFeeBps,
-          endingFeeBps: WELP_CURVE_TARGETS.endFeeBps,
-          numberOfPeriod: WELP_CURVE_TARGETS.feePeriods,
-          totalDuration: WELP_CURVE_TARGETS.feePeriods * WELP_CURVE_TARGETS.periodFrequencySlots,
+          startingFeeBps: WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
+          endingFeeBps: antiSniper.endingFeeBps,
+          numberOfPeriod: numberOfPeriods,
+          totalDuration,
         },
       },
       dynamicFeeEnabled: false,
@@ -142,7 +183,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
       totalVestingDuration: 0,
       cliffDurationFromMigrationTime: 0,
     },
-    activationType: ActivationType.Slot,
+    activationType: ActivationType.Timestamp,
     initialMarketCap: initialMarketCapSol.toNumber(),
     migrationMarketCap: migrationMarketCapSol.toNumber(),
   });
@@ -184,13 +225,6 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   }
 
   const fee = config.poolFees.baseFee;
-  const sdkFeeSchedule = getFeeSchedulerParams(
-    WELP_CURVE_TARGETS.startFeeBps,
-    WELP_CURVE_TARGETS.endFeeBps,
-    BaseFeeMode.FeeSchedulerExponential,
-    WELP_CURVE_TARGETS.feePeriods,
-    WELP_CURVE_TARGETS.feePeriods * WELP_CURVE_TARGETS.periodFrequencySlots,
-  );
   if (
     fee.baseFeeMode !== sdkFeeSchedule.baseFeeMode
     || fee.firstFactor !== sdkFeeSchedule.firstFactor
@@ -198,7 +232,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     || fee.thirdFactor.toString() !== sdkFeeSchedule.thirdFactor.toString()
     || fee.cliffFeeNumerator.toString() !== sdkFeeSchedule.cliffFeeNumerator.toString()
   ) {
-    throw new Error('The exponential scheduler must exactly match the Meteora SDK calculation for 20% to 1% over 120 one-slot periods.');
+    throw new Error('The anti-sniper schedule must exactly match the selected Meteora SDK time-based configuration.');
   }
   const sdkEndingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
     Number(fee.cliffFeeNumerator.toString()),
@@ -208,7 +242,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     fee.baseFeeMode,
   );
   if (sdkEndingFeeBps !== antiSniper.endingFeeBps) {
-    throw new Error('Meteora SDK scheduler does not produce the requested 100 bps ending-fee target.');
+    throw new Error('Meteora SDK scheduler does not produce the creator-selected ending-fee target.');
   }
   if (
     config.creatorTradingFeePercentage !== WELP_CURVE_TARGETS.creatorTradingFeePercent
@@ -221,6 +255,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   }
   if (
     config.tokenDecimal !== tokenDecimals
+    || config.activationType !== ActivationType.Timestamp
     || config.migrationOption !== MigrationOption.MET_DAMM_V2
     || config.migrationFeeOption !== MigrationFeeOption.FixedBps100
     || config.migrationFee.feePercentage !== 0
@@ -248,6 +283,14 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     migrationSupplyPercent,
     totalTokenSupply,
     tokenDecimals,
+    antiSniper: {
+      startingFeeBps: WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
+      endingFeeBps: antiSniper.endingFeeBps,
+      durationSeconds: antiSniper.durationSeconds,
+      decayMode: antiSniper.decayMode,
+      numberOfPeriods,
+      periodFrequencySeconds: WELP_CURVE_TARGETS.antiSniperPeriodFrequencySeconds,
+    },
     poolCreationFeeSplit: {
       partnerLamports: WELP_CURVE_TARGETS.partnerPoolCreationFeeLamports,
       meteoraLamports: WELP_CURVE_TARGETS.meteoraPoolCreationFeeLamports,
