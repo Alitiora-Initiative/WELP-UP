@@ -188,3 +188,348 @@
 }
 
 .wl-pool-tier { display:inline-flex; align-items:center; padding:4px 6px; border:1px solid #34432e; border-radius:4px; background:#172015; color:#ff8a3d; font:700 7px var(--terminal-mono,monospace); letter-spacing:.04em; white-space:nowrap; }
+
+/* Stage 3 — live coin directory hierarchy, card clarity and mobile controls. */
+.wl-directory {
+  padding-top: clamp(24px, 3vw, 42px);
+}
+.wl-directory-intro {
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid #253229;
+}
+.wl-directory-intro h1 {
+  margin-top: 10px;
+  font-size: clamp(34px, 4.2vw, 50px);
+  line-height: 1.04;
+}
+.wl-directory-intro p {
+  max-width: 720px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.wl-directory-intro > strong {
+  min-width: 150px;
+  padding: 13px 16px;
+  border: 1px solid #34412f;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #182117, #0d130f);
+  font-size: 27px;
+  text-align: center;
+}
+.wl-directory-intro > strong span {
+  margin-top: 4px;
+  font-size: 10px;
+}
+.wl-directory .wl-toolbar {
+  margin: 20px 0 14px;
+}
+.wl-directory .wl-toolbar label {
+  width: min(100%, 720px);
+  height: 50px;
+  border-color: #37463a;
+  border-radius: 10px;
+  background: #0c130e;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.wl-directory .wl-toolbar label:focus-within {
+  border-color: #ff8a3d;
+  box-shadow: 0 0 0 3px #ff8a3d18;
+}
+.wl-directory .wl-toolbar label svg {
+  flex: 0 0 auto;
+  color: #a2b39c;
+}
+.wl-directory .wl-toolbar input {
+  min-height: 46px;
+  font-size: 15px;
+}
+.wl-directory .wl-toolbar input::placeholder {
+  color: #869589;
+  opacity: 1;
+}
+.wl-directory .wl-directory-controls {
+  align-items: center;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid #27352b;
+  border-radius: 11px;
+  background: #0c120e;
+}
+.wl-directory-tabs {
+  gap: 7px;
+}
+.wl-directory-tabs button {
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+.wl-directory-tabs button:hover:not(.active) {
+  border-color: #526548;
+  background: #141d15;
+  color: #e0e9dd;
+}
+.wl-directory-tabs button.active {
+  border-color: #ff8a3d;
+  background: #241a12;
+  color: #ffb27f;
+  box-shadow: inset 0 0 0 1px #ff8a3d22;
+}
+.wl-directory-sort {
+  gap: 9px;
+  font-size: 11px;
+}
+.wl-directory-sort select {
+  min-width: 190px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-color: #39493b;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.wl-directory-results {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+.wl-directory .wl-pool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 100%;
+  padding: 17px;
+  border-color: #2b392f;
+  border-radius: 13px;
+  background: linear-gradient(155deg, #121a14, #0c120f 72%);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.wl-directory .wl-pool-card[role=link]:hover {
+  transform: translateY(-2px);
+  border-color: #617b4c;
+  background: linear-gradient(155deg, #182419, #0e1510 72%);
+  box-shadow: 0 12px 28px #0003;
+}
+.wl-directory .wl-pool-card-top {
+  align-items: flex-start;
+  gap: 11px;
+}
+.wl-directory .wl-pool-token-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  overflow: hidden;
+  font-size: 16px;
+}
+.wl-directory .wl-pool-token-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wl-directory .wl-pool-token-name {
+  flex: 1 1 120px;
+  padding-top: 2px;
+  gap: 5px;
+}
+.wl-directory .wl-pool-token-name strong {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.wl-directory .wl-pool-token-name small {
+  font-size: 11px;
+}
+.wl-directory .wl-pool-card-tags {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: 100%;
+}
+.wl-directory .wl-pool-state,
+.wl-directory .wl-pool-tier,
+.wl-directory .wl-pool-network {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 7px;
+  border: 1px solid #354330;
+  border-radius: 6px;
+  background: #151e14;
+  font-size: 9px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.wl-directory .wl-pool-network {
+  border-color: #384e5d;
+  background: #101b22;
+  color: #9cc9e2;
+}
+.wl-directory .wl-pool-network.is-devnet {
+  border-color: #67502c;
+  background: #21190f;
+  color: #e6bd7a;
+}
+.wl-directory .wl-progress-wrap {
+  margin-top: 17px;
+}
+.wl-directory .wl-progress-label {
+  font-size: 11px;
+}
+.wl-directory .wl-progress-label strong {
+  font-size: 11px;
+}
+.wl-directory .wl-progress-track {
+  height: 8px;
+  margin-top: 8px;
+}
+.wl-directory .wl-pool-values {
+  gap: 13px 12px;
+  margin-top: 16px;
+  padding: 13px;
+  border: 1px solid #263329;
+  border-radius: 9px;
+  background: #0a100c;
+}
+.wl-directory .wl-pool-values small {
+  font-size: 9px;
+  line-height: 1.35;
+}
+.wl-directory .wl-pool-values b {
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.wl-directory .wl-pool-notes {
+  flex: 1 0 auto;
+  align-content: flex-start;
+  justify-content: flex-start;
+  gap: 7px 12px;
+  margin-top: 12px;
+  padding-top: 11px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.wl-directory .wl-pool-card-actions {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid #263329;
+}
+.wl-directory .wl-pool-primary {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.wl-directory .wl-pool-card-actions > a:last-child {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+.wl-directory .wl-pool-ca {
+  margin: 13px 0 0;
+  padding: 7px 8px 7px 11px;
+  border-radius: 8px;
+}
+.wl-directory .wl-pool-ca code {
+  font-size: 10px;
+}
+.wl-directory .wl-pool-ca button {
+  min-height: 36px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+.wl-directory-empty {
+  min-height: 220px;
+  border-radius: 12px;
+  background: #0c120e;
+}
+.wl-directory-empty strong {
+  font-size: 15px;
+}
+.wl-directory-empty span {
+  max-width: 440px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.wl-directory a:focus-visible,
+.wl-directory button:focus-visible,
+.wl-directory input:focus-visible,
+.wl-directory select:focus-visible {
+  outline: 2px solid #ffad76;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .wl-directory {
+    width: calc(100% - 26px);
+  }
+  .wl-directory-intro {
+    gap: 14px;
+    margin-bottom: 16px;
+    padding-bottom: 17px;
+  }
+  .wl-directory-intro p {
+    font-size: 13px;
+  }
+  .wl-directory-intro > strong {
+    min-width: 0;
+    width: 100%;
+    text-align: left;
+  }
+  .wl-directory .wl-toolbar label {
+    width: 100%;
+    height: 50px;
+  }
+  .wl-directory .wl-directory-controls {
+    padding: 10px;
+  }
+  .wl-directory-tabs button {
+    flex: 1 1 150px;
+    min-height: 44px;
+  }
+  .wl-directory-sort {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .wl-directory-sort select {
+    flex: 1;
+    min-width: 0;
+  }
+  .wl-directory-results {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  .wl-directory .wl-pool-card {
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .wl-directory {
+    width: calc(100% - 20px);
+    padding-top: 20px;
+  }
+  .wl-directory .wl-pool-card-top {
+    flex-wrap: wrap;
+  }
+  .wl-directory .wl-pool-card-tags {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .wl-directory .wl-pool-values {
+    gap: 11px 8px;
+    padding: 11px;
+  }
+  .wl-directory .wl-pool-values b {
+    font-size: 11px;
+  }
+  .wl-directory .wl-pool-notes {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-directory .wl-pool-card {
+    transition: none;
+  }
+}
+
