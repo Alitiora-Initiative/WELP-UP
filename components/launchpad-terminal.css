@@ -84,6 +84,7 @@
 @media(max-width:760px) { .wl-launchpad { width:calc(100% - 28px); padding-top:22px; } .wl-launchpad-hero { grid-template-columns:1fr; } .wl-hero-stats { grid-template-columns:1fr 1fr; } .wl-pool-boards { grid-template-columns:1fr; } .wl-king-bottom { align-items:flex-start; flex-direction:column; } }
 @media(max-width:460px) { .wl-hero-stats { grid-template-columns:1fr; } 
 .wl-anti-sniper { color:#d5a95c; font:8px var(--terminal-mono,monospace); }
+}
 
 
 /* /coins directory and contract-address interaction. */
