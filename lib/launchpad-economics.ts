@@ -119,31 +119,33 @@ export function calculateMarketCapQuote(
 export type FeeWindow = {
   active: boolean;
   periodsRemaining: number;
-  slotsRemaining: number;
-  secondsEstimate: number;
+  secondsRemaining: number;
 };
 
 export function calculateFeeWindow(
-  currentSlot: bigint,
-  activationSlot: bigint,
+  currentTimestamp: bigint,
+  activationTimestamp: bigint,
   numberOfPeriods: number,
-  periodFrequency: bigint,
-  secondsPerSlot = 0.4,
+  periodFrequencySeconds: bigint,
 ): FeeWindow {
-  if (!Number.isInteger(numberOfPeriods) || numberOfPeriods <= 0 || periodFrequency <= 0n) {
-    return { active: false, periodsRemaining: 0, slotsRemaining: 0, secondsEstimate: 0 };
+  if (
+    !Number.isInteger(numberOfPeriods) || numberOfPeriods <= 0
+    || periodFrequencySeconds <= 0n
+    || currentTimestamp < 0n
+    || activationTimestamp < 0n
+  ) {
+    return { active: false, periodsRemaining: 0, secondsRemaining: 0 };
   }
-  const elapsed = currentSlot > activationSlot ? currentSlot - activationSlot : 0n;
-  const elapsedPeriods = elapsed / periodFrequency;
+  const elapsed = currentTimestamp > activationTimestamp ? currentTimestamp - activationTimestamp : 0n;
+  const elapsedPeriods = elapsed / periodFrequencySeconds;
   const totalPeriods = BigInt(numberOfPeriods);
   const remainingPeriods = elapsedPeriods >= totalPeriods ? 0n : totalPeriods - elapsedPeriods;
-  const slots = remainingPeriods * periodFrequency;
-  const slotsRemaining = Number(slots > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : slots);
+  const seconds = remainingPeriods * periodFrequencySeconds;
+  const secondsRemaining = Number(seconds > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : seconds);
   return {
-    active: slotsRemaining > 0,
+    active: secondsRemaining > 0,
     periodsRemaining: Number(remainingPeriods),
-    slotsRemaining,
-    secondsEstimate: slotsRemaining * secondsPerSlot,
+    secondsRemaining,
   };
 }
 
@@ -170,5 +172,40 @@ export function formatExponentialFeePercent(
     ? (rounded % scale).toString().padStart(decimalPlaces, '0')
     : '';
   return decimalPlaces ? whole.toString() + '.' + fraction : whole.toString();
+}
+
+/** Calculate the currently scheduled linear or exponential DBC base fee. */
+export function formatScheduledFeePercent(
+  startFeeNumerator: bigint,
+  reductionFactor: number,
+  period: number,
+  mode: number,
+  endingFeeBps: number,
+  decimalPlaces = 4,
+): string | null {
+  if (
+    startFeeNumerator < 0n
+    || !Number.isSafeInteger(reductionFactor) || reductionFactor < 0
+    || !Number.isSafeInteger(period) || period < 0
+    || (mode !== 0 && mode !== 1)
+    || !Number.isSafeInteger(endingFeeBps) || endingFeeBps < 0
+    || !Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > 12
+  ) return null;
+
+  if (mode === 1) {
+    return formatExponentialFeePercent(startFeeNumerator, reductionFactor, period, decimalPlaces);
+  }
+
+  const endingNumerator = BigInt(endingFeeBps) * 100_000n;
+  const reduction = BigInt(reductionFactor) * BigInt(period);
+  const linearNumerator = startFeeNumerator > reduction ? startFeeNumerator - reduction : 0n;
+  const feeNumerator = linearNumerator < endingNumerator ? endingNumerator : linearNumerator;
+  const scale = 10n ** BigInt(decimalPlaces);
+  const rounded = (feeNumerator * 100n * scale + 500_000_000n) / 1_000_000_000n;
+  const whole = rounded / scale;
+  const fraction = decimalPlaces ? rounded % scale : 0n;
+  return decimalPlaces
+    ? whole.toString() + '.' + fraction.toString().padStart(decimalPlaces, '0')
+    : whole.toString();
 }
 
