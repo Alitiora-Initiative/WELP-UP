@@ -27,7 +27,7 @@ const groups = [
     description: 'Configuration, service checks and evidence required before enabling transactions.',
     icon: ShieldCheck,
     links: [
-      ['docs/RELEASE_GATES.md', 'Transaction release gates', 'Security, Devnet and account-state evidence required before transaction controls can be enabled.'],
+      ['docs/RELEASE_GATES.md', 'Transaction release gates', 'Security, Mainnet PoolConfig and account-state evidence required before token, trading and claim controls can be enabled.'],
       ['docs/PRODUCTION_READINESS.md', 'Production readiness', 'Current environment requirements, deployment checks and known limitations.'],
       ['docs/VERCEL_DEPLOYMENT_RUNBOOK.md', 'Vercel deployment runbook', 'Preview and Production deployment policy, smoke checks and failure handling.'],
       ['WELPUP_BUILD_BLUEPRINT.md', 'Build blueprint', 'Data invariants, wallet boundaries and implementation contracts.'],
