@@ -39,6 +39,7 @@ const navGroups: NavGroup[] = [
   {
     label: 'RESOURCES',
     items: [
+      { label: 'Devnet evidence', href: '/devnet-evidence', description: 'Archived Blitz and Titan test receipts', icon: ShieldCheck },
       { label: 'System status', href: '/system-status', description: 'Launchpad RPC, config and metadata status', icon: Activity },
       { label: 'Documentation', href: '/docs', description: 'Architecture, integration and release gates', icon: BookOpen },
       { label: 'Whitepaper', href: '/whitepaper', description: 'Protocol design and launch disclosures', icon: FileText },
