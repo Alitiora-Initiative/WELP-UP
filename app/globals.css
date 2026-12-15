@@ -1,26 +1,52 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 :root {
   color-scheme: dark;
-  --bg: #080a0a;
-  --sidebar: #0b0e0d;
-  --surface: #101413;
-  --surface-raised: #131918;
-  --border: #202927;
-  --border-soft: #1a211f;
-  --text: #eff5f0;
-  --muted: #78847e;
-  --subtle: #a2ada6;
-  --green: #4ad69b;
+  --background: #080909;
+  --foreground: #f4f2ee;
+  --card: #111313;
+  --card-foreground: #f4f2ee;
+  --popover: #111313;
+  --popover-foreground: #f4f2ee;
+  --primary: #ff8a3d;
+  --primary-foreground: #080909;
+  --secondary: #171919;
+  --secondary-foreground: #a5a6a3;
+  --muted-background: #111313;
+  --muted-foreground: #a5a6a3;
+  --accent: rgb(255 138 61 / 16%);
+  --accent-foreground: #f4f2ee;
+  --destructive: #a5a6a3;
+  --destructive-foreground: #080909;
+  --input: rgb(244 242 238 / 14%);
+  --ring: #ff8a3d;
+  --radius: 0.75rem;
+  --bg: var(--background);
+  --sidebar: var(--card);
+  --surface: var(--card);
+  --surface-raised: var(--secondary);
+  --border: rgb(244 242 238 / 14%);
+  --border-soft: rgb(244 242 238 / 8%);
+  --text: var(--foreground);
+  --muted: #a5a6a3;
+  --subtle: var(--muted);
+  --green: #ff8a3d;
   --orange: #ff8a3d;
-  --blue: #6bb8ff;
-  --green-dim: #24351e;
-  --red: #ec8480;
-  --mono: 'DM Mono', monospace;
-  --sans: 'DM Sans', sans-serif;
-  --display: 'Manrope', sans-serif;
+  --blue: var(--muted);
+  --green-dim: rgb(255 138 61 / 16%);
+  --red: var(--muted);
+  --font-sans: var(--font-geist), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+  --font-serif: var(--font-geist), sans-serif;
+  --mono: var(--font-mono);
+  --sans: var(--font-sans);
+  --display: var(--font-sans);
   --text-scale: 1;
 }
+
+.bg-background { background-color: var(--background); }
+.text-foreground { color: var(--foreground); }
+.font-sans { font-family: var(--font-sans); }
+.font-mono { font-family: var(--font-mono); }
+.font-serif { font-family: var(--font-serif); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { width: 100%; max-width: 100vw; overflow-x: hidden; scroll-behavior: smooth; background: var(--bg); }

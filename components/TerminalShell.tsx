@@ -57,6 +57,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({});
 
   const currentPage = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
@@ -66,11 +67,18 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   const pageTitle = currentPage?.label ?? 'WELP UP';
 
   useEffect(() => {
+    const media = window.matchMedia('(max-width: 900px)');
+    const updateMobileLayout = () => setIsMobile(media.matches);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
+    updateMobileLayout();
+    media.addEventListener('change', updateMobileLayout);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      media.removeEventListener('change', updateMobileLayout);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   function toggleSidebar() {
@@ -167,7 +175,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
               className="command-menu-button"
               onClick={toggleSidebar}
               aria-label="Toggle application navigation"
-              aria-expanded={mobileOpen || !collapsed}
+              aria-expanded={isMobile ? mobileOpen : !collapsed}
               aria-controls="welp-app-navigation"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
