@@ -74,15 +74,22 @@ test('WELP launch tiers retain exact quote-reserve targets', () => {
   assert.equal(WELP_LAUNCH_TIERS.titan.migrationQuoteThresholdLamports, '30995538807');
 });
 
-test('pool creation fee is 0.01 SOL with the declared 90/10 partner/protocol split', () => {
+test('new pool creation fee is 0.001 SOL with the declared 90/10 partner/protocol split', () => {
   const { config, poolCreationFeeSplit } = buildWelpCurveConfig();
-  assert.equal(config.poolCreationFee.toString(), '10000000');
-  assert.equal(poolCreationFeeSplit.partnerLamports, '9000000');
-  assert.equal(poolCreationFeeSplit.meteoraLamports, '1000000');
+  assert.equal(config.poolCreationFee.toString(), '1000000');
+  assert.equal(poolCreationFeeSplit.partnerLamports, '900000');
+  assert.equal(poolCreationFeeSplit.meteoraLamports, '100000');
   assert.equal(
     BigInt(poolCreationFeeSplit.partnerLamports) + BigInt(poolCreationFeeSplit.meteoraLamports),
     BigInt(config.poolCreationFee.toString()),
   );
+});
+
+test('legacy 0.01 SOL Devnet configs can still be rebuilt for verification', () => {
+  const { config, poolCreationFeeSplit } = buildWelpCurveConfig({ poolCreationFeeSol: 0.01 });
+  assert.equal(config.poolCreationFee.toString(), '10000000');
+  assert.equal(poolCreationFeeSplit.partnerLamports, '9000000');
+  assert.equal(poolCreationFeeSplit.meteoraLamports, '1000000');
 });
 
 test('DBC exponential fee schedule is 20% to approximately 1% over 120 one-slot periods', () => {
