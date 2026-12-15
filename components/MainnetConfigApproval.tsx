@@ -40,6 +40,23 @@ function short(value: string): string {
   return value.slice(0, 6) + '…' + value.slice(-5);
 }
 
+type MobileWalletId = 'trust' | 'phantom' | 'solflare' | 'metamask' | 'backpack';
+
+function walletIdFromName(name: string): MobileWalletId | null {
+  const value = name.toLowerCase();
+  if (value.includes('trust')) return 'trust';
+  if (value.includes('phantom')) return 'phantom';
+  if (value.includes('solflare')) return 'solflare';
+  if (value.includes('metamask')) return 'metamask';
+  if (value.includes('backpack')) return 'backpack';
+  return null;
+}
+
+function clearWalletConnectIntent(url: URL) {
+  url.searchParams.delete('welp_wallet_connect');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+}
+
 export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
   const wallets = useWallets(mainnetClient).filter((wallet) =>
@@ -63,7 +80,7 @@ export function MainnetConfigApproval() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [connectionError, setConnectionError] = useState('');
-  const trustAutoConnectAttempted = useRef(false);
+  const mobileAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
   const isTrustWalletConnected = connected?.wallet.name.toLowerCase().includes('trust') ?? false;
@@ -84,47 +101,65 @@ export function MainnetConfigApproval() {
     }
   }, [walletMatches]);
 
-  // The Trust Wallet deep link returns to this page with a one-time connection
-  // intent. Once its in-app Solana provider is discovered, ask for wallet approval.
+  // Mobile wallet handoffs return here with the selected wallet ID. The
+  // in-app browser's injected Wallet Standard provider is then connected.
   useEffect(() => {
     if (typeof window === 'undefined') return;
-
     const returnUrl = new URL(window.location.href);
-    const shouldConnectTrustWallet = returnUrl.searchParams.get('welp_wallet_connect') === 'trust';
-
-    if (!shouldConnectTrustWallet) return;
+    const requestedWallet = returnUrl.searchParams.get('welp_wallet_connect') as MobileWalletId | null;
+    if (!requestedWallet) return;
 
     if (connected) {
-      returnUrl.searchParams.delete('welp_wallet_connect');
-      window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
-      trustAutoConnectAttempted.current = true;
+      clearWalletConnectIntent(returnUrl);
       return;
     }
+    if (connectIsRunning || mobileAutoConnectAttempted.current) return;
+    const wallet = wallets.find((candidate) => walletIdFromName(candidate.name) === requestedWallet);
+    if (!wallet) return;
 
-    if (connectIsRunning || trustAutoConnectAttempted.current) return;
-
-    const trustWallet = wallets.find((wallet) => wallet.name.toLowerCase().includes('trust'));
-    if (!trustWallet) return;
-
-    trustAutoConnectAttempted.current = true;
-    returnUrl.searchParams.delete('welp_wallet_connect');
-    window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
-    dispatchConnect(trustWallet);
+    mobileAutoConnectAttempted.current = true;
+    clearWalletConnectIntent(returnUrl);
+    dispatchConnect(wallet);
   }, [wallets, connected, connectIsRunning, dispatchConnect]);
 
   function connectWallet(wallet: (typeof wallets)[number]) {
     setConnectionError('');
-    connect.dispatch(wallet);
+    dispatchConnect(wallet);
   }
 
-  function openInTrustWallet() {
+  function openInMobileWallet(wallet: MobileWalletId) {
     const returnUrl = new URL(window.location.href);
-    returnUrl.searchParams.set('welp_wallet_connect', 'trust');
+    returnUrl.searchParams.set('welp_wallet_connect', wallet);
+    const appUrl = returnUrl.toString();
+    const encodedUrl = encodeURIComponent(appUrl);
+    const encodedOrigin = encodeURIComponent(window.location.origin);
+    let deepLink: string;
 
-    const deepLink = new URL('https://link.trustwallet.com/open_url');
-    deepLink.searchParams.set('coin_id', '501');
-    deepLink.searchParams.set('url', returnUrl.toString());
-    window.location.assign(deepLink.toString());
+    switch (wallet) {
+      case 'trust': {
+        const url = new URL('https://link.trustwallet.com/open_url');
+        url.searchParams.set('coin_id', '501');
+        url.searchParams.set('url', appUrl);
+        deepLink = url.toString();
+        break;
+      }
+      case 'phantom':
+        deepLink = `https://phantom.app/ul/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+      case 'solflare':
+        deepLink = `https://solflare.com/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+      case 'metamask': {
+        const dappUrl = returnUrl.host + returnUrl.pathname + returnUrl.search + returnUrl.hash;
+        deepLink = 'https://link.metamask.io/dapp/' + encodeURIComponent(dappUrl);
+        break;
+      }
+      case 'backpack':
+        deepLink = `https://backpack.app/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+    }
+
+    window.location.assign(deepLink);
   }
 
   async function prepare(tier: MainnetConfigTier) {
@@ -173,7 +208,7 @@ export function MainnetConfigApproval() {
       return;
     }
     setError('');
-    setMessage('Trust Wallet should now show the ' + tier.toUpperCase() + ' transaction. Review it there and approve only if the details match.');
+    setMessage('Your wallet should now show the ' + tier.toUpperCase() + ' transaction. Review it there and approve only if the details match.');
     setBusy(tier);
     delete draftRef.current[tier];
     setDrafts((current) => ({ ...current, [tier]: undefined }));
@@ -219,16 +254,26 @@ export function MainnetConfigApproval() {
             </button>
           )) : (
             <>
-              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On iPhone, open WELP-UP in Trust Wallet; WELP will request a connection as soon as Trust Wallet&#39;s Solana provider is ready. Approve the connection in Trust Wallet, then return here.</p>
-              <button type="button" onClick={openInTrustWallet}>Open WELP-UP in Trust Wallet</button>
+              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet is injected into this browser. Choose a wallet below to open WELP-UP inside that wallet&apos;s browser; WELP will then request connection approval.</p>
+              
             </>
           )}
           {connectIsRunning ? (
-            <p className="wl-mainnet-message" role="status">Approve the connection request in Trust Wallet, then return here.</p>
+            <p className="wl-mainnet-message" role="status">Approve the connection request in your wallet, then return here.</p>
           ) : null}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
             <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
           ) : null}
+          <div className="wl-mainnet-mobile-wallets" aria-label="Open WELP in a mobile wallet">
+            <span>OPEN IN WALLET APP</span>
+            <div>
+              <button type="button" onClick={() => openInMobileWallet('phantom')}>Phantom</button>
+              <button type="button" onClick={() => openInMobileWallet('solflare')}>Solflare</button>
+              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet</button>
+              <button type="button" onClick={() => openInMobileWallet('metamask')}>MetaMask</button>
+              <button type="button" onClick={() => openInMobileWallet('backpack')}>Backpack</button>
+            </div>
+          </div>
         </div>
       ) : !walletMatches ? (
         <div className="wl-mainnet-connect">
@@ -240,7 +285,7 @@ export function MainnetConfigApproval() {
       ) : (
         <>
           <div className="wl-mainnet-wallet-row">
-            <span>CONNECTED TRUST WALLET</span>
+            <span>CONNECTED WALLET · {connected?.wallet.name}</span>
             <code>{short(walletAddress)}</code>
             <span className="wl-mainnet-match">ADDRESS MATCHED</span>
           </div>
