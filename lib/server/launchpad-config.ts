@@ -144,7 +144,8 @@ function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSni
   const durationSeconds = config.baseFee.numberOfPeriods * periodFrequencySeconds;
   if (
     startingFeeBps !== WELP_CURVE_TARGETS.antiSniperStartingFeeBps
-    || periodFrequencySeconds !== WELP_CURVE_TARGETS.antiSniperPeriodFrequencySeconds
+    || !Number.isSafeInteger(periodFrequencySeconds)
+    || periodFrequencySeconds <= 0
     || ![60, 120, 180, 240, 300].includes(durationSeconds)
   ) return null;
 
@@ -192,6 +193,7 @@ function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSni
     decayMode: mode,
     endingFeeBps,
     schedulerTargetFeeBps,
+    periodFrequencySeconds,
   };
 }
 
