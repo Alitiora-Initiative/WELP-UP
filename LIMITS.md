@@ -9,8 +9,8 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Inspect pool reserves, on-chain spot price, quote-reserve progress and migration state.
 - Inspect parsed swap history, mint/freeze authority state and largest token accounts where returned by RPC.
 - Prepare creator metadata and upload public image/JSON files to IPFS through Pinata.
-- Create a per-selection Blitz or Titan PoolConfig and DBC pool on Devnet with separate explicit wallet approvals; Creator Studio does not make an automatic first buy.
-- Submit Devnet DBC buy/sell transactions and eligible creator/partner fee claims through explicit connected-wallet approvals.
+- Initialize only the shared Blitz and Titan Mainnet PoolConfig accounts from the separate partner-admin workflow, after exact-wallet matching, live cost quote, simulation, explicit approval and on-chain read-back. Each tier is a separate transaction.
+- Use the historical Devnet DBC buy/sell and fee-claim receipts as test evidence; those transaction actions are not enabled in the current Mainnet release.
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
 - Read connected-wallet SOL and configured DBC token holdings.
@@ -18,13 +18,14 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 ## Not enabled
 
-- Mainnet token/pool launches, swaps or fee claims. Mainnet remains disabled and is not activated by the Devnet test records.
+- Mainnet token creation, trading-pool creation, swaps or creator/partner fee claims. Only the shared PoolConfig initializer is enabled.
 - Atomic create-and-buy in the public Creator Studio; PoolConfig creation and DBC pool creation are separate wallet-approved steps.
 - DAMM v2 migration submission from the current workflow.
 - A claim that migrated liquidity is permanently locked without independently decoded position/escrow proof.
 
 ## Data and safety limits
 
+- Mainnet RPC prefers an active-cluster Helius endpoint. If the shared public RPC returns HTTP 429, requests back off using Retry-After and the UI preserves the last verified data. Helius credentials remain server-side.
 - A pool is displayed only when its on-chain account owner, discriminator, layout and configured PoolConfig association pass validation.
 - The pool feed is bounded. A truncated list must be identified as partial; absence from the list is not proof that an asset does not exist.
 - Token display metadata is provider data and may be absent or stale. For the exact passed Blitz/Titan Devnet test pools, names and symbols may fall back to the matching certification record; all other unknown labels remain unavailable. On-chain mint and pool accounts remain authoritative for chain state.
