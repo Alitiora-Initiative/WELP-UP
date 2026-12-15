@@ -33,15 +33,15 @@ test('planning stage cannot sign, send or activate Mainnet', () => {
   assert.match(launchpadConfig, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });
 
-test('runbook separates the 0.01 SOL token-pool fee from config rent', () => {
+test('runbook separates the 0.001 SOL token-pool fee from config rent', () => {
   assert.match(docs, /getMinimumBalanceForRentExemption/);
   assert.match(docs, /getFeeForMessage/);
-  assert.match(docs, /0\.01 SOL Meteora pool-creation fee is separate/);
+  assert.match(docs, /0\.001 SOL Meteora pool-creation fee is separate/);
   assert.match(cli, /poolCreationFeePartnerLamports: built\.poolCreationFeeSplit\.partnerLamports/);
   assert.match(cli, /meteoraProtocol: 2_000/);
   assert.match(cli, /partnerFeeClaimer: 4_000/);
   assert.match(cli, /tokenCreator: 4_000/);
-  assert.match(docs, /0\.009 SOL \(90%\)/);
-  assert.match(docs, /0\.001 SOL \(10%\)/);
+  assert.match(docs, /0\.0009 SOL \(90%\)/);
+  assert.match(docs, /0\.0001 SOL \(10%\)/);
   assert.match(docs, /Never paste a seed phrase or private key/);
 });
