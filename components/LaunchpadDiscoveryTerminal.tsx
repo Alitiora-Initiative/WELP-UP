@@ -343,7 +343,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [refresh]);
+  }, [refresh, nextRefreshAllowedAt]);
 
   const allPools = useMemo(() => [
     ...(feed?.new ?? []),
