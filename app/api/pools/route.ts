@@ -176,9 +176,12 @@ export async function GET() {
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
   } catch (error) {
-    const message = error instanceof LaunchpadRpcError
-      ? error.message
-      : error instanceof Error ? error.message : 'Launchpad configuration discovery failed.';
+    const rpcError = error instanceof LaunchpadRpcError ? error : null;
+    const message = rpcError?.message ?? (error instanceof Error ? error.message : 'Launchpad configuration discovery failed.');
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (rpcError?.retryAfterMs !== null && rpcError?.retryAfterMs !== undefined) {
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(rpcError.retryAfterMs / 1_000))));
+    }
     return NextResponse.json({
       state: 'rpc_unavailable',
       error: message,
@@ -192,7 +195,7 @@ export async function GET() {
       graduating: [],
       graduated: [],
       updatedAt: new Date().toISOString(),
-    }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }, { status: rpcError?.status ?? 503, headers });
   }
   const readySnapshots = snapshots.filter(
     (snapshot): snapshot is ReadySnapshot => snapshot.ok,
@@ -254,14 +257,40 @@ export async function GET() {
             dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
           },
         ], 15_000);
-        return { snapshot, accounts, error: null as string | null };
+        return { snapshot, accounts, error: null as string | null, status: null as number | null, retryAfterMs: null as number | null };
       } catch (error) {
         const message = error instanceof LaunchpadRpcError
           ? error.message
           : error instanceof Error ? error.message : 'Pool scan failed.';
-        return { snapshot, accounts: [] as RpcProgramAccount[], error: message };
+        return {
+          snapshot,
+          accounts: [] as RpcProgramAccount[],
+          error: message,
+          status: error instanceof LaunchpadRpcError ? error.status : 503,
+          retryAfterMs: error instanceof LaunchpadRpcError ? error.retryAfterMs : null,
+        };
       }
     }));
+
+    // A rate-limited tier makes totals incomplete. Return an explicit 429 and
+    // Retry-After header rather than presenting a misleading partial pool feed.
+    const rateLimitedScan = scans.find((scan) => scan.status === 429);
+    if (rateLimitedScan) {
+      const retryAfterMs = rateLimitedScan.retryAfterMs ?? 60_000;
+      const headers = new Headers({ 'Cache-Control': 'no-store' });
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(retryAfterMs / 1_000))));
+      return NextResponse.json({
+        state: 'rpc_unavailable',
+        error: rateLimitedScan.error ?? 'Solana RPC rate limit reached.',
+        launchpadConfigs,
+        total: 0,
+        new: [],
+        graduating: [],
+        graduated: [],
+        launchTransactionsEnabled: false,
+        updatedAt: new Date().toISOString(),
+      }, { status: 429, headers });
+    }
 
     const discovered: DiscoveredPool[] = [];
     const seenPools = new Set<string>();
@@ -445,9 +474,12 @@ export async function GET() {
       updatedAt: new Date().toISOString(),
     }, { headers: cacheHeaders });
   } catch (error) {
-    const message = error instanceof LaunchpadRpcError
-      ? error.message
-      : error instanceof Error ? error.message : 'Live DBC pool discovery failed.';
+    const rpcError = error instanceof LaunchpadRpcError ? error : null;
+    const message = rpcError?.message ?? (error instanceof Error ? error.message : 'Live DBC pool discovery failed.');
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (rpcError?.retryAfterMs !== null && rpcError?.retryAfterMs !== undefined) {
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(rpcError.retryAfterMs / 1_000))));
+    }
     return NextResponse.json({
       state: 'rpc_unavailable',
       error: message,
@@ -458,6 +490,6 @@ export async function GET() {
       graduated: [],
       launchTransactionsEnabled: false,
       updatedAt: new Date().toISOString(),
-    }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }, { status: rpcError?.status ?? 503, headers });
   }
 }
