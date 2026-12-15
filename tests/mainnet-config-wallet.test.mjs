@@ -13,13 +13,15 @@ const cli = read('scripts/mainnet-config.ts');
 const packageJson = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/ci.yml');
 
-test('Mainnet wallet approval is isolated from the active Devnet application', () => {
-  assert.match(providers, /mainnetClient = createClient\(\)/);
-  assert.match(providers, /walletSigner\(\{ chain: 'solana:mainnet' \}\)/);
+test('Mainnet wallet approval shares the live application wallet session', () => {
+  assert.match(providers, /mainnetClient = client/);
+  assert.match(providers, /activeChain = 'solana:mainnet'/);
+  assert.match(providers, /walletSigner\(\{ chain: activeChain \}\)/);
+  assert.match(providers, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(component, /useConnectedWallet\(mainnetClient\)/);
   assert.match(component, /useConnect\(mainnetClient\)/);
   assert.match(component, /PARTNER_FEE_CLAIMER/);
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(rewards, /MainnetConfigApproval/);
@@ -69,7 +71,7 @@ test('wallet prompt happens only after live cost quote and successful transactio
 
 test('Mainnet config initialization is not a launch or a Mainnet cluster activation', () => {
   assert.match(component, /does not launch a token/);
-  assert.match(component, /does not launch a token, create a trading pool, or switch the rest of WELP-UP from Devnet to Mainnet/);
+  assert.match(component, /does not launch a token or create a trading pool/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
   assert.match(cli, /sendTransaction: false/);

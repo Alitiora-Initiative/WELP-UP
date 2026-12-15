@@ -16,8 +16,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
-  assert.match(readme, /Creator Studio supports wallet-approved Devnet PoolConfig and DBC pool creation/i);
-  assert.match(readme, /Mainnet actions remain disabled/i);
+  assert.match(readme, /live wallet and RPC are pinned to Solana Mainnet/i);
+  assert.match(readme, /Token creation, trading-pool creation, swaps, and fee claims remain disabled/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /Devnet DBC buy\/sell transactions/);
@@ -30,7 +30,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(launchTiers, /Blitz[\s\S]*35 SOL FDV/);
   assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(launchTiers, /Mainnet remains disabled/);
+  assert.match(launchTiers, /Token\/pool launches, swaps, and fee claims remain disabled/i);
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
 
@@ -40,7 +40,7 @@ test('launchpad runtime uses only the existing Helius and Pinata secrets', () =>
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const browser = read('components/Providers.tsx') + read('components/WalletConnectionControl.tsx');
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /getPublicRpcUrl/);
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
@@ -128,7 +128,7 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('Devnet wallet actions are available while Mainnet signing remains disabled', () => {
+test('Mainnet wallet is active while token and pool transactions remain disabled', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -139,13 +139,15 @@ test('Devnet wallet actions are available while Mainnet signing remains disabled
   assert.match(creator, /createWelpLaunchPool/);
   assert.match(creator, /no automatic first buy/i);
   assert.doesNotMatch(creator, /initialBuy|First-buy preference/);
-  assert.match(token, /executeWelpSwap/);
+  assert.match(token, /Mainnet token trading is disabled/);
+  assert.doesNotMatch(token, /executeWelpSwap/);
   assert.match(token, /claimWelpPoolFee/);
-  assert.match(token, /Devnet wallet trading is available/);
+  assert.doesNotMatch(token, /Devnet wallet trading is available/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
   assert.match(portfolio, /Selling unavailable/);
   assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(transactions, /Only Blitz\/Titan Mainnet PoolConfig initialization is enabled/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);

@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ExternalLink, LogOut, Wallet, X } from 'lucide-react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
-import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
-
-const ACTIVE_CHAIN = ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
-const ACTIVE_NETWORK_LABEL = ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet';
+const ACTIVE_CHAIN = 'solana:mainnet';
+const ACTIVE_NETWORK_LABEL = 'Solana Mainnet';
 
 type MobileWalletId = 'trust' | 'phantom' | 'solflare' | 'metamask' | 'backpack';
 
@@ -30,11 +28,6 @@ export function WalletConnectionControl() {
   const connected = useConnectedWallet(client);
   const discoveredWallets = useWallets(client);
   const wallets = discoveredWallets.filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
-  const trustWalletMainnetOnly = discoveredWallets.some((wallet) =>
-    wallet.name.toLowerCase().includes('trust')
-    && wallet.chains.includes('solana:mainnet')
-    && !wallet.chains.includes(ACTIVE_CHAIN),
-  );
   const connect = useConnect(client);
   const connectDispatch = connect.dispatch;
   const connectIsRunning = connect.isRunning;
@@ -202,15 +195,9 @@ export function WalletConnectionControl() {
               </div>
             ) : (
               <>
-                {trustWalletMainnetOnly ? (
-                  <p className="wallet-picker-empty wallet-picker-network-note">
-                    Trust Wallet is detected, but its current Solana provider advertises Mainnet, not Devnet. WELP creator launches are still Devnet-only, so Trust Wallet cannot approve those test transactions. Use a Devnet-compatible wallet for creator launches. The separate Mainnet PoolConfig approval is on Rewards.
-                  </p>
-                ) : (
-                  <p className="wallet-picker-empty">
-                    No wallet supporting {ACTIVE_NETWORK_LABEL} is currently available in this browser. On iPhone, open WELP inside the wallet app, or use a Solana wallet that supports the selected network.
-                  </p>
-                )}
+                <p className="wallet-picker-empty">
+                  No wallet supporting Solana Mainnet is currently available in this browser. On iPhone, open WELP inside your wallet app so its Mainnet Solana provider can be discovered.
+                </p>
                 <p className="wallet-picker-empty wallet-picker-handoff-note">
                   On phones, these verified wallet links open WELP inside each wallet&apos;s browser. WELP then requests wallet connection approval; transaction approval remains separate.
                 </p>

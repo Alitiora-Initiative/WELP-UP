@@ -1,19 +1,19 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Application status:** the wallet transaction bridge is Devnet-only. Creator Studio can create the exact immutable PoolConfig and DBC pool through separate wallet approvals; token pages support Devnet DBC buy/sell and eligible fee claims. Mainnet transactions remain disabled. A manually dispatched Stage 1 workflow uses the existing `DEVNET_TEST_KEYPAIR` repository secret; the Blitz lifecycle is already certified, and the next run is Titan-only.
+**Application status:** the live application wallet and RPC are Mainnet-only. The enabled Mainnet transaction path initializes the shared Blitz and Titan Meteora PoolConfig accounts through explicit wallet approval. Token creation, trading-pool creation, swaps, and fee claims remain disabled. The previously dispatched Devnet lifecycle and `DEVNET_TEST_KEYPAIR` workflow are retained only as historical test evidence; they do not participate in live Mainnet selection.
 
 ## Public configuration
 
 The public launchpad configuration is in `src/config/launchpad.ts`:
 
-- `ACTIVE_CLUSTER`: pinned in source to `devnet` for Stage 1. A public environment variable does not override this constant.
+- `ACTIVE_CLUSTER`: pinned in source to `mainnet-beta` for the live app. A public environment variable does not override this constant.
 - `DEVNET_DBC_CONFIG` / `MAINNET_DBC_CONFIG`: Blitz PoolConfig addresses.
 - `DEVNET_TITAN_DBC_CONFIG` / `MAINNET_TITAN_DBC_CONFIG`: Titan PoolConfig addresses.
 - `PARTNER_FEE_CLAIMER`: the existing Mainnet Trust Wallet public address. The isolated Devnet workflow sets the Devnet PoolConfig fee claimer to the persistent test signer without changing this Mainnet constant.
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-The current Devnet Blitz PoolConfig is `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84`; the Devnet Titan PoolConfig is `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC`. Both were created or recovered and verified field-by-field against the Meteora SDK on 14 December 2026. `MAINNET_DBC_CONFIG` and `MAINNET_TITAN_DBC_CONFIG` remain empty. `PARTNER_FEE_CLAIMER` remains the configured Mainnet public address. If an active config is blank or fails validation, discovery returns an empty state; no DBC pool is fabricated.
+The Devnet Blitz config `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84` and Titan config `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC` remain historical test evidence only and are never selected by the Mainnet runtime. `MAINNET_DBC_CONFIG` and `MAINNET_TITAN_DBC_CONFIG` remain empty until the corresponding Mainnet creation transactions are approved and the resulting accounts are verified. `PARTNER_FEE_CLAIMER` is the required Mainnet public payer/fee-claimer address. If an active config is blank or fails validation, discovery returns an empty state; no DBC pool is fabricated.
 
 ## Existing runtime credentials
 

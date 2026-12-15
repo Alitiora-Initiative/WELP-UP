@@ -1,7 +1,7 @@
 # WELP-UP launch tiers: Blitz and Titan
 
-**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. Mainnet launch signing remains disabled. Devnet-only wallet flows are restricted to the test cluster.
-**Network:** Devnet certification only. `ACTIVE_CLUSTER` remains Devnet; both Mainnet PoolConfig constants remain empty.
+**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. The live application is Mainnet-only for wallet connection and shared PoolConfig initialization. Token/pool launches, swaps, and fee claims remain disabled.
+**Network:** `ACTIVE_CLUSTER` is `mainnet-beta`. Historical Devnet certification accounts and receipts are archive/test evidence only; they are not selected by the live app. Both Mainnet PoolConfig constants remain empty until their separate approved initialization transactions confirm.
 
 ## 1. Original FDV targets and Meteora SDK results
 

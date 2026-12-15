@@ -1,14 +1,15 @@
 /**
  * Public, non-secret launchpad configuration.
  *
- * Stage 1 is deliberately pinned to Devnet. The Mainnet PoolConfig remains
- * empty until a separate, manually approved Mainnet initialization.
+ * The live application is pinned to Solana Mainnet. Historical Devnet
+ * PoolConfig addresses remain available only to explicit certification and
+ * archive code; they are never selected by the active application.
  * Helius credentials are read only by server-side callers of getRpcUrl().
  */
 export type SolanaCluster = 'devnet' | 'mainnet-beta';
 export type WelpLaunchTier = 'blitz' | 'titan';
 
-export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';
+export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta';
 
 export const DEVNET_DBC_CONFIG = 'B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84'; // Blitz profile
 export const DEVNET_TITAN_DBC_CONFIG = 'FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC';
@@ -58,7 +59,7 @@ export const METEORA_DBC_PROGRAM_ID = 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMa
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 export const LAUNCHPAD_TARGETS = Object.freeze({
-  // Stage 1 Devnet certification profile: Blitz, 1B SPL tokens, 6 decimals.
+  // Default Mainnet launch profile: Blitz, 1B SPL tokens, 6 decimals.
   tokenStandard: 'SPL',
   tokenSupply: '1000000000',
   tokenDecimals: 6,

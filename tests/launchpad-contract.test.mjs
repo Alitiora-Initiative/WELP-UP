@@ -149,7 +149,7 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('Stage 1 browser transactions are wallet-signed on Devnet and Mainnet stays gated', () => {
+test('Mainnet application allows only the separate PoolConfig initializer', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const transactions = read('lib/launchpad/browser-transactions.ts');
@@ -169,7 +169,8 @@ test('Stage 1 browser transactions are wallet-signed on Devnet and Mainnet stays
   assert.match(transactions, /claimCreatorTradingFee/);
   assert.match(transactions, /mint\.mintAuthority !== null/);
   assert.match(transactions, /mint\.freezeAuthority !== null/);
-  assert.match(warRoom, /executeWelpSwap/);
+  assert.match(warRoom, /Mainnet token trading is disabled/);
+  assert.doesNotMatch(warRoom, /executeWelpSwap/);
   assert.match(warRoom, /claimWelpPoolFee/);
   assert.match(warRoom, /DBC trading has ended for this coin/);
   assert.match(rewards, /claimWelpPoolFee/);
@@ -189,12 +190,12 @@ test('discovery does not advertise quick buys before trading is enabled', () => 
 test('browser wallet client and wallet picker follow the active WELP cluster', () => {
   const providers = read('components/Providers.tsx');
   const wallet = read('components/WalletConnectionControl.tsx');
-  assert.match(providers, /ACTIVE_CLUSTER/);
-  assert.match(providers, /getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
+  assert.match(providers, /activeChain = 'solana:mainnet'/);
+  assert.match(providers, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(providers, /walletSigner\(\{ chain: activeChain \}\)/);
   assert.match(wallet, /ACTIVE_CHAIN/);
   assert.match(wallet, /wallet\.chains\.includes\(ACTIVE_CHAIN\)/);
-  assert.match(wallet, /ACTIVE_NETWORK_LABEL/);
+  assert.match(wallet, /ACTIVE_NETWORK_LABEL = 'Solana Mainnet'/);
 });
 
 test('retired legacy URLs redirect to the active launchpad and are excluded from the sitemap', () => {
@@ -329,7 +330,7 @@ test('current tier docs distinguish FDV, verified reserve thresholds and legacy 
   assert.match(meteora, /MAINNET_DBC_CONFIG[\s\S]*MAINNET_TITAN_DBC_CONFIG[\s\S]*remain empty/i);
   assert.doesNotMatch(meteora, /All four tier\/cluster PoolConfig constants remain empty/i);
   const config = read('src/config/launchpad.ts');
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });;

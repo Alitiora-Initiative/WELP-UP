@@ -5,7 +5,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP is pinned to Solana Devnet for Stage 1. Creator Studio supports wallet-approved Devnet PoolConfig and DBC pool creation; token pages support Devnet DBC buys/sells and eligible creator/partner claims. Mainnet actions remain disabled. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
+> **Current release:** WELP's live wallet and RPC are pinned to Solana Mainnet. The enabled on-chain action is initialization of the shared Blitz and Titan Meteora PoolConfig accounts after the exact partner wallet is connected and each transaction is reviewed. Token creation, trading-pool creation, swaps, and fee claims remain disabled. Historical Devnet lifecycle receipts are kept as a separate test archive. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
 
 ## Product scope
 
@@ -15,8 +15,8 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 | `/coins` | Searchable on-chain pool directory with filters, sorting and copyable mint addresses. |
 | `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
-| `/launch` | Creator Studio: metadata upload, creator-selected Blitz supply or fixed Titan supply, per-selection immutable PoolConfig and Devnet DBC pool creation. |
-| `/rewards` | Creator and partner DBC trading-fee telemetry, per-pool partner creation-fee claims, and protocol fee reporting. Claims require the matching on-chain wallet and remain Devnet-only. |
+| `/launch` | Creator metadata workspace; Mainnet token and pool transactions are disabled in this release. |
+| `/rewards` | Mainnet Blitz/Titan PoolConfig initialization for the exact partner wallet; historical fee telemetry remains read-only. Token/pool creation and fee claims are disabled. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |

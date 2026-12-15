@@ -145,7 +145,7 @@ export function LaunchpadRewards() {
       </section>
       <section className="wl-reward-actions">
         <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Creator wallet rewards</h2><p>Connect the wallet that created a coin. It can claim that pool’s accrued DBC creator share, provided the pool has not graduated.</p><p className="wl-claim-status">{walletAddress ? 'Connected ' + short(walletAddress) : 'Connect a Solana wallet from the top navigation.'}</p></article>
-        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>Only the public partner fee-claimer address encoded in each pool’s immutable PoolConfig can claim the WELP share. No private key is stored by WELP.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet claims only · wallet approval required' : 'Mainnet claims remain disabled until the Mainnet release milestone.'}</p></article>
+        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>Only the public partner fee-claimer address encoded in each pool’s immutable PoolConfig can claim the WELP share. No private key is stored by WELP.</p><p className="wl-claim-status">Mainnet token and fee-claim actions remain disabled; only Blitz/Titan PoolConfig initialization is enabled.</p></article>
       </section>
       {claimError ? <div className="wl-rewards-error" role="alert">{claimError}</div> : null}
       {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
@@ -169,7 +169,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Trading-fee claims are available only for ungraduated DBC pools on Devnet. Partner pool-creation-fee claims are a separate per-pool instruction and may remain available after curve migration. Every claim requires the matching on-chain wallet. Mainnet claims and DAMM v2 LP fee collection remain disabled until their separate verification steps pass.</p>
+      <p className="wl-rewards-note">Mainnet token and fee-claim transactions are disabled in this release. The separate Mainnet PoolConfig initializer creates only the shared Blitz or Titan configuration account; it does not create a token or trading pool. DAMM v2 LP fee collection also remains disabled until its verification steps pass.</p>
     </main>
   );
 }

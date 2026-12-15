@@ -91,10 +91,10 @@ export type WelpClaimInput = {
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
-    throw new Error('WELP wallet transactions are currently restricted to Devnet. Mainnet activation is a separate operator-approved milestone.');
+    throw new Error('Mainnet token creation, trading-pool creation, swaps, and fee claims are disabled. Only Blitz/Titan Mainnet PoolConfig initialization is enabled. Nothing was signed or sent.');
   }
   if (session.chain !== 'solana:devnet') {
-    throw new Error('Connect a wallet account on Solana Devnet before using Stage 1.');
+    throw new Error('This token or pool transaction is not enabled on Solana Mainnet. Use the separate Mainnet PoolConfig initializer only.');
   }
   const capability = getMeteoraWalletCapability(session.wallet, session.account, session.chain);
   if (!capability.supported) throw new Error(capability.reason);

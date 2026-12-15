@@ -239,7 +239,7 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>This creates only the Meteora PoolConfig account for a tier. It does not launch a token, create a trading pool, or switch the rest of WELP-UP from Devnet to Mainnet.</p>
+          <p>This creates only the Meteora PoolConfig account for a tier. It does not launch a token or create a trading pool. Token launches, swaps, and fee claims remain disabled.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>

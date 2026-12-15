@@ -13,7 +13,7 @@ test('browser wallet code never receives server credentials or wallet secrets', 
   ].join('\n');
   assert.doesNotMatch(browser, /HELIUS_API_KEY|PINATA_JWT|PARTNER_PRIVATE_KEY/);
   assert.doesNotMatch(browser, /seedPhrase|mnemonic|walletExport|privateKey/i);
-  assert.match(browser, /ACTIVE_CLUSTER/);
+  assert.match(browser, /solana:mainnet/);
 });
 
 test('Helius and Pinata credentials are only accessed in server modules', () => {
