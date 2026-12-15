@@ -22,11 +22,36 @@ export function WalletConnectionControl() {
   const disconnect = useDisconnect(client);
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const connectionIntentAttempted = useRef(false);
   const connectError = connect.error instanceof Error
     ? connect.error.message
     : disconnect.error instanceof Error
       ? disconnect.error.message
       : '';
+
+
+  // Wallet Standard handles injected browser wallets. A mobile handoff carries
+  // a one-time intent so the wallet's in-app browser can request connection
+  // approval as soon as its Solana provider becomes available.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const requested = url.searchParams.get('welp_wallet_connect') as MobileWalletId | null;
+    if (!requested) return;
+
+    if (connected) {
+      clearWalletConnectIntent(url);
+      return;
+    }
+    if (connect.isRunning || connectionIntentAttempted.current) return;
+
+    const matchingWallet = wallets.find((wallet) => walletIdFromName(wallet.name) === requested);
+    if (!matchingWallet) return;
+
+    connectionIntentAttempted.current = true;
+    clearWalletConnectIntent(url);
+    connect.dispatch(matchingWallet);
+  }, [wallets, connected, connect.isRunning, connect.dispatch]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -44,22 +69,53 @@ export function WalletConnectionControl() {
     };
   }, [pickerOpen]);
 
-  function openInMobileWallet(wallet: 'trust' | 'phantom' | 'solflare') {
-    const currentUrl = window.location.href;
-    const appOrigin = window.location.origin;
+  type MobileWalletId = 'trust' | 'phantom' | 'solflare' | 'metamask' | 'backpack';
+
+  function walletIdFromName(name: string): MobileWalletId | null {
+    const normalized = name.toLowerCase();
+    if (normalized.includes('trust')) return 'trust';
+    if (normalized.includes('phantom')) return 'phantom';
+    if (normalized.includes('solflare')) return 'solflare';
+    if (normalized.includes('metamask')) return 'metamask';
+    if (normalized.includes('backpack')) return 'backpack';
+    return null;
+  }
+
+  function clearWalletConnectIntent(url: URL) {
+    url.searchParams.delete('welp_wallet_connect');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }
+
+  function openInMobileWallet(wallet: MobileWalletId) {
+    const destination = new URL(window.location.href);
+    destination.searchParams.set('welp_wallet_connect', wallet);
+    const appUrl = destination.toString();
+    const encodedUrl = encodeURIComponent(appUrl);
+    const encodedOrigin = encodeURIComponent(window.location.origin);
     let deepLink: string;
 
-    if (wallet === 'trust') {
-      const url = new URL('https://link.trustwallet.com/open_url');
-      url.searchParams.set('coin_id', '501');
-      url.searchParams.set('url', currentUrl);
-      deepLink = url.toString();
-    } else {
-      const encodedUrl = encodeURIComponent(currentUrl);
-      const encodedOrigin = encodeURIComponent(appOrigin);
-      deepLink = wallet === 'phantom'
-        ? `https://phantom.com/ul/browse/${encodedUrl}?ref=${encodedOrigin}`
-        : `https://solflare.com/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+    switch (wallet) {
+      case 'trust': {
+        const url = new URL('https://link.trustwallet.com/open_url');
+        url.searchParams.set('coin_id', '501');
+        url.searchParams.set('url', appUrl);
+        deepLink = url.toString();
+        break;
+      }
+      case 'phantom':
+        deepLink = `https://phantom.app/ul/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+      case 'solflare':
+        deepLink = `https://solflare.com/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+      case 'metamask': {
+        const dappUrl = destination.host + destination.pathname + destination.search + destination.hash;
+        deepLink = 'https://link.metamask.io/dapp/' + encodeURIComponent(dappUrl);
+        break;
+      }
+      case 'backpack':
+        deepLink = `https://backpack.app/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
     }
 
     window.location.assign(deepLink);
@@ -152,14 +208,16 @@ export function WalletConnectionControl() {
                   </p>
                 )}
                 <p className="wallet-picker-empty wallet-picker-handoff-note">
-                  On a phone, open WELP inside your wallet app. These links take you to the wallet&apos;s in-app browser; connect from there.
+                  On phones, these verified wallet links open WELP inside each wallet&apos;s browser. WELP then requests wallet connection approval; transaction approval remains separate.
                 </p>
               </>
             )}
             <div className="wallet-mobile-links" aria-label="Open WELP in a mobile wallet">
-              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet <ExternalLink size={13} /></button>
               <button type="button" onClick={() => openInMobileWallet('phantom')}>Phantom <ExternalLink size={13} /></button>
               <button type="button" onClick={() => openInMobileWallet('solflare')}>Solflare <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('metamask')}>MetaMask <ExternalLink size={13} /></button>
+              <button type="button" onClick={() => openInMobileWallet('backpack')}>Backpack <ExternalLink size={13} /></button>
             </div>
             <p className="wallet-picker-note">
               Wallets are discovered from this browser. WELP does not request seed phrases or private keys.
