@@ -60,9 +60,14 @@ function clearWalletConnectIntent(url: URL) {
 
 export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
+  // Wallet Standard permits either signTransaction or signAndSendTransaction.
+  // Trust Wallet in-app browsers may expose the latter without the former.
   const wallets = useWallets(mainnetClient).filter((wallet) =>
     wallet.chains.includes('solana:mainnet')
-    && wallet.features.includes('solana:signTransaction'),
+    && (
+      wallet.features.includes('solana:signTransaction')
+      || wallet.features.includes('solana:signAndSendTransaction')
+    ),
   );
   const connect = useConnect(mainnetClient);
   const dispatchConnectAsync = connect.dispatchAsync;
