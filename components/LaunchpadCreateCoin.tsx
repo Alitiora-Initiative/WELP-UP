@@ -264,7 +264,6 @@ export function LaunchpadCreateCoin() {
               <div><span>Anti-sniper ending DBC fee</span><b>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</b></div>
               <div><span>Fee decay</span><b>{antiSniperDecayMode === 'linear' ? 'Linear' : 'Exponential'}</b></div>
               <div><span>Anti-sniper duration</span><b>{Number(antiSniperDurationSeconds) / 60} minutes</b></div>
-            <div className="wl-cost-summary">
               <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
               <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
               <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
