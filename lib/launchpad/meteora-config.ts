@@ -207,7 +207,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     Number(fee.thirdFactor.toString()),
     fee.baseFeeMode,
   );
-  if (sdkEndingFeeBps !== WELP_CURVE_TARGETS.endFeeBps) {
+  if (sdkEndingFeeBps !== antiSniper.endingFeeBps) {
     throw new Error('Meteora SDK scheduler does not produce the requested 100 bps ending-fee target.');
   }
   if (
