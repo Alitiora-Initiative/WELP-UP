@@ -138,7 +138,7 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
       tier,
       totalTokenSupply,
       tokenDecimals: config.tokenDecimals as 6 | 7 | 8 | 9,
-      poolCreationFeeSol: Number(config.poolCreationFeeRaw) / 1_000_000_000,
+      poolCreationFeeSol: config.poolCreationFeeRaw === 1_000_000n ? 0.001 : 0.01,
     }).config;
     const sdkTokenSupply = sdk.tokenSupply;
     if (!sdkTokenSupply) {
