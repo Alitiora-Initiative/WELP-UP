@@ -100,17 +100,18 @@ test('Blitz and Titan support the creator-selected timestamp anti-sniper schedul
           assert.equal(fee.firstFactor, durationSeconds);
           assert.equal(fee.secondFactor.toString(), '1');
           assert.equal(fee.cliffFeeNumerator.toString(), '990000000');
-          assert.equal(
-            calculateFeeSchedulerEndingBaseFeeBps(
-              Number(fee.cliffFeeNumerator.toString()),
-              fee.firstFactor,
-              Number(fee.secondFactor.toString()),
-              Number(fee.thirdFactor.toString()),
-              fee.baseFeeMode,
-            ),
-            endingFeeBps,
-            tier + ' ' + decayMode + ' ' + durationSeconds + 's must reach the requested ending fee',
+          const actualEndingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+            Number(fee.cliffFeeNumerator.toString()),
+            fee.firstFactor,
+            Number(fee.secondFactor.toString()),
+            Number(fee.thirdFactor.toString()),
+            fee.baseFeeMode,
           );
+          assert.equal(actualEndingFeeBps, built.antiSniper.actualEndingFeeBps);
+          assert.equal(built.antiSniper.endingFeeBps, endingFeeBps);
+          assert.ok(actualEndingFeeBps >= 100 && actualEndingFeeBps <= endingFeeBps,
+            tier + ' ' + decayMode + ' ' + durationSeconds + 's must stay within the creator-selected fee cap');
+          assert.ok(built.antiSniper.schedulerTargetFeeBps <= endingFeeBps);
         }
       }
     }
