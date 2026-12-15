@@ -19,18 +19,18 @@ export async function GET() {
     {
       name: 'Solana RPC',
       state: rpcAvailable ? 'Available' : 'Not configured',
-      detail: ACTIVE_CLUSTER === 'devnet' && !heliusConfigured
-        ? 'Devnet is using the public Solana RPC fallback. No server-side Helius credential was detected.'
-        : heliusConfigured
-          ? 'A server-side Helius credential is present. The credential value is never returned.'
-          : 'The selected cluster has no usable server-side RPC credential.',
+      detail: !heliusConfigured
+        ? ACTIVE_CLUSTER === 'mainnet-beta'
+          ? 'Using the official public Solana Mainnet RPC fallback. No server-side Helius credential was detected; this fallback is intended for basic read-only telemetry.'
+          : 'Devnet is using the public Solana RPC fallback. No server-side Helius credential was detected.'
+        : 'A server-side Helius credential is present. The credential value is never returned.',
     },
     {
-      name: 'Mainnet RPC credentials',
-      state: heliusConfigured ? 'Configured' : 'Not configured',
+      name: 'Mainnet Helius RPC capacity',
+      state: heliusConfigured ? 'Configured' : 'Optional fallback active',
       detail: heliusConfigured
-        ? 'A server-side Helius credential is present for Mainnet RPC. Mainnet remains disabled until its separate release gates pass.'
-        : 'Add the existing HELIUS_API_KEY or HELIUS_RPC_URL as a Production secret before enabling server-side Mainnet reads.',
+        ? 'A server-side Helius credential is present. The credential value is never returned.'
+        : 'Basic Mainnet reads use the official Solana public RPC. Add HELIUS_API_KEY or HELIUS_RPC_URL for higher production throughput.',
     },
     ...snapshots.map((snapshot) => ({
       name: 'Meteora DBC ' + snapshot.tier.toUpperCase() + ' PoolConfig',
