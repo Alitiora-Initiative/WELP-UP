@@ -31,17 +31,43 @@ export function getActiveDbcConfig(cluster: SolanaCluster = ACTIVE_CLUSTER): str
 
 /** Resolve an HTTPS JSON-RPC endpoint for the selected cluster. */
 export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
+  const apiKey = process.env.HELIUS_API_KEY?.trim();
+
   if (cluster === 'devnet') {
-    const apiKey = process.env.HELIUS_API_KEY?.trim();
+    const configuredEndpoint = process.env.HELIUS_RPC_URL?.trim();
+    if (configuredEndpoint) {
+      try {
+        const parsed = new URL(configuredEndpoint);
+        if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'devnet.helius-rpc.com') {
+          return parsed.toString();
+        }
+      } catch {
+        // Ignore malformed or wrong-cluster endpoints and use the cluster-specific fallback.
+      }
+    }
     return apiKey
       ? 'https://devnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey)
       : 'https://api.devnet.solana.com';
   }
 
-  const endpoint = process.env.HELIUS_RPC_URL?.trim();
-  if (endpoint) return endpoint;
-  const apiKey = process.env.HELIUS_API_KEY?.trim();
-  if (apiKey) return 'https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey);
+  // Never reuse a generic HELIUS_RPC_URL on Mainnet: that secret is commonly
+  // configured for Devnet. Prefer a Mainnet endpoint derived from the shared
+  // API key, then accept only an explicitly Mainnet Helius URL.
+  if (apiKey) {
+    return 'https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey);
+  }
+  const configuredEndpoint = process.env.HELIUS_RPC_URL?.trim();
+  if (configuredEndpoint) {
+    try {
+      const parsed = new URL(configuredEndpoint);
+      if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'mainnet.helius-rpc.com') {
+        return parsed.toString();
+      }
+    } catch {
+      // Ignore malformed endpoints and fall back to the official public Mainnet RPC.
+    }
+  }
+
   // Helius is optional for low-volume preview/read-only use; wallet transactions
   // still require explicit user approval through the connected wallet.
   return 'https://api.mainnet-beta.solana.com';
