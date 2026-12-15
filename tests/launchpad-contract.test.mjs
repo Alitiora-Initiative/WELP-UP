@@ -56,10 +56,13 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
   assert.match(config, /graduationMarketCapTargetSol: '35'/);
   assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
-  assert.match(config, /initialFeeBps: 2000/);
-  assert.match(config, /steadyFeeBps: 100/);
-  assert.match(config, /exponentialFeeSlots: 120/);
-  assert.match(config, /exponentialReductionFactor: 246/);
+  assert.match(config, /feeSchedulerMode: 'CREATOR_SELECTABLE'/);
+  assert.match(config, /activationType: 'TIMESTAMP'/);
+  assert.match(config, /initialFeeBps: 9900/);
+  assert.match(config, /minEndingFeeBps: 100/);
+  assert.match(config, /maxEndingFeeBps: 1500/);
+  assert.match(config, /minDurationSeconds: 60/);
+  assert.match(config, /maxDurationSeconds: 300/);
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
