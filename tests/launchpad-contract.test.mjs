@@ -343,7 +343,9 @@ test('discovery and portfolio scan the default tiers plus creator-specific immut
   assert.match(verifier, /getProgramAccounts/);
   assert.match(verifier, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
   assert.match(verifier, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
-  assert.match(verifier, /getSdkConfigMismatches\(decoded, 'blitz'\)/);
+  assert.match(verifier, /getSdkConfigMismatches\(decoded, 'blitz', entry\.pubkey\)/);
+  assert.match(verifier, /isLegacyCertifiedDevnetConfig/);
+  assert.match(verifier, /DEVNET_DBC_CONFIG/);
   assert.match(pools, /discoverWelpLaunchpadConfigs/);
   assert.match(pools, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
   assert.match(pools, /launchTier: snapshot\.tier/);
