@@ -62,7 +62,7 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio creates that config on Devnet and the creator approves each transaction in their wallet. Mainnet remains gated.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/rewards` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
 
 
 
@@ -72,7 +72,7 @@ Shared economics: 0.01 SOL per-pool creation fee (0.009 SOL partner / 0.001 SOL 
 
 
 
-See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet remains disabled.
+See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet is active for read-only telemetry and the separate Blitz/Titan PoolConfig initializer; token, trading-pool, swap and fee-claim transactions remain disabled.
 
 - `npm run launchpad:init` — inspect/prepare the configured Meteora DBC config through the documented operator flow.
 - `npm run launchpad:devnet-e2e` — run the explicitly configured Devnet lifecycle certification.
@@ -81,9 +81,9 @@ See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thr
 
 Read the relevant script and release requirements before running an operator command.
 
-## Mainnet launch tiers (specification only)
+## Mainnet launch tiers
 
-The intended Mainnet product has two separate launch profiles, neither currently deployed or enabled:
+The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/rewards` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
 
 | Tier | Intended graduation FDV | Supply target | Initial FDV target |
 |---|---:|---|---:|
@@ -92,7 +92,7 @@ The intended Mainnet product has two separate launch profiles, neither currently
 
 The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio; each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Creator-funded per-selection provisioning and pool creation are available on Devnet after wallet approval. Mainnet provisioning, launches, swaps and claims remain disabled; both Mainnet PoolConfig addresses stay empty and the app stays pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle; those receipts are preserved as historical Devnet evidence only. Blitz supports a positive whole-token supply up to one billion in the SDK builder, but creator-specific PoolConfig provisioning and token/pool creation are not enabled in the current Mainnet app. Mainnet starts with empty PoolConfig constants; the exact partner wallet must initialize Blitz and Titan separately and each resulting config must be decoded and verified before any launch functionality can be considered. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 
