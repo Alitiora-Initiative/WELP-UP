@@ -115,3 +115,18 @@ test('Mainnet initializer respects creator-selected Blitz supply and anti-sniper
   assert.match(component, /Every selected profile is an immutable PoolConfig/);
   assert.match(component, /Titan supply remains fixed at 1,000,000,000/);
 });
+
+test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the browser public RPC', () => {
+  const proxy = read('app/api/mainnet-config/rpc/route.ts');
+  assert.match(transactions, /new URL\('\/api\/mainnet-config\/rpc', window\.location\.origin\)/);
+  assert.doesNotMatch(transactions, /getPublicRpcUrl\('mainnet-beta'\)/);
+  assert.match(proxy, /launchpadRpc<unknown>\(body\.method, params, 20_000\)/);
+  assert.match(proxy, /ALLOWED_RPC_METHODS/);
+  assert.match(proxy, /request\.headers\.get\('origin'\)/);
+  assert.match(proxy, /MAX_REQUEST_BODY_BYTES/);
+  assert.match(proxy, /PARTNER_FEE_CLAIMER/);
+  assert.match(proxy, /METEORA_DBC_PROGRAM_ID/);
+  assert.match(proxy, /transaction\.feePayer\?\.toBase58\(\) !== PARTNER_FEE_CLAIMER/);
+  assert.match(proxy, /transaction\.verifySignatures\(true\)/);
+  assert.match(proxy, /Too many WELP Admin RPC requests/);
+});

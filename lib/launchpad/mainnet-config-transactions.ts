@@ -20,7 +20,6 @@ import {
   signMeteoraLegacyTransaction,
 } from '@/lib/meteora-wallet';
 import {
-  getPublicRpcUrl,
   METEORA_DBC_PROGRAM_ID,
   PARTNER_FEE_CLAIMER,
 } from '@/src/config/launchpad';
@@ -207,7 +206,11 @@ export async function prepareWelpMainnetConfig(
 ): Promise<MainnetConfigPreparation> {
   const tier = input.tier;
   const payer = assertMainnetPartnerWallet(session);
-  const connection = new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet PoolConfig preparation requires the WELP same-origin RPC proxy.');
+  }
+  const rpcEndpoint = new URL('/api/mainnet-config/rpc', window.location.origin).toString();
+  const connection = new Connection(rpcEndpoint, 'confirmed');
   await assertMainnetConnection(connection);
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const built = buildWelpCurveConfig(input);
