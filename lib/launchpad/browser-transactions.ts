@@ -18,7 +18,7 @@ import {
   PublicKey,
   Transaction,
 } from '@solana/web3.js';
-import { buildWelpCurveConfig, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
 import {
   getMeteoraWalletCapability,
   signAndSendMeteoraTransaction,
@@ -42,6 +42,7 @@ export type CreateWelpConfigInput = {
   tier: WelpLaunchTier;
   totalTokenSupply: number;
   tokenDecimals: WelpTokenDecimals;
+  antiSniper?: WelpAntiSniperSettings;
 };
 
 export type CreateWelpPoolInput = CreateWelpConfigInput & {
@@ -202,7 +203,7 @@ export function assertConfigMatchesSelection(
     throw new Error('The selected PoolConfig has an additional migration charge and cannot be used by WELP.');
   }
   if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The selected PoolConfig does not collect all DBC fees in SOL/quote tokens.');
-  if (config.activationType !== ActivationType.Slot) throw new Error('The selected PoolConfig is not activated by Solana slots.');
+  if (config.activationType !== ActivationType.Timestamp) throw new Error('The selected PoolConfig does not use timestamp-based anti-sniper timing.');
   if (config.tokenType !== 0 || config.tokenDecimal !== input.tokenDecimals) {
     throw new Error('The selected PoolConfig token type or decimal count does not match this launch.');
   }
@@ -216,15 +217,17 @@ export function assertConfigMatchesSelection(
   if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) {
     throw new Error('The selected PoolConfig quote-reserve graduation threshold does not match the selected tier.');
   }
+  const expectedBaseFee = expected.poolFees.baseFee;
   if (
     config.poolCreationFee.toString() !== actualPoolCreationFeeLamports.toString()
     || config.creatorTradingFeePercentage !== 50
-    || config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential
-    || config.poolFees.baseFee.firstFactor !== 120
-    || config.poolFees.baseFee.secondFactor.toString() !== '1'
-    || config.poolFees.baseFee.thirdFactor.toString() !== expected.poolFees.baseFee.thirdFactor.toString()
+    || config.poolFees.baseFee.baseFeeMode !== expectedBaseFee.baseFeeMode
+    || config.poolFees.baseFee.firstFactor !== expectedBaseFee.firstFactor
+    || config.poolFees.baseFee.secondFactor.toString() !== expectedBaseFee.secondFactor.toString()
+    || config.poolFees.baseFee.thirdFactor.toString() !== expectedBaseFee.thirdFactor.toString()
+    || config.poolFees.baseFee.cliffFeeNumerator.toString() !== expectedBaseFee.cliffFeeNumerator.toString()
   ) {
-    throw new Error('The selected PoolConfig fee schedule or pool-creation fee does not match WELP Stage 1.');
+    throw new Error('The selected PoolConfig must exactly match the creator-approved anti-sniper fee and 0.01 SOL pool-creation fee.');
   }
   const dynamicFee = config.poolFees.dynamicFee;
   if (!dynamicFee || dynamicFee.initialized !== 0) {
