@@ -66,7 +66,7 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   initialVirtualMarketCapTargetSol: '18',
   graduationMarketCapTargetSol: '35',
   migrationQuoteThresholdLamports: '14617236932',
-  poolCreationFeeLamports: '1000000',
+  poolCreationFeeLamports: '10000000',
   partnerPoolCreationShareBps: 9000,
   meteoraPoolCreationShareBps: 1000,
   creatorTradingFeeSharePercent: 50,
