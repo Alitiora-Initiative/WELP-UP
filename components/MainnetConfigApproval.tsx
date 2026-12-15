@@ -232,7 +232,7 @@ export function MainnetConfigApproval() {
             </button>
           )) : (
             <>
-              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On a phone, open WELP-UP inside Trust Wallet, then return to this card and connect the exact partner wallet.</p>
+              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On iPhone, open WELP-UP in Trust Wallet; WELP will request a connection as soon as Trust Wallet's Solana provider is ready. Approve the connection in Trust Wallet, then return here.</p>
               <button type="button" onClick={openInTrustWallet}>Open WELP-UP in Trust Wallet</button>
             </>
           )}
