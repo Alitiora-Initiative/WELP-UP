@@ -45,8 +45,8 @@ type Pool = {
   hasSwap: boolean;
   activationPoint: string;
   antiSniperActive: boolean;
-  antiSniperSlotsRemaining: number;
-  antiSniperSecondsEstimate: number;
+  antiSniperPeriodsRemaining: number;
+  antiSniperSecondsRemaining: number;
   currentFeePercent: string | null;
   creatorQuoteFeeRaw: string;
   partnerQuoteFeeRaw: string;
@@ -206,7 +206,7 @@ function PoolCard({ pool }: { pool: Pool }) {
           ? <span className="wl-lock-note">Position and escrow data not verified</span>
           : pool.antiSniperActive
             ? <span className="wl-anti-sniper">
-                Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperSlotsRemaining} slots (~{Math.ceil(pool.antiSniperSecondsEstimate)}s)
+                Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods (~{Math.ceil(pool.antiSniperSecondsRemaining)}s)
               </span>
             : <span>{pool.poolType === 'spl' ? 'SPL curve · fee floor reached' : 'Curve · fee floor reached'}</span>}
       </div>
@@ -671,7 +671,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
 
       <section className="wl-release-strip" aria-label="Wallet and launch safety notes">
         <div className="wl-release-card wl-release-wallet"><span className="wl-release-icon"><ShieldCheck size={18} aria-hidden="true" /></span><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
-        <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns use the verified PoolConfig activation mode and current Solana slot. Slot count is authoritative; seconds are estimates.</span></div>
+        <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns follow the verified PoolConfig activation schedule. Remaining periods and seconds are derived from current on-chain time or slot data.</span></div>
         <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Quick-buy sizes are wallet handoff preferences only. DBC transaction signing remains disabled pending the SDK security audit and Devnet lifecycle gate.</span></div>
       </section>
 
