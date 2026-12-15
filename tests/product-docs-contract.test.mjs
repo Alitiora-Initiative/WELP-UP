@@ -30,7 +30,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(launchTiers, /Blitz[\s\S]*35 SOL FDV/);
   assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(launchTiers, /Mainnet remains disabled/);
+  assert.match(launchTiers, /live application is Mainnet-only for wallet connection and shared PoolConfig initialization/i);
+  assert.match(launchTiers, /Mainnet PoolConfigs are initialized and decoded/);
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
 
