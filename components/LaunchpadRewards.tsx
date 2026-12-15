@@ -157,13 +157,13 @@ export function LaunchpadRewards() {
             <div><strong>{short(pool.baseMint)}</strong><small>{pool.launchTier.toUpperCase()} · {pool.migrated ? 'DAMM v2 migrated' : 'DBC curve'}</small></div>
             <div><small>CREATOR</small><b>{sol(BigInt(pool.creatorQuoteFeeRaw))} SOL</b></div>
             <div><small>PARTNER TRADING</small><b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b></div>
-            <div><small>WELP LAUNCH SHARE / POOL</small><b>{sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL</b></div>
+            <div><small>CONFIGURED WELP SHARE / POOL</small><b>{sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL</b><small>90% of configured creation fee</small></div>
             <div className="wl-reward-pool-controls">
               {canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Claiming…' : 'Claim creator'}</button> : null}
               {canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : 'Claim partner trading fees'}</button> : null}
               {canClaim(pool, 'partner_creation') ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Claiming…' : 'Claim WELP launch fee'}</button> : null}
               {pool.migrated ? <small>DBC trading-fee claims unavailable after migration; pool-creation fee claims remain separate.</small> : null}
-              {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') ? <small>Connect the recorded fee owner</small> : null}
+              {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') && !canClaim(pool, 'partner_creation') ? <small>Connect the recorded fee owner</small> : null}
               <Link href={'/token/' + pool.baseMint} aria-label="Open token details"><ArrowUpRight size={14} /></Link>
             </div>
           </div>
