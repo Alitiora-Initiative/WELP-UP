@@ -335,7 +335,7 @@ export function MainnetConfigApproval() {
         </>
       )}
 
-      {isTrustWalletConnected && walletMatches ? (
+      {connected && walletMatches ? (
         <p className="wl-mainnet-message" role="status">Your wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
