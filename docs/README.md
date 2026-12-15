@@ -18,12 +18,21 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 - [Mainnet configuration terminal](MAINNET_CONFIG_TERMINAL.md) — read-only Mainnet status and live rent/fee planning for Blitz and Titan.
 - [Release gates](RELEASE_GATES.md) — security and Devnet evidence required before transactions are enabled.
 - [Production readiness](PRODUCTION_READINESS.md) — environment and deployment checks.
-- [Vercel deployment runbook](VERCEL_DEPLOYMENT_RUNBOOK.md) — Preview/Production deployment and smoke checks.
+- [Vercel deployment runbook](VERCEL_DEPLOYMENT_RUNBOOK.md) — existing Preview/Production deployment and smoke checks.
 - [UX system](FULL_SITE_UX_SYSTEM.md) — responsive behavior, content hierarchy and accessibility.
+
+## Growth and commercial operations
+
+- [Growth playbook](GROWTH_PLAYBOOK.md) — positioning, creator segments, acquisition funnel, 30-day plan and claim rules.
+- [Founding Creator Programme](FOUNDING_CREATOR_PROGRAM.md) — cohort offer, qualification, delivery stages and responsibilities.
+- [Creator outreach playbook](CREATOR_OUTREACH_PLAYBOOK.md) — individual X/Telegram outreach, follow-ups and discovery-call structure.
+- [Referral and launch-partner programme](REFERRAL_PARTNER_PROGRAM.md) — proposed referral economics and activation gates; not yet implemented.
+- [Revenue model and KPI scorecard](REVENUE_MODEL_AND_KPI_SCORECARD.md) — fee formulas, sensitivity scenarios and business metrics.
+- [Creator pipeline CSV template](CREATOR_PIPELINE_TEMPLATE.csv) — importable prospect tracker. Store only necessary business-contact data and respect opt-outs.
 
 ## User disclosures
 
 - [Terms](../TERMS.md)
 - [Privacy policy](../PRIVACY.md)
 
-A documented target or passing test is not proof that a PoolConfig is initialized, a transaction can execute or a DAMM v2 liquidity position is permanently locked.
+A documented target or passing test is not proof that a PoolConfig is initialized, a transaction can execute or a DAMM v2 liquidity position is permanently locked. Growth documents do not override product release gates or authorise financial promotions, referral payouts or Mainnet transactions.
