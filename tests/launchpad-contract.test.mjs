@@ -481,14 +481,16 @@ test('token detail RPC reads are paced for the Helius Free plan and shared-cache
 });
 
 
-test('system status distinguishes public Devnet RPC fallback from Mainnet Helius readiness', () => {
+test('system status reports the official Mainnet RPC fallback and optional Helius capacity', () => {
+  const config = read('src/config/launchpad.ts');
   const rpc = read('lib/server/launchpad-rpc.ts');
   const status = read('app/api/status/route.ts');
   assert.match(rpc, /export function isHeliusCredentialConfigured/);
-  assert.match(rpc, /if \(ACTIVE_CLUSTER === 'devnet'\) return true/);
+  assert.match(rpc, /api\.mainnet-beta\.solana\.com/);
+  assert.match(rpc, /Both clusters have an official public RPC fallback/);
+  assert.match(config, /return 'https:\/\/api\.mainnet-beta\.solana\.com'/);
   assert.match(status, /name: 'Solana RPC'/);
-  assert.match(status, /public Solana RPC fallback/i);
-  assert.match(status, /name: 'Mainnet RPC credentials'/);
+  assert.match(status, /official public Solana Mainnet RPC fallback/i);
+  assert.match(status, /name: 'Mainnet Helius RPC capacity'/);
   assert.match(status, /isHeliusCredentialConfigured/);
-  assert.doesNotMatch(status, /name: 'Helius RPC'/);
 });
