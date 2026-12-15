@@ -45,7 +45,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(config, /export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr'/);
-  assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /export function getActiveDbcConfig/);
   assert.match(config, /export function getDbcConfigForTier/);
   assert.match(config, /export function getRpcUrl/);
@@ -55,11 +55,14 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /migrationQuoteThresholdLamports: '14617236932'/);
   assert.match(config, /initialVirtualMarketCapTargetSol: '18'/);
   assert.match(config, /graduationMarketCapTargetSol: '35'/);
-  assert.match(config, /feeSchedulerMode: 'EXPONENTIAL'/);
-  assert.match(config, /initialFeeBps: 2000/);
-  assert.match(config, /steadyFeeBps: 100/);
-  assert.match(config, /exponentialFeeSlots: 120/);
-  assert.match(config, /exponentialReductionFactor: 246/);
+  assert.match(config, /feeSchedulerMode: 'CREATOR_SELECTABLE'/);
+  assert.match(config, /activationType: 'TIMESTAMP'/);
+  assert.match(config, /initialFeeBps: 9900/);
+  assert.match(config, /minEndingFeeBps: 100/);
+  assert.match(config, /maxEndingFeeBps: 1500/);
+  assert.match(config, /minDurationSeconds: 60/);
+  assert.match(config, /maxDurationSeconds: 300/);
+  assert.doesNotMatch(config, /exponentialFeeSlots|exponentialReductionFactor|feeSchedulerMode: 'EXPONENTIAL'/);
 });
 
 test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
@@ -74,7 +77,8 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
-  assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(rpc, /api\.mainnet-beta\.solana\.com/);
+  assert.match(rpc, /Both clusters have an official public RPC fallback/);
   assert.match(shell, /href: '\/coins'/);
   assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);
@@ -108,7 +112,7 @@ test('pool routes use the requested short cache and no database runtime', () => 
   const detail = read('app/api/pools/[mint]/route.ts');
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
   assert.match(pools, /s-maxage=5, stale-while-revalidate=10/);
-  assert.match(detail, /s-maxage=5, stale-while-revalidate=10/);
+  assert.match(detail, /s-maxage=30, stale-while-revalidate=60/);
   assert.match(portfolio, /s-maxage=5, stale-while-revalidate=10/);
   assert.doesNotMatch(pools + detail + portfolio, /prisma|supabase|postgres|mongodb|mongoose/i);
 });
@@ -146,7 +150,7 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('Stage 1 browser transactions are wallet-signed on Devnet and Mainnet stays gated', () => {
+test('Mainnet application allows only the separate PoolConfig initializer', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const transactions = read('lib/launchpad/browser-transactions.ts');
@@ -166,7 +170,8 @@ test('Stage 1 browser transactions are wallet-signed on Devnet and Mainnet stays
   assert.match(transactions, /claimCreatorTradingFee/);
   assert.match(transactions, /mint\.mintAuthority !== null/);
   assert.match(transactions, /mint\.freezeAuthority !== null/);
-  assert.match(warRoom, /executeWelpSwap/);
+  assert.match(warRoom, /Mainnet token trading is disabled/);
+  assert.doesNotMatch(warRoom, /executeWelpSwap/);
   assert.match(warRoom, /claimWelpPoolFee/);
   assert.match(warRoom, /DBC trading has ended for this coin/);
   assert.match(rewards, /claimWelpPoolFee/);
@@ -186,12 +191,12 @@ test('discovery does not advertise quick buys before trading is enabled', () => 
 test('browser wallet client and wallet picker follow the active WELP cluster', () => {
   const providers = read('components/Providers.tsx');
   const wallet = read('components/WalletConnectionControl.tsx');
-  assert.match(providers, /ACTIVE_CLUSTER/);
-  assert.match(providers, /getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
+  assert.match(providers, /activeChain = 'solana:mainnet'/);
+  assert.match(providers, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(providers, /walletSigner\(\{ chain: activeChain \}\)/);
   assert.match(wallet, /ACTIVE_CHAIN/);
   assert.match(wallet, /wallet\.chains\.includes\(ACTIVE_CHAIN\)/);
-  assert.match(wallet, /ACTIVE_NETWORK_LABEL/);
+  assert.match(wallet, /ACTIVE_NETWORK_LABEL = 'Solana Mainnet'/);
 });
 
 test('retired legacy URLs redirect to the active launchpad and are excluded from the sitemap', () => {
@@ -208,6 +213,27 @@ test('retired legacy URLs redirect to the active launchpad and are excluded from
   assert.match(metadata, /Solana DBC Launchpad/);
   assert.doesNotMatch(metadata, /Solana Market Console|Jupiter|market scanner/);
 });
+test('WELP revenue model keeps the 0.01 SOL pool fee and separate partner creation-fee claim', () => {
+  const builder = read('lib/launchpad/meteora-config.ts');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const rewards = read('components/LaunchpadRewards.tsx');
+  const pools = read('app/api/pools/route.ts');
+  const docs = read('docs/LAUNCH_TIERS.md');
+  assert.match(builder, /poolCreationFeeLamports: '10000000'/);
+  assert.match(builder, /partnerPoolCreationFeeLamports: '9000000'/);
+  assert.match(builder, /meteoraPoolCreationFeeLamports: '1000000'/);
+  assert.match(builder, /creatorTradingFeePercent: 50/);
+  assert.match(transactions, /client\.partner\.claimPartnerPoolCreationFee\(/);
+  assert.match(transactions, /claimType: 'creator' \| 'partner' \| 'partner_creation'/);
+  assert.match(pools, /poolCreationFeeRaw: snapshot\.config\.poolCreationFeeRaw\.toString\(\)/);
+  assert.match(rewards, /Claim WELP launch fee/);
+  assert.match(rewards, /CONFIGURED WELP SHARE \/ POOL/);
+  assert.match(docs, /0\.01 SOL per pool creation/);
+  assert.match(docs, /0\.009 SOL/);
+  assert.match(docs, /0\.001 SOL/);
+  assert.match(docs, /40% of gross fees to creator and 40% to partner/);
+});
+
 test('Stage 1 verifies disabled on-chain DBC dynamic fees using the initialized byte', () => {
   const e2e = read('scripts/devnet-e2e.ts');
   assert.match(e2e, /const dynamicFee = config\.poolFees\.dynamicFee/);
@@ -266,16 +292,20 @@ test('Stage 1 certification updates only the branch selected for the workflow ru
 });
 
 
-test('coins directory labels Devnet assets and shows only passed, on-chain certification records', () => {
+test('live coin discovery stays separate from passed Devnet certification evidence', () => {
   const coins = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const evidence = read('components/LaunchpadDevnetEvidence.tsx');
+  const route = read('app/devnet-evidence/page.tsx');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
-  assert.match(coins, /devnet-certifications\.json/);
-  assert.match(coins, /record\.status === 'passed'/);
-  assert.match(coins, /record\.network === 'devnet'/);
-  assert.match(coins, /record\.migrationSubmitted === false/);
-  assert.match(coins, /STAGE 1 PASSED/);
-  assert.match(coins, /\?cluster=devnet/);
+  assert.doesNotMatch(coins, /devnet-certifications\.json|Verified Devnet launch tests/);
+  assert.match(evidence, /devnet-certifications\.json/);
+  assert.match(evidence, /record\.status === 'passed'/);
+  assert.match(evidence, /record\.network === 'devnet'/);
+  assert.match(evidence, /record\.migrationSubmitted === false/);
+  assert.match(evidence, /Stage 1 passed/);
+  assert.match(evidence, /\?cluster=devnet/);
+  assert.match(route, /LaunchpadDevnetEvidence/);
   assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
   assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
   assert.match(workflow, /public\/launchpad\/devnet-certifications\.json/);
@@ -301,7 +331,7 @@ test('current tier docs distinguish FDV, verified reserve thresholds and legacy 
   assert.match(meteora, /MAINNET_DBC_CONFIG[\s\S]*MAINNET_TITAN_DBC_CONFIG[\s\S]*remain empty/i);
   assert.doesNotMatch(meteora, /All four tier\/cluster PoolConfig constants remain empty/i);
   const config = read('src/config/launchpad.ts');
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster[\s\S]*'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });;
@@ -315,7 +345,9 @@ test('discovery and portfolio scan the default tiers plus creator-specific immut
   assert.match(verifier, /getProgramAccounts/);
   assert.match(verifier, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
   assert.match(verifier, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
-  assert.match(verifier, /getSdkConfigMismatches\(decoded, 'blitz'\)/);
+  assert.match(verifier, /getSdkConfigMismatches\(decoded, 'blitz', entry\.pubkey\)/);
+  assert.match(verifier, /isLegacyCertifiedDevnetConfig/);
+  assert.match(verifier, /DEVNET_DBC_CONFIG/);
   assert.match(pools, /discoverWelpLaunchpadConfigs/);
   assert.match(pools, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
   assert.match(pools, /launchTier: snapshot\.tier/);
@@ -422,14 +454,19 @@ test('creator studio exposes the two immutable launch configs and configurable s
   assert.ok(studio.includes('Titan always uses exactly 1,000,000,000 tokens.'));
 });
 
-test('mobile wallet picker offers Trust Wallet Solana dApp-browser handoff and explains Devnet support', () => {
+test('mobile wallet picker supports multiple dApp-browser handoffs and active-network discovery', () => {
   const wallet = read('components/WalletConnectionControl.tsx');
   assert.ok(wallet.includes('https://link.trustwallet.com/open_url'));
   assert.ok(wallet.includes("searchParams.set('coin_id', '501')"));
-  assert.ok(wallet.includes('window.location.href'));
-  assert.ok(wallet.includes('trustWalletMainnetOnly'));
-  assert.ok(wallet.includes('Mainnet, not Devnet'));
+  assert.ok(wallet.includes('https://phantom.app/ul/browse/'));
+  assert.ok(wallet.includes('https://solflare.com/ul/v1/browse/'));
+  assert.ok(wallet.includes('https://link.metamask.io/dapp/'));
+  assert.ok(wallet.includes('https://backpack.app/ul/v1/browse/'));
+  assert.ok(wallet.includes('welp_wallet_connect'));
+  assert.ok(wallet.includes('connectionIntentAttempted.current = true'));
+  assert.ok(wallet.includes('walletIdFromName'));
   assert.ok(wallet.includes('wallet.chains.includes(ACTIVE_CHAIN)'));
+  assert.ok(wallet.includes('Wallet Standard'));
 });
 
 
@@ -439,19 +476,23 @@ test('token detail RPC reads are paced for the Helius Free plan and shared-cache
   assert.match(detail, /DETAIL_TRANSACTION_BATCH_SIZE = 2/);
   assert.match(detail, /for \(const snapshot of ready\)/);
   assert.doesNotMatch(detail, /Promise\.all\(ready\.map/);
-  assert.match(detail, /s-maxage=15, stale-while-revalidate=30/);
-  assert.match(candles, /s-maxage=15, stale-while-revalidate=30/);
+  assert.match(detail, /DETAIL_SIGNATURE_LIMIT = 20/);
+  assert.match(detail, /s-maxage=30, stale-while-revalidate=60/);
+  assert.match(detail, /Retry-After/);
+  assert.match(candles, /s-maxage=30, stale-while-revalidate=60/);
 });
 
 
-test('system status distinguishes public Devnet RPC fallback from Mainnet Helius readiness', () => {
+test('system status reports the official Mainnet RPC fallback and optional Helius capacity', () => {
+  const config = read('src/config/launchpad.ts');
   const rpc = read('lib/server/launchpad-rpc.ts');
   const status = read('app/api/status/route.ts');
   assert.match(rpc, /export function isHeliusCredentialConfigured/);
-  assert.match(rpc, /if \(ACTIVE_CLUSTER === 'devnet'\) return true/);
+  assert.match(rpc, /api\.mainnet-beta\.solana\.com/);
+  assert.match(rpc, /Both clusters have an official public RPC fallback/);
+  assert.match(config, /return 'https:\/\/api\.mainnet-beta\.solana\.com'/);
   assert.match(status, /name: 'Solana RPC'/);
-  assert.match(status, /public Solana RPC fallback/i);
-  assert.match(status, /name: 'Mainnet RPC credentials'/);
+  assert.match(status, /official public Solana Mainnet RPC fallback/i);
+  assert.match(status, /name: 'Mainnet Helius RPC capacity'/);
   assert.match(status, /isHeliusCredentialConfigured/);
-  assert.doesNotMatch(status, /name: 'Helius RPC'/);
 });
