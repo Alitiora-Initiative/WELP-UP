@@ -233,7 +233,7 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
   if (!dynamicFee || dynamicFee.initialized !== 0) {
     throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
   }
-  if (config.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
+  if (config.poolCreationFee.toString() !== '1000000') throw new Error('The new WELP on-chain pool creation fee is not exactly 0.001 SOL.');
   if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold does not match the exact Meteora SDK result.');
   if (config.tokenDecimal !== 6
     || config.preMigrationTokenSupply.toString() !== '1000000000000000'
@@ -340,7 +340,7 @@ async function findRecentVerifiedDbcConfig(
         && config.quoteMint.equals(NATIVE_MINT)
         && config.migrationOption === MigrationOption.MET_DAMM_V2
         && (currentFeeOptionAllowed || legacyFeeOptionAllowed)
-        && config.poolCreationFee.toString() === '10000000'
+        && config.poolCreationFee.toString() === '1000000'
         && config.creatorTradingFeePercentage === 50
         && config.collectFeeMode === CollectFeeMode.QuoteToken
         && ['14617236932', '30995538807', '35000000000'].includes(observedThreshold);
@@ -1029,7 +1029,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Titan sell:** [' + result.titanSellSignature + '](' + explorerTx(result.titanSellSignature) + ')',
     '- **Titan partner fee claim:** [' + result.titanPartnerClaimSignature + '](' + explorerTx(result.titanPartnerClaimSignature) + '); net SOL increase ' + solString(BigInt(result.titanPartnerClaimIncreaseLamports)) + ' SOL',
     '- **Titan creator fee claim:** [' + result.titanCreatorClaimSignature + '](' + explorerTx(result.titanCreatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.titanCreatorClaimIncreaseLamports)) + ' SOL',
-    '- **Pool-creation fee target:** 0.01 SOL (0.009 SOL partner / 0.001 SOL Meteora allocation basis)',
+    '- **Pool-creation fee target:** 0.001 SOL (0.0009 SOL partner / 0.0001 SOL Meteora allocation basis)',
     '- **QuoteToken trading-fee allocation:** 50% creator / 50% partner',
     '- **Fee schedule:** 20% starting fee, 120 one-slot periods, SDK-derived reduction factor 246 (100 bps at period 120)',
     '- **Graduation quote-reserve threshold:** 14.617236932 SOL (Blitz: 18 SOL initial FDV to 35 SOL migration FDV)',
