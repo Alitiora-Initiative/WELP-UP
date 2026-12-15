@@ -90,7 +90,7 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-05">
           <span className="editorial-section-number">05 / TARGET ECONOMICS</span>
           <h2>Configuration targets are not deployment facts.</h2>
-          <p>The source-controlled launch profile targets standard SPL Token, one billion fixed supply, six decimals, WSOL quote, an initial virtual FDV near 18 SOL, graduation FDV near 128.5243 SOL and graduation after 35 SOL of quote reserve. It also records a 0.01 SOL pool-creation fee, 20% exponential opening trade fee over 120 one-slot periods, quote-token fee collection and a 50/50 creator/partner split of the non-protocol fee share.</p>
+          <p>The source-controlled launch profile targets standard SPL Token, one billion fixed supply, six decimals, WSOL quote, an initial virtual FDV near 18 SOL, graduation FDV near 128.5243 SOL and graduation after 35 SOL of quote reserve. It also records a 0.001 SOL pool-creation fee, 20% exponential opening trade fee over 120 one-slot periods, quote-token fee collection and a 50/50 creator/partner split of the non-protocol fee share.</p>
           <p>The configured integer reduction factor 247 yields an approximate 0.9945% fee after 120 periods, the nearest supported integer setting to the requested 1.00% target. Meteora&apos;s protocol fee share is deducted first: a 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. The actual verified PoolConfig always takes precedence over UI targets.</p>
         </section>
 
