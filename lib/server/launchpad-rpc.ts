@@ -52,6 +52,8 @@ export function isHeliusCredentialConfigured(): boolean {
 }
 
 export function isLaunchpadRpcConfigured(): boolean {
+  // Both clusters have an official public RPC fallback. Helius remains an
+  // optional capacity upgrade for production telemetry, not a requirement.
   try {
     return new URL(getRpcUrl()).protocol === 'https:';
   } catch {
