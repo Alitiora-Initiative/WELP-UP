@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, RefreshCw, Wallet } from 'lucide-react';
 import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
@@ -69,7 +69,7 @@ export function LaunchpadRewards() {
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
   const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string } | null>(null);
-  const nextRefreshAllowedAt = useRef(0);
+  const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const walletAddress = connected?.account.address ?? '';
   const walletSession = connected ? {
     wallet: connected.wallet as unknown as MeteoraWallet,
@@ -78,7 +78,7 @@ export function LaunchpadRewards() {
   } : null;
 
   const refresh = useCallback(async () => {
-    if (Date.now() < nextRefreshAllowedAt.current) return;
+    if (Date.now() < nextRefreshAllowedAt) return;
     try {
       const response = await fetch('/api/pools', { cache: 'default' });
       const responseText = await response.text();
@@ -92,30 +92,30 @@ export function LaunchpadRewards() {
       if (!response.ok) {
         if (response.status === 429 || response.status >= 500) {
           const cooldown = Math.max(60_000, retryDelayMs(response.headers.get('Retry-After')));
-          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setNextRefreshAllowedAt(Date.now() + cooldown);
           setError('Solana RPC is busy. Keeping the last verified fee data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
         } else {
           setError(result.error || 'Fee telemetry unavailable.');
         }
         return;
       }
-      nextRefreshAllowedAt.current = 0;
+      setNextRefreshAllowedAt(0);
       setFeed(result);
       setError(result.state === 'not_configured' ? '' : (result.error || ''));
       setUpdated(new Date().toLocaleTimeString());
     } catch (caught) {
-      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setNextRefreshAllowedAt(Date.now() + 60_000);
       setError(caught instanceof Error ? caught.message : 'Could not read DBC fee accounts. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [nextRefreshAllowedAt]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
     // Respect RPC cooldowns and avoid repeatedly querying the shared endpoint.
     const interval = window.setInterval(() => {
-      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+      if (Date.now() >= nextRefreshAllowedAt) void refresh();
     }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
