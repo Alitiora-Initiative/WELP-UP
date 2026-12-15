@@ -8,9 +8,12 @@ import {
   prepareWelpMainnetConfig,
   submitWelpMainnetConfig,
   type MainnetConfigDraft,
+  type MainnetConfigProfile,
   type MainnetConfigReceipt,
   type MainnetConfigTier,
 } from '@/lib/launchpad/mainnet-config-transactions';
+import type { CreateWelpConfigInput } from '@/lib/launchpad/browser-transactions';
+import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds, WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import { connectWalletWithTimeout } from '@/lib/client/wallet-connect';
 import {
@@ -28,9 +31,26 @@ type ConnectedSession = NonNullable<ReturnType<typeof createMeteoraWalletSession
 
 type CompletedTier = {
   configAddress: string;
+  profile: MainnetConfigProfile;
   signature?: string;
   explorerUrl?: string;
   alreadyInitialized: boolean;
+};
+
+type MainnetConfigSelection = {
+  tokenSupply: string;
+  tokenDecimals: string;
+  durationSeconds: string;
+  decayMode: WelpAntiSniperDecayMode;
+  endingFeePercent: string;
+};
+
+const DEFAULT_SELECTION: MainnetConfigSelection = {
+  tokenSupply: '1000000000',
+  tokenDecimals: '6',
+  durationSeconds: '180',
+  decayMode: 'exponential',
+  endingFeePercent: '1',
 };
 
 function short(value: string): string {
@@ -77,6 +97,10 @@ export function MainnetConfigApproval() {
   const [drafts, setDrafts] = useState<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
   const draftRef = useRef<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
   const [completed, setCompleted] = useState<Partial<Record<MainnetConfigTier, CompletedTier>>>({});
+  const [selections, setSelections] = useState<Record<MainnetConfigTier, MainnetConfigSelection>>({
+    blitz: { ...DEFAULT_SELECTION },
+    titan: { ...DEFAULT_SELECTION },
+  });
   const [busy, setBusy] = useState<MainnetConfigTier | ''>('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -86,6 +110,52 @@ export function MainnetConfigApproval() {
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
   const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
+
+  function updateSelection(
+    tier: MainnetConfigTier,
+    field: keyof MainnetConfigSelection,
+    value: string,
+  ) {
+    const oldDraft = draftRef.current[tier];
+    if (oldDraft) discardWelpMainnetConfigDraft(oldDraft);
+    delete draftRef.current[tier];
+    setDrafts((current) => ({ ...current, [tier]: undefined }));
+    setCompleted((current) => ({ ...current, [tier]: undefined }));
+    setSelections((current) => ({
+      ...current,
+      [tier]: { ...current[tier], [field]: value },
+    }));
+  }
+
+  function selectedInput(tier: MainnetConfigTier): CreateWelpConfigInput {
+    const selection = selections[tier];
+    const totalTokenSupply = tier === 'titan' ? 1_000_000_000 : Number(selection.tokenSupply);
+    const tokenDecimals = Number(selection.tokenDecimals);
+    const durationSeconds = Number(selection.durationSeconds);
+    const endingFeePercent = Number(selection.endingFeePercent);
+    if (!Number.isSafeInteger(totalTokenSupply) || totalTokenSupply < 1 || totalTokenSupply > 1_000_000_000) {
+      throw new Error('Blitz supply must be a positive whole-token amount up to 1,000,000,000.');
+    }
+    if (![6, 7, 8, 9].includes(tokenDecimals)) {
+      throw new Error('Choose 6, 7, 8 or 9 base-token decimals.');
+    }
+    if (![60, 120, 180, 240, 300].includes(durationSeconds)) {
+      throw new Error('Choose an anti-sniper duration from 1 to 5 minutes.');
+    }
+    if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
+      throw new Error('Choose an anti-sniper ending fee from 1% to 15%.');
+    }
+    return {
+      tier,
+      totalTokenSupply,
+      tokenDecimals: tokenDecimals as WelpTokenDecimals,
+      antiSniper: {
+        durationSeconds: durationSeconds as WelpAntiSniperDurationSeconds,
+        decayMode: selection.decayMode,
+        endingFeeBps: Math.round(endingFeePercent * 100),
+      },
+    };
+  }
 
   const requestWalletConnection = useCallback(async (wallet: (typeof wallets)[number]) => {
     setConnectionError('');
@@ -188,11 +258,12 @@ export function MainnetConfigApproval() {
     delete draftRef.current[tier];
     setDrafts((current) => ({ ...current, [tier]: undefined }));
     try {
-      const result = await prepareWelpMainnetConfig(session, tier);
+      const input = selectedInput(tier);
+      const result = await prepareWelpMainnetConfig(session, input);
       if (result.status === 'already_initialized') {
         setCompleted((current) => ({
           ...current,
-          [tier]: { configAddress: result.configAddress, alreadyInitialized: true },
+          [tier]: { configAddress: result.configAddress, profile: result.profile, alreadyInitialized: true },
         }));
         setMessage(result.tier.toUpperCase() + ' already has a matching verified Mainnet PoolConfig. No SOL was spent.');
       } else if (result.status === 'insufficient_funds') {
@@ -231,6 +302,7 @@ export function MainnetConfigApproval() {
         ...current,
         [tier]: {
           configAddress: receipt.configAddress,
+          profile: draft.profile,
           signature: receipt.signature,
           explorerUrl: receipt.explorerUrl,
           alreadyInitialized: false,
@@ -253,7 +325,7 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>This admin-only transaction creates one partner-owned PoolConfig; it does not launch a token or enable Mainnet launches, swaps, or fee claims. The current setup profile is fixed at 1,000,000,000 tokens, 6 decimals, and a 99% starting fee falling to 1% over 3 minutes with exponential decay. The partner wallet receives leftover tokens. Other creator wallets, Blitz supply/decimal choices, or custom anti-sniper settings require a separate per-creator PoolConfig.</p>
+          <p>This admin-only transaction creates one immutable Meteora PoolConfig for the connected partner wallet; it does not launch a token or enable Mainnet launches, swaps, or fee claims. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens. Titan supply is fixed at 1,000,000,000. Both tiers support 6–9 base decimals and creator-selected 1–5 minute linear or exponential anti-sniper decay with a 1%–15% ending-fee cap. Each distinct selection requires its own PoolConfig.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
@@ -313,17 +385,48 @@ export function MainnetConfigApproval() {
                     <div><strong>{item.name}</strong><span>{item.initialFdv} initial · {item.graduationFdv} graduation</span></div>
                     <small>{item.threshold} quote reserve</small>
                   </div>
+                  <div className="wl-mainnet-profile">
+                    <label>
+                      <span>Whole-token supply</span>
+                      <input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={item.tier === 'titan' ? '1000000000' : selections[item.tier].tokenSupply} disabled={item.tier === 'titan' || Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'tokenSupply', event.target.value)} />
+                      <small>{item.tier === 'titan' ? 'Titan is fixed at 1,000,000,000.' : 'Blitz accepts any positive whole-token supply up to 1 billion.'}</small>
+                    </label>
+                    <label>
+                      <span>Base-token decimals</span>
+                      <select value={selections[item.tier].tokenDecimals} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'tokenDecimals', event.target.value)}>
+                        <option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Anti-sniper duration</span>
+                      <select value={selections[item.tier].durationSeconds} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'durationSeconds', event.target.value)}>
+                        <option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Fee decay method</span>
+                      <select value={selections[item.tier].decayMode} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'decayMode', event.target.value)}>
+                        <option value="exponential">Exponential</option><option value="linear">Linear</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Ending anti-sniper fee cap (%)</span>
+                      <input type="number" inputMode="decimal" min="1" max="15" step="0.01" value={selections[item.tier].endingFeePercent} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'endingFeePercent', event.target.value)} />
+                      <small>The starting fee remains 99%; the actual SDK ending fee is checked against this cap.</small>
+                    </label>
+                  </div>
                   {result ? (
                     <div className="wl-mainnet-complete">
                       <strong>{result.alreadyInitialized ? 'EXISTING CONFIG VERIFIED' : 'CONFIG CONFIRMED'}</strong>
+                      <span>{result.profile.totalTokenSupply.toLocaleString('en-US')} tokens · {result.profile.tokenDecimals} decimals · {result.profile.antiSniper.decayMode} · {result.profile.antiSniper.durationSeconds / 60} min · selected cap {(result.profile.antiSniper.endingFeeBps / 100).toFixed(2)}%</span>
                       <code>{result.configAddress}</code>
                       {result.signature && result.explorerUrl ? <a href={result.explorerUrl} target="_blank" rel="noreferrer">View confirmed transaction</a> : null}
                     </div>
                   ) : draft ? (
                     <div className="wl-mainnet-quote">
-                      <div><span>Token supply</span><strong>1,000,000,000</strong></div>
-                      <div><span>Base-token decimals</span><strong>6</strong></div>
-                      <div><span>Anti-sniper schedule</span><strong>99% → 1% · 3 min · exponential</strong></div>
+                      <div><span>Token supply</span><strong>{draft.profile.totalTokenSupply.toLocaleString('en-US')}</strong></div>
+                      <div><span>Base-token decimals</span><strong>{draft.profile.tokenDecimals}</strong></div>
+                      <div><span>Anti-sniper schedule</span><strong>99% → {(draft.profile.antiSniper.actualEndingFeeBps / 100).toFixed(2)}% · {draft.profile.antiSniper.durationSeconds / 60} min · {draft.profile.antiSniper.decayMode}</strong></div>
                       <div><span>Leftover token receiver</span><strong>{short(draft.payer)}</strong></div>
                       <div><span>Post-migration LP allocation</span><strong>50% partner-locked / 50% creator-locked</strong></div>
                       <div><span>PoolConfig rent</span><strong>{draft.rentSol} SOL</strong></div>
@@ -359,7 +462,7 @@ export function MainnetConfigApproval() {
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
-      <p className="wl-mainnet-safety">Every tier is a separate transaction. This admin config is only compatible with launches whose creator/leftover receiver is the WELP partner wallet; other creators or custom Blitz supply, decimals, or anti-sniper settings need their own PoolConfig. Mainnet creator launches remain disabled. WELP simulates first, then opens the wallet approval screen, and verifies the PoolConfig after confirmation. Rejecting the wallet request sends nothing.</p>
+      <p className="wl-mainnet-safety">Every selected profile is an immutable PoolConfig; changing Blitz supply, decimals, duration, decay mode or ending-fee cap requires another config. Titan supply remains fixed at 1,000,000,000. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Mainnet creator launches remain disabled. WELP simulates first, then opens the wallet approval screen, and verifies the exact selected profile after confirmation. Rejecting the wallet request sends nothing.</p>
     </section>
   );
 }
