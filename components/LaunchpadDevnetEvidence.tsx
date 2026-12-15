@@ -136,11 +136,13 @@ function CertificationCard({ record }: { record: Certification }) {
         <div><span>Network</span><strong>Solana Devnet</strong></div>
         <div><span>Migration submission</span><strong>Not submitted</strong></div>
       </div>
-      <EvidenceGroup title="Blitz token and configuration" items={blitzLinks} />
-      <EvidenceGroup title="Blitz launch and trading" items={blitzLifecycle} />
-      <EvidenceGroup title="Blitz fee claims" items={blitzClaims} />
-      {titanAccounts.length ? <EvidenceGroup title="Titan token and configuration" items={titanAccounts} /> : null}
-      {titanTransactions.length ? <EvidenceGroup title="Titan lifecycle and fee claims" items={titanTransactions} /> : null}
+      <div className="wl-evidence-groups">
+        <EvidenceGroup title="Blitz token and configuration" items={blitzLinks} />
+        <EvidenceGroup title="Blitz launch and trading" items={blitzLifecycle} />
+        <EvidenceGroup title="Blitz fee claims" items={blitzClaims} />
+        {titanAccounts.length ? <EvidenceGroup title="Titan token and configuration" items={titanAccounts} /> : null}
+        {titanTransactions.length ? <EvidenceGroup title="Titan lifecycle and fee claims" items={titanTransactions} /> : null}
+      </div>
       <p className="wl-evidence-disclaimer">
         These records demonstrate the archived Devnet test lifecycle only. Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked but was not submitted; no migrated LP lock is claimed by this certification.
       </p>
