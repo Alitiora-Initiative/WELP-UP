@@ -71,7 +71,14 @@ export function LaunchpadRewards() {
   const refresh = useCallback(async () => {
     try {
       const response = await fetch('/api/pools', { cache: 'no-store' });
-      const result = await response.json() as Feed;
+      const responseText = await response.text();
+      let result: Feed;
+      try {
+        if (!responseText.trim()) throw new Error('empty response');
+        result = JSON.parse(responseText) as Feed;
+      } catch {
+        throw new Error(`Fee telemetry returned an invalid response (HTTP ${response.status}). Please retry shortly.`);
+      }
       setFeed(result);
       setError(response.ok || result.state === 'not_configured' ? '' : (result.error || 'Fee telemetry unavailable.'));
       setUpdated(new Date().toLocaleTimeString());

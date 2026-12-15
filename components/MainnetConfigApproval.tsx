@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { mainnetClient } from '@/components/Providers';
 import {
@@ -12,6 +12,7 @@ import {
   type MainnetConfigTier,
 } from '@/lib/launchpad/mainnet-config-transactions';
 import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { connectWalletWithTimeout } from '@/lib/client/wallet-connect';
 import {
   MAINNET_DBC_CONFIG,
   MAINNET_TITAN_DBC_CONFIG,
@@ -64,7 +65,8 @@ export function MainnetConfigApproval() {
     && wallet.features.includes('solana:signTransaction'),
   );
   const connect = useConnect(mainnetClient);
-  const dispatchConnect = connect.dispatch;
+  const dispatchConnectAsync = connect.dispatchAsync;
+  const resetConnect = connect.reset;
   const connectIsRunning = connect.isRunning;
   const disconnect = useDisconnect(mainnetClient);
   const walletAddress = connected?.account.address ?? '';
@@ -80,10 +82,23 @@ export function MainnetConfigApproval() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [connectionError, setConnectionError] = useState('');
+  const [connectionPending, setConnectionPending] = useState(false);
   const mobileAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
   const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
+
+  const requestWalletConnection = useCallback(async (wallet: (typeof wallets)[number]) => {
+    setConnectionError('');
+    setConnectionPending(true);
+    try {
+      await connectWalletWithTimeout(() => dispatchConnectAsync(wallet), resetConnect, 30_000);
+    } catch (caught) {
+      setConnectionError(caught instanceof Error ? caught.message : 'The wallet did not complete the connection request.');
+    } finally {
+      setConnectionPending(false);
+    }
+  }, [dispatchConnectAsync, resetConnect]);
 
   useEffect(() => () => {
     for (const draft of Object.values(draftRef.current)) {
@@ -112,18 +127,18 @@ export function MainnetConfigApproval() {
       clearWalletConnectIntent(returnUrl);
       return;
     }
-    if (connectIsRunning || mobileAutoConnectAttempted.current) return;
+    if (connectIsRunning || connectionPending || mobileAutoConnectAttempted.current) return;
     const wallet = wallets.find((candidate) => walletIdFromName(candidate.name) === requestedWallet);
     if (!wallet) return;
 
     mobileAutoConnectAttempted.current = true;
     clearWalletConnectIntent(returnUrl);
-    dispatchConnect(wallet);
-  }, [wallets, connected, connectIsRunning, dispatchConnect]);
+    const timer = window.setTimeout(() => { void requestWalletConnection(wallet); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [wallets, connected, connectIsRunning, connectionPending, requestWalletConnection]);
 
   function connectWallet(wallet: (typeof wallets)[number]) {
-    setConnectionError('');
-    dispatchConnect(wallet);
+    void requestWalletConnection(wallet);
   }
 
   function openInMobileWallet(wallet: MobileWalletId) {
@@ -248,8 +263,8 @@ export function MainnetConfigApproval() {
         <div className="wl-mainnet-connect">
           <p>Connect the wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
           {wallets.length ? wallets.map((wallet) => (
-            <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connect.isRunning}>
-              {connect.isRunning ? 'Connecting…' : 'Connect ' + wallet.name}
+            <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connectionPending || connectIsRunning}>
+              {connectionPending || connectIsRunning ? 'Connecting…' : 'Connect ' + wallet.name}
             </button>
           )) : (
             <>
@@ -257,7 +272,7 @@ export function MainnetConfigApproval() {
               
             </>
           )}
-          {connectIsRunning ? (
+          {connectionPending || connectIsRunning ? (
             <p className="wl-mainnet-message" role="status">Approve the connection request in your wallet, then return here.</p>
           ) : null}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (

@@ -77,7 +77,8 @@ test('launchpad runtime reads only existing Helius and Pinata secrets', () => {
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
   assert.match(rpc, /getRpcUrl\(\)/);
-  assert.match(rpc, /ACTIVE_CLUSTER === 'devnet'/);
+  assert.match(rpc, /api\.mainnet-beta\.solana\.com/);
+  assert.match(rpc, /Both clusters have an official public RPC fallback/);
   assert.match(shell, /href: '\/coins'/);
   assert.match(shell, /SOLANA \{ACTIVE_CLUSTER === 'devnet' \? 'DEVNET' : 'MAINNET'\}/);
   assert.match(metadata, /PINATA_JWT/);

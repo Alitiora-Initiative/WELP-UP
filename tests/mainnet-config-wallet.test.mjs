@@ -20,11 +20,17 @@ test('Mainnet wallet approval shares the live application wallet session', () =>
   assert.match(providers, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(component, /useConnectedWallet\(mainnetClient\)/);
   assert.match(component, /useConnect\(mainnetClient\)/);
+  assert.match(component, /connectWalletWithTimeout/);
+  assert.match(component, /dispatchConnectAsync/);
+  assert.match(component, /30_000/);
+  assert.match(component, /resetConnect/);
   assert.match(component, /PARTNER_FEE_CLAIMER/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(rewards, /MainnetConfigApproval/);
+  assert.match(rewards, /responseText/);
+  assert.match(rewards, /invalid response/);
 });
 
 test('Mainnet transaction preparation requires the exact partner wallet address and matching chain', () => {

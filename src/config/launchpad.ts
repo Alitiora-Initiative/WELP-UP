@@ -42,7 +42,9 @@ export function getRpcUrl(cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (endpoint) return endpoint;
   const apiKey = process.env.HELIUS_API_KEY?.trim();
   if (apiKey) return 'https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(apiKey);
-  throw new Error('Mainnet RPC is unavailable until the existing Helius RPC secret is configured.');
+  // Helius is optional for low-volume preview/read-only use; wallet transactions
+  // still require explicit user approval through the connected wallet.
+  return 'https://api.mainnet-beta.solana.com';
 }
 
 /** Public RPC for browser wallet clients; never exposes a Helius secret. */

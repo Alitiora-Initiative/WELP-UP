@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ExternalLink, LogOut, Wallet, X } from 'lucide-react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
+import { connectWalletWithTimeout } from '@/lib/client/wallet-connect';
 const ACTIVE_CHAIN = 'solana:mainnet';
 const ACTIVE_NETWORK_LABEL = 'Solana Mainnet';
 
@@ -29,20 +30,35 @@ export function WalletConnectionControl() {
   const discoveredWallets = useWallets(client);
   const wallets = discoveredWallets.filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
   const connect = useConnect(client);
-  const connectDispatch = connect.dispatch;
+  const connectDispatchAsync = connect.dispatchAsync;
+  const resetConnect = connect.reset;
   const connectIsRunning = connect.isRunning;
   const disconnect = useDisconnect(client);
   const disconnectDispatch = disconnect.dispatch;
   const disconnectIsRunning = disconnect.isRunning;
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [connectionPending, setConnectionPending] = useState(false);
+  const [connectionError, setConnectionError] = useState('');
   const pickerRef = useRef<HTMLDivElement>(null);
   const connectionIntentAttempted = useRef(false);
-  const connectError = connect.error instanceof Error
+  const connectError = connectionError || (connect.error instanceof Error
     ? connect.error.message
     : disconnect.error instanceof Error
       ? disconnect.error.message
-      : '';
+      : '');
 
+
+  const requestWalletConnection = useCallback(async (wallet: (typeof wallets)[number]) => {
+    setConnectionError('');
+    setConnectionPending(true);
+    try {
+      await connectWalletWithTimeout(() => connectDispatchAsync(wallet), resetConnect, 30_000);
+    } catch (caught) {
+      setConnectionError(caught instanceof Error ? caught.message : 'The wallet did not complete the connection request.');
+    } finally {
+      setConnectionPending(false);
+    }
+  }, [connectDispatchAsync, resetConnect]);
 
   // Wallet Standard handles injected browser wallets. A mobile handoff carries
   // a one-time intent so the wallet's in-app browser can request connection
@@ -57,15 +73,16 @@ export function WalletConnectionControl() {
       clearWalletConnectIntent(url);
       return;
     }
-    if (connectIsRunning || connectionIntentAttempted.current) return;
+    if (connectIsRunning || connectionPending || connectionIntentAttempted.current) return;
 
     const matchingWallet = wallets.find((wallet) => walletIdFromName(wallet.name) === requested);
     if (!matchingWallet) return;
 
     connectionIntentAttempted.current = true;
     clearWalletConnectIntent(url);
-    connectDispatch(matchingWallet);
-  }, [wallets, connected, connectIsRunning, connectDispatch]);
+    const timer = window.setTimeout(() => { void requestWalletConnection(matchingWallet); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [wallets, connected, connectIsRunning, connectionPending, requestWalletConnection]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -120,7 +137,7 @@ export function WalletConnectionControl() {
 
   function connectWallet(wallet: (typeof wallets)[number]) {
     setPickerOpen(false);
-    connectDispatch(wallet);
+    void requestWalletConnection(wallet);
   }
 
   if (connected) {
@@ -156,13 +173,13 @@ export function WalletConnectionControl() {
           className="connect-button"
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
-          disabled={connectIsRunning}
+          disabled={connectIsRunning || connectionPending}
           aria-label="Choose a Solana wallet"
           aria-expanded={pickerOpen}
           aria-controls="welp-wallet-picker"
         >
           <Wallet size={15} />
-          {connectIsRunning ? 'Connecting…' : 'Connect wallet'}
+          {connectIsRunning || connectionPending ? 'Connecting…' : 'Connect wallet'}
           <ChevronDown size={13} />
         </button>
         {pickerOpen ? (

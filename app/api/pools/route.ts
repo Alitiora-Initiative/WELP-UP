@@ -172,7 +172,28 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
 
 export async function GET() {
   const cacheHeaders = { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' };
-  const snapshots = await discoverWelpLaunchpadConfigs();
+  let snapshots: LaunchpadConfigSnapshot[];
+  try {
+    snapshots = await discoverWelpLaunchpadConfigs();
+  } catch (error) {
+    const message = error instanceof LaunchpadRpcError
+      ? error.message
+      : error instanceof Error ? error.message : 'Launchpad configuration discovery failed.';
+    return NextResponse.json({
+      state: 'rpc_unavailable',
+      error: message,
+      launchpadConfigs: [],
+      launchpadConfig: null,
+      configAddress: null,
+      partnerFeeClaimer: null,
+      launchTransactionsEnabled: false,
+      total: 0,
+      new: [],
+      graduating: [],
+      graduated: [],
+      updatedAt: new Date().toISOString(),
+    }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
   const readySnapshots = snapshots.filter(
     (snapshot): snapshot is ReadySnapshot => snapshot.ok,
   );
