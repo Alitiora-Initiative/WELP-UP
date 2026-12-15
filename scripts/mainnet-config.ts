@@ -1,7 +1,7 @@
 import { Connection, ComputeBudgetProgram, Keypair, PublicKey } from '@solana/web3.js';
 import { NATIVE_MINT } from '@solana/spl-token';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { buildWelpCurveConfig, type WelpLaunchTier } from '../lib/launchpad/meteora-config.ts';
+import { buildWelpCurveConfig, type WelpAntiSniperDecayMode, type WelpLaunchTier, type WelpTokenDecimals } from '../lib/launchpad/meteora-config.ts';
 import {
   getPublicRpcUrl,
   MAINNET_DBC_CONFIG,
@@ -12,22 +12,16 @@ import {
 type TierConfig = {
   tier: WelpLaunchTier;
   address: string;
-  supply: number;
-  decimals: 6;
 };
 
 const TIER_CONFIGS: Record<WelpLaunchTier, TierConfig> = {
   blitz: {
     tier: 'blitz',
     address: MAINNET_DBC_CONFIG,
-    supply: 1_000_000_000,
-    decimals: 6,
   },
   titan: {
     tier: 'titan',
     address: MAINNET_TITAN_DBC_CONFIG,
-    supply: 1_000_000_000,
-    decimals: 6,
   },
 };
 
@@ -42,6 +36,50 @@ function parseTier(): WelpLaunchTier {
     throw new Error('Choose exactly one tier: --tier blitz or --tier titan.');
   }
   return tier;
+}
+
+function parseConfigInput(tier: WelpLaunchTier) {
+  const rawSupply = getArgument('--supply');
+  const totalTokenSupply = tier === 'titan'
+    ? 1_000_000_000
+    : Number(rawSupply ?? '1000000000');
+  if (!Number.isSafeInteger(totalTokenSupply) || totalTokenSupply < 1 || totalTokenSupply > 1_000_000_000) {
+    throw new Error('Blitz supply must be a positive whole-token amount from 1 to 1,000,000,000.');
+  }
+  if (tier === 'titan' && rawSupply !== undefined && Number(rawSupply) !== 1_000_000_000) {
+    throw new Error('Titan supply is fixed at exactly 1,000,000,000 tokens.');
+  }
+
+  const tokenDecimals = Number(getArgument('--decimals') ?? '6');
+  if (![6, 7, 8, 9].includes(tokenDecimals)) {
+    throw new Error('Meteora DBC base-token decimals must be 6, 7, 8 or 9.');
+  }
+
+  const durationSeconds = Number(getArgument('--anti-sniper-duration') ?? '180');
+  if (![60, 120, 180, 240, 300].includes(durationSeconds)) {
+    throw new Error('Anti-sniper duration must be 60, 120, 180, 240 or 300 seconds.');
+  }
+
+  const decayMode = (getArgument('--anti-sniper-decay') ?? 'exponential') as WelpAntiSniperDecayMode;
+  if (decayMode !== 'linear' && decayMode !== 'exponential') {
+    throw new Error('Anti-sniper decay must be linear or exponential.');
+  }
+
+  const endingFeePercent = Number(getArgument('--anti-sniper-ending-fee') ?? '1');
+  if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
+    throw new Error('Anti-sniper ending fee cap must be between 1% and 15%.');
+  }
+
+  return {
+    tier,
+    totalTokenSupply,
+    tokenDecimals: tokenDecimals as WelpTokenDecimals,
+    antiSniper: {
+      durationSeconds: durationSeconds as 60 | 120 | 180 | 240 | 300,
+      decayMode,
+      endingFeeBps: Math.round(endingFeePercent * 100),
+    },
+  };
 }
 
 function getMainnetRpcUrl(): string {
@@ -130,11 +168,7 @@ async function planTier(tier: WelpLaunchTier): Promise<void> {
   await assertMainnetRpc(connection);
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const payer = getPayerAddress();
-  const input = {
-    tier,
-    totalTokenSupply: TIER_CONFIGS[tier].supply,
-    tokenDecimals: TIER_CONFIGS[tier].decimals,
-  } as const;
+  const input = parseConfigInput(tier);
 
   // The SDK builder is the source of truth for all curve and fee parameters.
   const built = buildWelpCurveConfig(input);
@@ -186,6 +220,13 @@ async function planTier(tier: WelpLaunchTier): Promise<void> {
       partnerFeeClaimer: PARTNER_FEE_CLAIMER,
       tokenSupply: input.totalTokenSupply,
       tokenDecimals: input.tokenDecimals,
+      antiSniper: {
+        startingFeePercent: 99,
+        selectedEndingFeeCapPercent: input.antiSniper.endingFeeBps / 100,
+        actualSdkEndingFeePercent: built.antiSniper.actualEndingFeeBps / 100,
+        durationSeconds: built.antiSniper.durationSeconds,
+        decayMode: built.antiSniper.decayMode,
+      },
       initialFdvSol: built.initialMarketCapSol.toString(),
       graduationFdvSol: built.migrationMarketCapSol.toString(),
       migrationQuoteThresholdLamports: built.migrationQuoteThresholdLamports,
@@ -234,7 +275,7 @@ async function main(): Promise<void> {
   }
 
   throw new Error(
-    'Supported commands: status | plan --tier blitz | plan --tier titan. Mainnet transaction execution is not implemented in this step.',
+    'Supported commands: status | plan --tier blitz [--supply N] [--decimals 6|7|8|9] [--anti-sniper-duration 60|120|180|240|300] [--anti-sniper-decay linear|exponential] [--anti-sniper-ending-fee 1..15] | plan --tier titan (supply fixed at 1B). Mainnet transaction execution is not implemented in this step.',
   );
 }
 
