@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@solana/kit-plugin-wallet/react';
 import { mainnetClient } from '@/components/Providers';
 import {
@@ -12,6 +12,7 @@ import {
   type MainnetConfigTier,
 } from '@/lib/launchpad/mainnet-config-transactions';
 import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { connectWalletWithTimeout } from '@/lib/client/wallet-connect';
 import {
   MAINNET_DBC_CONFIG,
   MAINNET_TITAN_DBC_CONFIG,
@@ -40,13 +41,38 @@ function short(value: string): string {
   return value.slice(0, 6) + '…' + value.slice(-5);
 }
 
+type MobileWalletId = 'trust' | 'phantom' | 'solflare' | 'metamask' | 'backpack';
+
+function walletIdFromName(name: string): MobileWalletId | null {
+  const value = name.toLowerCase();
+  if (value.includes('trust')) return 'trust';
+  if (value.includes('phantom')) return 'phantom';
+  if (value.includes('solflare')) return 'solflare';
+  if (value.includes('metamask')) return 'metamask';
+  if (value.includes('backpack')) return 'backpack';
+  return null;
+}
+
+function clearWalletConnectIntent(url: URL) {
+  url.searchParams.delete('welp_wallet_connect');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+}
+
 export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
+  // Wallet Standard permits either signTransaction or signAndSendTransaction.
+  // Trust Wallet in-app browsers may expose the latter without the former.
   const wallets = useWallets(mainnetClient).filter((wallet) =>
     wallet.chains.includes('solana:mainnet')
-    && wallet.features.includes('solana:signTransaction'),
+    && (
+      wallet.features.includes('solana:signTransaction')
+      || wallet.features.includes('solana:signAndSendTransaction')
+    ),
   );
   const connect = useConnect(mainnetClient);
+  const dispatchConnectAsync = connect.dispatchAsync;
+  const resetConnect = connect.reset;
+  const connectIsRunning = connect.isRunning;
   const disconnect = useDisconnect(mainnetClient);
   const walletAddress = connected?.account.address ?? '';
   const session: ConnectedSession | null = connected ? {
@@ -61,9 +87,23 @@ export function MainnetConfigApproval() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [connectionError, setConnectionError] = useState('');
+  const [connectionPending, setConnectionPending] = useState(false);
+  const mobileAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
   const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
+
+  const requestWalletConnection = useCallback(async (wallet: (typeof wallets)[number]) => {
+    setConnectionError('');
+    setConnectionPending(true);
+    try {
+      await connectWalletWithTimeout(() => dispatchConnectAsync(wallet), resetConnect, 30_000);
+    } catch (caught) {
+      setConnectionError(caught instanceof Error ? caught.message : 'The wallet did not complete the connection request.');
+    } finally {
+      setConnectionPending(false);
+    }
+  }, [dispatchConnectAsync, resetConnect]);
 
   useEffect(() => () => {
     for (const draft of Object.values(draftRef.current)) {
@@ -80,21 +120,70 @@ export function MainnetConfigApproval() {
     }
   }, [walletMatches]);
 
+  // Mobile wallet handoffs return here with the selected wallet ID. The
+  // in-app browser's injected Wallet Standard provider is then connected.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const returnUrl = new URL(window.location.href);
+    const requestedWallet = returnUrl.searchParams.get('welp_wallet_connect') as MobileWalletId | null;
+    if (!requestedWallet) return;
+
+    if (connected) {
+      clearWalletConnectIntent(returnUrl);
+      return;
+    }
+    if (connectIsRunning || connectionPending || mobileAutoConnectAttempted.current) return;
+    const wallet = wallets.find((candidate) => walletIdFromName(candidate.name) === requestedWallet);
+    if (!wallet) return;
+
+    mobileAutoConnectAttempted.current = true;
+    clearWalletConnectIntent(returnUrl);
+    const timer = window.setTimeout(() => { void requestWalletConnection(wallet); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [wallets, connected, connectIsRunning, connectionPending, requestWalletConnection]);
+
   function connectWallet(wallet: (typeof wallets)[number]) {
-    setConnectionError('');
-    connect.dispatch(wallet);
+    void requestWalletConnection(wallet);
   }
 
-  function openInTrustWallet() {
-    const deepLink = new URL('https://link.trustwallet.com/open_url');
-    deepLink.searchParams.set('coin_id', '501');
-    deepLink.searchParams.set('url', window.location.href);
-    window.location.assign(deepLink.toString());
+  function openInMobileWallet(wallet: MobileWalletId) {
+    const returnUrl = new URL(window.location.href);
+    returnUrl.searchParams.set('welp_wallet_connect', wallet);
+    const appUrl = returnUrl.toString();
+    const encodedUrl = encodeURIComponent(appUrl);
+    const encodedOrigin = encodeURIComponent(window.location.origin);
+    let deepLink: string;
+
+    switch (wallet) {
+      case 'trust': {
+        const url = new URL('https://link.trustwallet.com/open_url');
+        url.searchParams.set('coin_id', '501');
+        url.searchParams.set('url', appUrl);
+        deepLink = url.toString();
+        break;
+      }
+      case 'phantom':
+        deepLink = `https://phantom.app/ul/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+      case 'solflare':
+        deepLink = `https://solflare.com/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+      case 'metamask': {
+        const dappUrl = returnUrl.host + returnUrl.pathname + returnUrl.search + returnUrl.hash;
+        deepLink = 'https://link.metamask.io/dapp/' + encodeURIComponent(dappUrl);
+        break;
+      }
+      case 'backpack':
+        deepLink = `https://backpack.app/ul/v1/browse/${encodedUrl}?ref=${encodedOrigin}`;
+        break;
+    }
+
+    window.location.assign(deepLink);
   }
 
   async function prepare(tier: MainnetConfigTier) {
     if (!session || !walletMatches) {
-      setError('Connect the Trust Wallet with the exact WELP fee-claimer address before preparing a Mainnet transaction.');
+      setError('Connect a supported Solana Mainnet wallet with the exact WELP fee-claimer address before preparing a Mainnet transaction.');
       return;
     }
     setError('');
@@ -114,11 +203,11 @@ export function MainnetConfigApproval() {
         setMessage(result.tier.toUpperCase() + ' already has a matching verified Mainnet PoolConfig. No SOL was spent.');
       } else if (result.status === 'insufficient_funds') {
         setMessage(
-          'Trust Wallet needs ' + result.quote.fundingGapSol +
+          'Your wallet needs ' + result.quote.fundingGapSol +
           ' SOL more. The live cost is ' + result.quote.totalDebitSol +
           ' SOL (rent ' + result.quote.rentSol +
           ' SOL + transaction fee ' + result.quote.transactionFeeSol +
-          ' SOL). Fund the same Trust Wallet, then prepare a fresh transaction.',
+          ' SOL). Fund the connected wallet, then prepare a fresh transaction.',
         );
       } else {
         draftRef.current[tier] = result.draft;
@@ -138,7 +227,7 @@ export function MainnetConfigApproval() {
       return;
     }
     setError('');
-    setMessage('Trust Wallet should now show the ' + tier.toUpperCase() + ' transaction. Review it there and approve only if the details match.');
+    setMessage('Your wallet should now show the ' + tier.toUpperCase() + ' transaction. Review it there and approve only if the details match.');
     setBusy(tier);
     delete draftRef.current[tier];
     setDrafts((current) => ({ ...current, [tier]: undefined }));
@@ -170,27 +259,40 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>This creates only the Meteora PoolConfig account for a tier. It does not launch a token, create a trading pool, or switch the rest of WELP-UP from Devnet to Mainnet.</p>
+          <p>This creates only the Meteora PoolConfig account for a tier. It does not launch a token or create a trading pool. Token launches, swaps, and fee claims remain disabled.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
 
       {!session ? (
         <div className="wl-mainnet-connect">
-          <p>Connect the Trust Wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
+          <p>Connect the wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
           {wallets.length ? wallets.map((wallet) => (
-            <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connect.isRunning}>
-              {connect.isRunning ? 'Connecting…' : 'Connect ' + wallet.name}
+            <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connectionPending || connectIsRunning}>
+              {connectionPending || connectIsRunning ? 'Connecting…' : 'Connect ' + wallet.name}
             </button>
           )) : (
             <>
-              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On a phone, open WELP-UP inside Trust Wallet, then return to this card and connect the exact partner wallet.</p>
-              <button type="button" onClick={openInTrustWallet}>Open WELP-UP in Trust Wallet</button>
+              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet is injected into this browser. Choose a wallet below to open WELP-UP inside that wallet&apos;s browser; WELP will then request connection approval.</p>
+              
             </>
           )}
+          {connectionPending || connectIsRunning ? (
+            <p className="wl-mainnet-message" role="status">Approve the connection request in your wallet, then return here.</p>
+          ) : null}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
             <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
           ) : null}
+          <div className="wl-mainnet-mobile-wallets" aria-label="Open WELP in a mobile wallet">
+            <span>OPEN IN WALLET APP</span>
+            <div>
+              <button type="button" onClick={() => openInMobileWallet('phantom')}>Phantom</button>
+              <button type="button" onClick={() => openInMobileWallet('solflare')}>Solflare</button>
+              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet</button>
+              <button type="button" onClick={() => openInMobileWallet('metamask')}>MetaMask</button>
+              <button type="button" onClick={() => openInMobileWallet('backpack')}>Backpack</button>
+            </div>
+          </div>
         </div>
       ) : !walletMatches ? (
         <div className="wl-mainnet-connect">
@@ -202,7 +304,7 @@ export function MainnetConfigApproval() {
       ) : (
         <>
           <div className="wl-mainnet-wallet-row">
-            <span>CONNECTED TRUST WALLET</span>
+            <span>CONNECTED WALLET · {connected?.wallet.name}</span>
             <code>{short(walletAddress)}</code>
             <span className="wl-mainnet-match">ADDRESS MATCHED</span>
           </div>
@@ -230,9 +332,9 @@ export function MainnetConfigApproval() {
                       <div><span>Total debit now</span><strong>{draft.totalDebitSol} SOL</strong></div>
                       <div><span>Current wallet balance</span><strong>{draft.payerBalanceSol} SOL</strong></div>
                       <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
-                      <p>The separate 0.01 SOL token-pool creation fee is not charged by this PoolConfig initialization. No priority fee is added.</p>
+                      <p>The separate 0.01 SOL token-pool creation fee is not charged during this PoolConfig initialization; it is charged only when a creator creates a token pool. No priority fee is added.</p>
                       <button type="button" onClick={() => void submit(item.tier)} disabled={Boolean(busy) || !walletMatches}>
-                        {isBusy ? 'Waiting for Trust Wallet…' : 'Open Trust Wallet to review & confirm'}
+                        {isBusy ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
                       </button>
                       <button className="wl-mainnet-secondary" type="button" onClick={() => {
                         discardWelpMainnetConfigDraft(draft);
@@ -253,6 +355,9 @@ export function MainnetConfigApproval() {
         </>
       )}
 
+      {connected && walletMatches ? (
+        <p className="wl-mainnet-message" role="status">Your wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
+      ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
       <p className="wl-mainnet-safety">Every tier is a separate transaction. The wallet must match the configured fee-claimer address. WELP simulates first, then opens the wallet approval screen, and verifies the PoolConfig after confirmation. Rejecting the wallet request sends nothing.</p>
