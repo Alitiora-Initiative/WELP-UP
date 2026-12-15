@@ -53,10 +53,10 @@ test('mobile wallet handoff supports Trust Wallet, Phantom and Solflare deep lin
   assert.match(wallet, /openInMobileWallet/);
   assert.match(wallet, /link\.trustwallet\.com\/open_url/);
   assert.match(wallet, /coin_id', '501'/);
-  assert.match(wallet, /phantom\.com\/ul\/browse/);
+  assert.match(wallet, /phantom\.app\/ul\/browse/);
   assert.match(wallet, /solflare\.com\/ul\/v1\/browse/);
-  assert.match(wallet, /encodeURIComponent\(currentUrl\)/);
-  assert.match(wallet, /encodeURIComponent\(appOrigin\)/);
+  assert.match(wallet, /encodeURIComponent\(appUrl\)/);
+  assert.match(wallet, /encodeURIComponent\(window\.location\.origin\)/);
   assert.match(wallet, /Trust Wallet/);
   assert.match(wallet, /Phantom/);
   assert.match(wallet, /Solflare/);
