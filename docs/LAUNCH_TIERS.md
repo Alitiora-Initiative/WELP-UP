@@ -26,7 +26,7 @@ The creator asked for decimal values 1 through 9. Current Meteora DBC program/SD
 
 Token supply and decimals are encoded into the immutable PoolConfig. Each distinct supply/decimal combination therefore requires a separate immutable PoolConfig; a config must not be reused for another token selection. A config built for one supply/decimal selection cannot be reused for another. The transaction must query `getMinimumBalanceForRentExemption` for the exact account size and include that cost before wallet approval.
 
-Creator Studio now builds a separate immutable PoolConfig for the selected tier, whole-token supply and decimals, then submits the config and DBC pool through separate Devnet wallet approvals. It verifies the config and resulting mint after confirmation. The current browser transaction path refuses Mainnet. Each custom Blitz supply/decimal pair needs its own config; a previously created config must never be reused for a different selection.
+Historical Devnet certification built and verified the standard Blitz and Titan immutable PoolConfigs and their test pools through explicit Devnet wallet approvals. The current production browser is pinned to Mainnet and does not expose creator-specific config creation or DBC pool creation. Only the separate shared Blitz/Titan PoolConfig initializer on /rewards is enabled; each tier requires its own live quote, simulation, explicit partner-wallet approval and on-chain read-back. Custom Blitz supply/decimal config provisioning remains disabled in this release.
 
 ## 3. Curve migration supply is not LP ownership
 
@@ -65,7 +65,7 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 
 ## 7. Mainnet release gates
 
-Mainnet remains disabled until:
+Mainnet token and trading actions remain disabled until:
 
 1. The successful funded Blitz and Titan Devnet lifecycle records remain present on `/devnet-evidence` as `DEVNET · TEST ONLY` evidence, separate from the live `/coins` directory.
 2. Both tiers' exact SDK builder checks, on-chain PoolConfig verification and funded token/pool trading, claims and API lifecycle receipts must remain valid.
@@ -75,7 +75,7 @@ Mainnet remains disabled until:
 6. Browser wallet transactions are simulated, signed and receipt-verified before enabling public launch/trade/claim controls.
 7. Security, dependency, deployment and device/browser checks pass, followed by separate operator approval.
 
-Until then keep `ACTIVE_CLUSTER = 'devnet'`, `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''`. No Mainnet transactions or custom Rust program deployment are part of Stage 1.
+The production app is pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`. Keep `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''` until each separate PoolConfig initialization is approved and independently verified. No token/pool launch, swap, claim or custom Rust program deployment is enabled in this release.
 
 ## 8. Official references
 
