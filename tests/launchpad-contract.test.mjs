@@ -122,7 +122,7 @@ test('migrated pool LP locks are not claimed without DAMM v2 position verificati
   const card = read('components/LaunchpadDiscoveryTerminal.tsx');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   assert.match(detail, /lpLock: pool\.migrated \? 'unverified'/);
-  assert.match(card, /LP lock verification pending/);
+  assert.match(card, /Position and escrow data not verified/);
   assert.match(warRoom, /shown as unverified until the DAMM v2 position\/escrow accounts are independently decoded/i);
   assert.match(warRoom, /navigator\.clipboard\.writeText\(mint\)/);
   assert.match(warRoom, /\?cluster=devnet/);
@@ -227,7 +227,7 @@ test('WELP revenue model keeps the 0.01 SOL pool fee and separate partner creati
   assert.match(transactions, /claimType: 'creator' \| 'partner' \| 'partner_creation'/);
   assert.match(pools, /poolCreationFeeRaw: snapshot\.config\.poolCreationFeeRaw\.toString\(\)/);
   assert.match(rewards, /Claim WELP launch fee/);
-  assert.match(rewards, /CONFIGURED WELP SHARE \/ POOL/);
+  assert.match(rewards, /Configured WELP creation share:/);
   assert.match(docs, /0\.01 SOL per pool creation/);
   assert.match(docs, /0\.009 SOL/);
   assert.match(docs, /0\.001 SOL/);
@@ -294,7 +294,7 @@ test('Stage 1 certification updates only the branch selected for the workflow ru
 
 test('live coin discovery stays separate from passed Devnet certification evidence', () => {
   const coins = read('components/LaunchpadDiscoveryTerminal.tsx');
-  const evidence = read('components/LaunchpadDevnetEvidence.tsx');
+  const evidence = read('components/DevnetEvidencePage.tsx');
   const route = read('app/devnet-evidence/page.tsx');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
@@ -305,7 +305,7 @@ test('live coin discovery stays separate from passed Devnet certification eviden
   assert.match(evidence, /record\.migrationSubmitted === false/);
   assert.match(evidence, /Stage 1 passed/);
   assert.match(evidence, /\?cluster=devnet/);
-  assert.match(route, /LaunchpadDevnetEvidence/);
+  assert.match(route, /DevnetEvidencePage/);
   assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
   assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
   assert.match(workflow, /public\/launchpad\/devnet-certifications\.json/);
