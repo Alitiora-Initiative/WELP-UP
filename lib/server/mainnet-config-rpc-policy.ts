@@ -1,0 +1,243 @@
+import { Buffer } from 'node:buffer';
+import {
+  ComputeBudgetProgram,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+} from '@solana/web3.js';
+
+const MAX_TRANSACTION_BYTES = 1_232;
+const MAX_ENCODED_TRANSACTION_LENGTH = 2_000;
+const MAX_COMPUTE_UNITS = 1_000_000;
+const CREATE_CONFIG2_DISCRIMINATOR = Buffer.from([
+  9, 202, 24, 203, 143, 212, 252, 81,
+]);
+const WRAPPED_SOL_MINT = 'So11111111111111111111111111111111111111112';
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validatePartnerBalance(params: unknown[], partnerFeeClaimer: string): string | null {
+  return params[0] === partnerFeeClaimer
+    ? null
+    : 'This RPC route only serves the configured WELP partner wallet balance.';
+}
+
+function validatePartnerPoolConfigQuery(
+  params: unknown[],
+  partnerFeeClaimer: string,
+  dbcProgramId: string,
+): string | null {
+  if (params[0] !== dbcProgramId || !isObject(params[1])) {
+    return 'Program-account reads are restricted to WELP partner-owned Meteora PoolConfigs.';
+  }
+
+  const filters = params[1].filters;
+  if (!Array.isArray(filters) || filters.length !== 2) {
+    return 'The PoolConfig query must include only the account-size and partner fee-claimer filters.';
+  }
+
+  let hasAccountSize = false;
+  let hasPartnerFeeClaimer = false;
+  for (const filter of filters) {
+    if (!isObject(filter)) return 'The PoolConfig query contains an unsupported filter.';
+    if (Number.isSafeInteger(filter.dataSize) && Number(filter.dataSize) > 0) {
+      if (hasAccountSize) return 'The PoolConfig query contains a duplicate account-size filter.';
+      hasAccountSize = true;
+      continue;
+    }
+    if (isObject(filter.memcmp)) {
+      if (
+        filter.memcmp.offset === 40
+        && filter.memcmp.bytes === partnerFeeClaimer
+        && !hasPartnerFeeClaimer
+      ) {
+        hasPartnerFeeClaimer = true;
+        continue;
+      }
+    }
+    return 'The PoolConfig query contains an unsupported or incorrect filter.';
+  }
+
+  return hasAccountSize && hasPartnerFeeClaimer
+    ? null
+    : 'The PoolConfig query must be restricted to the configured WELP partner fee-claimer.';
+}
+
+function validateConfigCreationTransaction(
+  method: 'simulateTransaction' | 'sendTransaction',
+  params: unknown[],
+  partnerFeeClaimer: string,
+  dbcProgramId: string,
+): string | null {
+  const encoded = params[0];
+  if (
+    typeof encoded !== 'string'
+    || encoded.length > MAX_ENCODED_TRANSACTION_LENGTH
+    || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
+  ) {
+    return 'Only a bounded base64 Meteora PoolConfig transaction is accepted.';
+  }
+
+  let transaction: Transaction;
+  try {
+    const bytes = Buffer.from(encoded, 'base64');
+    if (
+      bytes.length === 0
+      || bytes.length > MAX_TRANSACTION_BYTES
+      || bytes.toString('base64') !== encoded
+    ) {
+      return 'The serialized Solana transaction has an invalid size or encoding.';
+    }
+    transaction = Transaction.from(bytes);
+  } catch {
+    return 'The PoolConfig transaction could not be decoded.';
+  }
+
+  try {
+    const payer = new PublicKey(partnerFeeClaimer);
+    const dbcProgram = new PublicKey(dbcProgramId);
+    const eventAuthority = PublicKey.findProgramAddressSync(
+      [Buffer.from('__event_authority')],
+      dbcProgram,
+    )[0];
+
+    if (!transaction.feePayer?.equals(payer)) {
+      return 'The transaction fee payer must be the configured WELP partner wallet.';
+    }
+
+    // This endpoint is only for the precise transaction produced by
+    // Meteora PartnerService.createConfig2. No pool creation, swap, claim,
+    // migration, arbitrary CPI, or extra instruction is allowed.
+    if (transaction.instructions.length !== 2) {
+      return 'Only the reviewed compute-limit and single create_config2 instruction are accepted.';
+    }
+
+    const computeLimitInstruction = transaction.instructions[0];
+    if (
+      !computeLimitInstruction.programId.equals(ComputeBudgetProgram.programId)
+      || computeLimitInstruction.keys.length !== 0
+      || computeLimitInstruction.data.length !== 5
+      || computeLimitInstruction.data[0] !== 2
+      || computeLimitInstruction.data.readUInt32LE(1) !== MAX_COMPUTE_UNITS
+    ) {
+      return 'The transaction must use only WELP’s fixed 1,000,000-unit compute limit; priority fees and other compute instructions are rejected.';
+    }
+
+    const createConfigInstruction = transaction.instructions[1];
+    const discriminator = createConfigInstruction.data.subarray(0, 8);
+    if (
+      !createConfigInstruction.programId.equals(dbcProgram)
+      || !discriminator.equals(CREATE_CONFIG2_DISCRIMINATOR)
+    ) {
+      return 'The only accepted Meteora instruction is create_config2.';
+    }
+
+    const keys = createConfigInstruction.keys;
+    if (keys.length !== 8) {
+      return 'The create_config2 instruction must contain exactly the eight reviewed Meteora accounts.';
+    }
+
+    const expectedAccounts = [
+      { key: keys[0]?.pubkey, address: null, writable: true, signer: true },
+      { key: keys[1]?.pubkey, address: payer, writable: false, signer: false },
+      { key: keys[2]?.pubkey, address: payer, writable: false, signer: false },
+      { key: keys[3]?.pubkey, address: new PublicKey(WRAPPED_SOL_MINT), writable: false, signer: false },
+      { key: keys[4]?.pubkey, address: payer, writable: true, signer: true },
+      { key: keys[5]?.pubkey, address: SystemProgram.programId, writable: false, signer: false },
+      { key: keys[6]?.pubkey, address: eventAuthority, writable: false, signer: false },
+      { key: keys[7]?.pubkey, address: dbcProgram, writable: false, signer: false },
+    ];
+
+    for (const [index, expected] of expectedAccounts.entries()) {
+      const actual = keys[index];
+      if (
+        !actual
+        || (expected.address !== null && !actual.pubkey.equals(expected.address))
+        || actual.isWritable !== expected.writable
+        || actual.isSigner !== expected.signer
+      ) {
+        return 'The create_config2 account list or permissions do not match the reviewed WELP partner configuration.';
+      }
+    }
+
+    const configAccount = keys[0].pubkey;
+    if (configAccount.equals(payer)) {
+      return 'The ephemeral PoolConfig account must be distinct from the partner wallet.';
+    }
+
+    const requiredSigners = transaction.compileMessage().accountKeys
+      .slice(0, transaction.compileMessage().header.numRequiredSignatures);
+    if (
+      requiredSigners.length !== 2
+      || !requiredSigners.some((key) => key.equals(payer))
+      || !requiredSigners.some((key) => key.equals(configAccount))
+    ) {
+      return 'The transaction must require only the configured partner wallet and the temporary PoolConfig account to sign.';
+    }
+
+    const configSignature = transaction.signatures.find(
+      (entry) => entry.publicKey.equals(configAccount),
+    )?.signature;
+    if (!configSignature || !transaction.verifySignatures(false)) {
+      return 'The temporary PoolConfig signature is missing or invalid; nothing was submitted.';
+    }
+
+    if (method === 'sendTransaction') {
+      if (!transaction.verifySignatures(true)) {
+        return 'The signed PoolConfig transaction failed local signature verification; nothing was broadcast.';
+      }
+      const options = params[1];
+      if (options !== undefined && !isObject(options)) {
+        return 'The sendTransaction options must be a JSON object.';
+      }
+      if (
+        isObject(options)
+        && (
+          options.skipPreflight === true
+          || (options.encoding !== undefined && options.encoding !== 'base64')
+          || (options.maxRetries !== undefined
+            && (!Number.isSafeInteger(options.maxRetries)
+              || Number(options.maxRetries) < 0
+              || Number(options.maxRetries) > 3))
+        )
+      ) {
+        return 'PoolConfig submission must keep preflight enabled, use base64 encoding and no more than three retries.';
+      }
+    }
+  } catch {
+    return 'The PoolConfig transaction failed structural validation.';
+  }
+
+  return null;
+}
+
+/**
+ * Apply the narrow allowlist for WELP's partner-only Mainnet PoolConfig RPC.
+ * The transaction path intentionally relays only the exact SDK-generated
+ * create_config2 operation; it is not a general-purpose signed-transaction
+ * forwarder.
+ */
+export function validateMainnetConfigRpcRequest(
+  method: string,
+  params: unknown[],
+  partnerFeeClaimer: string,
+  dbcProgramId: string,
+): string | null {
+  if (method === 'getBalance') {
+    return validatePartnerBalance(params, partnerFeeClaimer);
+  }
+  if (method === 'getProgramAccounts') {
+    return validatePartnerPoolConfigQuery(params, partnerFeeClaimer, dbcProgramId);
+  }
+  if (method === 'simulateTransaction' || method === 'sendTransaction') {
+    return validateConfigCreationTransaction(
+      method,
+      params,
+      partnerFeeClaimer,
+      dbcProgramId,
+    );
+  }
+  return null;
+}
