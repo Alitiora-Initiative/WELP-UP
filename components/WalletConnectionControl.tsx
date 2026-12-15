@@ -9,6 +9,23 @@ import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 const ACTIVE_CHAIN = ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
 const ACTIVE_NETWORK_LABEL = ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet';
 
+type MobileWalletId = 'trust' | 'phantom' | 'solflare' | 'metamask' | 'backpack';
+
+function walletIdFromName(name: string): MobileWalletId | null {
+  const normalized = name.toLowerCase();
+  if (normalized.includes('trust')) return 'trust';
+  if (normalized.includes('phantom')) return 'phantom';
+  if (normalized.includes('solflare')) return 'solflare';
+  if (normalized.includes('metamask')) return 'metamask';
+  if (normalized.includes('backpack')) return 'backpack';
+  return null;
+}
+
+function clearWalletConnectIntent(url: URL) {
+  url.searchParams.delete('welp_wallet_connect');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+}
+
 export function WalletConnectionControl() {
   const connected = useConnectedWallet(client);
   const discoveredWallets = useWallets(client);
@@ -68,23 +85,6 @@ export function WalletConnectionControl() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [pickerOpen]);
-
-  type MobileWalletId = 'trust' | 'phantom' | 'solflare' | 'metamask' | 'backpack';
-
-  function walletIdFromName(name: string): MobileWalletId | null {
-    const normalized = name.toLowerCase();
-    if (normalized.includes('trust')) return 'trust';
-    if (normalized.includes('phantom')) return 'phantom';
-    if (normalized.includes('solflare')) return 'solflare';
-    if (normalized.includes('metamask')) return 'metamask';
-    if (normalized.includes('backpack')) return 'backpack';
-    return null;
-  }
-
-  function clearWalletConnectIntent(url: URL) {
-    url.searchParams.delete('welp_wallet_connect');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-  }
 
   function openInMobileWallet(wallet: MobileWalletId) {
     const destination = new URL(window.location.href);
