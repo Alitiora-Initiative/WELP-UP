@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
@@ -139,7 +139,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const [claimBusy, setClaimBusy] = useState<'creator' | 'partner' | null>(null);
   const [claimError, setClaimError] = useState('');
   const [claimReceipt, setClaimReceipt] = useState<{ type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
-  const nextRefreshAllowedAt = useRef(0);
+  const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
 
   async function copyMint() {
     try {
@@ -180,7 +180,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   }
 
   const refresh = useCallback(async () => {
-    if (Date.now() < nextRefreshAllowedAt.current) return;
+    if (Date.now() < nextRefreshAllowedAt) return;
     try {
       const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'default' });
       const responseText = await response.text();
@@ -195,30 +195,30 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
         if (response.status === 429 || response.status >= 500) {
           const retryAfter = response.headers.get('Retry-After');
           const cooldown = Math.max(60_000, retryDelayMs(retryAfter));
-          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setNextRefreshAllowedAt(Date.now() + cooldown);
           setError('Solana RPC is busy. Keeping the last verified data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
         } else {
           setError(data.error || 'Pool telemetry is unavailable.');
         }
         return;
       }
-      nextRefreshAllowedAt.current = 0;
+      setNextRefreshAllowedAt(0);
       setDetail(data);
       setError('');
     } catch (caught) {
-      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setNextRefreshAllowedAt(Date.now() + 60_000);
       setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
-  }, [mint]);
+  }, [mint, nextRefreshAllowedAt]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
     // Token details parse multiple RPC accounts and recent transactions.
     // Poll once per minute, and honour server Retry-After cooldowns after HTTP 429.
     const interval = window.setInterval(() => {
-      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+      if (Date.now() >= nextRefreshAllowedAt) void refresh();
     }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
