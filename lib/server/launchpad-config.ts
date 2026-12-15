@@ -2,6 +2,7 @@ import 'server-only';
 
 import { Buffer } from 'node:buffer';
 import {
+  ActivationType,
   BaseFeeMode,
   calculateFeeSchedulerEndingBaseFeeBps,
   getFeeSchedulerParams,
@@ -23,6 +24,8 @@ import {
 } from '@/lib/meteora-dbc';
 import {
   ACTIVE_CLUSTER,
+  DEVNET_DBC_CONFIG,
+  DEVNET_TITAN_DBC_CONFIG,
   getDbcConfigForTier,
   PARTNER_FEE_CLAIMER,
   type WelpLaunchTier,
@@ -130,6 +133,11 @@ export function calculateConfiguredCurveMarketCaps(config: MeteoraDbcPoolConfig)
   };
 }
 
+function isLegacyCertifiedDevnetConfig(address: string): boolean {
+  return ACTIVE_CLUSTER === 'devnet'
+    && (address === DEVNET_DBC_CONFIG || address === DEVNET_TITAN_DBC_CONFIG);
+}
+
 function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSniperSettings | null {
   if (config.activationType !== 1) return null;
   const mode = config.baseFee.mode === 0
@@ -197,24 +205,28 @@ function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSni
   };
 }
 
-function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTier): string[] {
+function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTier, address: string): string[] {
   try {
     const totalTokenSupply = getConfiguredWholeTokenSupply(config);
     if (totalTokenSupply === null) {
       return ['The PoolConfig must contain a positive whole-token fixed supply so its mint authority can be permanently revoked.'];
     }
 
-    const antiSniper = getDecodedAntiSniperSettings(config);
-    if (!antiSniper) {
+    const legacyDevnetConfig = isLegacyCertifiedDevnetConfig(address);
+    const antiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
+    if (!legacyDevnetConfig && !antiSniper) {
       return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 15%.'];
     }
     const sdk = buildWelpCurveConfig({
       tier,
       totalTokenSupply,
       tokenDecimals: config.tokenDecimals as 6 | 7 | 8 | 9,
-      antiSniper,
+      ...(antiSniper ? { antiSniper } : {}),
       poolCreationFeeSol: 0.01,
     }).config;
+    const expectedBaseFee = legacyDevnetConfig
+      ? getFeeSchedulerParams(2_000, 100, BaseFeeMode.FeeSchedulerExponential, 120, 120)
+      : sdk.poolFees.baseFee;
     const sdkTokenSupply = sdk.tokenSupply;
     if (!sdkTokenSupply) {
       return ['The pinned Meteora SDK did not produce token-supply parameters for this launch profile.'];
@@ -265,11 +277,12 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
     }
 
     if (
-      config.baseFee.mode !== sdk.poolFees.baseFee.baseFeeMode
-      || config.baseFee.cliffFeeNumerator !== BigInt(sdk.poolFees.baseFee.cliffFeeNumerator.toString())
-      || config.baseFee.periodFrequency !== BigInt(sdk.poolFees.baseFee.secondFactor.toString())
-      || config.baseFee.reductionFactor !== BigInt(sdk.poolFees.baseFee.thirdFactor.toString())
-      || config.baseFee.numberOfPeriods !== sdk.poolFees.baseFee.firstFactor
+      config.baseFee.mode !== expectedBaseFee.baseFeeMode
+      || config.baseFee.cliffFeeNumerator !== BigInt(expectedBaseFee.cliffFeeNumerator.toString())
+      || config.baseFee.periodFrequency !== BigInt(expectedBaseFee.secondFactor.toString())
+      || config.baseFee.reductionFactor !== BigInt(expectedBaseFee.thirdFactor.toString())
+      || config.baseFee.numberOfPeriods !== expectedBaseFee.firstFactor
+      || config.activationType !== (legacyDevnetConfig ? ActivationType.Slot : ActivationType.Timestamp)
     ) {
       mismatches.push('The decoded base-fee schedule differs from the exact Meteora SDK output.');
     }
@@ -346,7 +359,8 @@ async function getLaunchpadConfigSnapshotAtAddress(
     }
 
     const effectiveClaimer = ACTIVE_CLUSTER === 'devnet' ? config.feeClaimer : (PARTNER_FEE_CLAIMER || config.feeClaimer);
-    const unsupported: string[] = getSdkConfigMismatches(config, tier);
+    const legacyDevnetConfig = isLegacyCertifiedDevnetConfig(address);
+    const unsupported: string[] = getSdkConfigMismatches(config, tier, address);
     const curveMarketCaps = calculateConfiguredCurveMarketCaps(config);
     const decimalsAllowed = [6, 7, 8, 9].includes(config.tokenDecimals);
 
@@ -371,7 +385,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
         priorPrice = point.sqrtPriceRaw;
       }
     }
-    if (config.enableFirstSwapWithMinFee !== 0) unsupported.push('The PoolConfig enables the minimum-fee first-swap override, conflicting with the 20% anti-sniper first-period fee.');
+    if (config.enableFirstSwapWithMinFee !== 0) unsupported.push('The PoolConfig enables the minimum-fee first-swap override, conflicting with the anti-sniper starting fee.');
     if (
       config.migrationBaseThresholdRaw <= 0n
       || config.preMigrationTokenSupplyRaw <= 0n
@@ -392,7 +406,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
       unsupported.push('The PoolConfig graduation FDV does not match the ' + profile.migrationMarketCapSol + ' SOL ' + tier.toUpperCase() + ' target within 1 basis point.');
     }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
-    if (config.activationType !== 1) unsupported.push('The PoolConfig anti-sniper schedule is not timestamp-activated.');
+    if (!legacyDevnetConfig && config.activationType !== ActivationType.Timestamp) unsupported.push('The PoolConfig anti-sniper schedule is not timestamp-activated.');
     if (!decimalsAllowed) unsupported.push('Meteora DBC supports base-token decimals 6, 7, 8 or 9 only.');
     if (config.tokenType !== 0) unsupported.push('The PoolConfig base token is not standard SPL Token.');
     if (config.quoteTokenFlag !== 0) unsupported.push('The configured WSOL quote mint is not using the standard SPL Token program.');
@@ -422,8 +436,8 @@ async function getLaunchpadConfigSnapshotAtAddress(
     if (config.poolCreationFeeRaw !== 10_000_000n) {
       unsupported.push('The PoolConfig pool-creation fee must be exactly 0.01 SOL for WELP.');
     }
-    const decodedAntiSniper = getDecodedAntiSniperSettings(config);
-    if (!decodedAntiSniper || config.baseFee.dynamicFeeInitialized !== 0) {
+    const decodedAntiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
+    if ((!legacyDevnetConfig && !decodedAntiSniper) || config.baseFee.dynamicFeeInitialized !== 0) {
       unsupported.push('The PoolConfig must use the approved 99% timestamp-based anti-sniper schedule with a 1%–15% ending fee and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(profile.migrationQuoteThresholdLamports)) {
@@ -504,8 +518,8 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
 
     const supply = getConfiguredWholeTokenSupply(decoded);
     if (supply === null) continue;
-    const blitzMatch = getSdkConfigMismatches(decoded, 'blitz').length === 0;
-    const titanMatch = !blitzMatch && getSdkConfigMismatches(decoded, 'titan').length === 0;
+    const blitzMatch = getSdkConfigMismatches(decoded, 'blitz', entry.pubkey).length === 0;
+    const titanMatch = !blitzMatch && getSdkConfigMismatches(decoded, 'titan', entry.pubkey).length === 0;
     const tier: WelpLaunchTier | null = blitzMatch ? 'blitz' : titanMatch ? 'titan' : null;
     if (!tier) continue;
 
