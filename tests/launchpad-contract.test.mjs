@@ -447,14 +447,19 @@ test('creator studio exposes the two immutable launch configs and configurable s
   assert.ok(studio.includes('Titan always uses exactly 1,000,000,000 tokens.'));
 });
 
-test('mobile wallet picker offers Trust Wallet Solana dApp-browser handoff and explains Devnet support', () => {
+test('mobile wallet picker supports multiple dApp-browser handoffs and active-network discovery', () => {
   const wallet = read('components/WalletConnectionControl.tsx');
   assert.ok(wallet.includes('https://link.trustwallet.com/open_url'));
   assert.ok(wallet.includes("searchParams.set('coin_id', '501')"));
-  assert.ok(wallet.includes('window.location.href'));
-  assert.ok(wallet.includes('trustWalletMainnetOnly'));
-  assert.ok(wallet.includes('Mainnet, not Devnet'));
+  assert.ok(wallet.includes('https://phantom.app/ul/browse/'));
+  assert.ok(wallet.includes('https://solflare.com/ul/v1/browse/'));
+  assert.ok(wallet.includes('https://link.metamask.io/dapp/'));
+  assert.ok(wallet.includes('https://backpack.app/ul/v1/browse/'));
+  assert.ok(wallet.includes('welp_wallet_connect'));
+  assert.ok(wallet.includes('connectionIntentAttempted.current = true'));
+  assert.ok(wallet.includes('walletIdFromName'));
   assert.ok(wallet.includes('wallet.chains.includes(ACTIVE_CHAIN)'));
+  assert.ok(wallet.includes('Wallet Standard'));
 });
 
 
