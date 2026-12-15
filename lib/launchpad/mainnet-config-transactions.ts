@@ -13,7 +13,7 @@ import {
   type WelpWalletSession,
   type WelpTransactionReceipt,
 } from '@/lib/launchpad/browser-transactions';
-import { buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
+import { buildWelpCurveConfig, type WelpAntiSniperDecayMode, type WelpAntiSniperDurationSeconds, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
 import {
   getMeteoraWalletSignCapability,
   signAndSendMeteoraTransaction,
@@ -27,8 +27,20 @@ import {
 
 export type MainnetConfigTier = 'blitz' | 'titan';
 
+export type MainnetConfigProfile = {
+  totalTokenSupply: number;
+  tokenDecimals: WelpTokenDecimals;
+  antiSniper: {
+    durationSeconds: WelpAntiSniperDurationSeconds;
+    decayMode: WelpAntiSniperDecayMode;
+    endingFeeBps: number;
+    actualEndingFeeBps: number;
+  };
+};
+
 export type MainnetConfigCostQuote = {
   network: 'mainnet-beta';
+  profile: MainnetConfigProfile;
   tier: MainnetConfigTier;
   payer: string;
   configAddress: string;
@@ -56,6 +68,7 @@ export type MainnetConfigPreparation =
       tier: MainnetConfigTier;
       payer: string;
       configAddress: string;
+      profile: MainnetConfigProfile;
     }
   | {
       status: 'insufficient_funds';
@@ -164,8 +177,14 @@ async function findExistingMatchingConfig(
     if (config.migrationQuoteThreshold.toString() !== expectedThreshold) continue;
 
     // Same tier, supply and decimals: validate every encoded field before treating it as reusable.
-    assertConfigMatchesSelection(config, input, payer);
-    return match.pubkey.toBase58();
+    try {
+      assertConfigMatchesSelection(config, input, payer);
+      return match.pubkey.toBase58();
+    } catch {
+      // The same supply/decimal pair can have a different immutable anti-sniper
+      // schedule. Skip this account and keep searching for the exact selection.
+      continue;
+    }
   }
 
   return null;
@@ -184,21 +203,27 @@ function getSimulationError(simulation: Awaited<ReturnType<Connection['simulateT
  */
 export async function prepareWelpMainnetConfig(
   session: WelpWalletSession,
-  tier: MainnetConfigTier,
+  input: CreateWelpConfigInput,
 ): Promise<MainnetConfigPreparation> {
+  const tier = input.tier;
   const payer = assertMainnetPartnerWallet(session);
   const connection = new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
   await assertMainnetConnection(connection);
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
-  const input: CreateWelpConfigInput = {
-    tier,
-    totalTokenSupply: 1_000_000_000,
-    tokenDecimals: 6,
-  };
   const built = buildWelpCurveConfig(input);
+  const profile: MainnetConfigProfile = {
+    totalTokenSupply: input.totalTokenSupply,
+    tokenDecimals: input.tokenDecimals,
+    antiSniper: {
+      durationSeconds: built.antiSniper.durationSeconds,
+      decayMode: built.antiSniper.decayMode,
+      endingFeeBps: built.antiSniper.endingFeeBps,
+      actualEndingFeeBps: built.antiSniper.actualEndingFeeBps,
+    },
+  };
   const accountSize = getPoolConfigAccountSize(client);
   const expectedSupply = built.config.tokenSupply;
-  if (!expectedSupply) throw new Error('Meteora SDK did not return the fixed one-billion-token supply for this tier.');
+  if (!expectedSupply) throw new Error('Meteora SDK did not return the selected fixed token-supply parameters.');
 
   const existing = await findExistingMatchingConfig(
     connection,
@@ -215,6 +240,7 @@ export async function prepareWelpMainnetConfig(
       tier,
       payer: payer.toBase58(),
       configAddress: existing,
+      profile,
     };
   }
 
@@ -259,6 +285,7 @@ export async function prepareWelpMainnetConfig(
     const quote: MainnetConfigCostQuote = {
       network: 'mainnet-beta',
       tier,
+      profile,
       payer: payer.toBase58(),
       configAddress: configKeypair.publicKey.toBase58(),
       requiredTransactionSignatures: message.header.numRequiredSignatures,
