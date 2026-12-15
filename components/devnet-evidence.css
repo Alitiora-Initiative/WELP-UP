@@ -1,0 +1,35 @@
+.wl-evidence-page{width:min(100% - 48px,1380px);margin:0 auto;padding:34px 0 64px;color:var(--terminal-text)}
+.wl-evidence-page-head{max-width:820px;margin-bottom:24px}
+.wl-evidence-kicker{display:inline-flex;align-items:center;gap:8px;color:#a8d75b;font:600 11px var(--terminal-mono,monospace);letter-spacing:.1em}
+.wl-evidence-kicker i{width:7px;height:7px;border-radius:50%;background:#a8d75b;box-shadow:0 0 10px #a8d75b75}
+.wl-evidence-page-head h1{margin:12px 0 0;font:800 clamp(30px,4vw,42px)/1.08 var(--terminal-display,sans-serif);letter-spacing:-.045em}
+.wl-evidence-page-head p{max-width:720px;margin:12px 0 0;color:#a9b7ac;font-size:15px;line-height:1.7}
+.wl-evidence-summary{display:flex;align-items:flex-start;gap:14px;margin:0 0 22px;padding:17px;border:1px solid var(--terminal-border);border-radius:14px;background:linear-gradient(135deg,#121c19,#101923)}
+.wl-evidence-summary-icon{display:grid;flex:0 0 auto;place-items:center;width:40px;height:40px;border:1px solid #3b5639;border-radius:11px;background:#18251b;color:#a8d75b}
+.wl-evidence-summary strong{display:block;color:#e9f0e9;font-size:15px}
+.wl-evidence-summary p{margin:5px 0 0;color:#a4b2a8;font-size:13px;line-height:1.65}
+.wl-evidence-list{display:grid;gap:18px}
+.wl-evidence-card{min-width:0;padding:22px;border:1px solid var(--terminal-border);border-radius:16px;background:linear-gradient(145deg,#111a20,#0d1519)}
+.wl-evidence-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding-bottom:17px;border-bottom:1px solid var(--terminal-border-soft)}
+.wl-evidence-card-head h2{margin:7px 0 0;color:#f0f5f1;font:700 22px var(--terminal-display,sans-serif);letter-spacing:-.025em}
+.wl-evidence-card-head p{margin:5px 0 0;color:#9eada3;font-size:13px}
+.wl-evidence-passed{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:8px 11px;border:1px solid #35563a;border-radius:999px;background:#15241a;color:#a8d75b;font-size:11px;font-weight:700}
+.wl-evidence-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 0}
+.wl-evidence-meta div{display:grid;gap:5px;min-width:0}
+.wl-evidence-meta span{color:#85958a;font-size:11px}
+.wl-evidence-meta strong{color:#dce7df;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.wl-evidence-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.wl-evidence-group{min-width:0;padding:15px;border:1px solid #26363b;border-radius:12px;background:#0d1519}
+.wl-evidence-group h3{margin:0 0 11px;color:#e0ebe4;font-size:13px;font-weight:700}
+.wl-evidence-links{display:grid;gap:7px}
+.wl-evidence-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px;border:1px solid transparent;border-radius:8px;background:#121e22;color:#c8d8ce;text-decoration:none;transition:border-color .16s,background .16s}
+.wl-evidence-links a:hover{border-color:#4b6942;background:#17271d}
+.wl-evidence-links a span{display:grid;gap:4px;min-width:0}
+.wl-evidence-links a strong{font-size:12px;font-weight:600}
+.wl-evidence-links a code{color:#8fa298;font:10px var(--terminal-mono,monospace);overflow-wrap:anywhere}
+.wl-evidence-links a svg{flex:0 0 auto;color:#a8d75b}
+.wl-evidence-disclaimer{margin:16px 0 0;padding:13px 14px;border-left:3px solid #a17d45;border-radius:0 8px 8px 0;background:#1a1913;color:#bbae8e;font-size:12px;line-height:1.65}
+.wl-evidence-state{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;min-height:170px;padding:24px;border:1px dashed var(--terminal-border);border-radius:14px;color:#9fb0a5;text-align:center;font-size:13px}
+.wl-evidence-state.is-error{border-color:#67413d;color:#e4a49d}
+@media(max-width:760px){.wl-evidence-page{width:calc(100% - 30px);padding:25px 0 44px}.wl-evidence-card{padding:16px}.wl-evidence-card-head{flex-direction:column}.wl-evidence-meta{grid-template-columns:1fr 1fr}.wl-evidence-groups{grid-template-columns:1fr}}
+@media(max-width:420px){.wl-evidence-page-head p{font-size:14px}.wl-evidence-meta{grid-template-columns:1fr}.wl-evidence-passed{align-self:flex-start}.wl-evidence-card-head h2{font-size:19px}}

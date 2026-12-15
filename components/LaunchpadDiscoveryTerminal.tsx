@@ -45,8 +45,8 @@ type Pool = {
   hasSwap: boolean;
   activationPoint: string;
   antiSniperActive: boolean;
-  antiSniperSlotsRemaining: number;
-  antiSniperSecondsEstimate: number;
+  antiSniperPeriodsRemaining: number;
+  antiSniperSecondsRemaining: number;
   currentFeePercent: string | null;
   creatorQuoteFeeRaw: string;
   partnerQuoteFeeRaw: string;
@@ -89,6 +89,14 @@ type PoolFeed = {
   graduated?: Pool[];
   updatedAt?: string;
 };
+
+function rpcRetryDelayMs(value: string | null): number {
+  if (!value?.trim()) return 60_000;
+  const seconds = Number(value.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60_000;
+}
 
 function shortAddress(value: string) {
   return value.length > 15 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
@@ -206,7 +214,7 @@ function PoolCard({ pool }: { pool: Pool }) {
           ? <span className="wl-lock-note">Position and escrow data not verified</span>
           : pool.antiSniperActive
             ? <span className="wl-anti-sniper">
-                Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperSlotsRemaining} slots (~{Math.ceil(pool.antiSniperSecondsEstimate)}s)
+                Anti-sniper {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods (~{Math.ceil(pool.antiSniperSecondsRemaining)}s)
               </span>
             : <span>{pool.poolType === 'spl' ? 'SPL curve · fee floor reached' : 'Curve · fee floor reached'}</span>}
       </div>
@@ -276,12 +284,14 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [refreshedAt, setRefreshedAt] = useState('');
+  const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
 
   const refresh = useCallback(async () => {
+    if (Date.now() < nextRefreshAllowedAt) return;
     try {
-      const response = await fetch('/api/pools', { cache: 'no-store' });
+      const response = await fetch('/api/pools', { cache: 'default' });
       const body = await response.text();
       let data: PoolFeed;
       try {
@@ -289,36 +299,43 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
         if (!parsed || typeof parsed !== 'object') throw new Error('Invalid pool feed');
         data = parsed as PoolFeed;
       } catch {
-        data = {
-          state: 'rpc_unavailable',
-          error: 'The live pool feed returned incomplete data. Try refreshing.',
-          total: 0,
-          new: [],
-          graduating: [],
-          graduated: [],
-        };
+        throw new Error(`The live pool feed returned invalid data (HTTP ${response.status}).`);
       }
+      if (!response.ok) {
+        if (response.status === 429 || response.status >= 500) {
+          const cooldown = Math.max(60_000, rpcRetryDelayMs(response.headers.get('Retry-After')));
+          setNextRefreshAllowedAt(Date.now() + cooldown);
+          setError('Solana RPC is busy. Keeping the last verified pool data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
+        } else {
+          setError(data.error || 'On-chain DBC pool data is unavailable.');
+        }
+        return;
+      }
+      setNextRefreshAllowedAt(0);
       setFeed(data);
-      setError(response.ok && data.state !== 'rpc_unavailable' || data.state === 'not_configured'
-        ? ''
-        : (data.error || 'On-chain DBC pool data is unavailable.'));
+      setError(data.state === 'rpc_unavailable'
+        ? (data.error || 'On-chain DBC pool data is unavailable.')
+        : '');
       setRefreshedAt(new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
       }));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not refresh Solana pool state.');
+      setNextRefreshAllowedAt(Date.now() + 60_000);
+      setError(caught instanceof Error ? caught.message : 'Could not refresh Solana pool state. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [nextRefreshAllowedAt]);
 
   useEffect(() => {
     const initial = window.setTimeout(() => { void refresh(); }, 0);
-    const timer = window.setInterval(() => { void refresh(); }, 15_000);
+    const timer = window.setInterval(() => {
+      if (Date.now() >= nextRefreshAllowedAt) void refresh();
+    }, 60_000);
     const visible = () => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState === 'visible' && Date.now() >= nextRefreshAllowedAt) void refresh();
     };
     document.addEventListener('visibilitychange', visible);
     return () => {
@@ -326,7 +343,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [refresh]);
+  }, [refresh, nextRefreshAllowedAt]);
 
   const allPools = useMemo(() => [
     ...(feed?.new ?? []),
@@ -671,8 +688,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
 
       <section className="wl-release-strip" aria-label="Wallet and launch safety notes">
         <div className="wl-release-card wl-release-wallet"><span className="wl-release-icon"><ShieldCheck size={18} aria-hidden="true" /></span><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
-        <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns use the verified PoolConfig activation mode and current Solana slot. Slot count is authoritative; seconds are estimates.</span></div>
-        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Quick-buy sizes are wallet handoff preferences only. DBC transaction signing remains disabled pending the SDK security audit and Devnet lifecycle gate.</span></div>
+        <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns follow the verified PoolConfig activation schedule. Remaining periods and seconds are derived from current on-chain time or slot data.</span></div>
+        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Only the separate Blitz/Titan Mainnet PoolConfig setup is enabled. Token creation, trading-pool creation, swaps and fee claims remain disabled until their own release checks pass.</span></div>
       </section>
 
       <footer className="wl-footer">

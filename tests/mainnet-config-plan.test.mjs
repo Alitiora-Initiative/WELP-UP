@@ -28,7 +28,7 @@ test('planning stage cannot sign, send or activate Mainnet', () => {
   assert.doesNotMatch(cli, /signAndSendMeteoraTransaction/);
   assert.match(cli, /sendTransaction: false/);
   assert.match(cli, /Mainnet transaction execution is not implemented in this step/);
-  assert.match(launchpadConfig, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(launchpadConfig, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(launchpadConfig, /MAINNET_DBC_CONFIG = ''/);
   assert.match(launchpadConfig, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });

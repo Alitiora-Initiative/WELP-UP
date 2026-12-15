@@ -216,3 +216,19 @@ test('sign-only transaction rejects wallets returning no signed transaction byte
     /did not return a signed Solana transaction/,
   );
 });
+
+
+test('Mainnet config capability accepts a legacy sign-and-send-only wallet', () => {
+  const capability = getMeteoraWalletSignCapability(makeWallet(), account, chain);
+  assert.equal(capability.supported, true);
+  assert.equal(capability.method, 'sign-and-send');
+});
+
+test('Mainnet config capability refuses sign-and-send when the account does not advertise the feature', () => {
+  const capability = getMeteoraWalletSignCapability(makeWallet(), {
+    ...account,
+    features: [],
+  }, chain);
+  assert.equal(capability.supported, false);
+  assert.equal(capability.method, null);
+});

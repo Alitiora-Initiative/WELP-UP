@@ -1,7 +1,6 @@
 import BN from 'bn.js';
 import {
   ActivationType,
-  BaseFeeMode,
   CollectFeeMode,
   DynamicBondingCurveClient,
   deriveDbcPoolAddress,
@@ -18,7 +17,7 @@ import {
   PublicKey,
   Transaction,
 } from '@solana/web3.js';
-import { buildWelpCurveConfig, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
 import {
   getMeteoraWalletCapability,
   signAndSendMeteoraTransaction,
@@ -42,6 +41,7 @@ export type CreateWelpConfigInput = {
   tier: WelpLaunchTier;
   totalTokenSupply: number;
   tokenDecimals: WelpTokenDecimals;
+  antiSniper?: WelpAntiSniperSettings;
 };
 
 export type CreateWelpPoolInput = CreateWelpConfigInput & {
@@ -86,15 +86,15 @@ export type WelpTradeInput = {
 
 export type WelpClaimInput = {
   poolAddress: string;
-  claimType: 'creator' | 'partner';
+  claimType: 'creator' | 'partner' | 'partner_creation';
 };
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
-    throw new Error('WELP wallet transactions are currently restricted to Devnet. Mainnet activation is a separate operator-approved milestone.');
+    throw new Error('Mainnet token creation, trading-pool creation, swaps, and fee claims are disabled. Only Blitz/Titan Mainnet PoolConfig initialization is enabled. Nothing was signed or sent.');
   }
   if (session.chain !== 'solana:devnet') {
-    throw new Error('Connect a wallet account on Solana Devnet before using Stage 1.');
+    throw new Error('This token or pool transaction is not enabled on Solana Mainnet. Use the separate Mainnet PoolConfig initializer only.');
   }
   const capability = getMeteoraWalletCapability(session.wallet, session.account, session.chain);
   if (!capability.supported) throw new Error(capability.reason);
@@ -182,6 +182,10 @@ export function assertConfigMatchesSelection(
   creator: PublicKey,
 ): asserts config is NonNullable<typeof config> {
   if (!config) throw new Error('Meteora could not read the selected PoolConfig from the selected Solana RPC.');
+  const actualPoolCreationFeeLamports = BigInt(config.poolCreationFee.toString());
+  if (actualPoolCreationFeeLamports !== 10_000_000n) {
+    throw new Error('The selected PoolConfig does not use WELP\'s fixed 0.01 SOL pool-creation fee.');
+  }
   const expected = buildWelpCurveConfig(input).config;
   const expectedSupply = expected.tokenSupply;
   if (!expectedSupply) throw new Error('The SDK did not provide fixed-supply parameters.');
@@ -198,7 +202,7 @@ export function assertConfigMatchesSelection(
     throw new Error('The selected PoolConfig has an additional migration charge and cannot be used by WELP.');
   }
   if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The selected PoolConfig does not collect all DBC fees in SOL/quote tokens.');
-  if (config.activationType !== ActivationType.Slot) throw new Error('The selected PoolConfig is not activated by Solana slots.');
+  if (config.activationType !== ActivationType.Timestamp) throw new Error('The selected PoolConfig does not use timestamp-based anti-sniper timing.');
   if (config.tokenType !== 0 || config.tokenDecimal !== input.tokenDecimals) {
     throw new Error('The selected PoolConfig token type or decimal count does not match this launch.');
   }
@@ -212,15 +216,17 @@ export function assertConfigMatchesSelection(
   if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) {
     throw new Error('The selected PoolConfig quote-reserve graduation threshold does not match the selected tier.');
   }
+  const expectedBaseFee = expected.poolFees.baseFee;
   if (
-    config.poolCreationFee.toString() !== '10000000'
+    config.poolCreationFee.toString() !== actualPoolCreationFeeLamports.toString()
     || config.creatorTradingFeePercentage !== 50
-    || config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential
-    || config.poolFees.baseFee.firstFactor !== 120
-    || config.poolFees.baseFee.secondFactor.toString() !== '1'
-    || config.poolFees.baseFee.thirdFactor.toString() !== expected.poolFees.baseFee.thirdFactor.toString()
+    || config.poolFees.baseFee.baseFeeMode !== expectedBaseFee.baseFeeMode
+    || config.poolFees.baseFee.firstFactor !== expectedBaseFee.firstFactor
+    || config.poolFees.baseFee.secondFactor.toString() !== expectedBaseFee.secondFactor.toString()
+    || config.poolFees.baseFee.thirdFactor.toString() !== expectedBaseFee.thirdFactor.toString()
+    || config.poolFees.baseFee.cliffFeeNumerator.toString() !== expectedBaseFee.cliffFeeNumerator.toString()
   ) {
-    throw new Error('The selected PoolConfig fee schedule or pool-creation fee does not match WELP Stage 1.');
+    throw new Error('The selected PoolConfig must exactly match the creator-approved anti-sniper fee and 0.01 SOL pool-creation fee.');
   }
   const dynamicFee = config.poolFees.dynamicFee;
   if (!dynamicFee || dynamicFee.initialized !== 0) {
@@ -440,24 +446,45 @@ export async function claimWelpPoolFee(
   const poolAddress = new PublicKey(input.poolAddress);
   const pool = await client.state.getPool(poolAddress);
   if (!pool) throw new Error('The Meteora DBC pool could not be read.');
-  if (pool.poolState.isMigrated === 1) {
-    throw new Error('DBC fees are no longer the only fee source after graduation. DAMM v2 LP fee collection remains locked until its position/escrow flow is independently verified.');
-  }
   const config = await client.state.getPoolConfig(pool.poolState.config);
   if (!config) throw new Error('The Meteora DBC PoolConfig could not be read.');
 
+  if (input.claimType === 'partner_creation') {
+    if (!config.feeClaimer.equals(payer)) {
+      throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim the pool-creation fee.');
+    }
+    if (config.poolCreationFee.isZero()) {
+      throw new Error('This PoolConfig does not charge a pool-creation fee.');
+    }
+    // Meteora ties this claim to pool creation, not curve completion, so it remains claimable after graduation.
+    const transaction = await client.partner.claimPartnerPoolCreationFee({
+      pool: poolAddress,
+      feeReceiver: payer,
+    });
+    return submitReviewedTransaction({
+      connection,
+      session,
+      payer,
+      transaction,
+      computeUnits: 800_000,
+    });
+  }
+
+  if (pool.poolState.isMigrated === 1) {
+    throw new Error('DBC trading-fee claims are unavailable after graduation. DAMM v2 LP fees use a separate position/escrow verification flow.');
+  }
   if (input.claimType === 'partner' && !config.feeClaimer.equals(payer)) {
-    throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim partner fees.');
+    throw new Error('Only the partner fee-claimer wallet configured in this PoolConfig can claim partner trading fees.');
   }
   if (input.claimType === 'creator' && !pool.poolState.creator.equals(payer)) {
-    throw new Error('Only the creator wallet recorded in this DBC pool can claim creator fees.');
+    throw new Error('Only the creator wallet recorded in this DBC pool can claim creator trading fees.');
   }
 
   const metrics = await client.state.getPoolFeeMetrics(poolAddress);
   const amount = input.claimType === 'partner'
     ? metrics.current.partnerQuoteFee
     : metrics.current.creatorQuoteFee;
-  if (!amount || amount.isZero()) throw new Error('No claimable ' + input.claimType + ' SOL fee balance is currently accrued.');
+  if (!amount || amount.isZero()) throw new Error('No claimable ' + input.claimType + ' SOL trading-fee balance is currently accrued.');
 
   const transaction = input.claimType === 'partner'
     ? await client.partner.claimPartnerTradingFee({

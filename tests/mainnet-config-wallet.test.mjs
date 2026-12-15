@@ -14,13 +14,19 @@ const cli = read('scripts/mainnet-config.ts');
 const packageJson = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/ci.yml');
 
-test('Mainnet wallet approval is isolated from the active Devnet application', () => {
-  assert.match(providers, /mainnetClient = createClient\(\)/);
-  assert.match(providers, /walletSigner\(\{ chain: 'solana:mainnet' \}\)/);
+test('Mainnet wallet approval shares the active WELP wallet session', () => {
+  assert.match(providers, /mainnetClient = client/);
+  assert.match(providers, /activeChain = 'solana:mainnet'/);
+  assert.match(providers, /walletSigner\(\{ chain: activeChain \}\)/);
+  assert.match(providers, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(component, /useConnectedWallet\(mainnetClient\)/);
   assert.match(component, /useConnect\(mainnetClient\)/);
+  assert.match(component, /connectWalletWithTimeout/);
+  assert.match(component, /dispatchConnectAsync/);
+  assert.match(component, /30_000/);
+  assert.match(component, /resetConnect/);
   assert.match(component, /PARTNER_FEE_CLAIMER/);
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
   assert.match(adminPage, /MainnetConfigApproval/);
@@ -55,14 +61,18 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /MAINNET_GENESIS_HASH/);
   assert.match(transactions, /getGenesisHash\(\)/);
   assert.match(transactions, /signMeteoraLegacyTransaction/);
+  assert.match(transactions, /signAndSendMeteoraTransaction/);
+  assert.match(transactions, /method === 'sign-and-send'/);
+  assert.match(transactions, /onChainTransaction\.transaction\.message\.serialize/);
+  assert.match(component, /solana:signAndSendTransaction/);
   assert.match(transactions, /verifySignatures\(true\)/);
   assert.match(transactions, /sendRawTransaction/);
   assert.match(transactions, /confirmTransaction/);
   assert.match(transactions, /getPoolConfig\(configAddress\)/);
-  assert.match(component, /Open Trust Wallet to review & confirm/);
+  assert.match(component, /Review & confirm in wallet/);
   assert.match(component, /solana:signTransaction/);
   assert.match(component, /link\.trustwallet\.com\/open_url/);
-  assert.match(component, /Open WELP-UP in Trust Wallet/);
+  assert.match(component, /openInMobileWallet/);
   assert.match(component, /PoolConfig rent/);
   assert.match(component, /Network transaction fee/);
   assert.match(component, /Total debit now/);
@@ -71,11 +81,22 @@ test('wallet prompt happens only after live cost quote and successful transactio
 
 test('Mainnet config initialization is not a launch or a Mainnet cluster activation', () => {
   assert.match(component, /does not launch a token/);
-  assert.match(component, /does not launch a token, create a trading pool, or switch the rest of WELP-UP from Devnet to Mainnet/);
+  assert.match(component, /does not launch a token or create a trading pool/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
   assert.match(cli, /sendTransaction: false/);
   assert.doesNotMatch(cli, /MAINNET_PAYER_PUBLIC_KEY|--payer/);
   assert.equal(packageJson.scripts['test:mainnet-config-wallet'], 'node --experimental-strip-types --test tests/mainnet-config-wallet.test.mjs');
   assert.match(workflow, /npm run test:mainnet-config-wallet/);
+});
+
+
+test('mobile wallet deep links return to the admin approval route and request connection approval', () => {
+  assert.match(component, /welp_wallet_connect/);
+  assert.match(component, /requestedWallet/);
+  assert.match(component, /mobileAutoConnectAttempted\.current = true/);
+  assert.match(component, /Approve the connection request in your wallet, then return here/);
+  assert.match(component, /openInMobileWallet\('trust'\)/);
+  assert.match(component, /openInMobileWallet\('phantom'\)/);
+  assert.match(component, /openInMobileWallet\('solflare'\)/);
 });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   calculateQuoteUsd,
   calculateFeeWindow,
+  formatScheduledFeePercent,
   formatExponentialFeePercent,
   formatBps,
   formatRawUnits,
@@ -36,24 +37,29 @@ test('progress and creator/partner gross shares preserve the Meteora protocol fe
 });
 
 
-test('anti-sniper fee window counts actual slot periods and estimates wall-clock time', () => {
-  assert.deepEqual(calculateFeeWindow(500n, 500n, 120, 1n), {
-    active: true,
-    periodsRemaining: 120,
-    slotsRemaining: 120,
-    secondsEstimate: 48,
-  });
-  assert.deepEqual(calculateFeeWindow(560n, 500n, 120, 1n), {
+test('anti-sniper fee window follows actual timestamp seconds', () => {
+  assert.deepEqual(calculateFeeWindow(1_000n, 1_000n, 60, 1n), {
     active: true,
     periodsRemaining: 60,
-    slotsRemaining: 60,
-    secondsEstimate: 24,
+    secondsRemaining: 60,
   });
-  assert.equal(calculateFeeWindow(620n, 500n, 120, 1n).active, false);
-  assert.equal(calculateFeeWindow(100n, 500n, 120, 1n).slotsRemaining, 120);
+  assert.deepEqual(calculateFeeWindow(1_030n, 1_000n, 60, 1n), {
+    active: true,
+    periodsRemaining: 30,
+    secondsRemaining: 30,
+  });
+  assert.equal(calculateFeeWindow(1_060n, 1_000n, 60, 1n).active, false);
+  assert.equal(calculateFeeWindow(900n, 1_000n, 60, 1n).secondsRemaining, 60);
 });
 
-test('exponential fee curve approaches but does not claim an exact 1 percent floor', () => {
+test('linear and exponential fee displays use their matching scheduler math', () => {
+  assert.equal(formatScheduledFeePercent(100_000_000n, 10_000_000, 0, 0, 500), '10.0000');
+  assert.equal(formatScheduledFeePercent(100_000_000n, 10_000_000, 2, 0, 500), '8.0000');
+  assert.equal(formatScheduledFeePercent(100_000_000n, 10_000_000, 5, 0, 500), '5.0000');
+  assert.equal(formatScheduledFeePercent(200_000_000n, 246, 120, 1, 100), '1.0068');
+});
+
+test('exponential helper retains exact fixed-point formatting', () => {
   assert.equal(formatExponentialFeePercent(200_000_000n, 247, 0), '20.0000');
   assert.equal(formatExponentialFeePercent(200_000_000n, 247, 120), '0.9945');
   assert.equal(formatExponentialFeePercent(200_000_000n, 246, 120), '1.0068');

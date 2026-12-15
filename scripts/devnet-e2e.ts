@@ -233,7 +233,7 @@ function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, t
   if (!dynamicFee || dynamicFee.initialized !== 0) {
     throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
   }
-  if (config.poolCreationFee.toString() !== '10000000') throw new Error('The on-chain pool creation fee is not exactly 0.01 SOL.');
+  if (config.poolCreationFee.toString() !== '10000000') throw new Error('The WELP on-chain pool creation fee is not exactly 0.01 SOL.');
   if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold does not match the exact Meteora SDK result.');
   if (config.tokenDecimal !== 6
     || config.preMigrationTokenSupply.toString() !== '1000000000000000'

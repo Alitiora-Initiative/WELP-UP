@@ -40,7 +40,7 @@ The active cluster and public PoolConfig addresses are set in `src/config/launch
 5. In Vercel, check the deployment Git SHA against GitHub `main`.
 6. Confirm the target is Production and the state is READY.
 7. Confirm the `welpup.fun` alias points to that READY deployment.
-8. Smoke-test `/`, `/coins`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
+8. Smoke-test `/`, `/coins`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
 9. Confirm `/api/pools`, `/api/pools/<mint>`, `/api/portfolio/<owner>`, `/api/upload-metadata` and `/api/status` return live data or explicit configuration errors.
 10. Confirm transaction actions remain disabled unless their separate protocol and security release gates have passed.
 

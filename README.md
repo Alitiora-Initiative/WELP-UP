@@ -5,7 +5,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP is pinned to Solana Devnet for Stage 1. Creator Studio supports wallet-approved Devnet PoolConfig and DBC pool creation; token pages support Devnet DBC buys/sells and eligible creator/partner claims. Mainnet actions remain disabled. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
+> **Current release:** WELP's live wallet and RPC are pinned to Solana Mainnet. The enabled on-chain action is initialization of the shared Blitz and Titan Meteora PoolConfig accounts after the exact partner wallet is connected and each transaction is reviewed. Token creation, trading-pool creation, swaps, and fee claims remain disabled. Historical Devnet lifecycle receipts are kept as a separate test archive. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
 
 ## Product scope
 
@@ -13,9 +13,10 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 |---|---|
 | `/` | Launchpad discovery: new pools, active curves approaching graduation and migrated pools. |
 | `/coins` | Searchable on-chain pool directory with filters, sorting and copyable mint addresses. |
+| `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
-| `/launch` | Creator Studio: metadata upload, creator-selected Blitz supply or fixed Titan supply, per-selection immutable PoolConfig and Devnet DBC pool creation. |
-| `/rewards` | Creator, partner and protocol DBC fee telemetry, with Devnet claims available only to the matching on-chain owner. |
+| `/launch` | Creator metadata workspace; Mainnet token and pool transactions are disabled in this release. |
+| `/rewards` | Mainnet Blitz/Titan PoolConfig initialization for the exact partner wallet; historical fee telemetry remains read-only. Token/pool creation and fee claims are disabled. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |
@@ -61,17 +62,17 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Each unique Blitz supply/decimal choice requires a matching immutable PoolConfig. Creator Studio creates that config on Devnet and the creator approves each transaction in their wallet. Mainnet remains gated.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/rewards` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
 
 
 
 The builder derives the 20% to 100 bps fee schedule with Meteora `getFeeSchedulerParams`, then verifies the terminal whole-bps result with `calculateFeeSchedulerEndingBaseFeeBps`. The on-chain verifier compares the decoded fee fields to a fresh SDK build; it does not assume a reduction factor from documentation.
 
-Shared economics: 0.01 SOL pool-creation fee (10% protocol / 90% partner), 20% exponential DBC fee over 120 one-slot periods with the SDK-derived reduction factor 246 (approximately 1.0068% raw; floored to 100 bps by the SDK), QuoteToken fee collection, 50/50 split of remaining post-protocol DBC fees, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
+Shared economics: 0.01 SOL per-pool creation fee (0.009 SOL partner / 0.001 SOL Meteora), 99% opening anti-sniper DBC base fee with creator-selected 1–5 minute timestamp duration, linear/exponential decay, and 1%–15% ending-fee cap, QuoteToken fee collection, 20% Meteora protocol share of gross DBC trading fees and 40% each to partner/creator, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual on-chain ending fee is derived from Meteora's fixed-point SDK scheduler and kept at or below the selected cap. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
 
 
 
-See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet remains disabled.
+See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet is active for read-only telemetry and the separate Blitz/Titan PoolConfig initializer; token, trading-pool, swap and fee-claim transactions remain disabled.
 
 - `npm run launchpad:init` — inspect/prepare the configured Meteora DBC config through the documented operator flow.
 - `npm run launchpad:devnet-e2e` — run the explicitly configured Devnet lifecycle certification.
@@ -80,9 +81,9 @@ See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thr
 
 Read the relevant script and release requirements before running an operator command.
 
-## Mainnet launch tiers (specification only)
+## Mainnet launch tiers
 
-The intended Mainnet product has two separate launch profiles, neither currently deployed or enabled:
+The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/rewards` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
 
 | Tier | Intended graduation FDV | Supply target | Initial FDV target |
 |---|---:|---|---:|
@@ -91,7 +92,7 @@ The intended Mainnet product has two separate launch profiles, neither currently
 
 The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-The one-billion-token, six-decimal Blitz and Titan PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle. Blitz supports a positive whole-token supply up to one billion in the SDK builder and Creator Studio; each supply/decimal selection requires its own immutable PoolConfig and on-chain verification. Creator-funded per-selection provisioning and pool creation are available on Devnet after wallet approval. Mainnet provisioning, launches, swaps and claims remain disabled; both Mainnet PoolConfig addresses stay empty and the app stays pinned to Devnet. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle; those receipts are preserved as historical Devnet evidence only. Blitz supports a positive whole-token supply up to one billion in the SDK builder, but creator-specific PoolConfig provisioning and token/pool creation are not enabled in the current Mainnet app. Mainnet starts with empty PoolConfig constants; the exact partner wallet must initialize Blitz and Titan separately and each resulting config must be decoded and verified before any launch functionality can be considered. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 

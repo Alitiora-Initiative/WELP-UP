@@ -15,6 +15,7 @@ import {
 } from '@/lib/launchpad/browser-transactions';
 import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds } from '@/lib/launchpad/meteora-config';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
 
@@ -32,6 +33,10 @@ export function LaunchpadCreateCoin() {
   const [tier, setTier] = useState<'blitz' | 'titan'>('blitz');
   const [tokenSupply, setTokenSupply] = useState('1000000000');
   const [tokenDecimals, setTokenDecimals] = useState('6');
+  const [antiSniperDurationSeconds, setAntiSniperDurationSeconds] = useState('180');
+  const [antiSniperDecayMode, setAntiSniperDecayMode] = useState<WelpAntiSniperDecayMode>('exponential');
+  const [endingFeePreset, setEndingFeePreset] = useState('1');
+  const [customEndingFeePercent, setCustomEndingFeePercent] = useState('5');
   const [uploading, setUploading] = useState(false);
   const [uploadStage, setUploadStage] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -54,10 +59,23 @@ export function LaunchpadCreateCoin() {
     if (!Number.isSafeInteger(supply) || supply < 1 || supply > 1_000_000_000) {
       throw new Error('Enter a whole-token supply from 1 to 1,000,000,000.');
     }
+    const endingFeePercent = endingFeePreset === 'custom' ? Number(customEndingFeePercent) : Number(endingFeePreset);
+    if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
+      throw new Error('Choose an anti-sniper ending fee from 1% to 15%.');
+    }
+    const endingFeeBps = Math.round(endingFeePercent * 100);
+    if (endingFeeBps < 100 || endingFeeBps > 1_500) {
+      throw new Error('The anti-sniper ending fee must be between 100 and 1,500 basis points.');
+    }
     return {
       tier,
       totalTokenSupply: supply,
       tokenDecimals: Number(tokenDecimals) as 6 | 7 | 8 | 9,
+      antiSniper: {
+        durationSeconds: Number(antiSniperDurationSeconds) as WelpAntiSniperDurationSeconds,
+        decayMode: antiSniperDecayMode,
+        endingFeeBps,
+      },
     };
   }
 
@@ -236,8 +254,16 @@ export function LaunchpadCreateCoin() {
               </div>
               <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
               <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
+              <label><span>Anti-sniper duration</span><select value={antiSniperDurationSeconds} onChange={(event) => { setAntiSniperDurationSeconds(event.target.value); clearLaunchState(); }}><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option></select><small>Fee decay uses real elapsed time, not trading volume.</small></label>
+              <label><span>Fee decay method</span><select value={antiSniperDecayMode} onChange={(event) => { setAntiSniperDecayMode(event.target.value as WelpAntiSniperDecayMode); clearLaunchState(); }}><option value="exponential">Exponential</option><option value="linear">Linear</option></select><small>Choose how the fee falls from 99% to your ending fee.</small></label>
+              <label><span>Ending anti-sniper fee</span><select value={endingFeePreset} onChange={(event) => { setEndingFeePreset(event.target.value); clearLaunchState(); }}><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option><option value="custom">Custom (1%–15%)</option></select></label>
+              {endingFeePreset === 'custom' ? <label><span>Custom ending fee (%)</span><input type="number" inputMode="decimal" min="1" max="15" step="0.01" value={customEndingFeePercent} onChange={(event) => { setCustomEndingFeePercent(event.target.value); clearLaunchState(); }} /><small>Maximum custom ending fee: 15%.</small></label> : null}
             </div>
             <div className="wl-cost-summary">
+              <div><span>Anti-sniper starting DBC fee</span><b>99%</b></div>
+              <div><span>Anti-sniper ending DBC fee</span><b>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</b></div>
+              <div><span>Fee decay</span><b>{antiSniperDecayMode === 'linear' ? 'Linear' : 'Exponential'}</b></div>
+              <div><span>Anti-sniper duration</span><b>{Number(antiSniperDurationSeconds) / 60} minutes</b></div>
               <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
               <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
               <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
@@ -295,9 +321,11 @@ export function LaunchpadCreateCoin() {
               <div className="wl-cost-summary">
                 <div><span>Creator-funded PoolConfig rent</span><b>~0.008185 SOL</b></div>
                 <div><span>Meteora pool-creation fee</span><b>0.010000 SOL</b></div>
+                <div><span>WELP partner share (90%)</span><b>0.009000 SOL</b></div>
+                <div><span>Meteora protocol share (10%)</span><b>0.001000 SOL</b></div>
                 <div><span>Estimated mint / vault account rent</span><b>~0.015004 SOL</b></div>
                 <div><span>Estimated total before network fees</span><b>~0.033189 SOL</b></div>
-                <p>The config and pool are separate wallet-approved transactions. You pay them from your connected wallet. There is no automatic first buy. The 0.01 SOL Meteora pool-creation fee is split 90% to the configured WELP partner fee wallet and 10% to Meteora. Final rent and network fees can vary.</p>
+                <p>The config and pool are separate wallet-approved transactions. You pay them from your connected wallet. There is no automatic first buy. The 0.01 SOL pool-creation fee is split 90% to the WELP partner fee wallet and 10% to Meteora. Final rent and network fees can vary.</p>
               </div>
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect a Solana Devnet wallet</strong><span>No seed phrase or private key is requested by WELP. Your wallet shows and approves each transaction.</span></div></div> : (
                 <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Transactions are currently limited to Solana Devnet. Mainnet stays off until the separate Mainnet release milestone.</span></div></div>
@@ -345,10 +373,12 @@ export function LaunchpadCreateCoin() {
               <div><dt>Quote token</dt><dd>Native SOL / WSOL</dd></div>
               <div><dt>Blitz quote-reserve threshold</dt><dd>14.617236932 SOL</dd></div>
               <div><dt>Titan quote-reserve threshold</dt><dd>30.995538807 SOL</dd></div>
-              <div><dt>Fee schedule target</dt><dd>20% → 100 bps floor / 120 slots</dd></div>
+              <div><dt>Anti-sniper opening fee</dt><dd>99%</dd></div>
+              <div><dt>Selected decay</dt><dd>{antiSniperDecayMode} / {Number(antiSniperDurationSeconds) / 60} min</dd></div>
+              <div><dt>Selected ending fee</dt><dd>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
-            <p>The SDK calculates a 246/10,000 reduction factor for the 1.00% ending target. This produces about 1.0068% in the raw fixed-point numerator, which Meteora&apos;s whole-basis-point conversion floors to 100 bps. Targets are preview-only until the selected PoolConfig is decoded from Meteora and its curve, threshold, fees and DAMM v2 lock settings are verified.</p>
+            <p>The selected schedule is timestamp-based and decays once per second from 99% to the chosen 1%–15% ending fee. Meteora applies its on-chain fee cap; the DBC anti-sniper fee is separate from the 1.00% DAMM v2 graduated-pool fee. The chosen schedule is part of the immutable PoolConfig and is checked against the on-chain account before a pool can be created.</p>
           </section>
 
           <section className="wl-studio-panel wl-studio-result">

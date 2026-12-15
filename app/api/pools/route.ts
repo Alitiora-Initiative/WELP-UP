@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { calculateFeeSchedulerEndingBaseFeeBps } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { NextResponse } from 'next/server';
 import {
   decodeMeteoraPoolTelemetry,
@@ -12,7 +13,7 @@ import {
   calculateFeeWindow,
   calculateMarketCapQuote,
   calculateQuoteUsd,
-  formatExponentialFeePercent,
+  formatScheduledFeePercent,
 } from '@/lib/launchpad-economics';
 import {
   discoverWelpLaunchpadConfigs,
@@ -52,6 +53,7 @@ type PoolResponse = {
   configAddress: string;
   launchTier: WelpLaunchTier;
   partnerFeeClaimer: string;
+  poolCreationFeeRaw: string;
   creator: string;
   baseMint: string;
   tokenName: string | null;
@@ -82,8 +84,8 @@ type PoolResponse = {
   poolType: 'spl' | 'token-2022' | 'unknown';
   activationPoint: string;
   antiSniperActive: boolean;
-  antiSniperSlotsRemaining: number;
-  antiSniperSecondsEstimate: number;
+  antiSniperPeriodsRemaining: number;
+  antiSniperSecondsRemaining: number;
   currentFeePercent: string | null;
   hasSwap: boolean;
 };
@@ -169,23 +171,31 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
 }
 
 export async function GET() {
-  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' };
+  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' };
   let snapshots: LaunchpadConfigSnapshot[];
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
-  } catch {
+  } catch (error) {
+    const rpcError = error instanceof LaunchpadRpcError ? error : null;
+    const message = rpcError?.message ?? (error instanceof Error ? error.message : 'Launchpad configuration discovery failed.');
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (rpcError?.retryAfterMs !== null && rpcError?.retryAfterMs !== undefined) {
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(rpcError.retryAfterMs / 1_000))));
+    }
     return NextResponse.json({
       state: 'rpc_unavailable',
-      error: 'WELP launch configuration discovery is temporarily unavailable. Try refreshing.',
+      error: message,
       launchpadConfigs: [],
       launchpadConfig: null,
+      configAddress: null,
+      partnerFeeClaimer: null,
       launchTransactionsEnabled: false,
       total: 0,
       new: [],
       graduating: [],
       graduated: [],
       updatedAt: new Date().toISOString(),
-    }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }, { status: rpcError?.status ?? 503, headers });
   }
   const readySnapshots = snapshots.filter(
     (snapshot): snapshot is ReadySnapshot => snapshot.ok,
@@ -230,6 +240,8 @@ export async function GET() {
       getSolUsd(),
       launchpadRpc<number>('getSlot', [{ commitment: 'confirmed' }]),
     ]);
+    const currentBlockTime = await launchpadRpc<number | null>('getBlockTime', [currentSlot]);
+    const currentTimestamp = BigInt(currentBlockTime ?? Math.floor(Date.now() / 1000));
 
     const scans = await Promise.all(readySnapshots.map(async (snapshot) => {
       try {
@@ -245,14 +257,40 @@ export async function GET() {
             dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
           },
         ], 15_000);
-        return { snapshot, accounts, error: null as string | null };
+        return { snapshot, accounts, error: null as string | null, status: null as number | null, retryAfterMs: null as number | null };
       } catch (error) {
         const message = error instanceof LaunchpadRpcError
           ? error.message
           : error instanceof Error ? error.message : 'Pool scan failed.';
-        return { snapshot, accounts: [] as RpcProgramAccount[], error: message };
+        return {
+          snapshot,
+          accounts: [] as RpcProgramAccount[],
+          error: message,
+          status: error instanceof LaunchpadRpcError ? error.status : 503,
+          retryAfterMs: error instanceof LaunchpadRpcError ? error.retryAfterMs : null,
+        };
       }
     }));
+
+    // A rate-limited tier makes totals incomplete. Return an explicit 429 and
+    // Retry-After header rather than presenting a misleading partial pool feed.
+    const rateLimitedScan = scans.find((scan) => scan.status === 429);
+    if (rateLimitedScan) {
+      const retryAfterMs = rateLimitedScan.retryAfterMs ?? 60_000;
+      const headers = new Headers({ 'Cache-Control': 'no-store' });
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(retryAfterMs / 1_000))));
+      return NextResponse.json({
+        state: 'rpc_unavailable',
+        error: rateLimitedScan.error ?? 'Solana RPC rate limit reached.',
+        launchpadConfigs,
+        total: 0,
+        new: [],
+        graduating: [],
+        graduated: [],
+        launchTransactionsEnabled: false,
+        updatedAt: new Date().toISOString(),
+      }, { status: 429, headers });
+    }
 
     const discovered: DiscoveredPool[] = [];
     const seenPools = new Set<string>();
@@ -298,17 +336,31 @@ export async function GET() {
         ? null
         : calculateMarketCapQuote(pool.spotPriceQuotePerToken, supplyRaw, snapshot.config.tokenDecimals);
       const activationPoint = BigInt(pool.activationPoint);
+      const timestampBasedSchedule = snapshot.config.activationType === 1;
+      const currentFeePoint = timestampBasedSchedule ? currentTimestamp : BigInt(currentSlot);
       const feeWindow = calculateFeeWindow(
-        BigInt(currentSlot),
+        currentFeePoint,
         activationPoint,
         snapshot.config.baseFee.numberOfPeriods,
         snapshot.config.baseFee.periodFrequency,
       );
+      const antiSniperSecondsRemaining = timestampBasedSchedule
+        ? feeWindow.secondsRemaining
+        : Math.ceil(feeWindow.secondsRemaining * 0.4);
       const elapsedPeriods = snapshot.config.baseFee.numberOfPeriods - feeWindow.periodsRemaining;
-      const currentFeePercent = formatExponentialFeePercent(
+      const endingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+        Number(snapshot.config.baseFee.cliffFeeNumerator),
+        snapshot.config.baseFee.numberOfPeriods,
+        Number(snapshot.config.baseFee.periodFrequency),
+        Number(snapshot.config.baseFee.reductionFactor),
+        snapshot.config.baseFee.mode,
+      );
+      const currentFeePercent = formatScheduledFeePercent(
         snapshot.config.baseFee.cliffFeeNumerator,
         Number(snapshot.config.baseFee.reductionFactor),
         elapsedPeriods,
+        snapshot.config.baseFee.mode,
+        endingFeeBps,
       );
       const dasMetadata = mintMetadata.get(pool.baseMint);
       const certifiedMetadata = devnetCertificationArchive.schemaVersion === 1
@@ -324,6 +376,7 @@ export async function GET() {
         configAddress: snapshot.address,
         launchTier: snapshot.tier,
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
+        poolCreationFeeRaw: snapshot.config.poolCreationFeeRaw.toString(),
         creator: pool.creator,
         baseMint: pool.baseMint,
         tokenName: dasMetadata?.name ?? certifiedMetadata?.name ?? null,
@@ -354,8 +407,8 @@ export async function GET() {
         poolType: pool.poolType,
         activationPoint: pool.activationPoint,
         antiSniperActive: !pool.migrated && feeWindow.active,
-        antiSniperSlotsRemaining: feeWindow.slotsRemaining,
-        antiSniperSecondsEstimate: feeWindow.secondsEstimate,
+        antiSniperPeriodsRemaining: feeWindow.periodsRemaining,
+        antiSniperSecondsRemaining,
         currentFeePercent,
         hasSwap: pool.hasSwap,
       };
@@ -421,9 +474,12 @@ export async function GET() {
       updatedAt: new Date().toISOString(),
     }, { headers: cacheHeaders });
   } catch (error) {
-    const message = error instanceof LaunchpadRpcError
-      ? error.message
-      : error instanceof Error ? error.message : 'Live DBC pool discovery failed.';
+    const rpcError = error instanceof LaunchpadRpcError ? error : null;
+    const message = rpcError?.message ?? (error instanceof Error ? error.message : 'Live DBC pool discovery failed.');
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (rpcError?.retryAfterMs !== null && rpcError?.retryAfterMs !== undefined) {
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(rpcError.retryAfterMs / 1_000))));
+    }
     return NextResponse.json({
       state: 'rpc_unavailable',
       error: message,
@@ -434,6 +490,6 @@ export async function GET() {
       graduated: [],
       launchTransactionsEnabled: false,
       updatedAt: new Date().toISOString(),
-    }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }, { status: rpcError?.status ?? 503, headers });
   }
 }

@@ -25,7 +25,7 @@ export async function GET() {
           migrationQuoteThresholdSol: snapshot.migrationQuoteThresholdSol,
           initialVirtualMarketCapSol: snapshot.initialVirtualMarketCapSol,
           graduationMarketCapSol: snapshot.graduationMarketCapSol,
-          poolCreationFeeSol: '0.01',
+          poolCreationFeeSol: (Number(snapshot.config.poolCreationFeeRaw) / 1_000_000_000).toFixed(9),
           feeSchedule: {
             startFeeNumerator: snapshot.config.baseFee.cliffFeeNumerator.toString(),
             periods: snapshot.config.baseFee.numberOfPeriods,
