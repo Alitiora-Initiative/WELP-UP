@@ -23,7 +23,10 @@ export type WelpAntiSniperDurationSeconds = 60 | 120 | 180 | 240 | 300;
 export type WelpAntiSniperSettings = {
   durationSeconds: WelpAntiSniperDurationSeconds;
   decayMode: WelpAntiSniperDecayMode;
+  /** Creator-selected maximum ending fee in basis points. */
   endingFeeBps: number;
+  /** Internal SDK target recovered from an immutable on-chain PoolConfig. */
+  schedulerTargetFeeBps?: number;
 };
 
 export const DEFAULT_ANTI_SNIPER_SETTINGS: WelpAntiSniperSettings = Object.freeze({
@@ -132,13 +135,69 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     : BaseFeeMode.FeeSchedulerExponential;
   const numberOfPeriods = antiSniper.durationSeconds;
   const totalDuration = antiSniper.durationSeconds;
-  const sdkFeeSchedule = getFeeSchedulerParams(
-    WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
-    antiSniper.endingFeeBps,
-    schedulerMode,
-    numberOfPeriods,
-    totalDuration,
-  );
+  let schedulerTargetFeeBps = antiSniper.schedulerTargetFeeBps ?? antiSniper.endingFeeBps;
+  let sdkFeeSchedule: ReturnType<typeof getFeeSchedulerParams> | undefined;
+  let actualEndingFeeBps = 0;
+
+  if (antiSniper.schedulerTargetFeeBps !== undefined) {
+    if (
+      !Number.isSafeInteger(schedulerTargetFeeBps)
+      || schedulerTargetFeeBps < 25
+      || schedulerTargetFeeBps > antiSniper.endingFeeBps
+    ) {
+      throw new RangeError('The recovered Meteora scheduler target is outside the selected ending-fee cap.');
+    }
+    sdkFeeSchedule = getFeeSchedulerParams(
+      WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
+      schedulerTargetFeeBps,
+      schedulerMode,
+      numberOfPeriods,
+      totalDuration,
+    );
+    actualEndingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+      Number(sdkFeeSchedule.cliffFeeNumerator.toString()),
+      sdkFeeSchedule.firstFactor,
+      Number(sdkFeeSchedule.secondFactor.toString()),
+      Number(sdkFeeSchedule.thirdFactor.toString()),
+      sdkFeeSchedule.baseFeeMode,
+    );
+    if (actualEndingFeeBps < 100 || actualEndingFeeBps > antiSniper.endingFeeBps) {
+      throw new Error('The recovered Meteora scheduler does not stay within the creator-selected ending-fee cap.');
+    }
+  } else {
+    // Exponential Q64 rounding can make the raw ending rate a few bps higher
+    // than the requested target. Search down by 1 bp so the actual on-chain
+    // ending rate never exceeds the creator's selected maximum.
+    for (let candidate = antiSniper.endingFeeBps; candidate >= 25; candidate -= 1) {
+      try {
+        const candidateSchedule = getFeeSchedulerParams(
+          WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
+          candidate,
+          schedulerMode,
+          numberOfPeriods,
+          totalDuration,
+        );
+        const candidateEndingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+          Number(candidateSchedule.cliffFeeNumerator.toString()),
+          candidateSchedule.firstFactor,
+          Number(candidateSchedule.secondFactor.toString()),
+          Number(candidateSchedule.thirdFactor.toString()),
+          candidateSchedule.baseFeeMode,
+        );
+        if (candidateEndingFeeBps >= 100 && candidateEndingFeeBps <= antiSniper.endingFeeBps) {
+          sdkFeeSchedule = candidateSchedule;
+          schedulerTargetFeeBps = candidate;
+          actualEndingFeeBps = candidateEndingFeeBps;
+          break;
+        }
+      } catch {
+        // A candidate rejected by Meteora is not a valid fee schedule.
+      }
+    }
+    if (!sdkFeeSchedule) {
+      throw new Error('Meteora SDK cannot express this ending-fee cap at the selected duration. Choose another duration or ending fee.');
+    }
+  }
 
   const config = buildCurveWithMarketCap({
     token: {
@@ -154,7 +213,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
         baseFeeMode: schedulerMode,
         feeSchedulerParam: {
           startingFeeBps: WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
-          endingFeeBps: antiSniper.endingFeeBps,
+          endingFeeBps: schedulerTargetFeeBps,
           numberOfPeriod: numberOfPeriods,
           totalDuration,
         },
@@ -241,8 +300,12 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     Number(fee.thirdFactor.toString()),
     fee.baseFeeMode,
   );
-  if (sdkEndingFeeBps !== antiSniper.endingFeeBps) {
-    throw new Error('Meteora SDK scheduler does not produce the creator-selected ending-fee target.');
+  if (
+    sdkEndingFeeBps !== actualEndingFeeBps
+    || sdkEndingFeeBps < 100
+    || sdkEndingFeeBps > antiSniper.endingFeeBps
+  ) {
+    throw new Error('Meteora SDK scheduler ending fee exceeds or differs from the creator-selected fee cap.');
   }
   if (
     config.creatorTradingFeePercentage !== WELP_CURVE_TARGETS.creatorTradingFeePercent
@@ -286,6 +349,8 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     antiSniper: {
       startingFeeBps: WELP_CURVE_TARGETS.antiSniperStartingFeeBps,
       endingFeeBps: antiSniper.endingFeeBps,
+      actualEndingFeeBps,
+      schedulerTargetFeeBps,
       durationSeconds: antiSniper.durationSeconds,
       decayMode: antiSniper.decayMode,
       numberOfPeriods,
