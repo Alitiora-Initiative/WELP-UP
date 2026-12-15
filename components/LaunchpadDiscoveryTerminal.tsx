@@ -334,7 +334,7 @@ function PoolColumn({
   );
 }
 
-export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: boolean }) {
+export function LaunchpadDiscoveryTerminal({ directory = false, stages = false }: { directory?: boolean; stages?: boolean }) {
   const [feed, setFeed] = useState<PoolFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -443,7 +443,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
   const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address || feed?.tiers?.length);
 
   return (
-    <main className={directory ? 'wl-launchpad wl-directory' : 'wl-launchpad'}>
+    <main className={directory ? 'wl-launchpad wl-directory' : stages ? 'wl-launchpad wl-launch-stages' : 'wl-launchpad'}>
       {directory ? (
         <section className="wl-directory-intro">
           <div>
@@ -454,7 +454,17 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
         </section>
       ) : null}
-      {devnetCertifications.length ? (
+      {stages ? (
+        <section className="wl-stage-intro">
+          <div>
+            <div className="wl-eyebrow"><i /> LIVE POOL LIFECYCLE</div>
+            <h1>Every pool, <span>its next stage.</span></h1>
+            <p>Follow verified Meteora DBC pools from first discovery through the graduation threshold and into DAMM v2.</p>
+          </div>
+          <Link href="/coins" className="wl-hero-secondary">Browse all coins <ArrowUpRight size={14} /></Link>
+        </section>
+      ) : null}
+      {devnetCertifications.length && !stages ? (
         <section className="wl-devnet-certifications" aria-labelledby="wl-devnet-certifications-title">
           <header className="wl-devnet-certifications-heading">
             <div>
@@ -511,6 +521,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           </div>
         </section>
       ) : null}
+      {!directory && !stages ? (
       <section className="wl-launchpad-hero">
         <div className="wl-hero-copy">
           <div className="wl-eyebrow"><i /> SOLANA / METEORA DBC / ON-CHAIN POOLS</div>
@@ -522,6 +533,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           <div className="wl-hero-actions">
             <Link href="/launch" className="wl-hero-primary">Prepare token metadata <ArrowUpRight size={15} /></Link>
             <Link href="/coins" className="wl-hero-secondary">Explore all coins <ArrowUpRight size={14} /></Link>
+            <Link href="/pool-stages" className="wl-hero-secondary">Pool stages <ArrowUpRight size={14} /></Link>
             <Link href="/rewards" className="wl-hero-secondary">Creator &amp; partner fees <ArrowUpRight size={14} /></Link>
           </div>
         </div>
@@ -557,7 +569,9 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           </div>
         </div>
       </section>
+      ) : null}
 
+      {!directory && !stages ? (
       <section className="wl-king-card">
         <div className="wl-king-label"><Activity size={14} /> LEADING ACTIVE CURVE <span>LIVE POOL DATA</span></div>
         {leader ? (
@@ -590,6 +604,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           </div>
         )}
       </section>
+      ) : null}
 
       <section className="wl-toolbar">
         <label>
@@ -661,6 +676,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
         </section>
       ) : null}
 
+      {stages ? (
       <section className="wl-pool-boards">
         <PoolColumn
           title="New creations"
@@ -690,6 +706,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false }: { directory?: 
           tone="graduated"
         />
       </section>
+      ) : null}
 
       {feed?.truncated ? (
         <div className="wl-error">Pool discovery is capped at 250 accounts per response. Fee and pool totals may be partial.</div>

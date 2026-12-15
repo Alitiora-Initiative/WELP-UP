@@ -4078,3 +4078,307 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
 }
 .command-site .site-main .wl-launchpad .wl-eyebrow i,
 .command-site .site-main .wl-launchpad .wl-release-strip svg { background: #ff8a3d !important; color: #ff8a3d !important; }
+
+/* Obsidian liquid-glass palette: warm text, orange actions, emerald live state. */
+.command-site {
+  --command-bg: #07080a;
+  --command-panel: rgb(17 19 22 / 78%);
+  --command-panel-raised: rgb(22 24 27 / 86%);
+  --command-border: rgb(243 235 216 / 13%);
+  --command-border-soft: rgb(243 235 216 / 8%);
+  --command-text: #f3ebd8;
+  --command-muted: #b8af9e;
+  --command-accent: #ff6b1a;
+  --command-green: #10b981;
+  --terminal-accent: #ff6b1a;
+  --terminal-accent-dim: rgb(255 107 26 / 16%);
+  --terminal-green: #10b981;
+  --terminal-red: #b8af9e;
+  --terminal-yellow: #b8af9e;
+  --terminal-blue: #b8af9e;
+  background: #07080a !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main {
+  min-height: 1px;
+  background:
+    radial-gradient(ellipse at 82% 2%, rgb(255 107 26 / 7%), transparent 30%),
+    radial-gradient(ellipse at 22% 35%, rgb(255 140 66 / 4%), transparent 34%),
+    #07080a !important;
+  color: #f3ebd8 !important;
+}
+.command-site .command-sidebar,
+.command-site .command-header,
+.command-site .command-footer {
+  border-color: rgb(243 235 216 / 10%) !important;
+  background: rgb(10 11 14 / 78%) !important;
+  color: #f3ebd8 !important;
+  backdrop-filter: blur(24px) saturate(140%);
+}
+.command-site .command-sidebar { box-shadow: inset -1px 0 rgb(243 235 216 / 5%), 18px 0 48px rgb(0 0 0 / 24%) !important; }
+.command-site .command-brand-link strong,
+.command-site .command-breadcrumb strong,
+.command-site .command-footer-brand strong,
+.command-site .command-nav-link.is-active,
+.command-site .command-nav-link.is-active svg { color: #f3ebd8 !important; }
+.command-site .command-brand-link small,
+.command-site .command-nav-label,
+.command-site .command-security-card small,
+.command-site .command-sidebar-status,
+.command-site .command-footer-brand span,
+.command-site .command-footer small,
+.command-site .command-breadcrumb > span,
+.command-site .command-breadcrumb > i,
+.command-site .command-header-network { color: #b8af9e !important; }
+.command-site .command-network,
+.command-site .command-security-card,
+.command-site .command-security-icon,
+.command-site .command-menu-button,
+.command-site .command-nav-link,
+.command-site .command-nav-link:hover,
+.command-site .command-nav-link.is-active {
+  border-color: rgb(243 235 216 / 11%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+  color: #f3ebd8 !important;
+  backdrop-filter: blur(18px) saturate(135%);
+}
+.command-site .command-nav-link.is-active {
+  box-shadow: inset 0 1px rgb(243 235 216 / 12%), 0 8px 24px rgb(0 0 0 / 15%) !important;
+}
+.command-site .command-nav-link.is-active svg { color: #f3ebd8 !important; }
+.command-site .command-nav-active-indicator,
+.command-site .command-header-network i,
+.command-site .command-network i,
+.command-site .command-status-dot,
+.command-site .command-security-icon,
+.command-site .wallet-pip,
+.command-site .market-pip,
+.command-site .status-pip,
+.command-site .heading-live,
+.command-site .foot-pip {
+  background: #10b981 !important;
+  color: #10b981 !important;
+  box-shadow: 0 0 11px rgb(16 185 129 / 62%) !important;
+}
+.command-site .command-menu-button { color: #b8af9e !important; }
+.command-site .command-menu-button:hover { border-color: rgb(255 107 26 / 42%) !important; color: #ff6b1a !important; }
+.command-site .command-footer-links a,
+.command-site .command-footer-links a:hover { color: #b8af9e !important; }
+.command-site :is(.terminal-panel, .market-board, .stat-card, .home-market-feature,
+.home-readiness-panel, .home-kpi-card, .feature-stat, .market-stats, .content-card,
+.docs-toc, .policy-card, .safety-card, .portfolio-card, .home-candidate-table,
+.profile-card, .terms-document, .wallet-history-panel, .portfolio-chart-panel,
+.activity-feed-panel, .signal-card) {
+  border: 1px solid rgb(243 235 216 / 12%) !important;
+  border-top-color: rgb(243 235 216 / 23%) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(150deg, rgb(25 26 29 / 82%), rgb(13 15 18 / 78%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%), 0 16px 44px rgb(0 0 0 / 20%) !important;
+  backdrop-filter: blur(22px) saturate(135%);
+}
+.command-site .home-market-feature::after { display: none !important; }
+.command-site :is(.terminal-page h1, .terminal-page h2, .terminal-page h3,
+.home-command-heading h1, .home-command-heading h1 span, .terminal-page h1 span,
+.terminal-page h1 em, .home-command-heading h2, .market-board-heading h2,
+.asset-cell strong, .market-table th, .market-table td,
+.wl-launchpad h1, .wl-launchpad h2, .wl-launchpad h3,
+.wl-pool-token-name strong, .wl-pool-values b) { color: #f3ebd8 !important; }
+.command-site :is(.terminal-page p, .home-command-heading p, .home-market-foot,
+.home-readiness-panel, .home-market-source, .market-table small, .asset-cell small,
+.asset-cell code, .market-board-heading span, .terminal-page .eyebrow,
+.wl-hero-copy p, .wl-stage-intro p, .wl-pool-column header p,
+.wl-pool-token-name small, .wl-pool-values small, .wl-pool-notes,
+.wl-release-strip > div, .wl-devnet-certification-details,
+.wl-devnet-certification-top small) { color: #b8af9e !important; }
+.command-site :is(.primary-action, .primary-button, .refresh-button,
+.studio-create-button, .select-signal, .direction-tab.selected,
+.home-command-actions .primary-action, .wl-hero-primary, .wl-pool-primary) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(255 180 130 / 62%) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #ff8c42 0%, #ff6b1a 58%, #ec5a12 100%) !important;
+  color: #07080a !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), inset 0 -1px 0 rgb(145 47 0 / 24%), 0 8px 24px rgb(255 107 26 / 18%) !important;
+  transition: transform .18s ease, filter .18s ease, box-shadow .18s ease !important;
+}
+.command-site :is(.primary-action, .primary-button, .refresh-button,
+.studio-create-button, .select-signal, .home-command-actions .primary-action,
+.wl-hero-primary, .wl-pool-primary):hover:not(:disabled) {
+  filter: brightness(1.08) saturate(1.08);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), 0 11px 28px rgb(255 107 26 / 24%) !important;
+}
+.command-site .wallet-connect-control .connect-button {
+  border: 1px solid rgb(134 239 172 / 52%) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #22c55e 0%, #10b981 58%, #07956c 100%) !important;
+  color: #07110d !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), inset 0 -1px 0 rgb(3 83 59 / 28%), 0 8px 22px rgb(16 185 129 / 18%) !important;
+}
+.command-site .wallet-connect-control .connect-button:hover:not(:disabled) {
+  border-color: rgb(187 247 208 / 72%) !important;
+  background: linear-gradient(180deg, #39d970 0%, #16bd88 58%, #0b9c72 100%) !important;
+  color: #07110d !important;
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+.command-site :is(.outline-button, .home-outline-action, .command-trade-link,
+.control-segment, .direction-tabs, input, select, textarea, .market-search, .explorer-search,
+.wl-hero-secondary, .wl-directory-tabs button, .wl-directory-sort select,
+.wl-devnet-certification-actions a, .wl-pool-card-actions a) {
+  border-color: rgb(243 235 216 / 14%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+  color: #f3ebd8 !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%) !important;
+  backdrop-filter: blur(16px) saturate(125%);
+}
+.command-site :is(input, select, textarea)::placeholder { color: #b8af9e !important; }
+.command-site :is(.market-table thead, .market-table tbody tr:hover, .market-table td,
+.market-tabs button, .market-pagination, .selection-bar, .home-candidate-table-head,
+.home-candidate-table-row) {
+  border-color: rgb(243 235 216 / 9%) !important;
+  background: rgb(13 15 18 / 70%) !important;
+  color: #f3ebd8 !important;
+}
+.command-site .market-tabs button.selected,
+.command-site .wl-directory-tabs button.active {
+  border-color: rgb(255 107 26 / 52%) !important;
+  background: rgb(255 107 26 / 13%) !important;
+  color: #ff8c42 !important;
+}
+.command-site .market-tabs button.selected b { background: #ff6b1a !important; color: #07080a !important; }
+.command-site :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #ff8c42 !important;
+  outline-offset: 3px !important;
+}
+.command-site .site-main .wl-launchpad { color: #f3ebd8 !important; }
+.command-site .site-main .wl-launchpad :is(.wl-devnet-certifications, .wl-devnet-certification,
+.wl-hero-stats > div, .wl-pool-column, .wl-pool-card, .wl-king-card, .wl-release-strip) {
+  border-color: rgb(243 235 216 / 12%) !important;
+  border-top-color: rgb(243 235 216 / 22%) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(150deg, rgb(25 26 29 / 84%), rgb(13 15 18 / 78%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%), 0 14px 40px rgb(0 0 0 / 18%) !important;
+  backdrop-filter: blur(22px) saturate(135%);
+}
+.command-site .site-main .wl-launchpad .wl-devnet-certification { background: rgb(13 15 18 / 82%) !important; }
+.command-site .site-main .wl-launchpad .wl-pool-card { border-radius: 15px !important; }
+.command-site .site-main .wl-launchpad :is(.wl-hero-copy h1, .wl-hero-copy h1 span,
+.wl-devnet-certifications-heading h2, .wl-pool-column h2, .wl-king-main h2,
+.wl-devnet-certification-top strong, .wl-pool-token-name strong, .wl-pool-values b,
+.wl-stage-intro h1) { color: #f3ebd8 !important; }
+.command-site .site-main .wl-launchpad :is(.wl-hero-copy p, .wl-devnet-certifications-heading p,
+.wl-king-main p, .wl-pool-column header p, .wl-pool-token-name small,
+.wl-pool-values small, .wl-pool-notes, .wl-release-strip > div,
+.wl-devnet-certification-details, .wl-devnet-certification-top small,
+.wl-stage-intro p) { color: #b8af9e !important; }
+.command-site .site-main .wl-launchpad .wl-hero-copy h1 span,
+.command-site .site-main .wl-launchpad .wl-king-label,
+.command-site .site-main .wl-launchpad .wl-king-progress strong,
+.command-site .site-main .wl-launchpad .wl-king-bottom a,
+.command-site .site-main .wl-launchpad .wl-eyebrow i { color: #ff6b1a !important; }
+.command-site .site-main .wl-launchpad .wl-eyebrow i { background: #ff6b1a !important; box-shadow: 0 0 10px rgb(255 107 26 / 56%) !important; }
+.command-site .site-main .wl-launchpad .wl-pool-network.is-devnet {
+  border-color: rgb(243 235 216 / 15%) !important;
+  background: rgb(243 235 216 / 5%) !important;
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-launchpad .wl-devnet-pass {
+  border-color: rgb(16 185 129 / 34%) !important;
+  background: rgb(16 185 129 / 12%) !important;
+  color: #22c55e !important;
+}
+.command-site .site-main .wl-launchpad .wl-pool-state { background: rgb(243 235 216 / 7%) !important; color: #b8af9e !important; }
+.command-site .site-main .wl-launchpad .wl-pool-state.is-migrated,
+.command-site .site-main .wl-launchpad .wl-pool-column.tone-graduated > header > strong,
+.command-site :is(.positive, .wl-positive, .price-positive, .apy-positive, .gain) {
+  border-color: rgb(16 185 129 / 35%) !important;
+  background: rgb(16 185 129 / 12%) !important;
+  color: #22c55e !important;
+}
+.command-site .site-main .wl-launchpad .wl-pool-column > header > strong {
+  border-color: rgb(255 107 26 / 28%) !important;
+  background: rgb(255 107 26 / 10%) !important;
+  color: #ff8c42 !important;
+}
+.command-site .site-main .wl-launchpad .wl-pool-column.tone-graduated > header > strong {
+  border-color: rgb(16 185 129 / 35%) !important;
+  background: rgb(16 185 129 / 12%) !important;
+  color: #22c55e !important;
+}
+.command-site .site-main .wl-launchpad .wl-pool-primary { min-height: 42px !important; }
+.command-site .site-main .wl-launchpad .wl-progress-track span { background: linear-gradient(90deg, #ff6b1a, #ff8c42) !important; }
+.command-site .site-main .wl-launchpad .wl-toolbar input {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.command-site .site-main .wl-launchpad :is(.wl-devnet-certifications, .wl-pool-column, .wl-pool-card,
+.wl-king-card, .wl-release-strip, .wl-hero-stats > div) { overflow: hidden; }
+.command-site .site-main .wl-launchpad .wl-stage-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0 24px;
+}
+.command-site .site-main .wl-launchpad .wl-stage-intro h1 {
+  margin: 14px 0 7px;
+  font-size: clamp(32px, 4vw, 54px);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+}
+.command-site .site-main .wl-launchpad .wl-stage-intro h1 span { color: #ff8c42 !important; }
+.command-site .site-main .wl-launchpad .wl-stage-intro p { max-width: 650px; margin: 0; line-height: 1.6; }
+.command-site .site-main .wl-launchpad .wl-directory-controls,
+.command-site .site-main .wl-launchpad .wl-toolbar label {
+  border-color: rgb(243 235 216 / 12%) !important;
+  background: rgb(17 19 22 / 72%) !important;
+  backdrop-filter: blur(20px) saturate(130%);
+}
+.command-site .site-main .wl-launchpad .wl-toolbar input { color: #f3ebd8 !important; }
+.command-site .site-main .wl-launchpad .wl-launchpad-hero { align-items: start !important; }
+.command-site .command-scrim { background: rgb(7 8 10 / 72%) !important; backdrop-filter: blur(8px); }
+.command-site .command-brand-link img,
+.command-site .command-footer-brand img { filter: none !important; }
+@media (max-width: 760px) {
+  .command-site .site-main .wl-launchpad .wl-stage-intro { align-items: flex-start; flex-direction: column; }
+  .command-site .site-main .wl-launchpad .wl-stage-intro > a { align-self: flex-start; }
+}
+.command-site .wallet-picker,
+.command-site .wallet-menu-items {
+  border-color: rgb(243 235 216 / 14%) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(150deg, rgb(25 26 29 / 94%), rgb(13 15 18 / 96%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%), 0 24px 64px rgb(0 0 0 / 52%) !important;
+  color: #f3ebd8 !important;
+  backdrop-filter: blur(28px) saturate(145%);
+}
+.command-site .wallet-picker-heading,
+.command-site .wallet-picker-option small,
+.command-site .wallet-picker-note { color: #b8af9e !important; }
+.command-site .wallet-picker-option,
+.command-site .wallet-picker-heading button,
+.command-site .wallet-menu-items button {
+  border-color: rgb(243 235 216 / 11%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+  color: #f3ebd8 !important;
+}
+.command-site .wallet-picker-option:hover:not(:disabled),
+.command-site .wallet-menu-items button:hover {
+  border-color: rgb(255 107 26 / 42%) !important;
+  background: rgb(255 107 26 / 10%) !important;
+}
+.command-site .wallet-connected {
+  border-color: rgb(243 235 216 / 13%) !important;
+  border-top-color: rgb(243 235 216 / 22%) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(150deg, rgb(25 26 29 / 86%), rgb(13 15 18 / 82%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 6%) !important;
+  backdrop-filter: blur(18px) saturate(135%);
+}
+.command-site .wallet-name { color: #f3ebd8 !important; }
+.command-site .wallet-address { color: #b8af9e !important; }
