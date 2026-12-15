@@ -61,6 +61,10 @@
 .wl-mainnet-connect { margin-top:14px; padding:13px; border:1px solid #303c32; border-radius:8px; background:#0b100d; }
 .wl-mainnet-connect button,.wl-mainnet-tier button { min-height:38px; padding:8px 12px; border:1px solid #586f43; border-radius:6px; background:#1a2918; color:#d9f3c4; font-size:11px; cursor:pointer; }
 .wl-mainnet-connect button+button { margin-left:8px; }
+.wl-mainnet-mobile-wallets { margin-top:14px; padding-top:12px; border-top:1px solid #26352b; }
+.wl-mainnet-mobile-wallets>span { display:block; margin-bottom:9px; color:#94a18f; font:9px var(--terminal-mono,monospace); letter-spacing:.08em; }
+.wl-mainnet-mobile-wallets>div { display:flex; flex-wrap:wrap; gap:8px; }
+.wl-mainnet-mobile-wallets button+button { margin-left:0; }
 .wl-mainnet-muted { color:#9ba79d!important; }
 .wl-mainnet-error { color:#ffb4a8!important; font-size:11px; line-height:1.6; }
 .wl-mainnet-wallet-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; padding:10px 12px; border:1px solid #344631; border-radius:7px; background:#111a14; }
