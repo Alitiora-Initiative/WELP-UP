@@ -67,7 +67,7 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 
 Mainnet remains disabled until:
 
-1. The successful funded Blitz and Titan Devnet lifecycle records remain present and visible on `/coins` as `DEVNET · TEST ONLY` evidence.
+1. The successful funded Blitz and Titan Devnet lifecycle records remain present on `/devnet-evidence` as `DEVNET · TEST ONLY` evidence, separate from the live `/coins` directory.
 2. Both tiers' exact SDK builder checks, on-chain PoolConfig verification and funded token/pool trading, claims and API lifecycle receipts must remain valid.
 3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
 4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
