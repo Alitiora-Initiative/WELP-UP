@@ -174,7 +174,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         <div className="command-sidebar-bottom">
           <div className="command-security-card">
             <span className="command-security-icon"><ShieldCheck size={16} /></span>
-            <div><strong>Wallet-controlled</strong><small>Wallet signing is gated until the reviewed DBC release is ready.</small></div>
+            <div><strong>Wallet-controlled</strong><small>Only reviewed Mainnet PoolConfig setup is enabled. Token launches, swaps and fee claims remain disabled.</small></div>
           </div>
           <Link href="/system-status" className="command-sidebar-status">
             <span className="command-status-dot" /> Service status <ArrowUpRight size={13} />
