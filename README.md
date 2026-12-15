@@ -16,7 +16,8 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 | `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
 | `/launch` | Creator metadata workspace; Mainnet token and pool transactions are disabled in this release. |
-| `/rewards` | Mainnet Blitz/Titan PoolConfig initialization for the exact partner wallet; historical fee telemetry remains read-only. Token/pool creation and fee claims are disabled. |
+| `/rewards` | Creator/partner DBC fee telemetry; Mainnet fee claims remain disabled. The exact partner wallet can access the separate `/admin` setup route. |
+| `/admin` | Partner-wallet-gated Mainnet Blitz/Titan PoolConfig initialization only; this does not launch a token or enable swaps or claims. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |
@@ -62,7 +63,7 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/rewards` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/admin` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals; `/rewards` is the fee-telemetry page. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
 
 
 
@@ -83,7 +84,7 @@ Read the relevant script and release requirements before running an operator com
 
 ## Mainnet launch tiers
 
-The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/rewards` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
+The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/admin` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
 
 | Tier | Intended graduation FDV | Supply target | Initial FDV target |
 |---|---:|---|---:|
@@ -108,5 +109,7 @@ A displayed DBC migration flag is not proof that the resulting DAMM v2 position 
 ## Documentation
 
 Start with [ROADMAP.md](ROADMAP.md), [LIMITS.md](LIMITS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) and [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md).
+
+For creator acquisition, founding creator onboarding, outreach scripts, referral policy, revenue calculations and the prospect pipeline, see the [Growth and Commercial Operations documentation](docs/README.md#growth-and-commercial-operations).
 
 WELP UP is an early-stage software interface for interacting with public blockchain data. Token launches and digital assets are high-risk. This repository is not an investment offer, independent security audit or guarantee of protocol outcomes.
