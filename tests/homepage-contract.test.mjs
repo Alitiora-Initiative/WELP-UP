@@ -35,18 +35,24 @@ test('Devnet certification receipts live on their own page, separate from token 
   assert.ok(archive.includes('WELP Titan Devnet Stage 1'));
 });
 
-test('mobile wallet handoff supports Trust Wallet, Phantom and Solflare deep links', () => {
+test('mobile wallet handoff offers multiple official wallet deep links and in-app auto-connect', () => {
   const wallet = read('components/WalletConnectionControl.tsx');
   assert.match(wallet, /openInMobileWallet/);
   assert.match(wallet, /link\.trustwallet\.com\/open_url/);
   assert.match(wallet, /coin_id', '501'/);
-  assert.match(wallet, /phantom\.com\/ul\/browse/);
+  assert.match(wallet, /phantom\.app\/ul\/browse/);
   assert.match(wallet, /solflare\.com\/ul\/v1\/browse/);
-  assert.match(wallet, /encodeURIComponent\(currentUrl\)/);
-  assert.match(wallet, /encodeURIComponent\(appOrigin\)/);
+  assert.match(wallet, /link\.metamask\.io\/dapp/);
+  assert.match(wallet, /backpack\.app\/ul\/v1\/browse/);
+  assert.match(wallet, /encodeURIComponent\(appUrl\)/);
+  assert.match(wallet, /encodeURIComponent\(window\.location\.origin\)/);
+  assert.match(wallet, /welp_wallet_connect/);
+  assert.match(wallet, /connectionIntentAttempted/);
   assert.match(wallet, /Trust Wallet/);
   assert.match(wallet, /Phantom/);
   assert.match(wallet, /Solflare/);
+  assert.match(wallet, /MetaMask/);
+  assert.match(wallet, /Backpack/);
   const shellStyles = read('app/terminal.css');
   assert.match(shellStyles, /wallet-mobile-links/);
   assert.match(shellStyles, /min-height:44px/);
