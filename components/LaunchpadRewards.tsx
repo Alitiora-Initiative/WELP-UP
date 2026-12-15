@@ -194,7 +194,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Claims are currently available only for ungraduated DBC pools on Devnet and only to the on-chain creator or partner fee-claimer wallet. DAMM v2 LP fee collection and Mainnet claims remain disabled until their separate verification steps pass.</p>
+      <p className="wl-rewards-note">Creator and partner fee claims remain disabled in this Mainnet release. The matching partner wallet can initialize the separate Blitz/Titan PoolConfig; DAMM v2 LP fee collection remains separately gated.</p>
     </main>
   );
 }
