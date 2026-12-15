@@ -100,3 +100,12 @@ test('mobile wallet deep links return to the admin approval route and request co
   assert.match(component, /openInMobileWallet\('phantom'\)/);
   assert.match(component, /openInMobileWallet\('solflare'\)/);
 });
+
+test('Mainnet admin initializer discloses the exact fixed partner-owned profile before wallet approval', () => {
+  assert.match(component, /partner-owned PoolConfig/);
+  assert.match(component, /1,000,000,000 tokens, 6 decimals/);
+  assert.match(component, /99% starting fee falling to 1% over 3 minutes with exponential decay/);
+  assert.match(component, /Other creator wallets.*require a separate per-creator PoolConfig/);
+  assert.match(component, /Leftover token receiver/);
+  assert.match(component, /Mainnet creator launches remain disabled/);
+});
