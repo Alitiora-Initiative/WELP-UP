@@ -1,3 +1,5 @@
+import { getWalletAccountFeature } from '@wallet-standard/ui-features';
+
 export type MeteoraWalletAccount = {
   address: string;
   chains?: readonly string[];
