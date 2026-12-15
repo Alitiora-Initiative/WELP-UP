@@ -61,6 +61,10 @@
 .wl-mainnet-connect { margin-top:14px; padding:13px; border:1px solid #303c32; border-radius:8px; background:#0b100d; }
 .wl-mainnet-connect button,.wl-mainnet-tier button { min-height:38px; padding:8px 12px; border:1px solid #586f43; border-radius:6px; background:#1a2918; color:#d9f3c4; font-size:11px; cursor:pointer; }
 .wl-mainnet-connect button+button { margin-left:8px; }
+.wl-mainnet-mobile-wallets { margin-top:14px; padding-top:12px; border-top:1px solid #26352b; }
+.wl-mainnet-mobile-wallets>span { display:block; margin-bottom:9px; color:#94a18f; font:9px var(--terminal-mono,monospace); letter-spacing:.08em; }
+.wl-mainnet-mobile-wallets>div { display:flex; flex-wrap:wrap; gap:8px; }
+.wl-mainnet-mobile-wallets button+button { margin-left:0; }
 .wl-mainnet-muted { color:#9ba79d!important; }
 .wl-mainnet-error { color:#ffb4a8!important; font-size:11px; line-height:1.6; }
 .wl-mainnet-wallet-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0; padding:10px 12px; border:1px solid #344631; border-radius:7px; background:#111a14; }
@@ -89,3 +93,444 @@
 .wl-mainnet-safety { margin:12px 0 0; font-size:10px; }
 .wl-mainnet-admin button:disabled { opacity:.5; cursor:wait; }
 @media(max-width:680px) { .wl-mainnet-admin { padding:13px; } .wl-mainnet-admin-heading { flex-direction:column; } .wl-mainnet-tiers { grid-template-columns:1fr; } .wl-mainnet-tier-title { flex-direction:column; } .wl-mainnet-tier-title small { text-align:left; } }
+
+/* Stage 3 — separate fee ownership, readable balances and wallet approval states. */
+.wl-rewards-page {
+  width: min(100% - clamp(24px, 5vw, 64px), 1380px);
+  padding-top: clamp(26px, 3vw, 42px);
+}
+.wl-rewards-head {
+  align-items: flex-start;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #26352b;
+}
+.wl-rewards-eyebrow {
+  font-size: 10px;
+}
+.wl-rewards-head h1 {
+  font-size: clamp(34px, 4.2vw, 50px);
+  line-height: 1.05;
+}
+.wl-rewards-head p {
+  max-width: 760px;
+  margin-top: 11px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.wl-rewards-head > button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #40513c;
+  border-radius: 9px;
+  background: #111a13;
+  color: #d9e8d3;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.wl-rewards-head > button:hover:not(:disabled) {
+  border-color: #789354;
+  background: #172319;
+}
+.wl-rewards-summary {
+  gap: 11px;
+}
+.wl-rewards-summary > div {
+  min-width: 0;
+  min-height: 124px;
+  align-content: start;
+  gap: 9px;
+  padding: 17px;
+  border-color: #344137;
+  border-radius: 12px;
+  background: linear-gradient(150deg, #121a14, #0c120e);
+}
+.wl-rewards-summary small,
+.wl-reward-pool-row > div small {
+  color: #9aa99b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.wl-rewards-summary strong {
+  font-size: clamp(19px, 2vw, 25px);
+  line-height: 1.25;
+}
+.wl-rewards-summary span {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.wl-reward-actions {
+  gap: 12px;
+  margin-top: 14px;
+}
+.wl-reward-actions article {
+  min-width: 0;
+  padding: 18px;
+  border-color: #344137;
+  border-radius: 12px;
+  background: #0e1510;
+}
+.wl-reward-actions article > div {
+  font-size: 10px;
+}
+.wl-reward-actions h2 {
+  margin: 12px 0 8px;
+  font-size: 18px;
+}
+.wl-reward-actions article > p {
+  min-height: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.wl-reward-actions article > p + p {
+  margin-top: 13px;
+}
+.wl-claim-status {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px !important;
+  line-height: 1.55;
+}
+.wl-reward-pools {
+  margin-top: 15px;
+  padding: 18px;
+  border-color: #344137;
+  border-radius: 12px;
+}
+.wl-reward-section-head {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.wl-reward-section-head span {
+  font-size: 10px;
+}
+.wl-reward-section-head h2 {
+  font-size: 19px;
+}
+.wl-reward-section-head > small {
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: right;
+}
+.wl-reward-pool-row {
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(105px, .8fr)) minmax(190px, auto);
+  gap: 12px;
+  padding: 15px 0;
+}
+.wl-reward-pool-row > div:first-child strong {
+  font-size: 11px;
+}
+.wl-reward-pool-row > div:first-child small {
+  font-size: 10px;
+}
+.wl-reward-pool-row > div:not(:first-child) {
+  gap: 6px;
+}
+.wl-reward-pool-row b {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.wl-reward-pool-controls {
+  justify-content: flex-end;
+  gap: 7px;
+}
+.wl-reward-pool-controls button {
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+.wl-reward-pool-controls small {
+  font-size: 10px;
+  line-height: 1.45;
+}
+.wl-reward-pool-controls a {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #334236;
+  border-radius: 8px;
+}
+.wl-rewards-empty,
+.wl-rewards-error {
+  padding: 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.wl-rewards-note {
+  max-width: 900px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.wl-mainnet-admin {
+  margin: 18px 0;
+  padding: clamp(15px, 2vw, 22px);
+  border-color: #4b6040;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #121c15, #0c120e 76%);
+}
+.wl-mainnet-admin-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #2b392f;
+}
+.wl-mainnet-admin-heading > div:first-child > span {
+  font-size: 10px;
+}
+.wl-mainnet-admin-heading h2 {
+  font-size: clamp(21px, 2.3vw, 27px);
+  line-height: 1.2;
+}
+.wl-mainnet-admin-heading p,
+.wl-mainnet-connect p,
+.wl-mainnet-safety {
+  font-size: 12px;
+  line-height: 1.75;
+}
+.wl-mainnet-network-tag {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+.wl-mainnet-connect {
+  padding: 16px;
+  border-radius: 10px;
+}
+.wl-mainnet-connect button,
+.wl-mainnet-tier button {
+  min-height: 44px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.wl-mainnet-connect button:hover:not(:disabled),
+.wl-mainnet-tier button:hover:not(:disabled) {
+  border-color: #8ba76a;
+  background: #22331f;
+}
+.wl-mainnet-wallet-row {
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 9px;
+}
+.wl-mainnet-wallet-row > span:first-child {
+  font-size: 10px;
+}
+.wl-mainnet-wallet-row code,
+.wl-mainnet-connect code,
+.wl-mainnet-complete code {
+  font-size: 11px;
+}
+.wl-mainnet-match {
+  font-size: 10px;
+}
+.wl-mainnet-tiers {
+  gap: 12px;
+}
+.wl-mainnet-tier {
+  padding: 16px;
+  border-radius: 10px;
+}
+.wl-mainnet-tier-title {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.wl-mainnet-tier-title strong {
+  font-size: 19px;
+}
+.wl-mainnet-tier-title span,
+.wl-mainnet-tier-title small {
+  font-size: 11px;
+  line-height: 1.55;
+}
+.wl-mainnet-quote {
+  gap: 10px;
+}
+.wl-mainnet-quote > div {
+  align-items: flex-start;
+  padding-bottom: 9px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.wl-mainnet-quote > div span {
+  flex: 1 1 auto;
+}
+.wl-mainnet-quote > div strong {
+  flex: 0 0 auto;
+  font-size: 11px;
+  text-align: right;
+}
+.wl-mainnet-quote > p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.wl-mainnet-quote button {
+  min-height: 46px;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.wl-mainnet-quote .wl-mainnet-secondary {
+  margin-top: 0;
+}
+.wl-mainnet-complete {
+  gap: 10px;
+}
+.wl-mainnet-complete strong {
+  font-size: 10px;
+}
+.wl-mainnet-complete code {
+  padding: 8px;
+  border: 1px solid #29382d;
+  border-radius: 7px;
+  background: #080e0a;
+  overflow-wrap: anywhere;
+}
+.wl-mainnet-complete a {
+  font-size: 12px;
+}
+.wl-mainnet-message,
+.wl-mainnet-error {
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.wl-mainnet-safety {
+  margin-top: 14px;
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .wl-rewards-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wl-reward-pool-row {
+    grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(100px, .8fr));
+  }
+  .wl-reward-pool-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-top: 3px;
+  }
+}
+@media (max-width: 600px) {
+  .wl-rewards-page {
+    width: calc(100% - 24px);
+    padding-top: 24px;
+  }
+  .wl-rewards-head {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .wl-rewards-head > button {
+    align-self: flex-start;
+  }
+  .wl-rewards-summary {
+    gap: 8px;
+  }
+  .wl-rewards-summary > div {
+    min-height: 112px;
+    padding: 12px;
+  }
+  .wl-rewards-summary small {
+    font-size: 9px;
+  }
+  .wl-rewards-summary strong {
+    font-size: 18px;
+  }
+  .wl-rewards-summary span {
+    font-size: 10px;
+  }
+  .wl-reward-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wl-reward-actions article {
+    padding: 15px;
+  }
+  .wl-reward-pools {
+    padding: 13px;
+  }
+  .wl-reward-section-head {
+    flex-direction: column;
+  }
+  .wl-reward-section-head > small {
+    text-align: left;
+  }
+  .wl-reward-pool-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .wl-reward-pool-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .wl-reward-pool-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .wl-mainnet-admin {
+    padding: 13px;
+  }
+  .wl-mainnet-admin-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .wl-mainnet-tiers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wl-mainnet-tier {
+    padding: 13px;
+  }
+  .wl-mainnet-tier-title {
+    flex-direction: row;
+  }
+  .wl-mainnet-tier-title small {
+    text-align: right;
+  }
+  .wl-mainnet-quote > div {
+    gap: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .wl-rewards-page {
+    width: calc(100% - 20px);
+  }
+  .wl-rewards-summary > div {
+    padding: 10px;
+  }
+  .wl-rewards-summary strong {
+    font-size: 16px;
+  }
+  .wl-reward-pool-controls {
+    gap: 6px;
+  }
+  .wl-reward-pool-controls button {
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+  .wl-mainnet-tier-title {
+    flex-direction: column;
+  }
+  .wl-mainnet-tier-title small {
+    text-align: left;
+  }
+  .wl-mainnet-quote > div {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .wl-mainnet-quote > div strong {
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-rewards-page *,
+  .wl-rewards-page *::before,
+  .wl-rewards-page *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
