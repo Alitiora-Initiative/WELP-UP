@@ -1543,3 +1543,33 @@ h2 { margin: 0; font: 600 17px var(--display); letter-spacing: -.02em; }
   .command-site, .command-content, .command-main { min-width: 0; max-width: 100%; }
   .wl-launchpad { width: min(100% - 24px, 1280px); }
 }
+
+
+/* Global WELP icon interaction system: lime SVG icons stay green on hover, press and focus. */
+:where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room) svg {
+  color: #b9f36d;
+  transition: color 150ms ease, filter 150ms ease;
+}
+:where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room)
+:is(button, a, [role="button"]):hover:not(:disabled) {
+  border-color: #b9f36d;
+}
+:where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room)
+:is(button, a, [role="button"]):hover:not(:disabled) svg,
+:where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room)
+:is(button, a, [role="button"]):focus-visible svg,
+:where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room)
+:is(button, a, [role="button"]):active:not(:disabled) svg {
+  color: #d5ff8a !important;
+  filter: drop-shadow(0 0 5px rgb(185 243 109 / 48%));
+}
+:where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room)
+:is(button, a, [role="button"]):focus-visible {
+  outline: 2px solid #b9f36d;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.command-site, .app-shell, .wl-rewards-page, .wl-war-room) svg {
+    transition: none;
+  }
+}
