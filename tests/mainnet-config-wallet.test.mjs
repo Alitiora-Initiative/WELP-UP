@@ -59,6 +59,10 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /MAINNET_GENESIS_HASH/);
   assert.match(transactions, /getGenesisHash\(\)/);
   assert.match(transactions, /signMeteoraLegacyTransaction/);
+  assert.match(transactions, /signAndSendMeteoraTransaction/);
+  assert.match(transactions, /method === 'sign-and-send'/);
+  assert.match(transactions, /onChainTransaction\.transaction\.message\.serialize/);
+  assert.match(component, /solana:signAndSendTransaction/);
   assert.match(transactions, /verifySignatures\(true\)/);
   assert.match(transactions, /sendRawTransaction/);
   assert.match(transactions, /confirmTransaction/);
