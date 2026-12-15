@@ -85,24 +85,50 @@ test('pool creation fee is 0.01 SOL with the declared 90/10 partner/protocol spl
   );
 });
 
-test('DBC exponential fee schedule is 20% to approximately 1% over 120 one-slot periods', () => {
-  const { config } = buildWelpCurveConfig();
-  const fee = config.poolFees.baseFee;
-  assert.equal(fee.baseFeeMode, 1);
-  assert.equal(fee.firstFactor, 120);
-  assert.equal(fee.secondFactor.toString(), '1');
-  assert.equal(fee.thirdFactor.toString(), '246');
-  assert.equal(fee.cliffFeeNumerator.toString(), '200000000');
-  assert.equal(
-    calculateFeeSchedulerEndingBaseFeeBps(
-      Number(fee.cliffFeeNumerator.toString()),
-      fee.firstFactor,
-      Number(fee.secondFactor.toString()),
-      Number(fee.thirdFactor.toString()),
-      fee.baseFeeMode,
-    ),
-    100,
-    'the Meteora SDK terminal fee floors to 100 bps after 120 periods',
+test('Blitz and Titan support the creator-selected timestamp anti-sniper schedule', () => {
+  for (const tier of ['blitz', 'titan']) {
+    for (const decayMode of ['linear', 'exponential']) {
+      for (const durationSeconds of [60, 120, 180, 240, 300]) {
+        for (const endingFeeBps of [100, 150, 200, 1_500]) {
+          const built = buildWelpCurveConfig({
+            tier,
+            antiSniper: { durationSeconds, decayMode, endingFeeBps },
+          });
+          const fee = built.config.poolFees.baseFee;
+          assert.equal(built.config.activationType, 1, 'fee windows use timestamps');
+          assert.equal(fee.baseFeeMode, decayMode === 'linear' ? 0 : 1);
+          assert.equal(fee.firstFactor, durationSeconds);
+          assert.equal(fee.secondFactor.toString(), '1');
+          assert.equal(fee.cliffFeeNumerator.toString(), '990000000');
+          assert.equal(
+            calculateFeeSchedulerEndingBaseFeeBps(
+              Number(fee.cliffFeeNumerator.toString()),
+              fee.firstFactor,
+              Number(fee.secondFactor.toString()),
+              Number(fee.thirdFactor.toString()),
+              fee.baseFeeMode,
+            ),
+            endingFeeBps,
+            tier + ' ' + decayMode + ' ' + durationSeconds + 's must reach the requested ending fee',
+          );
+        }
+      }
+    }
+  }
+});
+
+test('anti-sniper selections reject durations outside 1–5 minutes and ending fees above 15%', () => {
+  assert.throws(
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 30, decayMode: 'linear', endingFeeBps: 100 } }),
+    /1 and 5 minutes/,
+  );
+  assert.throws(
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 1_501 } }),
+    /between 1% and 15%/,
+  );
+  assert.throws(
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'curve', endingFeeBps: 100 } }),
+    /Choose linear or exponential/,
   );
 });
 
