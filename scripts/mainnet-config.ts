@@ -203,7 +203,7 @@ async function planTier(tier: WelpLaunchTier): Promise<void> {
       estimatedFundingGapLamports: Math.max(0, totalLamports - payerBalanceLamports),
       estimatedFundingGapSol: formatSol(Math.max(0, totalLamports - payerBalanceLamports)),
       feeCurrency: 'SOL',
-      poolCreationFeeLamports: '10000000',
+      poolCreationFeeLamports: built.config.poolCreationFee.toString(),
       poolCreationFeePartnerLamports: built.poolCreationFeeSplit.partnerLamports,
       poolCreationFeeMeteoraLamports: built.poolCreationFeeSplit.meteoraLamports,
       dbcTradingFeeSplitOfGrossBps: {
