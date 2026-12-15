@@ -21,13 +21,16 @@ test('the homepage no longer imports the previous market dashboard', () => {
 });
 
 
-test('certified Devnet test tokens are visible on the homepage as well as the all-coins directory', () => {
+test('Devnet certification receipts live on their own page, separate from token discovery', () => {
   const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const evidence = read('components/LaunchpadDevnetEvidence.tsx');
+  const route = read('app/devnet-evidence/page.tsx');
   const archive = read('public/launchpad/devnet-certifications.json');
-  assert.ok(discovery.includes('devnet-certifications.json'));
-  assert.ok(discovery.includes('devnetCertifications.length'));
-  assert.ok(!discovery.includes('directory && devnetCertifications.length'));
-  assert.ok(discovery.includes('Verified Devnet launch tests'));
+  assert.doesNotMatch(discovery, /devnet-certifications|Verified Devnet launch tests/);
+  assert.match(evidence, /devnet-certifications.json/);
+  assert.match(evidence, /Stage 1 lifecycle evidence/);
+  assert.match(evidence, /DAMM v2 migration was build-checked but was not submitted/i);
+  assert.match(route, /LaunchpadDevnetEvidence/);
   assert.ok(archive.includes('WELP Blitz Devnet Stage 1'));
   assert.ok(archive.includes('WELP Titan Devnet Stage 1'));
 });
