@@ -304,12 +304,17 @@ export async function GET(
     const currentBlockTime = await launchpadRpc<number | null>('getBlockTime', [currentSlot]);
     const currentTimestamp = BigInt(currentBlockTime ?? Math.floor(Date.now() / 1000));
     const activationPoint = BigInt(pool.activationPoint);
+    const timestampBasedSchedule = snapshot.config.activationType === 1;
+    const currentFeePoint = timestampBasedSchedule ? currentTimestamp : BigInt(currentSlot);
     const feeWindow = calculateFeeWindow(
-      currentTimestamp,
+      currentFeePoint,
       activationPoint,
       snapshot.config.baseFee.numberOfPeriods,
       snapshot.config.baseFee.periodFrequency,
     );
+    const antiSniperSecondsRemaining = timestampBasedSchedule
+      ? feeWindow.secondsRemaining
+      : Math.ceil(feeWindow.secondsRemaining * 0.4);
     const elapsedPeriods = snapshot.config.baseFee.numberOfPeriods - feeWindow.periodsRemaining;
     const endingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
       Number(snapshot.config.baseFee.cliffFeeNumerator),
@@ -359,7 +364,7 @@ export async function GET(
         activationPoint: pool.activationPoint,
         antiSniperActive: !pool.migrated && feeWindow.active,
         antiSniperPeriodsRemaining: feeWindow.periodsRemaining,
-        antiSniperSecondsRemaining: feeWindow.secondsRemaining,
+        antiSniperSecondsRemaining,
         currentFeePercent,
         hasSwap: pool.hasSwap,
         creatorQuoteFeesSol: formatRawUnits(BigInt(creatorQuoteFees), 9),
