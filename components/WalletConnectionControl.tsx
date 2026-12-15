@@ -36,6 +36,8 @@ export function WalletConnectionControl() {
     && !wallet.chains.includes(ACTIVE_CHAIN),
   );
   const connect = useConnect(client);
+  const connectDispatch = connectDispatch;
+  const connectIsRunning = connectIsRunning;
   const disconnect = useDisconnect(client);
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -60,15 +62,15 @@ export function WalletConnectionControl() {
       clearWalletConnectIntent(url);
       return;
     }
-    if (connect.isRunning || connectionIntentAttempted.current) return;
+    if (connectIsRunning || connectionIntentAttempted.current) return;
 
     const matchingWallet = wallets.find((wallet) => walletIdFromName(wallet.name) === requested);
     if (!matchingWallet) return;
 
     connectionIntentAttempted.current = true;
     clearWalletConnectIntent(url);
-    connect.dispatch(matchingWallet);
-  }, [wallets, connected, connect.isRunning, connect.dispatch]);
+    connectDispatch(matchingWallet);
+  }, [wallets, connected, connectIsRunning, connectDispatch]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -123,7 +125,7 @@ export function WalletConnectionControl() {
 
   function connectWallet(wallet: (typeof wallets)[number]) {
     setPickerOpen(false);
-    connect.dispatch(wallet);
+    connectDispatch(wallet);
   }
 
   if (connected) {
@@ -139,8 +141,8 @@ export function WalletConnectionControl() {
           <button
             className="icon-button"
             type="button"
-            onClick={() => disconnect.dispatch()}
-            disabled={disconnect.isRunning}
+            onClick={() => disconnectDispatch()}
+            disabled={disconnectIsRunning}
             aria-label={`Disconnect ${connected.wallet.name}`}
             title="Disconnect wallet"
           >
@@ -159,13 +161,13 @@ export function WalletConnectionControl() {
           className="connect-button"
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
-          disabled={connect.isRunning}
+          disabled={connectIsRunning}
           aria-label="Choose a Solana wallet"
           aria-expanded={pickerOpen}
           aria-controls="welp-wallet-picker"
         >
           <Wallet size={15} />
-          {connect.isRunning ? 'Connecting…' : 'Connect wallet'}
+          {connectIsRunning ? 'Connecting…' : 'Connect wallet'}
           <ChevronDown size={13} />
         </button>
         {pickerOpen ? (
@@ -184,7 +186,7 @@ export function WalletConnectionControl() {
                     key={wallet.name}
                     type="button"
                     onClick={() => connectWallet(wallet)}
-                    disabled={connect.isRunning}
+                    disabled={connectIsRunning}
                   >
                     {wallet.icon.startsWith('data:image/') ? (
                       // Wallet Standard only exposes data-image icons here.
