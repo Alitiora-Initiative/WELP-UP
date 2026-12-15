@@ -253,7 +253,7 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>This creates only the Meteora PoolConfig account for a tier. It does not launch a token or create a trading pool. Token launches, swaps, and fee claims remain disabled.</p>
+          <p>This admin-only transaction creates one partner-owned PoolConfig; it does not launch a token or enable Mainnet launches, swaps, or fee claims. The current setup profile is fixed at 1,000,000,000 tokens, 6 decimals, and a 99% starting fee falling to 1% over 3 minutes with exponential decay. The partner wallet receives leftover tokens. Other creator wallets, Blitz supply/decimal choices, or custom anti-sniper settings require a separate per-creator PoolConfig.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
@@ -321,6 +321,11 @@ export function MainnetConfigApproval() {
                     </div>
                   ) : draft ? (
                     <div className="wl-mainnet-quote">
+                      <div><span>Token supply</span><strong>1,000,000,000</strong></div>
+                      <div><span>Base-token decimals</span><strong>6</strong></div>
+                      <div><span>Anti-sniper schedule</span><strong>99% → 1% · 3 min · exponential</strong></div>
+                      <div><span>Leftover token receiver</span><strong>{short(draft.payer)}</strong></div>
+                      <div><span>Post-migration LP allocation</span><strong>50% partner-locked / 50% creator-locked</strong></div>
                       <div><span>PoolConfig rent</span><strong>{draft.rentSol} SOL</strong></div>
                       <div><span>Network transaction fee</span><strong>{draft.transactionFeeSol} SOL</strong></div>
                       <div><span>Total debit now</span><strong>{draft.totalDebitSol} SOL</strong></div>
@@ -354,7 +359,7 @@ export function MainnetConfigApproval() {
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
-      <p className="wl-mainnet-safety">Every tier is a separate transaction. The wallet must match the configured fee-claimer address. WELP simulates first, then opens the wallet approval screen, and verifies the PoolConfig after confirmation. Rejecting the wallet request sends nothing.</p>
+      <p className="wl-mainnet-safety">Every tier is a separate transaction. This admin config is only compatible with launches whose creator/leftover receiver is the WELP partner wallet; other creators or custom Blitz supply, decimals, or anti-sniper settings need their own PoolConfig. Mainnet creator launches remain disabled. WELP simulates first, then opens the wallet approval screen, and verifies the PoolConfig after confirmation. Rejecting the wallet request sends nothing.</p>
     </section>
   );
 }
