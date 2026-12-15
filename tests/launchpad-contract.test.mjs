@@ -222,8 +222,8 @@ test('WELP revenue model keeps the 0.01 SOL pool fee and separate partner creati
   assert.match(transactions, /claimType: 'creator' \| 'partner' \| 'partner_creation'/);
   assert.match(pools, /poolCreationFeeRaw: snapshot\.config\.poolCreationFeeRaw\.toString\(\)/);
   assert.match(rewards, /Claim WELP launch fee/);
-  assert.match(rewards, /Configured WELP share \/ pool/);
-  assert.match(docs, /0\.01 SOL pool-creation fee/);
+  assert.match(rewards, /CONFIGURED WELP SHARE \/ POOL/);
+  assert.match(docs, /0\.01 SOL per pool creation/);
   assert.match(docs, /0\.009 SOL/);
   assert.match(docs, /0\.001 SOL/);
   assert.match(docs, /40% of gross fees to creator and 40% to partner/);
