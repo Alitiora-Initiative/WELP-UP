@@ -83,7 +83,6 @@ export function MainnetConfigApproval() {
   const mobileAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
-  const isTrustWalletConnected = connected?.wallet.name.toLowerCase().includes('trust') ?? false;
   const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
 
   useEffect(() => () => {
@@ -164,7 +163,7 @@ export function MainnetConfigApproval() {
 
   async function prepare(tier: MainnetConfigTier) {
     if (!session || !walletMatches) {
-      setError('Connect the Trust Wallet with the exact WELP fee-claimer address before preparing a Mainnet transaction.');
+      setError('Connect a supported Solana Mainnet wallet with the exact WELP fee-claimer address before preparing a Mainnet transaction.');
       return;
     }
     setError('');
@@ -184,11 +183,11 @@ export function MainnetConfigApproval() {
         setMessage(result.tier.toUpperCase() + ' already has a matching verified Mainnet PoolConfig. No SOL was spent.');
       } else if (result.status === 'insufficient_funds') {
         setMessage(
-          'Trust Wallet needs ' + result.quote.fundingGapSol +
+          'Your wallet needs ' + result.quote.fundingGapSol +
           ' SOL more. The live cost is ' + result.quote.totalDebitSol +
           ' SOL (rent ' + result.quote.rentSol +
           ' SOL + transaction fee ' + result.quote.transactionFeeSol +
-          ' SOL). Fund the same Trust Wallet, then prepare a fresh transaction.',
+          ' SOL). Fund the connected wallet, then prepare a fresh transaction.',
         );
       } else {
         draftRef.current[tier] = result.draft;
@@ -247,7 +246,7 @@ export function MainnetConfigApproval() {
 
       {!session ? (
         <div className="wl-mainnet-connect">
-          <p>Connect the Trust Wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
+          <p>Connect the wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
           {wallets.length ? wallets.map((wallet) => (
             <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connect.isRunning}>
               {connect.isRunning ? 'Connecting…' : 'Connect ' + wallet.name}
@@ -315,7 +314,7 @@ export function MainnetConfigApproval() {
                       <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
                       <p>The separate 0.01 SOL token-pool creation fee is not charged during this PoolConfig initialization; it is charged only when a creator creates a token pool. No priority fee is added.</p>
                       <button type="button" onClick={() => void submit(item.tier)} disabled={Boolean(busy) || !walletMatches}>
-                        {isBusy ? 'Waiting for Trust Wallet…' : 'Open Trust Wallet to review & confirm'}
+                        {isBusy ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
                       </button>
                       <button className="wl-mainnet-secondary" type="button" onClick={() => {
                         discardWelpMainnetConfigDraft(draft);
@@ -337,7 +336,7 @@ export function MainnetConfigApproval() {
       )}
 
       {isTrustWalletConnected && walletMatches ? (
-        <p className="wl-mainnet-message" role="status">Trust Wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
+        <p className="wl-mainnet-message" role="status">Your wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
