@@ -38,9 +38,9 @@ export const WELP_LAUNCH_TIERS = Object.freeze({
 });
 
 export const WELP_CURVE_TARGETS = Object.freeze({
-  poolCreationFeeLamports: '1000000',
-  partnerPoolCreationFeeLamports: '900000',
-  meteoraPoolCreationFeeLamports: '100000',
+  poolCreationFeeLamports: '10000000',
+  partnerPoolCreationFeeLamports: '9000000',
+  meteoraPoolCreationFeeLamports: '1000000',
   startFeeBps: 2_000,
   endFeeBps: 100,
   feePeriods: 120,
@@ -61,8 +61,8 @@ export type BuildWelpCurveConfigOptions = {
   tier?: WelpLaunchTier;
   totalTokenSupply?: number;
   tokenDecimals?: WelpTokenDecimals;
-  /** Existing certified Devnet configs may use 0.01 SOL; new configs default to Meteora's 0.001 SOL minimum. */
-  poolCreationFeeSol?: 0.001 | 0.01;
+  /** WELP's per-pool launch fee is 0.01 SOL. */
+  poolCreationFeeSol?: 0.01;
 };
 
 /**
@@ -78,7 +78,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
 
   const totalTokenSupply = options.totalTokenSupply ?? 1_000_000_000;
   const tokenDecimals = options.tokenDecimals ?? TokenDecimal.SIX;
-  const poolCreationFeeSol = options.poolCreationFeeSol ?? 0.001;
+  const poolCreationFeeSol = options.poolCreationFeeSol ?? 0.01;
 
   if (!Number.isSafeInteger(totalTokenSupply) || totalTokenSupply <= 0) {
     throw new RangeError('Token supply must be a positive whole-token amount.');
@@ -89,8 +89,8 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   if (tier === 'titan' && totalTokenSupply !== 1_000_000_000) {
     throw new RangeError('Titan requires exactly 1,000,000,000 tokens.');
   }
-  if (poolCreationFeeSol !== 0.001 && poolCreationFeeSol !== 0.01) {
-    throw new RangeError('WELP supports the 0.001 SOL launch fee for new configs and 0.01 SOL only for legacy Devnet config verification.');
+  if (poolCreationFeeSol !== 0.01) {
+    throw new RangeError('WELP uses a fixed 0.01 SOL pool-creation fee.');
   }
   if (!ALLOWED_DECIMALS.has(tokenDecimals)) {
     throw new RangeError('Meteora DBC supports base-token decimals 6, 7, 8 or 9; SOL quote decimals stay at 9.');
@@ -249,8 +249,8 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     totalTokenSupply,
     tokenDecimals,
     poolCreationFeeSplit: {
-      partnerLamports: poolCreationFeeSol === 0.001 ? '900000' : '9000000',
-      meteoraLamports: poolCreationFeeSol === 0.001 ? '100000' : '1000000',
+      partnerLamports: WELP_CURVE_TARGETS.partnerPoolCreationFeeLamports,
+      meteoraLamports: WELP_CURVE_TARGETS.meteoraPoolCreationFeeLamports,
     },
   };
 }
