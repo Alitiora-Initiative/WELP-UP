@@ -61,6 +61,7 @@ export function MainnetConfigApproval() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [connectionError, setConnectionError] = useState('');
+  const trustAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
   const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
@@ -80,15 +81,62 @@ export function MainnetConfigApproval() {
     }
   }, [walletMatches]);
 
+  // The Trust Wallet deep link returns to this page with a one-time connection
+  // intent. Once its in-app Solana provider is discovered, ask for wallet approval.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const returnUrl = new URL(window.location.href);
+    const shouldConnectTrustWallet = returnUrl.searchParams.get('welp_wallet_connect') === 'trust';
+
+    if (trustAutoConnectAttempted.current && connected?.wallet.name.toLowerCase().includes('trust')) {
+      setMessage('Trust Wallet is connected. Return to this card to prepare Blitz and review its transaction.');
+      return;
+    }
+
+    if (!shouldConnectTrustWallet) return;
+
+    if (connected) {
+      returnUrl.searchParams.delete('welp_wallet_connect');
+      window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
+      trustAutoConnectAttempted.current = true;
+
+      if (connected.wallet.name.toLowerCase().includes('trust')) {
+        setMessage('Trust Wallet is connected. Return to this card to prepare Blitz and review its transaction.');
+      } else {
+        setConnectionError('A different wallet is already connected. Disconnect it before connecting Trust Wallet.');
+      }
+      return;
+    }
+
+    if (connect.isRunning || trustAutoConnectAttempted.current) return;
+
+    const trustWallet = wallets.find((wallet) => wallet.name.toLowerCase().includes('trust'));
+    if (!trustWallet) {
+      setMessage('WELP-UP opened in Trust Wallet. Waiting for its Solana wallet provider to become available…');
+      return;
+    }
+
+    trustAutoConnectAttempted.current = true;
+    returnUrl.searchParams.delete('welp_wallet_connect');
+    window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
+    setConnectionError('');
+    setMessage('Connection request sent to Trust Wallet. Approve the connection request in Trust Wallet, then return here.');
+    connect.dispatch(trustWallet);
+  }, [wallets, connected, connect.isRunning, connect.dispatch]);
+
   function connectWallet(wallet: (typeof wallets)[number]) {
     setConnectionError('');
     connect.dispatch(wallet);
   }
 
   function openInTrustWallet() {
+    const returnUrl = new URL(window.location.href);
+    returnUrl.searchParams.set('welp_wallet_connect', 'trust');
+
     const deepLink = new URL('https://link.trustwallet.com/open_url');
     deepLink.searchParams.set('coin_id', '501');
-    deepLink.searchParams.set('url', window.location.href);
+    deepLink.searchParams.set('url', returnUrl.toString());
     window.location.assign(deepLink.toString());
   }
 
