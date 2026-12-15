@@ -13,7 +13,7 @@ import {
   type WelpConfigReceipt,
   type WelpPoolReceipt,
 } from '@/lib/launchpad/browser-transactions';
-import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds } from '@/lib/launchpad/meteora-config';
 
@@ -81,11 +81,11 @@ export function LaunchpadCreateCoin() {
 
   function walletSession() {
     if (!connected) throw new Error('Connect your Solana Devnet wallet before creating a PoolConfig or DBC pool.');
-    return {
-      wallet: connected.wallet as unknown as MeteoraWallet,
-      account: connected.account as unknown as MeteoraWalletAccount,
-      chain: ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
-    };
+    return createMeteoraWalletSession(
+      connected.wallet,
+      connected.account,
+      ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
+    );
   }
 
   async function initializeLaunchConfig() {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  createMeteoraWalletSession,
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
   signAndSendMeteoraTransaction,
@@ -231,4 +232,53 @@ test('Mainnet config capability refuses sign-and-send when the account does not 
   }, chain);
   assert.equal(capability.supported, false);
   assert.equal(capability.method, null);
+});
+
+
+test('Kit wallet adapter resolves account-scoped Wallet Standard feature implementations', () => {
+  const uiAccount = {
+    address: account.address,
+    chains: [chain],
+    features: ['solana:signTransaction'],
+  };
+  const signFeature = {
+    version: '1.0.0',
+    supportedTransactionVersions: ['legacy'],
+    signTransaction: async () => [{ signedTransaction: Uint8Array.of(1, 2, 3) }],
+  };
+  const uiWallet = { chains: [chain], features: ['solana:signTransaction'] };
+
+  const session = createMeteoraWalletSession(
+    uiWallet,
+    uiAccount,
+    chain,
+    (receivedAccount, featureName) => {
+      assert.equal(receivedAccount, uiAccount);
+      assert.equal(featureName, 'solana:signTransaction');
+      return signFeature;
+    },
+  );
+
+  assert.equal(session.account, uiAccount);
+  assert.deepEqual(session.wallet.chains, [chain]);
+  assert.equal(session.wallet.features['solana:signTransaction'], signFeature);
+  assert.equal(getMeteoraWalletSignCapability(session.wallet, session.account, chain).method, 'sign');
+});
+
+test('Kit wallet adapter reports account feature resolution failure without pretending the feature is absent', () => {
+  const uiAccount = {
+    address: account.address,
+    chains: [chain],
+    features: ['solana:signAndSendTransaction'],
+  };
+  const session = createMeteoraWalletSession(
+    { chains: [chain], features: ['solana:signAndSendTransaction'] },
+    uiAccount,
+    chain,
+    () => { throw new Error('Wallet Standard feature lookup failed'); },
+  );
+
+  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, chain);
+  assert.equal(capability.supported, false);
+  assert.match(capability.reason, /advertises Solana sign-and-send.*could not resolve/);
 });

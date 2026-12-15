@@ -1,3 +1,5 @@
+import { getWalletAccountFeature } from '@wallet-standard/ui-features';
+
 export type MeteoraWalletAccount = {
   address: string;
   chains?: readonly string[];
@@ -48,7 +50,20 @@ export type MeteoraSignTransactionFeature = {
 export type MeteoraWallet = {
   chains: readonly string[];
   features: Record<string, unknown>;
+  /** Account features WELP could not resolve through Wallet Standard. */
+  featureResolutionErrors?: readonly string[];
 };
+
+export type MeteoraWalletSession = {
+  wallet: MeteoraWallet;
+  account: MeteoraWalletAccount;
+  chain: string;
+};
+
+type WalletAccountFeatureResolver = (
+  account: MeteoraWalletAccount,
+  featureName: string,
+) => unknown;
 
 export type MeteoraWalletCapability = {
   supported: boolean;
@@ -63,6 +78,50 @@ export type MeteoraWalletSignCapability = MeteoraWalletCapability & {
 
 const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
 const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
+
+/**
+ * Adapt the account returned by @solana/kit-plugin-wallet to WELP's
+ * transaction helpers. Kit exposes wallet/account feature names as arrays;
+ * the feature implementations themselves must be resolved from the account
+ * handle using Wallet Standard's getWalletAccountFeature().
+ *
+ * Keep the original account handle: Wallet Standard uses it to look up the
+ * owning wallet and its account-scoped feature implementation.
+ */
+export function createMeteoraWalletSession(
+  wallet: { chains: readonly string[] },
+  account: MeteoraWalletAccount,
+  chain: string,
+  resolveFeature: WalletAccountFeatureResolver = (uiAccount, featureName) =>
+    getWalletAccountFeature(
+      uiAccount as Parameters<typeof getWalletAccountFeature>[0],
+      featureName as Parameters<typeof getWalletAccountFeature>[1],
+    ),
+): MeteoraWalletSession {
+  const features: Record<string, unknown> = {};
+  const featureResolutionErrors: string[] = [];
+
+  for (const featureName of [SIGN_TRANSACTION_FEATURE, SIGN_AND_SEND_FEATURE]) {
+    if (!account.features?.includes(featureName)) continue;
+    try {
+      features[featureName] = resolveFeature(account, featureName);
+    } catch {
+      // Fail closed, but keep a diagnostic distinction between an unsupported
+      // feature and a Wallet Standard feature that could not be resolved.
+      featureResolutionErrors.push(featureName);
+    }
+  }
+
+  return {
+    wallet: {
+      chains: wallet.chains,
+      features,
+      featureResolutionErrors,
+    },
+    account,
+    chain,
+  };
+}
 
 export function getMeteoraWalletSignCapability(
   wallet: MeteoraWallet | null | undefined,
@@ -113,13 +172,19 @@ export function getMeteoraWalletSignCapability(
     };
   }
 
+  if (wallet.featureResolutionErrors?.includes(SIGN_TRANSACTION_FEATURE)) {
+    return unsupported('The connected account advertises Solana signing, but WELP could not resolve its Wallet Standard sign-transaction implementation.');
+  }
+  if (wallet.featureResolutionErrors?.includes(SIGN_AND_SEND_FEATURE)) {
+    return unsupported('The connected account advertises Solana sign-and-send, but WELP could not resolve its Wallet Standard transaction implementation.');
+  }
   if (signFeature && typeof signFeature.signTransaction === 'function') {
     return unsupported('This wallet does not advertise legacy transaction signing for the selected account.');
   }
   if (sendFeature && typeof sendFeature.signAndSendTransaction === 'function') {
     return unsupported('This wallet does not advertise legacy sign-and-send support for the selected account.');
   }
-  return unsupported('This wallet exposes neither Solana sign-transaction nor sign-and-send transaction support.');
+  return unsupported('This connected account exposes neither Solana sign-transaction nor sign-and-send transaction support.');
 }
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -157,7 +222,10 @@ export function getMeteoraWalletCapability(
 
   const feature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
   if (!feature || typeof feature.signAndSendTransaction !== 'function') {
-    return { ...base, supported: false, reason: 'This wallet does not expose the Solana sign-and-send transaction feature.' };
+    const reason = wallet.featureResolutionErrors?.includes(SIGN_AND_SEND_FEATURE)
+      ? 'The connected account advertises Solana sign-and-send, but WELP could not resolve its Wallet Standard transaction implementation.'
+      : 'This connected account does not expose the Solana sign-and-send transaction feature.';
+    return { ...base, supported: false, reason };
   }
   if (!feature.supportedTransactionVersions?.includes('legacy')) {
     return { ...base, supported: false, reason: 'This wallet does not advertise legacy transaction support required by the Meteora DBC SDK.' };

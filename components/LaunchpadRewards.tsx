@@ -7,7 +7,7 @@ import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
-import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 type PoolFee = {
@@ -71,11 +71,13 @@ export function LaunchpadRewards() {
   const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string } | null>(null);
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const walletAddress = connected?.account.address ?? '';
-  const walletSession = connected ? {
-    wallet: connected.wallet as unknown as MeteoraWallet,
-    account: connected.account as unknown as MeteoraWalletAccount,
-    chain: ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
-  } : null;
+  const walletSession = connected
+    ? createMeteoraWalletSession(
+        connected.wallet,
+        connected.account,
+        ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
+      )
+    : null;
 
   const refresh = useCallback(async () => {
     if (Date.now() < nextRefreshAllowedAt) return;

@@ -11,7 +11,7 @@ import {
   type MainnetConfigReceipt,
   type MainnetConfigTier,
 } from '@/lib/launchpad/mainnet-config-transactions';
-import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import { connectWalletWithTimeout } from '@/lib/client/wallet-connect';
 import {
   MAINNET_DBC_CONFIG,
@@ -24,11 +24,7 @@ const TIERS: Array<{ tier: MainnetConfigTier; name: string; initialFdv: string; 
   { tier: 'titan', name: 'Titan', initialFdv: '28 SOL', graduationFdv: '85 SOL', threshold: '30.995538807 SOL', configuredAddress: MAINNET_TITAN_DBC_CONFIG },
 ];
 
-type ConnectedSession = {
-  wallet: MeteoraWallet;
-  account: MeteoraWalletAccount;
-  chain: string;
-};
+type ConnectedSession = NonNullable<ReturnType<typeof createMeteoraWalletSession>>;
 
 type CompletedTier = {
   configAddress: string;
@@ -75,11 +71,9 @@ export function MainnetConfigApproval() {
   const connectIsRunning = connect.isRunning;
   const disconnect = useDisconnect(mainnetClient);
   const walletAddress = connected?.account.address ?? '';
-  const session: ConnectedSession | null = connected ? {
-    wallet: connected.wallet as unknown as MeteoraWallet,
-    account: connected.account as unknown as MeteoraWalletAccount,
-    chain: 'solana:mainnet',
-  } : null;
+  const session: ConnectedSession | null = connected
+    ? createMeteoraWalletSession(connected.wallet, connected.account, 'solana:mainnet')
+    : null;
   const [drafts, setDrafts] = useState<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
   const draftRef = useRef<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
   const [completed, setCompleted] = useState<Partial<Record<MainnetConfigTier, CompletedTier>>>({});
