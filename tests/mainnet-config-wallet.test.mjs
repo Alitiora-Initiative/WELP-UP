@@ -59,8 +59,8 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(component, /solana:signTransaction/);
   assert.match(component, /link\.trustwallet\.com\/open_url/);
   assert.match(component, /openInMobileWallet/);
-  assert.match(component, /link\\.metamask\\.io\\/dapp/);
-  assert.match(component, /backpack\\.app\\/ul\\/v1\\/browse/);
+  assert.ok(component.includes('https://link.metamask.io/dapp/'));
+  assert.ok(component.includes('https://backpack.app/ul/v1/browse/'));
   assert.match(component, /PoolConfig rent/);
   assert.match(component, /Network transaction fee/);
   assert.match(component, /Total debit now/);
