@@ -226,9 +226,6 @@ export function MainnetConfigApproval() {
           {connectIsRunning && trustAutoConnectAttempted.current ? (
             <p className="wl-mainnet-message" role="status">Approve the connection request in Trust Wallet, then return here.</p>
           ) : null}
-          {isTrustWalletConnected && walletMatches ? (
-            <p className="wl-mainnet-message" role="status">Trust Wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
-          ) : null}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
             <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
           ) : null}
@@ -294,6 +291,9 @@ export function MainnetConfigApproval() {
         </>
       )}
 
+      {isTrustWalletConnected && walletMatches ? (
+        <p className="wl-mainnet-message" role="status">Trust Wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
+      ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
       <p className="wl-mainnet-safety">Every tier is a separate transaction. The wallet must match the configured fee-claimer address. WELP simulates first, then opens the wallet approval screen, and verifies the PoolConfig after confirmation. Rejecting the wallet request sends nothing.</p>
