@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  ComputeBudgetProgram,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+} from '@solana/web3.js';
+import { validateMainnetConfigRpcRequest } from '../lib/server/mainnet-config-rpc-policy.ts';
+
+const PARTNER = Keypair.generate();
+const CONFIG = Keypair.generate();
+const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
+const WRAPPED_SOL = new PublicKey('So11111111111111111111111111111111111111112');
+const EVENT_AUTHORITY = PublicKey.findProgramAddressSync(
+  [Buffer.from('__event_authority')],
+  DBC_PROGRAM,
+)[0];
+const CREATE_CONFIG2 = Buffer.from([9, 202, 24, 203, 143, 212, 252, 81]);
+
+function makeTransaction({ signedByPartner = false, mutateInstruction } = {}) {
+  const createConfig = new TransactionInstruction({
+    programId: DBC_PROGRAM,
+    keys: [
+      { pubkey: CONFIG.publicKey, isSigner: true, isWritable: true },
+      { pubkey: PARTNER.publicKey, isSigner: false, isWritable: false },
+      { pubkey: PARTNER.publicKey, isSigner: false, isWritable: false },
+      { pubkey: WRAPPED_SOL, isSigner: false, isWritable: false },
+      { pubkey: PARTNER.publicKey, isSigner: true, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false },
+      { pubkey: DBC_PROGRAM, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.concat([CREATE_CONFIG2, Buffer.from([0])]),
+  });
+  const transaction = new Transaction({
+    feePayer: PARTNER.publicKey,
+    recentBlockhash: SystemProgram.programId.toBase58(),
+  });
+  transaction.add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
+    mutateInstruction ? mutateInstruction(createConfig) : createConfig,
+  );
+  transaction.partialSign(CONFIG);
+  if (signedByPartner) transaction.partialSign(PARTNER);
+  return transaction;
+}
+
+function encode(transaction) {
+  return transaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  }).toString('base64');
+}
+
+function validate(method, params) {
+  return validateMainnetConfigRpcRequest(
+    method,
+    params,
+    PARTNER.publicKey.toBase58(),
+    DBC_PROGRAM.toBase58(),
+  );
+}
+
+test('only a partially signed exact create_config2 transaction can be simulated', () => {
+  const transaction = makeTransaction();
+  assert.equal(validate('simulateTransaction', [encode(transaction)]), null);
+});
+
+test('only a fully signed exact create_config2 transaction can be submitted', () => {
+  const transaction = makeTransaction({ signedByPartner: true });
+  assert.equal(validate('sendTransaction', [encode(transaction), {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  }]), null);
+});
+
+test('transaction relay rejects DBC swaps, claims, migrations and unrelated instructions', () => {
+  const wrongDiscriminator = makeTransaction({
+    mutateInstruction: (instruction) => new TransactionInstruction({
+      ...instruction,
+      data: Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]),
+    }),
+  });
+  assert.match(validate('simulateTransaction', [encode(wrongDiscriminator)]), /create_config2/);
+
+  const extraInstruction = makeTransaction();
+  extraInstruction.add(SystemProgram.transfer({
+    fromPubkey: PARTNER.publicKey,
+    toPubkey: Keypair.generate().publicKey,
+    lamports: 1,
+  }));
+  // The added instruction changes the transaction message, so create fresh
+  // signatures to keep this test focused on the instruction allowlist.
+  extraInstruction.partialSign(PARTNER);
+  assert.match(validate('sendTransaction', [encode(extraInstruction)]), /single create_config2/);
+});
+
+test('transaction relay rejects altered fee claimer, leftover receiver, quote mint and program accounts', () => {
+  const wrongFeeClaimer = makeTransaction({
+    mutateInstruction: (ix) => {
+      ix.keys[1].pubkey = Keypair.generate().publicKey;
+      return ix;
+    },
+  });
+  assert.match(validate('simulateTransaction', [encode(wrongFeeClaimer)]), /account list or permissions/);
+
+  const wrongLeftoverReceiver = makeTransaction({
+    mutateInstruction: (ix) => {
+      ix.keys[2].pubkey = Keypair.generate().publicKey;
+      return ix;
+    },
+  });
+  assert.match(validate('simulateTransaction', [encode(wrongLeftoverReceiver)]), /account list or permissions/);
+
+  const wrongQuoteMint = makeTransaction({
+    mutateInstruction: (ix) => {
+      ix.keys[3].pubkey = Keypair.generate().publicKey;
+      return ix;
+    },
+  });
+  assert.match(validate('simulateTransaction', [encode(wrongQuoteMint)]), /account list or permissions/);
+
+  const wrongEventAuthority = makeTransaction({
+    mutateInstruction: (ix) => {
+      ix.keys[6].pubkey = Keypair.generate().publicKey;
+      return ix;
+    },
+  });
+  assert.match(validate('simulateTransaction', [encode(wrongEventAuthority)]), /account list or permissions/);
+});
+
+test('transaction relay rejects priority fees, altered compute limits and unsafe send options', () => {
+  const wrongComputeLimit = makeTransaction();
+  wrongComputeLimit.instructions[0] = ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 });
+  wrongComputeLimit.partialSign(CONFIG);
+  assert.match(validate('simulateTransaction', [encode(wrongComputeLimit)]), /fixed 1,000,000-unit/);
+
+  const priorityFee = makeTransaction();
+  priorityFee.instructions.unshift(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }));
+  priorityFee.partialSign(CONFIG);
+  assert.match(validate('simulateTransaction', [encode(priorityFee)]), /single create_config2/);
+
+  const transaction = makeTransaction({ signedByPartner: true });
+  const encoded = encode(transaction);
+  assert.match(validate('sendTransaction', [encoded, { skipPreflight: true }]), /preflight enabled/);
+  assert.match(validate('sendTransaction', [encoded, { maxRetries: 9 }]), /three retries/);
+});
+
+test('the read proxy restricts partner balance and the exact two PoolConfig filters', () => {
+  const address = PARTNER.publicKey.toBase58();
+  assert.equal(validate('getBalance', [address]), null);
+  assert.match(validate('getBalance', [Keypair.generate().publicKey.toBase58()]), /partner wallet balance/);
+
+  const filters = [
+    { dataSize: 500 },
+    { memcmp: { offset: 40, bytes: address, encoding: 'base58' } },
+  ];
+  assert.equal(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), { filters }]), null);
+  assert.match(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
+    filters: [{ memcmp: { offset: 40, bytes: Keypair.generate().publicKey.toBase58() } }],
+  }]), /account-size and partner/);
+  assert.match(validate('getProgramAccounts', [Keypair.generate().publicKey.toBase58(), { filters }]), /partner-owned Meteora/);
+});
