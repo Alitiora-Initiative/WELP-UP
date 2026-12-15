@@ -36,9 +36,11 @@ export function WalletConnectionControl() {
     && !wallet.chains.includes(ACTIVE_CHAIN),
   );
   const connect = useConnect(client);
-  const connectDispatch = connectDispatch;
-  const connectIsRunning = connectIsRunning;
+  const connectDispatch = connect.dispatch;
+  const connectIsRunning = connect.isRunning;
   const disconnect = useDisconnect(client);
+  const disconnectDispatch = disconnect.dispatch;
+  const disconnectIsRunning = disconnect.isRunning;
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const connectionIntentAttempted = useRef(false);
