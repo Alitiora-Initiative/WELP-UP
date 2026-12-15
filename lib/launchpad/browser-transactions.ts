@@ -188,7 +188,7 @@ export function assertConfigMatchesSelection(
   }
   const expected = buildWelpCurveConfig({
     ...input,
-    poolCreationFeeSol: Number(actualPoolCreationFeeLamports) / 1_000_000_000,
+    poolCreationFeeSol: actualPoolCreationFeeLamports === 1_000_000n ? 0.001 : 0.01,
   }).config;
   const expectedSupply = expected.tokenSupply;
   if (!expectedSupply) throw new Error('The SDK did not provide fixed-supply parameters.');
