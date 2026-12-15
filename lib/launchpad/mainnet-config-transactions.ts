@@ -111,7 +111,7 @@ function explorerUrl(signature: string): string {
 
 function assertMainnetPartnerWallet(session: WelpWalletSession): PublicKey {
   if (session.chain !== 'solana:mainnet') {
-    throw new Error('Connect your Trust Wallet to Solana Mainnet before preparing this transaction.');
+    throw new Error('Connect a Solana Mainnet wallet before preparing this transaction.');
   }
   if (session.account.address !== PARTNER_FEE_CLAIMER) {
     throw new Error('The connected wallet must exactly match the WELP partner fee-claimer address: ' + PARTNER_FEE_CLAIMER);
@@ -370,7 +370,7 @@ export async function submitWelpMainnetConfig(
     }
     const payerSignature = signedTransaction.signatures.find((entry) => entry.publicKey.equals(payer));
     if (!payerSignature?.signature) {
-      throw new Error('The Trust Wallet payer signature is missing. Nothing was broadcast.');
+      throw new Error('The connected wallet payer signature is missing. Nothing was broadcast.');
     }
 
     signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
