@@ -228,7 +228,8 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
   ) {
     throw new Error('The SDK config does not match the requested decimal, 1% DAMM v2 fee, zero migration fee and QuoteToken profile.');
   }
-  if (config.poolCreationFee.toString() !== WELP_CURVE_TARGETS.poolCreationFeeLamports) {
+  const expectedPoolCreationFeeLamports = new Decimal(poolCreationFeeSol).mul(1_000_000_000).toFixed(0);
+  if (config.poolCreationFee.toString() !== expectedPoolCreationFeeLamports) {
     throw new Error('The SDK did not encode the selected WELP pool-creation fee.');
   }
   if (
