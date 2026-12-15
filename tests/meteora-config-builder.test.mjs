@@ -97,8 +97,9 @@ test('Blitz and Titan support the creator-selected timestamp anti-sniper schedul
           const fee = built.config.poolFees.baseFee;
           assert.equal(built.config.activationType, 1, 'fee windows use timestamps');
           assert.equal(fee.baseFeeMode, decayMode === 'linear' ? 0 : 1);
-          assert.equal(fee.firstFactor, durationSeconds);
-          assert.equal(fee.secondFactor.toString(), '1');
+          assert.equal(fee.firstFactor, built.antiSniper.numberOfPeriods);
+          assert.equal(fee.secondFactor.toString(), String(built.antiSniper.periodFrequencySeconds));
+          assert.equal(fee.firstFactor * Number(fee.secondFactor.toString()), durationSeconds);
           assert.equal(fee.cliffFeeNumerator.toString(), '990000000');
           const actualEndingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
             Number(fee.cliffFeeNumerator.toString()),
