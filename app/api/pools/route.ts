@@ -52,6 +52,7 @@ type PoolResponse = {
   configAddress: string;
   launchTier: WelpLaunchTier;
   partnerFeeClaimer: string;
+  poolCreationFeeRaw: string;
   creator: string;
   baseMint: string;
   tokenName: string | null;
@@ -308,6 +309,7 @@ export async function GET() {
         configAddress: snapshot.address,
         launchTier: snapshot.tier,
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
+        poolCreationFeeRaw: snapshot.config.poolCreationFeeRaw.toString(),
         creator: pool.creator,
         baseMint: pool.baseMint,
         tokenName: dasMetadata?.name ?? certifiedMetadata?.name ?? null,
