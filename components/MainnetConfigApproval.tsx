@@ -223,7 +223,7 @@ export function MainnetConfigApproval() {
               <button type="button" onClick={openInTrustWallet}>Open WELP-UP in Trust Wallet</button>
             </>
           )}
-          {connectIsRunning && trustAutoConnectAttempted.current ? (
+          {connectIsRunning ? (
             <p className="wl-mainnet-message" role="status">Approve the connection request in Trust Wallet, then return here.</p>
           ) : null}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
