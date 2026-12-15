@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
@@ -89,6 +89,14 @@ type PoolFeed = {
   graduated?: Pool[];
   updatedAt?: string;
 };
+
+function rpcRetryDelayMs(value: string | null): number {
+  if (!value?.trim()) return 60_000;
+  const seconds = Number(value.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60_000;
+}
 
 function shortAddress(value: string) {
   return value.length > 15 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
@@ -276,12 +284,14 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [refreshedAt, setRefreshedAt] = useState('');
+  const nextRefreshAllowedAt = useRef(0);
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
 
   const refresh = useCallback(async () => {
+    if (Date.now() < nextRefreshAllowedAt.current) return;
     try {
-      const response = await fetch('/api/pools', { cache: 'no-store' });
+      const response = await fetch('/api/pools', { cache: 'default' });
       const body = await response.text();
       let data: PoolFeed;
       try {
@@ -289,26 +299,31 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
         if (!parsed || typeof parsed !== 'object') throw new Error('Invalid pool feed');
         data = parsed as PoolFeed;
       } catch {
-        data = {
-          state: 'rpc_unavailable',
-          error: 'The live pool feed returned incomplete data. Try refreshing.',
-          total: 0,
-          new: [],
-          graduating: [],
-          graduated: [],
-        };
+        throw new Error(`The live pool feed returned invalid data (HTTP ${response.status}).`);
       }
+      if (!response.ok) {
+        if (response.status === 429 || response.status >= 500) {
+          const cooldown = Math.max(60_000, rpcRetryDelayMs(response.headers.get('Retry-After')));
+          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setError('Solana RPC is busy. Keeping the last verified pool data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
+        } else {
+          setError(data.error || 'On-chain DBC pool data is unavailable.');
+        }
+        return;
+      }
+      nextRefreshAllowedAt.current = 0;
       setFeed(data);
-      setError(response.ok && data.state !== 'rpc_unavailable' || data.state === 'not_configured'
-        ? ''
-        : (data.error || 'On-chain DBC pool data is unavailable.'));
+      setError(data.state === 'rpc_unavailable'
+        ? (data.error || 'On-chain DBC pool data is unavailable.')
+        : '');
       setRefreshedAt(new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
       }));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not refresh Solana pool state.');
+      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setError(caught instanceof Error ? caught.message : 'Could not refresh Solana pool state. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
@@ -316,9 +331,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
 
   useEffect(() => {
     const initial = window.setTimeout(() => { void refresh(); }, 0);
-    const timer = window.setInterval(() => { void refresh(); }, 15_000);
+    const timer = window.setInterval(() => {
+      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+    }, 60_000);
     const visible = () => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState === 'visible' && Date.now() >= nextRefreshAllowedAt.current) void refresh();
     };
     document.addEventListener('visibilitychange', visible);
     return () => {
