@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
-import { executeWelpSwap, claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
+import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
 import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
@@ -43,8 +43,8 @@ type Detail = {
     progressPercent: string;
     activationPoint: string;
     antiSniperActive: boolean;
-    antiSniperSlotsRemaining: number;
-    antiSniperSecondsEstimate: number;
+    antiSniperPeriodsRemaining: number;
+    antiSniperSecondsRemaining: number;
     currentFeePercent: string | null;
     hasSwap: boolean;
     creatorQuoteFeesSol: string;
@@ -74,6 +74,14 @@ function amount(value: string | undefined) {
   if (value === undefined) return '—';
   const number = Number(value);
   return Number.isFinite(number) ? number.toLocaleString('en-US', { maximumFractionDigits: 6 }) : value;
+}
+
+function retryDelayMs(value: string | null): number {
+  if (!value?.trim()) return 60_000;
+  const seconds = Number(value.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60_000;
 }
 
 function CandleChart({ candles }: { candles: Candle[] }) {
@@ -128,14 +136,10 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const [error, setError] = useState('');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const connected = useConnectedWallet(client);
-  const [tradeSide, setTradeSide] = useState<'buy' | 'sell'>('buy');
-  const [tradeAmount, setTradeAmount] = useState('0.01');
-  const [tradeBusy, setTradeBusy] = useState(false);
-  const [tradeError, setTradeError] = useState('');
-  const [tradeReceipt, setTradeReceipt] = useState<{ signature: string; explorerUrl: string } | null>(null);
   const [claimBusy, setClaimBusy] = useState<'creator' | 'partner' | null>(null);
   const [claimError, setClaimError] = useState('');
   const [claimReceipt, setClaimReceipt] = useState<{ type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
+  const nextRefreshAllowedAt = useRef(0);
 
   async function copyMint() {
     try {
@@ -152,31 +156,6 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
     account: connected.account as unknown as MeteoraWalletAccount,
     chain: ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
   } : null;
-
-  async function submitTrade() {
-    setTradeError('');
-    setTradeReceipt(null);
-    if (!walletSession || !pool || !detail?.config) {
-      setTradeError('Connect a supported Solana Devnet wallet to trade.');
-      return;
-    }
-    setTradeBusy(true);
-    try {
-      const receipt = await executeWelpSwap(walletSession, {
-        poolAddress: pool.poolAddress,
-        configAddress: detail.config.address,
-        side: tradeSide,
-        amount: tradeAmount,
-        tokenDecimals: detail.config.tokenDecimals,
-      });
-      setTradeReceipt(receipt);
-      await refresh();
-    } catch (caught) {
-      setTradeError(caught instanceof Error ? caught.message : 'The trade could not be submitted.');
-    } finally {
-      setTradeBusy(false);
-    }
-  }
 
   async function submitClaim(claimType: 'creator' | 'partner') {
     setClaimError('');
@@ -201,13 +180,34 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   }
 
   const refresh = useCallback(async () => {
+    if (Date.now() < nextRefreshAllowedAt.current) return;
     try {
-      const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'no-store' });
-      const data = await response.json() as Detail;
+      const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'default' });
+      const responseText = await response.text();
+      let data: Detail;
+      try {
+        if (!responseText.trim()) throw new Error('empty response');
+        data = JSON.parse(responseText) as Detail;
+      } catch {
+        throw new Error(`Pool telemetry returned an invalid response (HTTP ${response.status}).`);
+      }
+      if (!response.ok) {
+        if (response.status === 429 || response.status >= 500) {
+          const retryAfter = response.headers.get('Retry-After');
+          const cooldown = Math.max(60_000, retryDelayMs(retryAfter));
+          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setError('Solana RPC is busy. Keeping the last verified data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
+        } else {
+          setError(data.error || 'Pool telemetry is unavailable.');
+        }
+        return;
+      }
+      nextRefreshAllowedAt.current = 0;
       setDetail(data);
-      setError(response.ok ? '' : (data.error || 'Pool telemetry is unavailable.'));
+      setError('');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry.');
+      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
@@ -215,7 +215,11 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    // Token details parse multiple RPC accounts and recent transactions.
+    // Poll once per minute, and honour server Retry-After cooldowns after HTTP 429.
+    const interval = window.setInterval(() => {
+      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+    }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
 
@@ -266,24 +270,20 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                   </>
                 ) : (
                   <>
-                    <strong>Devnet wallet trading is available</strong>
-                    <p>Buy with SOL or sell this token through Meteora DBC. The app obtains Meteora’s swap quote and minimum output, simulates the transaction, then asks your connected wallet to sign and submit it.</p>
-                    {connected ? <span className="wl-connected-label">Connected {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a wallet in the top navigation first.</span>}
-                    <div className="wl-trade-controls">
+                    <strong>Mainnet token trading is disabled</strong>
+                    <p>This release only allows the WELP partner wallet to initialize the shared Blitz and Titan PoolConfig accounts. Token creation, trading-pool creation, buys, sells, and fee claims are not enabled.</p>
+                    {connected ? <span className="wl-connected-label">Mainnet wallet connected: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
+                    <div className="wl-trade-controls" aria-disabled="true">
                       <div className="wl-trade-side">
-                        <button type="button" className={tradeSide === 'buy' ? 'is-active' : ''} onClick={() => { setTradeSide('buy'); setTradeAmount('0.01'); }}>Buy</button>
-                        <button type="button" className={tradeSide === 'sell' ? 'is-active' : ''} onClick={() => { setTradeSide('sell'); setTradeAmount('1'); }}>Sell</button>
+                        <button type="button" disabled>Buy</button>
+                        <button type="button" disabled>Sell</button>
                       </div>
-                      <label>{tradeSide === 'buy' ? 'Amount (SOL)' : 'Amount (tokens)'}
-                        <input value={tradeAmount} onChange={(event) => setTradeAmount(event.target.value)} inputMode="decimal" placeholder={tradeSide === 'buy' ? '0.01' : '1000'} />
+                      <label>Trading unavailable
+                        <input value="Disabled on Mainnet" readOnly disabled />
                       </label>
-                      <button type="button" className="wl-trade-submit" disabled={!connected || tradeBusy || !tradeAmount.trim()} onClick={() => void submitTrade()}>
-                        {tradeBusy ? 'Simulating and submitting…' : tradeSide === 'buy' ? 'Buy with SOL' : 'Sell for SOL'}
-                      </button>
+                      <button type="button" className="wl-trade-submit" disabled>Mainnet trading disabled</button>
                     </div>
-                    <small className="wl-trading-disclaimer">Devnet only · 1% maximum slippage guard · no automatic first buy · no Mainnet trading.</small>
-                    {tradeError ? <div className="wl-war-error" role="alert">{tradeError}</div> : null}
-                    {tradeReceipt ? <div className="wl-transaction-receipt">Trade confirmed. <a href={tradeReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
+                    <small className="wl-trading-disclaimer">Mainnet configuration setup only · no token or trading transactions.</small>
                   </>
                 )}
                 <Link href="/safety">Review wallet and transaction safety <ExternalLink size={13} /></Link>
@@ -291,7 +291,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
             </aside>
           </section>
 
-          {!migrated && pool.antiSniperActive ? <section className="wl-anti-sniper-banner"><Clock3 size={16} /><div><strong>Anti-sniper fee window active</strong><span>Current scheduled fee: {pool.currentFeePercent ?? '—'}% · {pool.antiSniperSlotsRemaining} slots remain (approximately {Math.ceil(pool.antiSniperSecondsEstimate)} seconds at 0.4 seconds per slot). Slot count is authoritative; seconds are an estimate.</span></div></section> : null}
+          {!migrated && pool.antiSniperActive ? <section className="wl-anti-sniper-banner"><Clock3 size={16} /><div><strong>Anti-sniper fee window active</strong><span>Current scheduled fee: {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods remain ({Math.ceil(pool.antiSniperSecondsRemaining)} seconds on the timestamp-based schedule).</span></div></section> : null}
           <section className="wl-war-progress-panel">
             <div className="wl-war-panel-head"><div><span>GRADUATION TRACKER</span><h2>{migrated ? 'Curve migrated to DAMM v2' : 'Bonding curve progress'}</h2></div><strong>{migrated ? '100%' : pool.progressPercent + '%'}</strong></div>
             <div className="wl-war-progress-track"><span style={{ width: (migrated ? 100 : Math.min(100, pool.progressBps / 100)) + '%' }} /></div>
@@ -338,12 +338,13 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 <div><span>Protocol accrued</span><strong>{amount(pool.protocolQuoteFeesSol)} SOL</strong></div>
                 <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
               </div>
-              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Claims are only supported before migration; DAMM v2 LP fee collection is a separate release gate.</p>
+              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Fee claims are disabled on Mainnet in this release; DAMM v2 LP fee collection is a separate release gate.</p>
+              <p className="wl-audit-note">Mainnet fee claims are disabled in this release.</p>
               <div className="wl-claim-controls">
-                <button type="button" disabled={!connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
+                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
                   {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
                 </button>
-                <button type="button" disabled={!connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
+                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
                   {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
                 </button>
               </div>
