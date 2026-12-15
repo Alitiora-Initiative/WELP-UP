@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
@@ -76,6 +76,14 @@ function amount(value: string | undefined) {
   return Number.isFinite(number) ? number.toLocaleString('en-US', { maximumFractionDigits: 6 }) : value;
 }
 
+function retryDelayMs(value: string | null): number {
+  if (!value?.trim()) return 60_000;
+  const seconds = Number(value.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60_000;
+}
+
 function CandleChart({ candles }: { candles: Candle[] }) {
   const points = useMemo(() => {
     const rows = candles.filter((candle) =>
@@ -131,6 +139,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const [claimBusy, setClaimBusy] = useState<'creator' | 'partner' | null>(null);
   const [claimError, setClaimError] = useState('');
   const [claimReceipt, setClaimReceipt] = useState<{ type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
+  const nextRefreshAllowedAt = useRef(0);
 
   async function copyMint() {
     try {
@@ -171,6 +180,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   }
 
   const refresh = useCallback(async () => {
+    if (Date.now() < nextRefreshAllowedAt.current) return;
     try {
       const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'default' });
       const responseText = await response.text();
@@ -182,18 +192,22 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
         throw new Error(`Pool telemetry returned an invalid response (HTTP ${response.status}).`);
       }
       if (!response.ok) {
-        if (response.status === 429) {
+        if (response.status === 429 || response.status >= 500) {
           const retryAfter = response.headers.get('Retry-After');
-          setError('Solana RPC is busy. Please retry in ' + (retryAfter ? retryAfter + ' second(s).' : 'a short while.'));
+          const cooldown = Math.max(60_000, retryDelayMs(retryAfter));
+          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setError('Solana RPC is busy. Keeping the last verified data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
         } else {
           setError(data.error || 'Pool telemetry is unavailable.');
         }
         return;
       }
+      nextRefreshAllowedAt.current = 0;
       setDetail(data);
       setError('');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry.');
+      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
@@ -201,9 +215,11 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    // Token details parse multiple RPC accounts and recent transactions. A
-    // slower refresh interval avoids exhausting shared/public RPC limits.
-    const interval = window.setInterval(() => { void refresh(); }, 45_000);
+    // Token details parse multiple RPC accounts and recent transactions.
+    // Poll once per minute, and honour server Retry-After cooldowns after HTTP 429.
+    const interval = window.setInterval(() => {
+      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+    }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
 
