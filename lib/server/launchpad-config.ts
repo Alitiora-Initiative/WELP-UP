@@ -2,10 +2,11 @@ import 'server-only';
 
 import { Buffer } from 'node:buffer';
 import {
+  calculateFeeSchedulerEndingBaseFeeBps,
   getMigrationBaseToken,
   getMigrationThresholdPrice,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { WELP_CURVE_TARGETS, WELP_LAUNCH_TIERS, buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
+import { WELP_CURVE_TARGETS, WELP_LAUNCH_TIERS, buildWelpCurveConfig, type WelpAntiSniperSettings } from '@/lib/launchpad/meteora-config';
 import { calculateMarketCapQuote, priceFromSqrtPriceQ64 } from '@/lib/launchpad-economics';
 import {
   decodeBase58,
@@ -127,6 +128,44 @@ export function calculateConfiguredCurveMarketCaps(config: MeteoraDbcPoolConfig)
   };
 }
 
+function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSniperSettings | null {
+  if (config.activationType !== 1) return null;
+  const mode = config.baseFee.mode === 0
+    ? 'linear'
+    : config.baseFee.mode === 1
+      ? 'exponential'
+      : null;
+  if (!mode) return null;
+  if (config.baseFee.cliffFeeNumerator % 100_000n !== 0n) return null;
+  const startingFeeBps = Number(config.baseFee.cliffFeeNumerator / 100_000n);
+  const periodFrequencySeconds = Number(config.baseFee.periodFrequency);
+  const durationSeconds = config.baseFee.numberOfPeriods * periodFrequencySeconds;
+  if (
+    startingFeeBps !== WELP_CURVE_TARGETS.antiSniperStartingFeeBps
+    || periodFrequencySeconds !== WELP_CURVE_TARGETS.antiSniperPeriodFrequencySeconds
+    || ![60, 120, 180, 240, 300].includes(durationSeconds)
+  ) return null;
+
+  const endingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+    Number(config.baseFee.cliffFeeNumerator),
+    config.baseFee.numberOfPeriods,
+    periodFrequencySeconds,
+    Number(config.baseFee.reductionFactor),
+    config.baseFee.mode,
+  );
+  if (
+    !Number.isSafeInteger(endingFeeBps)
+    || endingFeeBps < WELP_CURVE_TARGETS.antiSniperMinEndingFeeBps
+    || endingFeeBps > WELP_CURVE_TARGETS.antiSniperMaxEndingFeeBps
+  ) return null;
+
+  return {
+    durationSeconds: durationSeconds as WelpAntiSniperSettings['durationSeconds'],
+    decayMode: mode,
+    endingFeeBps,
+  };
+}
+
 function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTier): string[] {
   try {
     const totalTokenSupply = getConfiguredWholeTokenSupply(config);
@@ -134,10 +173,15 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
       return ['The PoolConfig must contain a positive whole-token fixed supply so its mint authority can be permanently revoked.'];
     }
 
+    const antiSniper = getDecodedAntiSniperSettings(config);
+    if (!antiSniper) {
+      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 15%.'];
+    }
     const sdk = buildWelpCurveConfig({
       tier,
       totalTokenSupply,
       tokenDecimals: config.tokenDecimals as 6 | 7 | 8 | 9,
+      antiSniper,
       poolCreationFeeSol: 0.01,
     }).config;
     const sdkTokenSupply = sdk.tokenSupply;
@@ -190,7 +234,8 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
     }
 
     if (
-      config.baseFee.cliffFeeNumerator !== BigInt(sdk.poolFees.baseFee.cliffFeeNumerator.toString())
+      config.baseFee.mode !== sdk.poolFees.baseFee.baseFeeMode
+      || config.baseFee.cliffFeeNumerator !== BigInt(sdk.poolFees.baseFee.cliffFeeNumerator.toString())
       || config.baseFee.periodFrequency !== BigInt(sdk.poolFees.baseFee.secondFactor.toString())
       || config.baseFee.reductionFactor !== BigInt(sdk.poolFees.baseFee.thirdFactor.toString())
       || config.baseFee.numberOfPeriods !== sdk.poolFees.baseFee.firstFactor
@@ -316,7 +361,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
       unsupported.push('The PoolConfig graduation FDV does not match the ' + profile.migrationMarketCapSol + ' SOL ' + tier.toUpperCase() + ' target within 1 basis point.');
     }
     if (config.collectFeeMode !== 0) unsupported.push('The PoolConfig does not collect DBC fees exclusively in the quote token.');
-    if (config.activationType !== 0) unsupported.push('The PoolConfig anti-sniper schedule is not slot-activated.');
+    if (config.activationType !== 1) unsupported.push('The PoolConfig anti-sniper schedule is not timestamp-activated.');
     if (!decimalsAllowed) unsupported.push('Meteora DBC supports base-token decimals 6, 7, 8 or 9 only.');
     if (config.tokenType !== 0) unsupported.push('The PoolConfig base token is not standard SPL Token.');
     if (config.quoteTokenFlag !== 0) unsupported.push('The configured WSOL quote mint is not using the standard SPL Token program.');
@@ -346,19 +391,9 @@ async function getLaunchpadConfigSnapshotAtAddress(
     if (config.poolCreationFeeRaw !== 10_000_000n) {
       unsupported.push('The PoolConfig pool-creation fee must be exactly 0.01 SOL for WELP.');
     }
-    if (
-      config.baseFee.mode !== 1
-      || config.baseFee.cliffFeeNumerator !== 200_000_000n
-      || config.baseFee.numberOfPeriods !== WELP_CURVE_TARGETS.feePeriods
-      || config.baseFee.periodFrequency !== 1n
-      || config.baseFee.reductionFactor !== BigInt(buildWelpCurveConfig({
-        tier,
-        totalTokenSupply: getConfiguredWholeTokenSupply(config) ?? 1_000_000_000,
-        tokenDecimals: (decimalsAllowed ? config.tokenDecimals : 6) as 6 | 7 | 8 | 9,
-      }).config.poolFees.baseFee.thirdFactor.toString())
-      || config.baseFee.dynamicFeeInitialized !== 0
-    ) {
-      unsupported.push('The PoolConfig exponential schedule must match the Meteora SDK 20% start, 120 one-slot periods, 1% target and disabled volatility fee.');
+    const decodedAntiSniper = getDecodedAntiSniperSettings(config);
+    if (!decodedAntiSniper || config.baseFee.dynamicFeeInitialized !== 0) {
+      unsupported.push('The PoolConfig must use the approved 99% timestamp-based anti-sniper schedule with a 1%–15% ending fee and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(profile.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig quote-reserve threshold is not the exact SDK-derived ' + profile.migrationQuoteThresholdLamports + ' lamports for the ' + tier.toUpperCase() + ' FDV pair.');
