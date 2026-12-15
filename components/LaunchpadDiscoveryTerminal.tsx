@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
@@ -284,12 +284,12 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [refreshedAt, setRefreshedAt] = useState('');
-  const nextRefreshAllowedAt = useRef(0);
+  const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
 
   const refresh = useCallback(async () => {
-    if (Date.now() < nextRefreshAllowedAt.current) return;
+    if (Date.now() < nextRefreshAllowedAt) return;
     try {
       const response = await fetch('/api/pools', { cache: 'default' });
       const body = await response.text();
@@ -304,14 +304,14 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       if (!response.ok) {
         if (response.status === 429 || response.status >= 500) {
           const cooldown = Math.max(60_000, rpcRetryDelayMs(response.headers.get('Retry-After')));
-          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setNextRefreshAllowedAt(Date.now() + cooldown);
           setError('Solana RPC is busy. Keeping the last verified pool data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
         } else {
           setError(data.error || 'On-chain DBC pool data is unavailable.');
         }
         return;
       }
-      nextRefreshAllowedAt.current = 0;
+      setNextRefreshAllowedAt(0);
       setFeed(data);
       setError(data.state === 'rpc_unavailable'
         ? (data.error || 'On-chain DBC pool data is unavailable.')
@@ -322,20 +322,20 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
         second: '2-digit',
       }));
     } catch (caught) {
-      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setNextRefreshAllowedAt(Date.now() + 60_000);
       setError(caught instanceof Error ? caught.message : 'Could not refresh Solana pool state. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [nextRefreshAllowedAt]);
 
   useEffect(() => {
     const initial = window.setTimeout(() => { void refresh(); }, 0);
     const timer = window.setInterval(() => {
-      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+      if (Date.now() >= nextRefreshAllowedAt) void refresh();
     }, 60_000);
     const visible = () => {
-      if (document.visibilityState === 'visible' && Date.now() >= nextRefreshAllowedAt.current) void refresh();
+      if (document.visibilityState === 'visible' && Date.now() >= nextRefreshAllowedAt) void refresh();
     };
     document.addEventListener('visibilitychange', visible);
     return () => {
