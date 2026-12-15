@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { calculateFeeSchedulerEndingBaseFeeBps } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   decodeBase58,
@@ -7,7 +8,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET,
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
-import { calculateFeeWindow, formatExponentialFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
+import { calculateFeeWindow, formatScheduledFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
 import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
@@ -300,18 +301,29 @@ export async function GET(
     const mintInfoKnown = Boolean(parsedMint);
 
     const sortedTrades = trades.sort((a, b) => b.timestamp - a.timestamp);
+    const currentBlockTime = await launchpadRpc<number | null>('getBlockTime', [currentSlot]);
+    const currentTimestamp = BigInt(currentBlockTime ?? Math.floor(Date.now() / 1000));
     const activationPoint = BigInt(pool.activationPoint);
     const feeWindow = calculateFeeWindow(
-      BigInt(currentSlot),
+      currentTimestamp,
       activationPoint,
       snapshot.config.baseFee.numberOfPeriods,
       snapshot.config.baseFee.periodFrequency,
     );
     const elapsedPeriods = snapshot.config.baseFee.numberOfPeriods - feeWindow.periodsRemaining;
-    const currentFeePercent = formatExponentialFeePercent(
+    const endingFeeBps = calculateFeeSchedulerEndingBaseFeeBps(
+      Number(snapshot.config.baseFee.cliffFeeNumerator),
+      snapshot.config.baseFee.numberOfPeriods,
+      Number(snapshot.config.baseFee.periodFrequency),
+      Number(snapshot.config.baseFee.reductionFactor),
+      snapshot.config.baseFee.mode,
+    );
+    const currentFeePercent = formatScheduledFeePercent(
       snapshot.config.baseFee.cliffFeeNumerator,
       Number(snapshot.config.baseFee.reductionFactor),
       elapsedPeriods,
+      snapshot.config.baseFee.mode,
+      endingFeeBps,
     );
     const creatorQuoteFees = pool.creatorQuoteFeeRaw;
     const partnerQuoteFees = pool.partnerQuoteFeeRaw;
@@ -346,8 +358,8 @@ export async function GET(
         progressPercent: (pool.progressBps / 100).toFixed(2),
         activationPoint: pool.activationPoint,
         antiSniperActive: !pool.migrated && feeWindow.active,
-        antiSniperSlotsRemaining: feeWindow.slotsRemaining,
-        antiSniperSecondsEstimate: feeWindow.secondsEstimate,
+        antiSniperPeriodsRemaining: feeWindow.periodsRemaining,
+        antiSniperSecondsRemaining: feeWindow.secondsRemaining,
         currentFeePercent,
         hasSwap: pool.hasSwap,
         creatorQuoteFeesSol: formatRawUnits(BigInt(creatorQuoteFees), 9),
