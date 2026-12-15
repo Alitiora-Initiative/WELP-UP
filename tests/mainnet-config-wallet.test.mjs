@@ -75,3 +75,14 @@ test('Mainnet config initialization is not a launch or a Mainnet cluster activat
   assert.equal(packageJson.scripts['test:mainnet-config-wallet'], 'node --experimental-strip-types --test tests/mainnet-config-wallet.test.mjs');
   assert.match(workflow, /npm run test:mainnet-config-wallet/);
 });
+
+test('Trust Wallet mobile deep link returns to Rewards and requests an in-app connection approval', () => {
+  assert.match(component, /returnUrl\.searchParams\.set\('welp_wallet_connect', 'trust'\)/);
+  assert.match(component, /returnUrl\.searchParams\.get\('welp_wallet_connect'\) === 'trust'/);
+  assert.match(component, /wallets\.find\(\(wallet\) => wallet\.name\.toLowerCase\(\)\.includes\('trust'\)\)/);
+  assert.match(component, /connect\.dispatch\(trustWallet\)/);
+  assert.match(component, /returnUrl\.searchParams\.delete\('welp_wallet_connect'\)/);
+  assert.match(component, /Approve the connection request in Trust Wallet, then return here/);
+  assert.match(component, /Trust Wallet is connected/);
+  assert.match(component, /trustAutoConnectAttempted\.current = true/);
+});
