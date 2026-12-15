@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     '',
     '/coins',
+    '/devnet-evidence',
     '/launch',
     '/rewards',
     '/portfolio',
