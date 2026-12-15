@@ -14,8 +14,8 @@ From the repository root in PowerShell:
 
 ```powershell
 npm run launchpad:mainnet:status
-npm run launchpad:mainnet:plan -- --tier blitz
-npm run launchpad:mainnet:plan -- --tier titan
+npm run launchpad:mainnet:plan -- --tier blitz --supply 500000000 --decimals 9 --anti-sniper-duration 300 --anti-sniper-decay linear --anti-sniper-ending-fee 3
+npm run launchpad:mainnet:plan -- --tier titan --decimals 6
 ```
 
 The Mainnet RPC selection is fail-closed: set `MAINNET_RPC_URL` to an HTTPS Mainnet endpoint, or let the tool use the existing `HELIUS_API_KEY` to form the Helius Mainnet endpoint; without that key it falls back to Solana's public Mainnet endpoint. `HELIUS_RPC_URL` is deliberately not reused because the regular app may use it for Devnet. Before reading a balance or preparing a quote, the tool checks `getGenesisHash` against the official Mainnet genesis hash and stops if it does not match. Solana documents `getGenesisHash` as the RPC method for identifying the connected cluster.
@@ -26,12 +26,14 @@ The payer is locked to the configured partner fee-claimer address: `Dj3VK38zpxx1
 
 | Profile | Initial FDV | Graduation FDV | Config supply | Base decimals | Quote reserve threshold |
 |---|---:|---:|---:|---:|---:|
-| Blitz | 18 SOL | 35 SOL | 1,000,000,000 | 6 | 14.617236932 SOL |
-| Titan | 28 SOL | 85 SOL | 1,000,000,000 | 6 | 30.995538807 SOL |
+| Blitz | 18 SOL | 35 SOL | Creator-selected: 1–1,000,000,000 whole tokens | 6, 7, 8 or 9 | 14.617236932 SOL |
+| Titan | 28 SOL | 85 SOL | Fixed: 1,000,000,000 tokens | 6, 7, 8 or 9 | 30.995538807 SOL |
 
-Each different Blitz supply/decimal pair requires its own immutable config. Titan remains fixed at one billion tokens.
+Blitz supply is custom-selected by the creator; it is not fixed at one billion. Titan supply remains fixed at one billion. Both tiers allow 6–9 base decimals. The creator also selects the anti-sniper duration (1–5 minutes), linear or exponential decay, and an ending-fee cap from 1% to 15%. Each distinct supply, decimal, or anti-sniper selection is an immutable PoolConfig and requires a separate config account. SOL quote decimals remain 9.
 
-**Important ownership and profile limit:** the current admin Mainnet initializer creates a partner-owned default profile: 1,000,000,000 tokens, 6 base decimals, a 99% starting anti-sniper fee falling to 1% over 180 seconds with exponential decay, and the connected partner wallet as `leftoverReceiver`. This is not a universal creator config. WELP's launch validator requires `leftoverReceiver` to equal the connected creator wallet, so any other creator must create a separate PoolConfig. A Blitz launch using a different supply, decimal count, or anti-sniper duration/mode/ending-fee choice also requires its own immutable PoolConfig. Mainnet creator launches remain disabled in this stage.
+The read-only planner accepts `--supply` for Blitz, `--decimals`, `--anti-sniper-duration`, `--anti-sniper-decay`, and `--anti-sniper-ending-fee`. For Titan, supply is always one billion. Example: `npm run launchpad:mainnet:plan -- --tier blitz --supply 500000000 --decimals 9 --anti-sniper-duration 300 --anti-sniper-decay linear --anti-sniper-ending-fee 3`.
+
+**Ownership limit:** the current admin Mainnet initializer uses the configured WELP partner wallet as payer, fee claimer and `leftoverReceiver`. Its PoolConfig therefore belongs to that connected wallet and is not a universal config for unrelated creator wallets. A different creator wallet needs its own PoolConfig. Mainnet creator launches remain disabled in this stage.
 
 ## Cost calculation
 
