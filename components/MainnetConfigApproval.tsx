@@ -47,6 +47,8 @@ export function MainnetConfigApproval() {
     && wallet.features.includes('solana:signTransaction'),
   );
   const connect = useConnect(mainnetClient);
+  const dispatchConnect = connect.dispatch;
+  const connectIsRunning = connect.isRunning;
   const disconnect = useDisconnect(mainnetClient);
   const walletAddress = connected?.account.address ?? '';
   const session: ConnectedSession | null = connected ? {
@@ -64,6 +66,7 @@ export function MainnetConfigApproval() {
   const trustAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
+  const isTrustWalletConnected = connected?.wallet.name.toLowerCase().includes('trust') ?? false;
   const hasEmptyMainnetProfile = MAINNET_DBC_CONFIG.trim() === '' || MAINNET_TITAN_DBC_CONFIG.trim() === '';
 
   useEffect(() => () => {
@@ -89,41 +92,25 @@ export function MainnetConfigApproval() {
     const returnUrl = new URL(window.location.href);
     const shouldConnectTrustWallet = returnUrl.searchParams.get('welp_wallet_connect') === 'trust';
 
-    if (trustAutoConnectAttempted.current && connected?.wallet.name.toLowerCase().includes('trust')) {
-      setMessage('Trust Wallet is connected. Return to this card to prepare Blitz and review its transaction.');
-      return;
-    }
-
     if (!shouldConnectTrustWallet) return;
 
     if (connected) {
       returnUrl.searchParams.delete('welp_wallet_connect');
       window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
       trustAutoConnectAttempted.current = true;
-
-      if (connected.wallet.name.toLowerCase().includes('trust')) {
-        setMessage('Trust Wallet is connected. Return to this card to prepare Blitz and review its transaction.');
-      } else {
-        setConnectionError('A different wallet is already connected. Disconnect it before connecting Trust Wallet.');
-      }
       return;
     }
 
-    if (connect.isRunning || trustAutoConnectAttempted.current) return;
+    if (connectIsRunning || trustAutoConnectAttempted.current) return;
 
     const trustWallet = wallets.find((wallet) => wallet.name.toLowerCase().includes('trust'));
-    if (!trustWallet) {
-      setMessage('WELP-UP opened in Trust Wallet. Waiting for its Solana wallet provider to become available…');
-      return;
-    }
+    if (!trustWallet) return;
 
     trustAutoConnectAttempted.current = true;
     returnUrl.searchParams.delete('welp_wallet_connect');
     window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
-    setConnectionError('');
-    setMessage('Connection request sent to Trust Wallet. Approve the connection request in Trust Wallet, then return here.');
-    connect.dispatch(trustWallet);
-  }, [wallets, connected, connect.isRunning, connect.dispatch]);
+    dispatchConnect(trustWallet);
+  }, [wallets, connected, connectIsRunning, dispatchConnect]);
 
   function connectWallet(wallet: (typeof wallets)[number]) {
     setConnectionError('');
@@ -232,10 +219,16 @@ export function MainnetConfigApproval() {
             </button>
           )) : (
             <>
-              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On iPhone, open WELP-UP in Trust Wallet; WELP will request a connection as soon as Trust Wallet's Solana provider is ready. Approve the connection in Trust Wallet, then return here.</p>
+              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet was detected in this browser. On iPhone, open WELP-UP in Trust Wallet; WELP will request a connection as soon as Trust Wallet&#39;s Solana provider is ready. Approve the connection in Trust Wallet, then return here.</p>
               <button type="button" onClick={openInTrustWallet}>Open WELP-UP in Trust Wallet</button>
             </>
           )}
+          {connectIsRunning && trustAutoConnectAttempted.current ? (
+            <p className="wl-mainnet-message" role="status">Approve the connection request in Trust Wallet, then return here.</p>
+          ) : null}
+          {isTrustWalletConnected && walletMatches ? (
+            <p className="wl-mainnet-message" role="status">Trust Wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
+          ) : null}
           {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
             <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
           ) : null}
