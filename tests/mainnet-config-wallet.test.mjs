@@ -101,11 +101,17 @@ test('mobile wallet deep links return to the admin approval route and request co
   assert.match(component, /openInMobileWallet\('solflare'\)/);
 });
 
-test('Mainnet admin initializer discloses the exact fixed partner-owned profile before wallet approval', () => {
-  assert.match(component, /partner-owned PoolConfig/);
-  assert.match(component, /1,000,000,000 tokens, 6 decimals/);
-  assert.match(component, /99% starting fee falling to 1% over 3 minutes with exponential decay/);
-  assert.match(component, /Other creator wallets.*require a separate per-creator PoolConfig/);
-  assert.match(component, /Leftover token receiver/);
-  assert.match(component, /Mainnet creator launches remain disabled/);
+test('Mainnet initializer respects creator-selected Blitz supply and anti-sniper settings', () => {
+  assert.match(component, /Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens/);
+  assert.match(component, /tier === 'titan' \? 1_000_000_000 : Number\(selection\.tokenSupply\)/);
+  assert.match(component, /tokenDecimals: tokenDecimals as WelpTokenDecimals/);
+  assert.match(component, /durationSeconds: durationSeconds as WelpAntiSniperDurationSeconds/);
+  assert.match(component, /decayMode: selection\.decayMode/);
+  assert.match(component, /endingFeeBps: Math\.round\(endingFeePercent \* 100\)/);
+  assert.match(component, /prepareWelpMainnetConfig\(session, input\)/);
+  assert.match(transactions, /prepareWelpMainnetConfig\([\s\S]*input: CreateWelpConfigInput/);
+  assert.match(transactions, /profile: MainnetConfigProfile/);
+  assert.match(transactions, /same supply\/decimal pair can have a different immutable anti-sniper/);
+  assert.match(component, /Every selected profile is an immutable PoolConfig/);
+  assert.match(component, /Titan supply remains fixed at 1,000,000,000/);
 });

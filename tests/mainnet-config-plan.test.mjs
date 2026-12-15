@@ -45,3 +45,16 @@ test('runbook separates the 0.01 SOL token-pool fee from config rent', () => {
   assert.match(docs, /0\.001 SOL \(10%\)/);
   assert.match(docs, /Never paste a seed phrase or private key/);
 });
+
+test('Mainnet read-only planner uses custom Blitz supply and creator-selected anti-sniper settings', () => {
+  assert.match(cli, /parseConfigInput\(tier\)/);
+  assert.match(cli, /Number\(rawSupply \?\? '1000000000'\)/);
+  assert.match(cli, /tier === 'titan'[\s\S]*1_000_000_000/);
+  assert.match(cli, /Meteora DBC base-token decimals must be 6, 7, 8 or 9/);
+  assert.match(cli, /anti-sniper-duration/);
+  assert.match(cli, /anti-sniper-decay/);
+  assert.match(cli, /anti-sniper-ending-fee/);
+  assert.match(cli, /actualSdkEndingFeePercent/);
+  assert.match(docs, /Blitz supply is custom-selected by the creator/);
+  assert.match(docs, /Creator-selected: 1–1,000,000,000 whole tokens/);
+});
