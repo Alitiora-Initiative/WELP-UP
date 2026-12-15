@@ -21,7 +21,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /historical Devnet DBC buy\/sell and fee-claim receipts as test evidence/);
-  assert.match(limits, /Mainnet token\/pool launches, swaps or fee claims/);
+  assert.match(limits, /Mainnet token creation, trading-pool creation, swaps or creator\/partner fee claims/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
   assert.match(releaseGates, /Interrupted Stage 1 run recovery/);
