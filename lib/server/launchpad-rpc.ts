@@ -38,10 +38,10 @@ function launchpadRpcEndpoint(): string {
     throw new LaunchpadRpcError('The configured Solana RPC endpoint must use HTTPS.', 503);
   }
   if (ACTIVE_CLUSTER === 'mainnet-beta') {
-    const isHelius = /(^|\.)helius-rpc\.com$/i.test(endpoint.hostname);
+    const isMainnetHelius = endpoint.hostname.toLowerCase() === 'mainnet.helius-rpc.com';
     const isOfficialPublicRpc = endpoint.hostname.toLowerCase() === 'api.mainnet-beta.solana.com';
-    if (!isHelius && !isOfficialPublicRpc) {
-      throw new LaunchpadRpcError('Mainnet RPC must use Helius or the official Solana public Mainnet endpoint.', 503);
+    if (!isMainnetHelius && !isOfficialPublicRpc) {
+      throw new LaunchpadRpcError('Mainnet RPC must use mainnet.helius-rpc.com or the official Solana public Mainnet endpoint.', 503);
     }
   }
   return endpoint.toString();
