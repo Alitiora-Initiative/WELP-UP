@@ -7,6 +7,8 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 
 > **Current release:** WELP's live wallet and RPC are pinned to Solana Mainnet. The enabled on-chain action is initialization of the shared Blitz and Titan Meteora PoolConfig accounts after the exact partner wallet is connected and each transaction is reviewed. Token creation, trading-pool creation, swaps, and fee claims remain disabled. Historical Devnet lifecycle receipts are kept as a separate test archive. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
 
+> **Production deployment note (15 December 2026):** GitHub `main` contains the Mainnet admin RPC proxy, but the observed `welpup.fun` Production deployment is still on the previous commit and returned 404 for `POST /api/mainnet-config/rpc`. The deployment was blocked by the Vercel Hobby daily deployment limit. Do not initialize Blitz or Titan from the old Production build. Wait for the free-plan limit to reset, deploy the reviewed commit once, and verify the deployed release SHA and RPC smoke test before approving any wallet transaction.
+
 ## Product scope
 
 | Route | Purpose |
