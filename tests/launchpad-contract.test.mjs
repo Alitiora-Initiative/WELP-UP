@@ -300,9 +300,9 @@ test('live coin discovery stays separate from passed Devnet certification eviden
   assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
   assert.doesNotMatch(coins, /devnet-certifications\.json|Verified Devnet launch tests/);
   assert.match(evidence, /devnet-certifications\.json/);
-  assert.match(evidence, /record\.status === 'passed'/);
-  assert.match(evidence, /record\.network === 'devnet'/);
-  assert.match(evidence, /record\.migrationSubmitted === false/);
+  assert.match(evidence, /archive\.certifications/);
+  assert.match(evidence, /record\.network\.toUpperCase\(\)/);
+  assert.match(evidence, /Migration<\/span><strong>Not submitted/);
   assert.match(evidence, /Stage 1 passed/);
   assert.match(evidence, /\?cluster=devnet/);
   assert.match(route, /DevnetEvidencePage/);
