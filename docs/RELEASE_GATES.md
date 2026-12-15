@@ -55,7 +55,23 @@
 - Before fee claims can be enabled, verify live DBC fee metrics and enforce the recorded creator/partner authority. Claims during DBC curve trading are independent of graduation; after migration, DAMM v2 fees require a separate LP-position/escrow claim path.
 - Before migration or liquidity-lock claims can be enabled, inspect the actual DAMM v2 position and escrow accounts, LP amounts, owner and lock/unlock conditions. A DBC migration flag alone is not proof of a permanent lock.
 
-## Production deployment gates
+## Interrupted Stage 1 run recovery (historical Devnet certification)
+
+The following controls preserve the already completed Stage 1 Devnet evidence archive; they are not Mainnet transaction instructions:
+
+- A Devnet rerun validates a configured `DEVNET_DBC_CONFIG` address before use. If blank, the runner scans recent confirmed transactions for the persistent Devnet signer and accepts only an account owned by the Meteora DBC program with the PoolConfig discriminator.
+- Candidate Devnet configs are decoded and checked against the expected fee claimer, WSOL quote mint, DAMM v2 migration option, fee scheduler, disabled dynamic-fee initialized byte, 0.01 SOL creation fee, the matching SDK-derived tier quote-reserve threshold and QuoteToken fee collection. A candidate that cannot be decoded or fails validation causes a fail-closed stop.
+- Before pool creation, the Devnet runner checks confirmed payer transactions and derived pool PDAs to reuse an existing matching pool. Ambiguous or incomplete evidence stops the rerun rather than creating a duplicate.
+- The completed historical archive contains both Blitz and Titan Devnet test-pool lifecycle receipts, including pool creation/first buy, follow-up buy/sell, creator/partner fee claims and read API checks. The archive remains labelled Devnet test evidence and must never be represented as Mainnet activity.
+- The Devnet workflow preserves remote branches and does not mark failed or partial runs as passed.
+
+## Mainnet dual-tier promotion (Blitz / Titan)
+
+The current Mainnet source supports the separate partner-owned PoolConfig initializer only. Blitz and Titan must be initialized and decoded independently. The source profile targets are 18/35 SOL initial/graduation FDV for Blitz and 28/85 SOL for Titan; the quote-reserve thresholds remain 14.617236932 SOL and 30.995538807 SOL respectively. Blitz supply is creator-selected up to one billion; Titan remains fixed at one billion. Each changed supply, decimal or anti-sniper selection is a distinct immutable configuration.
+
+The historical Devnet proof does not authorize Mainnet token creation, pool creation, swaps, claims or migration. Those actions remain gated until their own transaction paths and on-chain postconditions are independently tested and reviewed.
+
+## Production promotion gates
 
 - CI and source security checks must pass at the exact reviewed commit.
 - Production Helius/Pinata secrets must be present in the intended environment without being exposed to the client.
