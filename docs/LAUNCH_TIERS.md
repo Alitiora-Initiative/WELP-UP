@@ -37,7 +37,7 @@ The separate intended migrated LP allocation is 50% permanently locked for the p
 ## 4. Shared launch economics
 
 - SOL/WSOL quote mint and QuoteToken fee collection.
-- New WELP configs use Meteora's minimum non-zero pool-creation fee of 0.001 SOL. Meteora's SDK/program split is fixed at 10% protocol (0.0001 SOL) and 90% partner (0.0009 SOL). Existing certified Devnet configs with 0.01 SOL remain readable as legacy records.
+- WELP charges 0.01 SOL per pool creation. Meteora's SDK/program split is fixed at 10% protocol (0.001 SOL) and 90% partner (0.009 SOL). This is a launch-time fee, separate from PoolConfig rent and DBC trading fees.
 - DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule. Meteora's `getFeeSchedulerParams` derives reduction factor **246** for the requested 100 bps ending target. Its fixed-point terminal numerator is approximately 1.0068%; the SDK's whole-basis-point conversion floors that to 100 bps. Factor 247 would floor below 100 bps and does not satisfy the requested ending target.
 - Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner. Both creator and partner shares accrue on DBC trades before graduation; they do not require the coin to graduate. The partner can also claim its separate 90% pool-creation fee per pool.
 - DBC migration fee percentages are zero.
