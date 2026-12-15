@@ -139,10 +139,15 @@ function validateConfigCreationTransaction(
       return 'The create_config2 instruction must contain exactly the eight reviewed Meteora accounts.';
     }
 
+    // Solana message compilation merges privileges for duplicate public keys.
+    // The partner address occurs as fee claimer, leftover receiver and payer,
+    // so the parsed transaction reports the payer's signer/writable flags for
+    // all three appearances. Validate its address at each position and check
+    // flags only where the account is not a duplicate alias.
     const expectedAccounts = [
       { key: keys[0]?.pubkey, address: null, writable: true, signer: true },
-      { key: keys[1]?.pubkey, address: payer, writable: false, signer: false },
-      { key: keys[2]?.pubkey, address: payer, writable: false, signer: false },
+      { key: keys[1]?.pubkey, address: payer, writable: null, signer: null },
+      { key: keys[2]?.pubkey, address: payer, writable: null, signer: null },
       { key: keys[3]?.pubkey, address: new PublicKey(WRAPPED_SOL_MINT), writable: false, signer: false },
       { key: keys[4]?.pubkey, address: payer, writable: true, signer: true },
       { key: keys[5]?.pubkey, address: SystemProgram.programId, writable: false, signer: false },
@@ -155,8 +160,8 @@ function validateConfigCreationTransaction(
       if (
         !actual
         || (expected.address !== null && !actual.pubkey.equals(expected.address))
-        || actual.isWritable !== expected.writable
-        || actual.isSigner !== expected.signer
+        || (expected.writable !== null && actual.isWritable !== expected.writable)
+        || (expected.signer !== null && actual.isSigner !== expected.signer)
       ) {
         return 'The create_config2 account list or permissions do not match the reviewed WELP partner configuration.';
       }
