@@ -80,7 +80,7 @@ test('Trust Wallet mobile deep link returns to Rewards and requests an in-app co
   assert.match(component, /returnUrl\.searchParams\.set\('welp_wallet_connect', 'trust'\)/);
   assert.match(component, /returnUrl\.searchParams\.get\('welp_wallet_connect'\) === 'trust'/);
   assert.match(component, /wallets\.find\(\(wallet\) => wallet\.name\.toLowerCase\(\)\.includes\('trust'\)\)/);
-  assert.match(component, /connect\.dispatch\(trustWallet\)/);
+  assert.match(component, /dispatchConnect\(trustWallet\)/);
   assert.match(component, /returnUrl\.searchParams\.delete\('welp_wallet_connect'\)/);
   assert.match(component, /Approve the connection request in Trust Wallet, then return here/);
   assert.match(component, /Trust Wallet is connected/);
