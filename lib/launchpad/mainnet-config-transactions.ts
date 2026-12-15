@@ -16,6 +16,7 @@ import {
 import { buildWelpCurveConfig } from '@/lib/launchpad/meteora-config';
 import {
   getMeteoraWalletSignCapability,
+  signAndSendMeteoraTransaction,
   signMeteoraLegacyTransaction,
 } from '@/lib/meteora-wallet';
 import {
@@ -335,49 +336,68 @@ export async function submitWelpMainnetConfig(
       requireAllSignatures: false,
       verifySignatures: false,
     });
-    const signedBytes = await signMeteoraLegacyTransaction({
-      wallet: session.wallet,
-      account: session.account,
-      chain: session.chain,
-      transaction: new Uint8Array(serialized),
-      expectedWalletAddress: PARTNER_FEE_CLAIMER,
-    });
-    const signedTransaction = Transaction.from(signedBytes);
-
-    // Wallets are asked to sign only. Before any broadcast, prove they returned
-    // the exact message we prepared and valid signatures for every required signer.
     const expectedMessage = internal.transaction.serializeMessage();
-    const signedMessage = signedTransaction.serializeMessage();
-    if (
-      expectedMessage.length !== signedMessage.length
-      || expectedMessage.some((byte, index) => byte !== signedMessage[index])
-    ) {
-      throw new Error('The wallet changed the prepared transaction message. Nothing was broadcast.');
+    const compiledMessage = internal.transaction.compileMessage();
+    if (!internal.transaction.feePayer?.equals(payer)) {
+      throw new Error('The prepared transaction does not use the configured partner wallet as fee payer.');
     }
-    if (!signedTransaction.feePayer?.equals(payer)) {
-      throw new Error('The wallet changed the configured Trust Wallet fee payer. Nothing was broadcast.');
-    }
-    const requiredSigners = internal.transaction.compileMessage().accountKeys
-      .slice(0, internal.transaction.compileMessage().header.numRequiredSignatures);
+    const requiredSigners = compiledMessage.accountKeys
+      .slice(0, compiledMessage.header.numRequiredSignatures);
     if (
       !requiredSigners.some((key) => key.equals(payer))
       || !requiredSigners.some((key) => key.equals(internal.configKeypair.publicKey))
     ) {
-      throw new Error('The transaction does not contain the expected Trust Wallet and temporary config-account signers. Nothing was broadcast.');
-    }
-    if (!signedTransaction.verifySignatures(true)) {
-      throw new Error('Trust Wallet returned a signature that failed local verification. Nothing was broadcast. Check the wallet version before retrying.');
-    }
-    const payerSignature = signedTransaction.signatures.find((entry) => entry.publicKey.equals(payer));
-    if (!payerSignature?.signature) {
-      throw new Error('The connected wallet payer signature is missing. Nothing was broadcast.');
+      throw new Error('The transaction does not contain the expected partner wallet and temporary config-account signers.');
     }
 
-    signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
-      preflightCommitment: 'confirmed',
-      skipPreflight: false,
-      maxRetries: 3,
-    });
+    const signingCapability = getMeteoraWalletSignCapability(
+      session.wallet, session.account, session.chain,
+    );
+    if (!signingCapability.supported || !signingCapability.method) {
+      throw new Error(signingCapability.reason);
+    }
+
+    if (signingCapability.method === 'sign') {
+      const signedBytes = await signMeteoraLegacyTransaction({
+        wallet: session.wallet,
+        account: session.account,
+        chain: session.chain,
+        transaction: new Uint8Array(serialized),
+        expectedWalletAddress: PARTNER_FEE_CLAIMER,
+      });
+      const signedTransaction = Transaction.from(signedBytes);
+      const signedMessage = signedTransaction.serializeMessage();
+      if (
+        expectedMessage.length !== signedMessage.length
+        || expectedMessage.some((byte, index) => byte !== signedMessage[index])
+      ) {
+        throw new Error('The wallet changed the prepared transaction message. Nothing was broadcast.');
+      }
+      if (!signedTransaction.feePayer?.equals(payer) || !signedTransaction.verifySignatures(true)) {
+        throw new Error('The wallet returned a changed transaction or invalid signature. Nothing was broadcast.');
+      }
+      const payerSignature = signedTransaction.signatures.find((entry) => entry.publicKey.equals(payer));
+      if (!payerSignature?.signature) {
+        throw new Error('The connected partner wallet signature is missing. Nothing was broadcast.');
+      }
+      signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
+        preflightCommitment: 'confirmed',
+        skipPreflight: false,
+        maxRetries: 3,
+      });
+    } else {
+      // A sign-and-send-only provider broadcasts from inside the wallet after
+      // the user approves. Verify its confirmed transaction message against the
+      // exact locally prepared message before marking initialization complete.
+      const submitted = await signAndSendMeteoraTransaction({
+        wallet: session.wallet,
+        account: session.account,
+        chain: session.chain,
+        transaction: new Uint8Array(serialized),
+        expectedWalletAddress: PARTNER_FEE_CLAIMER,
+      });
+      signature = submitted.signature;
+    }
 
     const confirmation = await internal.connection.confirmTransaction({
       signature,
@@ -386,6 +406,23 @@ export async function submitWelpMainnetConfig(
     }, 'confirmed');
     if (confirmation.value.err) {
       throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err));
+    }
+
+    if (getMeteoraWalletSignCapability(session.wallet, session.account, session.chain).method === 'sign-and-send') {
+      const onChainTransaction = await internal.connection.getTransaction(signature, {
+        commitment: 'confirmed',
+        maxSupportedTransactionVersion: 0,
+      });
+      if (!onChainTransaction) {
+        throw new Error('The wallet submitted the transaction, but its confirmed message is not readable yet.');
+      }
+      const confirmedMessage = onChainTransaction.transaction.message.serialize();
+      if (
+        confirmedMessage.length !== expectedMessage.length
+        || confirmedMessage.some((byte, index) => byte !== expectedMessage[index])
+      ) {
+        throw new Error('The wallet-submitted transaction message differs from the reviewed PoolConfig transaction. Do not retry; inspect the confirmed transaction.');
+      }
     }
 
     const configAddress = internal.configKeypair.publicKey;
