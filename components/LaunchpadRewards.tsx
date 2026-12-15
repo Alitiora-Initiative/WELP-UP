@@ -118,7 +118,7 @@ export function LaunchpadRewards() {
       if (Date.now() >= nextRefreshAllowedAt) void refresh();
     }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
-  }, [refresh]);
+  }, [refresh, nextRefreshAllowedAt]);
 
   const pools = useMemo(() => [
     ...(feed?.new ?? []),
