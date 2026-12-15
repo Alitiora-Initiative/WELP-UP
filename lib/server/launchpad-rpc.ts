@@ -48,7 +48,18 @@ function launchpadRpcEndpoint(): string {
 }
 
 export function isHeliusCredentialConfigured(): boolean {
-  return Boolean(process.env.HELIUS_RPC_URL?.trim() || process.env.HELIUS_API_KEY?.trim());
+  if (process.env.HELIUS_API_KEY?.trim()) return true;
+  const configuredEndpoint = process.env.HELIUS_RPC_URL?.trim();
+  if (!configuredEndpoint) return false;
+  try {
+    const endpoint = new URL(configuredEndpoint);
+    if (endpoint.protocol !== 'https:') return false;
+    return ACTIVE_CLUSTER === 'mainnet-beta'
+      ? endpoint.hostname.toLowerCase() === 'mainnet.helius-rpc.com'
+      : endpoint.hostname.toLowerCase() === 'devnet.helius-rpc.com';
+  } catch {
+    return false;
+  }
 }
 
 export function isLaunchpadRpcConfigured(): boolean {
