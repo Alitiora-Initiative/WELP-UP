@@ -230,7 +230,7 @@ export function MainnetConfigApproval() {
                       <div><span>Total debit now</span><strong>{draft.totalDebitSol} SOL</strong></div>
                       <div><span>Current wallet balance</span><strong>{draft.payerBalanceSol} SOL</strong></div>
                       <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
-                      <p>The separate 0.01 SOL token-pool creation fee is not charged by this PoolConfig initialization. No priority fee is added.</p>
+                      <p>The separate 0.001 SOL token-pool creation fee is charged only when a creator creates a pool, not during this PoolConfig initialization. No priority fee is added.</p>
                       <button type="button" onClick={() => void submit(item.tier)} disabled={Boolean(busy) || !walletMatches}>
                         {isBusy ? 'Waiting for Trust Wallet…' : 'Open Trust Wallet to review & confirm'}
                       </button>
