@@ -68,7 +68,7 @@ Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are re
 
 The builder derives the 20% to 100 bps fee schedule with Meteora `getFeeSchedulerParams`, then verifies the terminal whole-bps result with `calculateFeeSchedulerEndingBaseFeeBps`. The on-chain verifier compares the decoded fee fields to a fresh SDK build; it does not assume a reduction factor from documentation.
 
-Shared economics: 0.01 SOL per-pool creation fee (0.009 SOL partner / 0.001 SOL Meteora), 20% exponential DBC opening fee over 120 one-slot periods with the SDK-derived reduction factor 246 (approximately 1.0068% raw; floored to 100 bps by the SDK), QuoteToken fee collection, 50/50 split of the remaining post-protocol DBC trading fees (40% gross to partner / 40% gross to creator), FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
+Shared economics: 0.01 SOL per-pool creation fee (0.009 SOL partner / 0.001 SOL Meteora), 99% opening anti-sniper DBC base fee with creator-selected 1–5 minute timestamp duration, linear/exponential decay, and 1%–15% ending-fee cap, QuoteToken fee collection, 20% Meteora protocol share of gross DBC trading fees and 40% each to partner/creator, FixedBps100 DAMM v2 migration fee option (1.00%), and intended 50/50 permanently locked partner/creator LP positions. The actual on-chain ending fee is derived from Meteora's fixed-point SDK scheduler and kept at or below the selected cap. The actual LP lock is not claimed until the DAMM v2 position/escrow state is decoded.
 
 
 
