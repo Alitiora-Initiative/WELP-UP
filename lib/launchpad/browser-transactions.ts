@@ -1,7 +1,6 @@
 import BN from 'bn.js';
 import {
   ActivationType,
-  BaseFeeMode,
   CollectFeeMode,
   DynamicBondingCurveClient,
   deriveDbcPoolAddress,
