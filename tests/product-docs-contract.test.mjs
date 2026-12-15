@@ -59,12 +59,26 @@ test('the public route map is limited to launchpad, legal and information pages'
   assert.match(sitemap, /'\/launch'/);
   assert.match(sitemap, /'\/rewards'/);
   assert.match(sitemap, /'\/portfolio'/);
+  assert.match(sitemap, /'\/liquidity'/);
+  assert.match(sitemap, /'\/devnet-evidence'/);
+  assert.doesNotMatch(sitemap, /'\/admin'/);
   assert.match(sitemap, /'\/system-status'/);
   assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/swap'|'\/vault'|'\/agent'/);
   assert.match(shell, /href: '\/'/);
   assert.match(shell, /href: '\/coins'/);
   assert.match(shell, /href: '\/launch'/);
   assert.doesNotMatch(shell, /href: '\/markets'|href: '\/signals'|href: '\/swap'|href: '\/vault'|href: '\/agent'/);
+});
+
+test('partner Mainnet configuration controls have a dedicated noindex route', () => {
+  const admin = read('app/admin/page.tsx');
+  const rewards = read('components/LaunchpadRewards.tsx');
+  const shell = read('components/TerminalShell.tsx');
+  assert.match(admin, /MainnetConfigApproval/);
+  assert.match(admin, /index: false/);
+  assert.match(rewards, /walletAddress === PARTNER_FEE_CLAIMER/);
+  assert.doesNotMatch(rewards, /<MainnetConfigApproval/);
+  assert.doesNotMatch(shell, /href: '\/admin'/);
 });
 
 test('legacy product routes and backends are removed and redirected', () => {

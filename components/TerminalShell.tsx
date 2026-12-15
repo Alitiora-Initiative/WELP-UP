@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import {
   Activity,
@@ -54,18 +54,36 @@ function isActivePath(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 }
 
+function subscribeToRouteChanges(onChange: () => void) {
+  window.addEventListener('popstate', onChange);
+  return () => window.removeEventListener('popstate', onChange);
+}
+
 export function TerminalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({});
-
-  const currentPage = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
   const activeGroup = navGroups.find((group) =>
     group.items.some((item) => isActivePath(pathname, item.href)),
   )?.label;
-  const pageTitle = currentPage?.label ?? 'WELP UP';
+  const pageTitle = useSyncExternalStore(
+    subscribeToRouteChanges,
+    () => {
+      const page = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
+      return page?.label ?? (pathname === '/liquidity'
+        ? 'Liquidity and locks'
+        : pathname === '/devnet-evidence'
+          ? 'Devnet evidence'
+          : pathname === '/admin'
+            ? 'Partner administration'
+            : pathname.startsWith('/token/')
+              ? 'Token details'
+              : 'WELP UP');
+    },
+    () => 'WELP UP',
+  );
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 900px)');
@@ -203,6 +221,8 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <Link href="/docs">Docs</Link>
             <Link href="/whitepaper">Whitepaper</Link>
             <Link href="/safety">Safety</Link>
+            <Link href="/liquidity">Liquidity</Link>
+            <Link href="/devnet-evidence">Devnet records</Link>
             <a href="https://github.com/Alitiora-Initiative/WELP-UP" target="_blank" rel="noreferrer">Source <ArrowUpRight size={12} /></a>
           </div>
           <small>Digital assets can lose all value. Review every wallet transaction.</small>

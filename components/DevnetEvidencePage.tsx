@@ -1,0 +1,152 @@
+import Link from 'next/link';
+import { ArrowUpRight, Check, ChevronDown, ExternalLink, ShieldCheck } from 'lucide-react';
+import archive from '@/public/launchpad/devnet-certifications.json';
+import { CopyAddressButton } from '@/components/CopyAddressButton';
+
+type Certification = (typeof archive.certifications)[number];
+
+type EvidenceLink = { label: string; signature: string | null | undefined };
+
+function shorten(value: string) {
+  return value.length > 18 ? value.slice(0, 8) + '…' + value.slice(-6) : value;
+}
+
+function explorerAccount(address: string) {
+  return `https://solscan.io/account/${encodeURIComponent(address)}?cluster=devnet`;
+}
+
+function explorerTransaction(signature: string) {
+  return `https://solscan.io/tx/${encodeURIComponent(signature)}?cluster=devnet`;
+}
+
+function AddressField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="evidence-address-field">
+      <span>{label}</span>
+      <div>
+        <code title={value}>{shorten(value)}</code>
+        <CopyAddressButton value={value} label={`Copy ${label.toLowerCase()}`} />
+      </div>
+    </div>
+  );
+}
+
+function TransactionGroup({ title, links }: { title: string; links: EvidenceLink[] }) {
+  const availableLinks = links.filter((link): link is { label: string; signature: string } => Boolean(link.signature));
+  if (!availableLinks.length) return null;
+
+  return (
+    <details className="evidence-transaction-group">
+      <summary><span>{title}</span><span>{availableLinks.length} records <ChevronDown size={15} /></span></summary>
+      <div className="evidence-transaction-links">
+        {availableLinks.map(({ label, signature }) => (
+          <a href={explorerTransaction(signature)} key={label} target="_blank" rel="noreferrer">
+            <span>{label}</span><code>{shorten(signature)}</code><ExternalLink size={14} />
+          </a>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function CertificationCard({ record }: { record: Certification }) {
+  const certifiedAt = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(record.certifiedAt));
+  const titanEvidence = record.titanToken && record.titanPoolAddress;
+
+  return (
+    <article className="evidence-certification-card">
+      <header className="evidence-card-heading">
+        <div>
+          <span className="evidence-kicker">{record.network.toUpperCase()} · TEST ONLY</span>
+          <h2>{record.token.name}</h2>
+          <p>${record.token.symbol} <span>·</span> Stage 1 test token</p>
+        </div>
+        <span className="evidence-pass"><Check size={14} /> Stage 1 passed</span>
+      </header>
+
+      <div className="evidence-certification-meta">
+        <div><span>Certified</span><strong>{certifiedAt} UTC</strong></div>
+        <div><span>Network</span><strong>Solana Devnet</strong></div>
+        <div><span>Migration</span><strong>Not submitted</strong></div>
+      </div>
+
+      <section className="evidence-address-grid" aria-label="Public on-chain addresses">
+        <AddressField label="Blitz mint" value={record.token.mint} />
+        <AddressField label="Blitz DBC pool" value={record.poolAddress} />
+        <AddressField label="Blitz PoolConfig" value={record.poolConfigAddress} />
+        {record.titanToken && record.titanPoolAddress ? (
+          <>
+            <AddressField label="Titan mint" value={record.titanToken.mint} />
+            <AddressField label="Titan DBC pool" value={record.titanPoolAddress} />
+            {record.titanPoolConfigAddress ? <AddressField label="Titan PoolConfig" value={record.titanPoolConfigAddress} /> : null}
+          </>
+        ) : null}
+      </section>
+
+      <div className="evidence-explorer-links">
+        <a href={explorerAccount(record.token.mint)} target="_blank" rel="noreferrer">Blitz token <ArrowUpRight size={14} /></a>
+        <a href={explorerAccount(record.poolAddress)} target="_blank" rel="noreferrer">Blitz DBC pool <ArrowUpRight size={14} /></a>
+        {titanEvidence ? <a href={explorerAccount(record.titanToken!.mint)} target="_blank" rel="noreferrer">Titan token <ArrowUpRight size={14} /></a> : null}
+        {titanEvidence ? <a href={explorerAccount(record.titanPoolAddress!)} target="_blank" rel="noreferrer">Titan DBC pool <ArrowUpRight size={14} /></a> : null}
+      </div>
+
+      <div className="evidence-transaction-groups">
+        <TransactionGroup title="Blitz lifecycle" links={[
+          { label: 'Pool configuration', signature: record.transactions.configCreation },
+          { label: 'Create pool + first buy', signature: record.transactions.createPoolAndFirstBuy },
+          { label: 'Follow-up buy', signature: record.transactions.followUpBuy },
+          { label: 'Sell', signature: record.transactions.sell },
+          { label: 'Partner fee claim', signature: record.transactions.partnerFeeClaim },
+          { label: 'Creator fee claim', signature: record.transactions.creatorFeeClaim },
+        ]} />
+        {titanEvidence ? (
+          <TransactionGroup title="Titan lifecycle" links={[
+            { label: 'Pool configuration', signature: record.transactions.titanConfigCreation },
+            { label: 'Create pool + first buy', signature: record.transactions.titanCreatePoolAndFirstBuy },
+            { label: 'Follow-up buy', signature: record.transactions.titanFollowUpBuy },
+            { label: 'Sell', signature: record.transactions.titanSell },
+            { label: 'Partner fee claim', signature: record.transactions.titanPartnerFeeClaim },
+            { label: 'Creator fee claim', signature: record.transactions.titanCreatorFeeClaim },
+          ]} />
+        ) : null}
+      </div>
+
+      <p className="evidence-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked only and was not submitted.</p>
+    </article>
+  );
+}
+
+export function DevnetEvidencePage() {
+  const records = [...archive.certifications].sort((a, b) => Date.parse(b.certifiedAt) - Date.parse(a.certifiedAt));
+
+  return (
+    <main className="terminal-page evidence-page">
+      <header className="evidence-page-heading">
+        <div>
+          <div className="evidence-kicker"><ShieldCheck size={14} /> PUBLIC PRE-MAINNET TEST RECORD</div>
+          <h1>Devnet evidence</h1>
+          <p>Complete launch-lifecycle records, grouped by certification. These prove test-network execution only—not Mainnet launches, liquidity, or monetary value.</p>
+        </div>
+        <Link href="/system-status" className="evidence-status-link">System status <ArrowUpRight size={14} /></Link>
+      </header>
+
+      <div className="evidence-summary-bar">
+        <span><i /> {records.length} independently certified {records.length === 1 ? 'record' : 'records'}</span>
+        <strong>Solana · Devnet only</strong>
+      </div>
+
+      <section className="evidence-record-list" aria-label="Certified Devnet launch records">
+        {records.map((record) => <CertificationCard key={record.transactions.sell} record={record} />)}
+      </section>
+
+      <footer className="evidence-page-footnote">
+        <span>Evidence is preserved from the public certification archive.</span>
+        <Link href="/coins">Return to live coin discovery <ArrowUpRight size={14} /></Link>
+      </footer>
+    </main>
+  );
+}

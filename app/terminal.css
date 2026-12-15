@@ -4413,3 +4413,245 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
 }
 .command-site .wallet-name { color: #f3ebd8 !important; }
 .command-site .wallet-address { color: #b8af9e !important; }
+
+/* Shared glass surfaces: dark remains the canvas; selected information panels lift into warm mineral glass. */
+.command-site .site-main :is(.terminal-panel, .market-board, .stat-card, .home-market-feature,
+.home-readiness-panel, .home-kpi-card, .feature-stat, .market-stats, .content-card,
+.docs-toc, .policy-card, .safety-card, .portfolio-card, .home-candidate-table,
+.profile-card, .terms-document, .wallet-history-panel, .portfolio-chart-panel,
+.activity-feed-panel, .signal-card, .wl-status-overview, .wl-status-card, .wl-status-boundary,
+.wl-docs-group, .wl-docs-note, .wl-rewards-card, .wl-portfolio-card, .wl-war-panel,
+.wl-war-progress-panel) {
+  border-color: rgb(243 235 216 / 15%) !important;
+  border-top-color: rgb(243 235 216 / 24%) !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 7%), rgb(13 15 18 / 72%) 58%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 18px 44px rgb(0 0 0 / 21%) !important;
+  backdrop-filter: blur(20px) saturate(132%);
+  -webkit-backdrop-filter: blur(20px) saturate(132%);
+}
+.command-site .command-nav-link.is-active {
+  border-color: rgb(16 185 129 / 35%) !important;
+  background: linear-gradient(145deg, rgb(16 185 129 / 16%), rgb(16 185 129 / 7%)) !important;
+  color: #22c55e !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%) !important;
+}
+.command-site .command-nav-link.is-active svg,
+.command-site .command-nav-active-indicator { color: #22c55e !important; background: #10b981 !important; }
+.command-site :is(.wl-hero-secondary, .outline-button, .home-outline-action, .command-trade-link,
+.wl-evidence-route-link, .evidence-status-link, .wl-status-resource-links a) {
+  border-color: rgb(16 185 129 / 36%) !important;
+  background: linear-gradient(145deg, rgb(16 185 129 / 15%), rgb(16 185 129 / 6%)) !important;
+  color: #a7e8c5 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%) !important;
+  backdrop-filter: blur(14px) saturate(125%);
+}
+.command-site :is(.wl-hero-secondary, .outline-button, .home-outline-action, .command-trade-link,
+.wl-evidence-route-link, .evidence-status-link, .wl-status-resource-links a):hover {
+  border-color: rgb(34 197 94 / 56%) !important;
+  background: rgb(16 185 129 / 20%) !important;
+}
+.command-site .market-tabs button.selected,
+.command-site .wl-directory-tabs button.active {
+  border-color: rgb(16 185 129 / 48%) !important;
+  background: rgb(16 185 129 / 14%) !important;
+  color: #a7e8c5 !important;
+}
+.command-site .market-tabs button.selected b { background: #10b981 !important; color: #07080a !important; }
+.command-site .site-main .evidence-certification-card,
+.command-site .site-main .wl-liquidity-locks {
+  border: 1px solid rgb(243 235 216 / 64%) !important;
+  border-top-color: rgb(255 255 255 / 88%) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 96%), rgb(243 235 216 / 86%) 62%, rgb(184 175 158 / 80%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 78%), 0 22px 54px rgb(0 0 0 / 25%) !important;
+  color: #0d0f12 !important;
+  backdrop-filter: blur(24px) saturate(125%);
+  -webkit-backdrop-filter: blur(24px) saturate(125%);
+}
+.command-site .site-main .evidence-certification-card :is(h2, p, strong, span, code, summary) { color: #0d0f12 !important; }
+.command-site .site-main .wl-liquidity-locks :is(h2, p, strong, span, dt, dd) { color: #0d0f12 !important; }
+.command-site .evidence-certification-card .evidence-kicker,
+.command-site .wl-liquidity-locks .wl-eyebrow { color: #596158 !important; }
+.command-site .evidence-certification-card .evidence-pass { color: #0b684a !important; }
+.command-site .evidence-certification-card .evidence-address-field,
+.command-site .evidence-certification-card .evidence-transaction-group,
+.command-site .wl-liquidity-locks .wl-liquidity-record {
+  border-color: rgb(13 15 18 / 12%) !important;
+  background: linear-gradient(145deg, rgb(255 255 255 / 62%), rgb(243 235 216 / 36%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 72%) !important;
+  color: #0d0f12 !important;
+}
+.command-site .evidence-certification-card .evidence-address-field :is(span, code),
+.command-site .evidence-certification-card .evidence-transaction-group summary,
+.command-site .evidence-certification-card .evidence-transaction-links a,
+.command-site .wl-liquidity-locks .wl-liquidity-record :is(span, dt, dd) { color: #0d0f12 !important; }
+.command-site .evidence-certification-card .evidence-explorer-links a,
+.command-site .evidence-certification-card .evidence-transaction-links a:hover,
+.command-site .wl-liquidity-locks .wl-liquidity-record > a { color: #087653 !important; }
+.command-site .evidence-certification-card .evidence-copy-button {
+  border-color: rgb(16 185 129 / 38%) !important;
+  background: rgb(16 185 129 / 11%) !important;
+  color: #087653 !important;
+}
+.command-site .site-main .wl-liquidity-locks .wl-lock-status-unknown {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid rgb(13 15 18 / 18%) !important;
+  border-radius: 999px;
+  background: rgb(13 15 18 / 5%) !important;
+  color: #596158 !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.command-site .site-main .wl-war-ca {
+  border-color: rgb(243 235 216 / 76%) !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 96%), rgb(243 235 216 / 86%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), 0 16px 38px rgb(0 0 0 / 20%) !important;
+  color: #0d0f12 !important;
+}
+.command-site .site-main .wl-war-ca > div > span,
+.command-site .site-main .wl-war-ca code { color: #3d453e !important; }
+.command-site .site-main .wl-war-ca button {
+  border-color: rgb(16 185 129 / 38%) !important;
+  background: rgb(16 185 129 / 10%) !important;
+  color: #087653 !important;
+}
+.command-site .site-main .wl-stage-actions,
+.command-site .site-main .wl-status-resource-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.command-site .site-main .wl-liquidity-page .wl-liquidity-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.command-site .site-main .wl-liquidity-locks { margin-top: 20px; padding: clamp(18px, 2.4vw, 30px); }
+.command-site .site-main .wl-liquidity-locks > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.command-site .site-main .wl-liquidity-locks h2 { margin: 8px 0; font-size: clamp(22px, 2.5vw, 32px); letter-spacing: -.04em; }
+.command-site .site-main .wl-liquidity-locks > header p,
+.command-site .site-main .wl-liquidity-disclaimer { color: #596158 !important; line-height: 1.6; }
+.command-site .site-main .wl-liquidity-records { display: grid; gap: 10px; }
+.command-site .site-main .wl-liquidity-record { display: grid; grid-template-columns: minmax(150px, 1fr) auto; gap: 12px 20px; padding: 16px; border: 1px solid; border-radius: 14px; }
+.command-site .site-main .wl-liquidity-record > div:first-child { display: grid; gap: 5px; }
+.command-site .site-main .wl-liquidity-record > div:first-child strong { font-size: 15px; }
+.command-site .site-main .wl-liquidity-record dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.command-site .site-main .wl-liquidity-record dl div { display: grid; gap: 4px; }
+.command-site .site-main .wl-liquidity-record dt { color: #596158 !important; font-size: 11px; }
+.command-site .site-main .wl-liquidity-record dd { margin: 0; font-size: 13px; font-weight: 650; }
+.command-site .site-main .wl-liquidity-record > a { display: inline-flex; align-items: center; gap: 6px; grid-column: 1 / -1; width: fit-content; font-size: 12px; }
+.command-site .site-main .wl-liquidity-disclaimer { margin: 16px 0 0; font-size: 12px; }
+.command-site .site-main .wl-liquidity-refresh { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid rgb(16 185 129 / 38%); border-radius: 999px; background: rgb(16 185 129 / 12%); color: #a7e8c5; cursor: pointer; }
+.command-site .site-main .wl-liquidity-error { padding: 12px 14px; border: 1px solid rgb(255 107 26 / 30%); border-radius: 12px; background: rgb(255 107 26 / 8%); color: #f3ebd8; }
+.command-site .site-main .wl-liquidity-empty { display: grid; justify-items: start; gap: 8px; padding: 18px; border: 1px dashed rgb(13 15 18 / 18%); border-radius: 14px; color: #596158; }
+.command-site .site-main .wl-liquidity-empty strong { color: #0d0f12; }
+.command-site .site-main .wl-liquidity-disclaimer { color: #596158 !important; }
+.command-site .site-main .evidence-page { padding-bottom: 56px; }
+.command-site .site-main .evidence-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+.command-site .site-main .evidence-page-heading h1 { margin: 12px 0 8px; color: #f3ebd8; font-size: clamp(36px, 5vw, 62px); letter-spacing: -.055em; line-height: 1.02; }
+.command-site .site-main .evidence-page-heading p { max-width: 740px; margin: 0; color: #b8af9e; line-height: 1.6; }
+.command-site .site-main .evidence-kicker { display: inline-flex; align-items: center; gap: 7px; color: #10b981; font: 600 11px var(--font-mono); letter-spacing: .1em; }
+.command-site .site-main .evidence-summary-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid rgb(243 235 216 / 13%); border-radius: 14px; background: rgb(243 235 216 / 5%); color: #b8af9e; font-size: 12px; }
+.command-site .site-main .evidence-summary-bar span { display: flex; align-items: center; gap: 8px; }
+.command-site .site-main .evidence-summary-bar i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 10px rgb(16 185 129 / 65%); }
+.command-site .site-main .evidence-summary-bar strong { color: #f3ebd8; }
+.command-site .site-main .evidence-record-list { display: grid; gap: 18px; }
+.command-site .site-main .evidence-certification-card { padding: clamp(18px, 2.5vw, 30px); }
+.command-site .site-main .evidence-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.command-site .site-main .evidence-card-heading h2 { margin: 8px 0 5px; color: #0d0f12; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.04em; }
+.command-site .site-main .evidence-card-heading p { margin: 0; color: #596158; font-size: 14px; }
+.command-site .site-main .evidence-pass { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 8px 11px; border: 1px solid rgb(16 185 129 / 35%); border-radius: 999px; background: rgb(16 185 129 / 12%); font-size: 11px; font-weight: 750; text-transform: uppercase; }
+.command-site .site-main .evidence-certification-meta { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 20px 0; padding: 15px 0; border-top: 1px solid rgb(13 15 18 / 12%); border-bottom: 1px solid rgb(13 15 18 / 12%); }
+.command-site .site-main .evidence-certification-meta div { display: grid; gap: 4px; }
+.command-site .site-main .evidence-certification-meta span { color: #596158 !important; font-size: 11px; }
+.command-site .site-main .evidence-certification-meta strong { color: #0d0f12 !important; font-size: 13px; }
+.command-site .site-main .evidence-address-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.command-site .site-main .evidence-address-field { min-width: 0; padding: 12px; border: 1px solid; border-radius: 12px; }
+.command-site .site-main .evidence-address-field > span { display: block; margin-bottom: 8px; color: #596158 !important; font-size: 11px; }
+.command-site .site-main .evidence-address-field > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.command-site .site-main .evidence-address-field code { overflow: hidden; color: #0d0f12 !important; font: 11px var(--font-mono); text-overflow: ellipsis; }
+.command-site .site-main .evidence-copy-button { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 6px 8px; border: 1px solid; border-radius: 999px; cursor: pointer; font-size: 11px; }
+.command-site .site-main .evidence-explorer-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.command-site .site-main .evidence-explorer-links a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgb(16 185 129 / 28%); border-radius: 999px; background: rgb(16 185 129 / 8%); font-size: 12px; font-weight: 650; }
+.command-site .site-main .evidence-transaction-groups { display: grid; gap: 8px; }
+.command-site .site-main .evidence-transaction-group { overflow: hidden; border: 1px solid; border-radius: 13px; }
+.command-site .site-main .evidence-transaction-group summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; }
+.command-site .site-main .evidence-transaction-group summary::-webkit-details-marker { display: none; }
+.command-site .site-main .evidence-transaction-group summary > span:last-child { display: inline-flex; align-items: center; gap: 7px; color: #596158 !important; font-size: 11px; font-weight: 500; }
+.command-site .site-main .evidence-transaction-group[open] summary svg { transform: rotate(180deg); }
+.command-site .site-main .evidence-transaction-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 0 12px 12px; }
+.command-site .site-main .evidence-transaction-links a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 10px; border: 1px solid rgb(13 15 18 / 10%); border-radius: 9px; color: #0d0f12 !important; font-size: 12px; }
+.command-site .site-main .evidence-transaction-links code { overflow: hidden; color: #596158 !important; font: 10px var(--font-mono); text-overflow: ellipsis; }
+.command-site .site-main .evidence-disclaimer { margin: 14px 0 0; color: #596158 !important; font-size: 12px; line-height: 1.6; }
+.command-site .site-main .evidence-page-footnote { display: flex; justify-content: space-between; gap: 15px; margin-top: 20px; color: #b8af9e; font-size: 12px; }
+.command-site .site-main .evidence-page-footnote a { color: #a7e8c5; }
+.command-site .site-main .wl-status-resource-links { margin-top: 18px; }
+.command-site .site-main .wl-status-resource-links a,
+.command-site .site-main .wl-evidence-route-link { display: inline-flex; align-items: center; gap: 7px; width: fit-content; padding: 9px 12px; border: 1px solid; border-radius: 999px; font-size: 12px; }
+@media (max-width: 1200px) {
+  .command-site .site-main .wl-liquidity-page .wl-liquidity-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .command-site .site-main .evidence-address-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .command-site .site-main .evidence-page-heading,
+  .command-site .site-main .wl-liquidity-locks > header { flex-direction: column; align-items: flex-start; }
+  .command-site .site-main .evidence-card-heading { flex-direction: column; }
+  .command-site .site-main .evidence-address-grid { grid-template-columns: 1fr; }
+  .command-site .site-main .evidence-transaction-links { grid-template-columns: 1fr; }
+  .command-site .site-main .wl-liquidity-record { grid-template-columns: 1fr; }
+  .command-site .site-main .wl-liquidity-record dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .command-site .site-main .evidence-page-footnote { flex-direction: column; }
+  .command-site .site-main .evidence-summary-bar { align-items: flex-start; flex-direction: column; }
+}
+.command-site .site-main .wl-pool-ca button {
+  border-color: rgb(16 185 129 / 48%) !important;
+  background: linear-gradient(180deg, rgb(16 185 129 / 20%), rgb(16 185 129 / 10%)) !important;
+  color: #a7e8c5 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%) !important;
+}
+.command-site .site-main .wl-pool-ca button:hover:not(:disabled) {
+  border-color: rgb(34 197 94 / 62%) !important;
+  background: rgb(16 185 129 / 25%) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .command-site .site-main :is(.evidence-certification-card, .evidence-address-field,
+  .evidence-transaction-group, .wl-liquidity-locks, .wl-liquidity-record,
+  .wl-status-overview, .wl-status-card, .wl-status-boundary) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+.command-site .site-main .wl-admin-page-heading { max-width: 850px; margin: 14px 0 24px; }
+.command-site .site-main .wl-admin-page-heading h1 { margin: 10px 0; color: #f3ebd8; font-size: clamp(34px, 4.8vw, 58px); letter-spacing: -.055em; line-height: 1.04; }
+.command-site .site-main .wl-admin-page-heading h1 span { color: #ff8c42; }
+.command-site .site-main .wl-admin-page-heading p { max-width: 760px; margin: 0; color: #b8af9e; line-height: 1.6; }
+.command-site .site-main .wl-admin-eyebrow { color: #22c55e; font: 600 11px var(--font-mono); letter-spacing: .1em; }
+.command-site .site-main .wl-mainnet-admin {
+  border-color: rgb(243 235 216 / 15%) !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 7%), rgb(13 15 18 / 74%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 18px 44px rgb(0 0 0 / 21%) !important;
+  backdrop-filter: blur(20px) saturate(132%);
+  -webkit-backdrop-filter: blur(20px) saturate(132%);
+}
+.command-site .site-main .wl-mainnet-admin :is(.wl-mainnet-connect, .wl-mainnet-tier, .wl-mainnet-quote, .wl-mainnet-complete, .wl-mainnet-wallet-row) {
+  border-color: rgb(243 235 216 / 12%) !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 6%), rgb(13 15 18 / 58%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%) !important;
+  backdrop-filter: blur(14px);
+}
+.command-site .site-main .wl-admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  border: 1px solid rgb(16 185 129 / 36%);
+  border-radius: 999px;
+  background: rgb(16 185 129 / 10%);
+  color: #a7e8c5;
+  font-size: 12px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .command-site .site-main :is(.wl-mainnet-admin, .wl-mainnet-connect, .wl-mainnet-tier, .wl-mainnet-quote) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

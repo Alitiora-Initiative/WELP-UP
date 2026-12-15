@@ -9,6 +9,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/launch',
     '/rewards',
     '/portfolio',
+    '/liquidity',
+    '/devnet-evidence',
     '/system-status',
     '/docs',
     '/whitepaper',
