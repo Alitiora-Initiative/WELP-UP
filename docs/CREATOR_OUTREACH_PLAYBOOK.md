@@ -1,0 +1,105 @@
+# WELP UP creator outreach playbook
+
+Use this playbook for individual, relevant conversations. It is not permission to scrape contact lists or send bulk unsolicited messages.
+
+## 1. The research rule
+
+Before contacting someone, check:
+- Their account or community is genuine and active.
+- They are actually involved in a project or community.
+- Their public content suggests a relevant launch or creator need.
+- The message can refer to one real detail about their work.
+- The channel permits outreach.
+
+Do not infer private details, misrepresent a relationship or use multiple accounts to get around a block. Stop when the person declines.
+
+## 2. First message — X or Telegram
+
+Hi [public name] — I saw your work on [specific project/community detail]. I'm building WELP UP, a Solana launchpad project around Meteora DBC, with a focus on creator-controlled launch settings and clear fee disclosures.
+
+We're speaking with a small group of creators to understand what they need before opening the public Mainnet launch workflow. Would it be useful if I sent you a short product overview and the current limitations? No wallet connection or payment needed for that conversation.
+
+## 3. Short version
+
+Hey [name], I noticed [specific project detail]. I'm building WELP UP for Solana creators who want to understand their launch settings, anti-sniper schedule and fee split before launch. We're currently recruiting creators for feedback and readiness sessions; public Mainnet launches are not enabled yet. Open to a short overview?
+
+## 4. If they reply "send details"
+
+Thanks. WELP UP is built around Meteora Dynamic Bonding Curve. The documented profiles are Blitz (18 SOL initial / 35 SOL graduation FDV, creator-selected supply up to one billion) and Titan (28 SOL initial / 85 SOL graduation FDV, fixed one-billion supply). Both support 6–9 base decimals.
+
+The configured anti-sniper schedule starts at 99%, with a creator-selected 1–5 minute duration, linear or exponential decay, and a 1%–15% ending-fee cap. That opening fee is high and we make the schedule explicit rather than hiding it.
+
+Important: the current public Mainnet release only supports the restricted partner-wallet PoolConfig initializer. Mainnet token creation, pools, swaps and fee claims remain disabled. The first programme is discovery and readiness, with controlled test demonstrations where appropriate.
+
+What are the three things you would most want to control or verify before using a launchpad?
+
+## 5. Ask for a discovery call
+
+Would you be open to a 20–30 minute call this week? I'd like to understand your community, how you plan launches today and what would make a launchpad genuinely useful. I'll show the current product and be clear about what is not live yet.
+
+## 6. Follow-up sequence
+
+### Follow-up 1 — after 3–4 days
+
+Hi [name], just following up once in case this got buried. I'm trying to learn from creators before opening WELP's public launch workflow. If launch tooling isn't relevant to you right now, no problem.
+
+### Follow-up 2 — after another 5–7 days
+
+One useful detail from our side: WELP makes the anti-sniper schedule and fee split part of the launch-readiness discussion. The schedule starts at 99%, so we want creators to consider the buyer experience carefully rather than treating it as a marketing feature. Happy to send the written breakdown if useful.
+
+### Close the loop
+
+I'll close the loop here so I don't keep interrupting you. Thanks for your time, and best of luck with [project/community].
+
+Do not continue contacting a person who asks not to be contacted.
+
+## 7. Message to a community administrator
+
+Hi [name] — I help build WELP UP, a Solana/Meteora DBC launchpad project. I'm not asking to post promotions in your group. I'd like to ask whether you would be open to a short conversation about what community owners need from token-launch infrastructure, including fee transparency and launch configuration. Our public Mainnet token-launch workflow is not enabled yet, so this is a research and product-feedback conversation. Are conversations like this welcome?
+
+## 8. Message to a potential ecosystem partner
+
+Hi [name] — I'm reaching out because [specific reason their work overlaps]. WELP UP is building creator-focused Solana DBC launch tooling. We're looking for feedback and potential education/community partners, not paid volume or guaranteed promotion. Would you be open to comparing notes on creator onboarding and transparent launch disclosures?
+
+Disclose any compensation or referral arrangement before a partnership begins.
+
+## 9. Public X post
+
+We're building WELP UP for Solana creators who want to understand launch settings before a token goes live.
+
+Blitz and Titan profiles. Creator-selectable anti-sniper decay. Clear fee economics. On-chain verification as a release requirement.
+
+We're speaking with a small first group of creators to learn what launch infrastructure should make easier — and what it must prove.
+
+The public Mainnet token-launch workflow is not live yet. We're looking for feedback, not asking anyone to buy a token.
+
+## 10. Discovery call structure
+
+1. Ask what the creator is building and why now.
+2. Ask how they currently plan a token launch.
+3. Ask what went wrong or was unclear in prior launches.
+4. Ask how they explain supply, allocation, authorities and fees to their community.
+5. Ask how they would evaluate the 99% opening anti-sniper fee.
+6. Ask what evidence they need before trusting a launch workflow.
+7. Show only the relevant current WELP screens and documentation.
+8. State current release limits.
+9. Agree one next step and date.
+10. Record consent before any public quote or case study.
+
+## 11. Qualification questions
+
+A prospect is qualified only when most answers are clear:
+- Do they control or represent an existing community?
+- Is there a real token or community use case?
+- Can they explain their token supply and allocation?
+- Are they willing to disclose token authorities and launch fees?
+- Do they understand that buyers can lose all funds?
+- Are they willing to wait for Mainnet release gates?
+- Do they have a real decision-maker available?
+- What is the next decision date?
+
+## 12. Outreach metrics
+
+Track messages sent, replies, positive replies, calls booked, calls completed, qualified prospects, pilot candidates and opt-outs.
+
+A high reply rate is not success if no qualified creators progress. Review the actual words and objections from replies each week. Prioritise respectful, relevant outreach over message volume.
