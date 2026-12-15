@@ -172,10 +172,26 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'no-store' });
-      const data = await response.json() as Detail;
+      const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'default' });
+      const responseText = await response.text();
+      let data: Detail;
+      try {
+        if (!responseText.trim()) throw new Error('empty response');
+        data = JSON.parse(responseText) as Detail;
+      } catch {
+        throw new Error(`Pool telemetry returned an invalid response (HTTP ${response.status}).`);
+      }
+      if (!response.ok) {
+        if (response.status === 429) {
+          const retryAfter = response.headers.get('Retry-After');
+          setError('Solana RPC is busy. Please retry in ' + (retryAfter ? retryAfter + ' second(s).' : 'a short while.'));
+        } else {
+          setError(data.error || 'Pool telemetry is unavailable.');
+        }
+        return;
+      }
       setDetail(data);
-      setError(response.ok ? '' : (data.error || 'Pool telemetry is unavailable.'));
+      setError('');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry.');
     } finally {
@@ -185,7 +201,9 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    // Token details parse multiple RPC accounts and recent transactions. A
+    // slower refresh interval avoids exhausting shared/public RPC limits.
+    const interval = window.setInterval(() => { void refresh(); }, 45_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
 
