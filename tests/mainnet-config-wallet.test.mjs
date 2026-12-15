@@ -112,6 +112,6 @@ test('Mainnet initializer respects creator-selected Blitz supply and anti-sniper
   assert.match(transactions, /prepareWelpMainnetConfig\([\s\S]*input: CreateWelpConfigInput/);
   assert.match(transactions, /profile: MainnetConfigProfile/);
   assert.match(transactions, /same supply\/decimal pair can have a different immutable anti-sniper/);
-  assert.match(component, /Each selected profile is an immutable PoolConfig/);
+  assert.match(component, /Every selected profile is an immutable PoolConfig/);
   assert.match(component, /Titan supply remains fixed at 1,000,000,000/);
 });
