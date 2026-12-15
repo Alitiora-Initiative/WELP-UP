@@ -171,7 +171,7 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
 }
 
 export async function GET() {
-  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' };
+  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' };
   let snapshots: LaunchpadConfigSnapshot[];
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
