@@ -8,7 +8,7 @@ import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
-import type { MeteoraWallet, MeteoraWalletAccount } from '@/lib/meteora-wallet';
+import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
 type Trade = { signature: string; timestamp: number; side: 'buy' | 'sell'; amountTokens: string; amountSol: string; priceSol: string; feeLamports: string };
@@ -151,11 +151,13 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   }
 
   const solscanCluster = ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '';
-  const walletSession = connected ? {
-    wallet: connected.wallet as unknown as MeteoraWallet,
-    account: connected.account as unknown as MeteoraWalletAccount,
-    chain: ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
-  } : null;
+  const walletSession = connected
+    ? createMeteoraWalletSession(
+        connected.wallet,
+        connected.account,
+        ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet',
+      )
+    : null;
 
   async function submitClaim(claimType: 'creator' | 'partner') {
     setClaimError('');
