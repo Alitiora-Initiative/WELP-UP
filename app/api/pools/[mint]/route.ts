@@ -17,6 +17,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 5;
 
 const DETAIL_TRANSACTION_BATCH_SIZE = 2;
+const DETAIL_SIGNATURE_LIMIT = 20;
 
 type RpcProgramAccount = { pubkey: string; account: { owner: string; executable: boolean; data: [string, string] } };
 type TokenBalance = { accountIndex: number; mint: string; uiTokenAmount?: { amount?: string; decimals?: number } };
@@ -89,7 +90,8 @@ async function getParsedTransactions(signatures: string[]): Promise<Array<{ sign
           { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
         ], 10_000);
         return { signature, transaction };
-      } catch {
+      } catch (error) {
+        if (error instanceof LaunchpadRpcError && error.status === 429) throw error;
         return { signature, transaction: null };
       }
     }));
@@ -129,7 +131,21 @@ export async function GET(
     return NextResponse.json({ state: 'invalid_mint', error: 'A valid 32-byte Solana mint address is required.' }, { status: 400 });
   }
 
-  const snapshots = await discoverWelpLaunchpadConfigs();
+  let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigs>>;
+  try {
+    snapshots = await discoverWelpLaunchpadConfigs();
+  } catch (error) {
+    const rpcError = error instanceof LaunchpadRpcError ? error : null;
+    const message = error instanceof Error ? error.message : 'Launchpad configuration discovery failed.';
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (rpcError?.retryAfterMs !== null && rpcError?.retryAfterMs !== undefined) {
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(rpcError.retryAfterMs / 1_000))));
+    }
+    return NextResponse.json({ state: 'rpc_unavailable', error: message }, {
+      status: rpcError?.status ?? 503,
+      headers,
+    });
+  }
   const ready = snapshots.filter(
     (snapshot): snapshot is Extract<typeof snapshot, { ok: true }> => snapshot.ok,
   );
@@ -149,6 +165,8 @@ export async function GET(
       snapshot: (typeof ready)[number];
       pool: ReturnType<typeof decodeMeteoraPoolTelemetry>;
       error: string | null;
+      status?: number;
+      retryAfterMs?: number | null;
     }> = [];
     for (const snapshot of ready) {
       try {
@@ -194,6 +212,8 @@ export async function GET(
           error: error instanceof LaunchpadRpcError
             ? error.message
             : error instanceof Error ? error.message : 'Pool lookup failed.',
+          status: error instanceof LaunchpadRpcError ? error.status : 503,
+          retryAfterMs: error instanceof LaunchpadRpcError ? error.retryAfterMs : null,
         });
       }
     }
@@ -202,9 +222,13 @@ export async function GET(
     if (!matched || !matched.pool) {
       const searchError = searches.find((result) => result.error);
       if (searchError) {
+        const headers = new Headers({ 'Cache-Control': 'no-store' });
+        if (searchError.retryAfterMs !== null && searchError.retryAfterMs !== undefined) {
+          headers.set('Retry-After', String(Math.max(1, Math.ceil(searchError.retryAfterMs / 1_000))));
+        }
         return NextResponse.json({ state: 'rpc_unavailable', error: searchError.error }, {
-          status: 503,
-          headers: { 'Cache-Control': 'no-store' },
+          status: searchError.status ?? 503,
+          headers,
         });
       }
       return NextResponse.json({
@@ -212,7 +236,7 @@ export async function GET(
         error: 'No WELP Blitz or Titan DBC pool was found for this mint.',
       }, {
         status: 404,
-        headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },
+        headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' },
       });
     }
 
@@ -220,7 +244,7 @@ export async function GET(
     const [signatureRows, largestAccounts, mintResponse, currentSlot] = await Promise.all([
       launchpadRpc<Array<{ signature: string; blockTime?: number | null }>>('getSignaturesForAddress', [
         pool.poolAddress,
-        { limit: 40, commitment: 'confirmed' },
+        { limit: DETAIL_SIGNATURE_LIMIT, commitment: 'confirmed' },
       ], 12_000),
       launchpadRpc<{ value: Array<{ address: string; amount: string; decimals: number }> }>('getTokenLargestAccounts', [
         mint,
@@ -396,9 +420,17 @@ export async function GET(
       candles: buildCandles(sortedTrades),
       topHolders,
       updatedAt: new Date().toISOString(),
-    }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=30' } });
+    }, { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' } });
   } catch (error) {
-    const message = error instanceof LaunchpadRpcError ? error.message : error instanceof Error ? error.message : 'Pool telemetry unavailable.';
-    return NextResponse.json({ state: 'rpc_unavailable', error: message }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    const rpcError = error instanceof LaunchpadRpcError ? error : null;
+    const message = rpcError?.message ?? (error instanceof Error ? error.message : 'Pool telemetry unavailable.');
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (rpcError?.retryAfterMs !== null && rpcError?.retryAfterMs !== undefined) {
+      headers.set('Retry-After', String(Math.max(1, Math.ceil(rpcError.retryAfterMs / 1_000))));
+    }
+    return NextResponse.json({ state: 'rpc_unavailable', error: message }, {
+      status: rpcError?.status ?? 503,
+      headers,
+    });
   }
 }
