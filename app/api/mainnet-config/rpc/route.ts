@@ -12,7 +12,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_REQUEST_BODY_BYTES = 24_576;
-const MAX_TRANSACTION_BYTES = 1_232;
 const REQUEST_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 120;
 
