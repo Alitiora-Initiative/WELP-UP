@@ -183,13 +183,10 @@ export function assertConfigMatchesSelection(
 ): asserts config is NonNullable<typeof config> {
   if (!config) throw new Error('Meteora could not read the selected PoolConfig from the selected Solana RPC.');
   const actualPoolCreationFeeLamports = BigInt(config.poolCreationFee.toString());
-  if (actualPoolCreationFeeLamports !== 1_000_000n && actualPoolCreationFeeLamports !== 10_000_000n) {
-    throw new Error('The selected PoolConfig uses an unsupported pool-creation fee. New WELP configs use 0.001 SOL; only the already-certified 0.01 SOL Devnet profile is accepted as legacy.');
+  if (actualPoolCreationFeeLamports !== 10_000_000n) {
+    throw new Error('The selected PoolConfig does not use WELP\'s fixed 0.01 SOL pool-creation fee.');
   }
-  const expected = buildWelpCurveConfig({
-    ...input,
-    poolCreationFeeSol: actualPoolCreationFeeLamports === 1_000_000n ? 0.001 : 0.01,
-  }).config;
+  const expected = buildWelpCurveConfig(input).config;
   const expectedSupply = expected.tokenSupply;
   if (!expectedSupply) throw new Error('The SDK did not provide fixed-supply parameters.');
   if (!config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))) {
