@@ -13,6 +13,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 |---|---|
 | `/` | Launchpad discovery: new pools, active curves approaching graduation and migrated pools. |
 | `/coins` | Searchable on-chain pool directory with filters, sorting and copyable mint addresses. |
+| `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
 | `/launch` | Creator Studio: metadata upload, creator-selected Blitz supply or fixed Titan supply, per-selection immutable PoolConfig and Devnet DBC pool creation. |
 | `/rewards` | Creator, partner and protocol DBC fee telemetry, with Devnet claims available only to the matching on-chain owner. |
