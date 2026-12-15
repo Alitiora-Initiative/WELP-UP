@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, RefreshCw, Wallet } from 'lucide-react';
 import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
@@ -50,6 +50,15 @@ function short(value: string) {
   return value.slice(0, 6) + '…' + value.slice(-5);
 }
 
+function retryDelayMs(value: string | null): number {
+  if (!value?.trim()) return 60_000;
+  const seconds = Number(value.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60_000;
+}
+
+
 export function LaunchpadRewards() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,6 +68,7 @@ export function LaunchpadRewards() {
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
   const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
+  const nextRefreshAllowedAt = useRef(0);
   const walletAddress = connected?.account.address ?? '';
   const walletSession = connected ? {
     wallet: connected.wallet as unknown as MeteoraWallet,
@@ -67,14 +77,34 @@ export function LaunchpadRewards() {
   } : null;
 
   const refresh = useCallback(async () => {
+    if (Date.now() < nextRefreshAllowedAt.current) return;
     try {
-      const response = await fetch('/api/pools', { cache: 'no-store' });
-      const result = await response.json() as Feed;
+      const response = await fetch('/api/pools', { cache: 'default' });
+      const responseText = await response.text();
+      let result: Feed;
+      try {
+        if (!responseText.trim()) throw new Error('empty response');
+        result = JSON.parse(responseText) as Feed;
+      } catch {
+        throw new Error(`Fee telemetry returned an invalid response (HTTP ${response.status}).`);
+      }
+      if (!response.ok) {
+        if (response.status === 429 || response.status >= 500) {
+          const cooldown = Math.max(60_000, retryDelayMs(response.headers.get('Retry-After')));
+          nextRefreshAllowedAt.current = Date.now() + cooldown;
+          setError('Solana RPC is busy. Keeping the last verified fee data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
+        } else {
+          setError(result.error || 'Fee telemetry unavailable.');
+        }
+        return;
+      }
+      nextRefreshAllowedAt.current = 0;
       setFeed(result);
-      setError(response.ok || result.state === 'not_configured' ? '' : (result.error || 'Fee telemetry unavailable.'));
+      setError(result.state === 'not_configured' ? '' : (result.error || ''));
       setUpdated(new Date().toLocaleTimeString());
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not read DBC fee accounts.');
+      nextRefreshAllowedAt.current = Date.now() + 60_000;
+      setError(caught instanceof Error ? caught.message : 'Could not read DBC fee accounts. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
     }
@@ -82,7 +112,10 @@ export function LaunchpadRewards() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    // Respect RPC cooldowns and avoid repeatedly querying the shared endpoint.
+    const interval = window.setInterval(() => {
+      if (Date.now() >= nextRefreshAllowedAt.current) void refresh();
+    }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
   }, [refresh]);
 
