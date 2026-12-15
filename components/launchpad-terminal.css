@@ -314,3 +314,47 @@
 .wl-launchpad:not(.wl-directory) .wl-error:not([role=alert]) { order: 7; }
 .wl-launchpad:not(.wl-directory) .wl-release-strip { order: 8; }
 .wl-launchpad:not(.wl-directory) .wl-footer { order: 9; }
+}
+
+.wl-release-strip {
+  gap: 11px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.wl-release-strip > .wl-release-card {
+  align-items: center;
+  gap: 12px;
+  min-height: 82px;
+  padding: 14px 15px;
+  border: 1px solid rgb(243 235 216 / 16%);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgb(243 235 216 / 9%), rgb(243 235 216 / 3%) 72%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 12px 30px rgb(0 0 0 / 18%);
+  color: #f3ebd8;
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+.wl-release-card > .wl-release-icon {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(243 235 216 / 24%);
+  border-radius: 11px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%);
+}
+.wl-release-card > span:last-child { color: #f3ebd8; font-size: 11px; line-height: 1.65; }
+.wl-release-card.wl-release-wallet > .wl-release-icon { color: #fff; }
+.wl-release-card.wl-release-countdown > .wl-release-icon { color: #ffcfaa; }
+.wl-release-card.wl-release-quickbuy > .wl-release-icon { color: #c8f1d8; }
+@media (max-width: 1150px) {
+  .wl-release-strip { grid-template-columns: 1fr; }
+  .wl-release-strip > .wl-release-card { min-height: 70px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .wl-release-strip > .wl-release-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

@@ -4252,6 +4252,37 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
   outline: 2px solid #ff8c42 !important;
   outline-offset: 3px !important;
 }
+.command-site .site-main .wl-launchpad .wl-release-strip {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.command-site .site-main .wl-launchpad .wl-release-strip > .wl-release-card {
+  border: 1px solid rgb(243 235 216 / 25%) !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 15%), rgb(243 235 216 / 7%) 78%) !important;
+  color: #f3ebd8 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 12px 30px rgb(0 0 0 / 20%) !important;
+}
+.command-site .site-main .wl-launchpad .wl-release-strip > .wl-release-card > span:last-child {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-launchpad .wl-release-strip .wl-release-icon {
+  border: 1px solid rgb(243 235 216 / 35%) !important;
+  background: rgb(243 235 216 / 12%) !important;
+  color: #fff !important;
+}
+.command-site .site-main .wl-launchpad .wl-release-wallet .wl-release-icon svg {
+  background: transparent !important;
+  color: #fff !important;
+}
+.command-site .site-main .wl-launchpad .wl-release-countdown .wl-release-icon svg {
+  background: transparent !important;
+  color: #ffcfaa !important;
+}
+.command-site .site-main .wl-launchpad .wl-release-quickbuy .wl-release-icon svg {
+  background: transparent !important;
+  color: #c8f1d8 !important;
+}
 .command-site .site-main .wl-launchpad { color: #f3ebd8 !important; }
 .command-site .site-main .wl-launchpad :is(.wl-devnet-certifications, .wl-devnet-certification,
 .wl-hero-stats > div, .wl-pool-column, .wl-pool-card, .wl-king-card, .wl-release-strip) {
