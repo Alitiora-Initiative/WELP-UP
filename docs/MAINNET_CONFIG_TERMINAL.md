@@ -31,6 +31,8 @@ The payer is locked to the configured partner fee-claimer address: `Dj3VK38zpxx1
 
 Each different Blitz supply/decimal pair requires its own immutable config. Titan remains fixed at one billion tokens.
 
+**Important ownership and profile limit:** the current admin Mainnet initializer creates a partner-owned default profile: 1,000,000,000 tokens, 6 base decimals, a 99% starting anti-sniper fee falling to 1% over 180 seconds with exponential decay, and the connected partner wallet as `leftoverReceiver`. This is not a universal creator config. WELP's launch validator requires `leftoverReceiver` to equal the connected creator wallet, so any other creator must create a separate PoolConfig. A Blitz launch using a different supply, decimal count, or anti-sniper duration/mode/ending-fee choice also requires its own immutable PoolConfig. Mainnet creator launches remain disabled in this stage.
+
 ## Cost calculation
 
 - PoolConfig size is read from the pinned Meteora SDK account client.
