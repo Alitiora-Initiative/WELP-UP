@@ -13,6 +13,7 @@ export async function GET() {
     getSolUsd(),
   ]);
   const ready = snapshots.filter((snapshot) => snapshot.ok);
+  const isMainnet = ACTIVE_CLUSTER === 'mainnet-beta';
   const heliusConfigured = isHeliusCredentialConfigured();
   const rpcAvailable = isLaunchpadRpcConfigured();
   const checks = [
@@ -56,8 +57,10 @@ export async function GET() {
     },
     {
       name: 'Wallet transactions',
-      state: 'Devnet only',
-      detail: 'Creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet. Mainnet signing remains disabled.',
+      state: isMainnet ? 'Mainnet PoolConfig setup only' : 'Devnet only',
+      detail: isMainnet
+        ? 'Only shared Blitz/Titan PoolConfig initialization is enabled after the exact partner wallet, live cost quote, simulation, explicit wallet approval and on-chain read-back. Mainnet token launches, trading-pool creation, swaps and fee claims remain disabled.'
+        : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
       name: 'DAMM v2 migration and LP lock',
@@ -70,7 +73,12 @@ export async function GET() {
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
     mainnetEnabled: false,
-    overall: unavailable ? 'Some launchpad services unavailable' : 'Devnet launchpad configuration checks complete',
+    mainnetConfigInitializationEnabled: isMainnet,
+    overall: unavailable
+      ? 'Some launchpad services unavailable'
+      : isMainnet
+        ? 'Mainnet PoolConfig setup checks complete; token actions remain disabled'
+        : 'Devnet launchpad configuration checks complete',
     tiers: snapshots.map((snapshot) => snapshot.ok
       ? {
           tier: snapshot.tier,
