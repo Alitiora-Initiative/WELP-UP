@@ -1,7 +1,7 @@
 # WELP-UP launch tiers: Blitz and Titan
 
-**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. Mainnet launch signing remains disabled. Devnet-only wallet flows are restricted to the test cluster.
-**Network:** Devnet certification only. `ACTIVE_CLUSTER` remains Devnet; both Mainnet PoolConfig constants remain empty.
+**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. The live application is Mainnet-only for wallet connection and shared PoolConfig initialization. Token/pool launches, swaps, and fee claims remain disabled.
+**Network:** `ACTIVE_CLUSTER` is `mainnet-beta`. Historical Devnet certification accounts and receipts are archive/test evidence only; they are not selected by the live app. Both Mainnet PoolConfig constants remain empty until their separate approved initialization transactions confirm.
 
 ## 1. Original FDV targets and Meteora SDK results
 
@@ -37,9 +37,9 @@ The separate intended migrated LP allocation is 50% permanently locked for the p
 ## 4. Shared launch economics
 
 - SOL/WSOL quote mint and QuoteToken fee collection.
-- 0.01 SOL pool-creation fee. Meteora's SDK defines a 10% protocol share, leaving 90% for the partner under the standard pool-creation fee split.
-- DBC trading fee starts at 20% and follows a 120 one-slot exponential schedule. Meteora's `getFeeSchedulerParams` derives reduction factor **246** for the requested 100 bps ending target. Its fixed-point terminal numerator is approximately 1.0068%; the SDK's whole-basis-point conversion floors that to 100 bps. Factor 247 would floor below 100 bps and does not satisfy the requested ending target.
-- Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner.
+- WELP charges 0.01 SOL per pool creation. Meteora's SDK/program split is fixed at 10% protocol (0.001 SOL) and 90% partner (0.009 SOL). This is a launch-time fee, separate from PoolConfig rent and DBC trading fees.
+- **Anti-sniper DBC base fee:** starts at **99%**. The creator selects a **1, 2, 3, 4 or 5 minute** timestamp-based duration, **linear or exponential** decay, and an ending-fee target from **1% to 15%** (1%, 1.5%, 2% presets plus custom). The scheduler uses a Meteora SDK-derived period frequency and reduction factor; exponential fixed-point rounding can differ by a few basis points, so WELP searches for a valid schedule whose actual terminal rate is never above the creator-selected cap and never below 1%. The decoded on-chain schedule is re-built and compared against the pinned SDK before the pool is accepted. Fee decay is based on elapsed time, not trading volume or slot count.
+- Meteora protocol takes 20% of gross DBC trading fees. `creatorTradingFeePercentage = 50` splits the remaining 80% equally: 40% of gross fees to creator and 40% to partner. Both creator and partner shares accrue on DBC trades before graduation; they do not require the coin to graduate. The partner can also claim its separate 90% pool-creation fee per pool.
 - DBC migration fee percentages are zero.
 - DAMM v2 migration fee option is `MigrationFeeOption.FixedBps100`, the fixed 1.00% (100 bps) migrated-pool fee tier. For fixed-fee options, the SDK leaves `migratedPoolFee.poolFeeBps` at its default zero; the selected enum is the fee tier.
 - Token/update authority options use Meteora's immutable setting; actual mint and metadata authority states must still be read from chain.
@@ -67,7 +67,7 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 
 Mainnet remains disabled until:
 
-1. The successful funded Blitz and Titan Devnet lifecycle records remain present and visible on `/coins` as `DEVNET · TEST ONLY` evidence.
+1. The successful funded Blitz and Titan Devnet lifecycle records remain present on `/devnet-evidence` as `DEVNET · TEST ONLY` evidence, separate from the live `/coins` directory.
 2. Both tiers' exact SDK builder checks, on-chain PoolConfig verification and funded token/pool trading, claims and API lifecycle receipts must remain valid.
 3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
 4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
