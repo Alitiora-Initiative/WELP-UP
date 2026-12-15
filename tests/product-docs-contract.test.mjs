@@ -40,7 +40,7 @@ test('launchpad runtime uses only the existing Helius and Pinata secrets', () =>
   const rpc = read('lib/server/launchpad-rpc.ts');
   const metadata = read('lib/server/launchpad-metadata.ts');
   const browser = read('components/Providers.tsx') + read('components/WalletConnectionControl.tsx');
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /getPublicRpcUrl/);
   assert.match(rpc, /HELIUS_RPC_URL/);
   assert.match(rpc, /HELIUS_API_KEY/);
@@ -140,7 +140,7 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('Devnet wallet actions are available while Mainnet signing remains disabled', () => {
+test('Mainnet wallet is active while token and pool transactions remain disabled', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -159,7 +159,7 @@ test('Devnet wallet actions are available while Mainnet signing remains disabled
   assert.match(portfolio, /Selling unavailable/);
   assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
-  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });
