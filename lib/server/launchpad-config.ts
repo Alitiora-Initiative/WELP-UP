@@ -138,7 +138,7 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
       tier,
       totalTokenSupply,
       tokenDecimals: config.tokenDecimals as 6 | 7 | 8 | 9,
-      poolCreationFeeSol: config.poolCreationFeeRaw === 1_000_000n ? 0.001 : 0.01,
+      poolCreationFeeSol: 0.01,
     }).config;
     const sdkTokenSupply = sdk.tokenSupply;
     if (!sdkTokenSupply) {
@@ -343,8 +343,8 @@ async function getLaunchpadConfigSnapshotAtAddress(
     ) {
       unsupported.push('The PoolConfig does not allocate all migrated LP as 50% partner-locked and 50% creator-locked, with zero unlocked allocation.');
     }
-    if (config.poolCreationFeeRaw !== 1_000_000n && config.poolCreationFeeRaw !== 10_000_000n) {
-      unsupported.push('The PoolConfig pool-creation fee is unsupported. New WELP configs use 0.001 SOL; 0.01 SOL is accepted only for existing certified Devnet pools.');
+    if (config.poolCreationFeeRaw !== 10_000_000n) {
+      unsupported.push('The PoolConfig pool-creation fee must be exactly 0.01 SOL for WELP.');
     }
     if (
       config.baseFee.mode !== 1
