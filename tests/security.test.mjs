@@ -10,6 +10,11 @@ test('browser wallet code never receives server credentials or wallet secrets', 
     read('components/Providers.tsx'),
     read('components/WalletConnectionControl.tsx'),
     read('components/LaunchpadPortfolio.tsx'),
+    read('components/MainnetConfigApproval.tsx'),
+    read('components/LaunchpadCreateCoin.tsx'),
+    read('lib/launchpad/mainnet-config-transactions.ts'),
+    read('lib/launchpad/browser-transactions.ts'),
+    read('lib/meteora-wallet.ts'),
   ].join('\n');
   assert.doesNotMatch(browser, /HELIUS_API_KEY|PINATA_JWT|PARTNER_PRIVATE_KEY/);
   assert.doesNotMatch(browser, /seedPhrase|mnemonic|walletExport|privateKey/i);
