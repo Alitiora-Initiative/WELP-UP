@@ -221,7 +221,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
       if (Date.now() >= nextRefreshAllowedAt) void refresh();
     }, 60_000);
     return () => { window.clearTimeout(timer); window.clearInterval(interval); };
-  }, [refresh]);
+  }, [refresh, nextRefreshAllowedAt]);
 
   const pool = detail?.pool;
   const security = detail?.security;
