@@ -157,8 +157,12 @@ test('Mainnet wallet is active while token and pool transactions remain disabled
   const config = read('src/config/launchpad.ts');
   assert.match(creator, /createWelpLaunchConfig/);
   assert.match(creator, /createWelpLaunchPool/);
-  assert.match(creator, /no automatic first buy/i);
-  assert.doesNotMatch(creator, /initialBuy|First-buy preference/);
+  assert.match(creator, /previewWelpFirstBuy/);
+  assert.match(creator, /Preview first buy and refresh quote/);
+  assert.match(creator, /initial buy amount/i);
+  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
+  assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
+  assert.match(creator, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(token, /Mainnet token trading is disabled/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
