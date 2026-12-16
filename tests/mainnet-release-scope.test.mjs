@@ -9,6 +9,8 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const status = read('app/api/status/route.ts');
   const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
+  const systemStatus = read('components/LaunchpadSystemStatus.tsx');
+  const whitepaper = read('app/whitepaper/page.tsx');
 
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
@@ -23,6 +25,10 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
+  assert.match(systemStatus, /Creator launch code enabled · live verification pending/);
+  assert.match(systemStatus, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(whitepaper, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
+  assert.match(whitepaper, /successful real-device Mainnet launch has not yet been recorded/);
 });
 
 test('Production deployment is manual-only to protect the Vercel daily allowance', () => {
