@@ -77,6 +77,7 @@ test('WELP launch tiers retain exact quote-reserve targets', () => {
 test('pool creation fee is 0.01 SOL with the declared 90/10 partner/protocol split', () => {
   const { config, poolCreationFeeSplit } = buildWelpCurveConfig();
   assert.equal(config.poolCreationFee.toString(), '10000000');
+  assert.equal(config.enableFirstSwapWithMinFee, true, 'the creator atomic first buy must use Meteora’s minimum-fee exception');
   assert.equal(poolCreationFeeSplit.partnerLamports, '9000000');
   assert.equal(poolCreationFeeSplit.meteoraLamports, '1000000');
   assert.equal(
@@ -89,7 +90,7 @@ test('Blitz and Titan support the creator-selected timestamp anti-sniper schedul
   for (const tier of ['blitz', 'titan']) {
     for (const decayMode of ['linear', 'exponential']) {
       for (const durationSeconds of [60, 120, 180, 240, 300]) {
-        for (const endingFeeBps of [100, 150, 200, 1_500]) {
+        for (const endingFeeBps of [100, 150, 200, 300, 400, 500]) {
           const built = buildWelpCurveConfig({
             tier,
             antiSniper: { durationSeconds, decayMode, endingFeeBps },
@@ -119,14 +120,14 @@ test('Blitz and Titan support the creator-selected timestamp anti-sniper schedul
   }
 });
 
-test('anti-sniper selections reject durations outside 1–5 minutes and ending fees above 15%', () => {
+test('anti-sniper selections reject durations outside 1–5 minutes and ending fees above 5%', () => {
   assert.throws(
     () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 30, decayMode: 'linear', endingFeeBps: 100 } }),
     /1 and 5 minutes/,
   );
   assert.throws(
-    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 1_501 } }),
-    /between 1% and 15%/,
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 501 } }),
+    /between 1% and 5%/,
   );
   assert.throws(
     () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'curve', endingFeeBps: 100 } }),
