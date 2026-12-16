@@ -88,7 +88,7 @@ The Vercel project must have Git automatic deployments disabled for all branches
 - The checked-in `public/launchpad/devnet-certifications.json` still contains earlier 14 December receipts; it is not the signature archive for the newer revised-profile run. Do not attribute those old signatures to the revised profile. The newer receipts may be added to the archive when they are available, without rerunning the lifecycle.
 - The older Devnet recovery runner and Titan-only workflow are preserved for historical recovery/regression purposes; they are not a pending release task unless a future regression is observed.
 
-## Mainnet dual-tier configuration (Blitz / Titan)
+## Mainnet dual-tier promotion (Blitz / Titan)
 
 Both shared partner-owned Mainnet PoolConfigs are finalized and permanently closed to reinitialization. Blitz targets 18/35 SOL initial/graduation FDV with a 14.617236932 SOL quote-reserve threshold; Titan targets 28/85 SOL with a 30.995538807 SOL threshold. Blitz creator launch supply remains selectable up to one billion whole tokens; Titan uses one billion. Each creator-specific supply, decimal or anti-sniper selection that differs from an existing immutable config requires a separate creator-owned PoolConfig. These shared partner-owned configs are not universal creator configs.
 
