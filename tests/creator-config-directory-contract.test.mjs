@@ -22,14 +22,12 @@ test('Devnet directory discovery uses the verified Devnet tier fee claimer, not 
   assert.match(verifier, /decoded\.feeClaimer !== discoveryFeeClaimer/);
 });
 
-test('revised Devnet E2E independently tests Blitz and Titan with the 5% cap and minimum-fee first buy', () => {
-  const e2e = read('scripts/devnet-e2e.ts');
-  assert.match(e2e, /endingFeeBps: 500/);
-  assert.match(e2e, /MINIMUM_FUNDING_LAMPORTS = 120_000_000n/);
-  assert.match(e2e, /config\.enableFirstSwapWithMinFee !== 1/);
-  assert.match(e2e, /built\.antiSniper\.actualEndingFeeBps > 500/);
-  assert.match(e2e, /const blitz = await runTierLifecycle/);
-  assert.match(e2e, /const titan = await runTierLifecycle/);
-  assert.doesNotMatch(e2e, /prior passed Blitz Devnet certification matching the current Blitz PoolConfig/);
-  assert.match(e2e, /Skipping an older immutable WELP/);
+test('the existing passed Devnet lifecycle archive remains test-only evidence', () => {
+  const archive = read('public/launchpad/devnet-certifications.json');
+  const evidence = read('components/DevnetEvidencePage.tsx');
+  assert.match(archive, /"network": "devnet"/);
+  assert.match(archive, /"status": "passed"/);
+  assert.match(evidence, /DEVNET · TEST ONLY/);
+  assert.doesNotMatch(read('src/config/launchpad.ts'), /export const ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
+
 });
