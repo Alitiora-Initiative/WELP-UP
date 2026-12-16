@@ -20,7 +20,7 @@ import {
   type LaunchpadConfigSnapshot,
 } from '@/lib/server/launchpad-config';
 import { getSolUsd } from '@/lib/server/sol-usd';
-import { isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 import { ACTIVE_CLUSTER, type WelpLaunchTier } from '@/src/config/launchpad';
 import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
 import { getDevnetCertifiedTokenMetadata } from '@/lib/launchpad/devnet-certified-metadata';
@@ -29,7 +29,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 5;
 
-const MAX_POOLS = 250;
 const SUPPLY_BATCH_SIZE = 100;
 const SPL_TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
@@ -243,20 +242,40 @@ export async function GET() {
     const currentBlockTime = await launchpadRpc<number | null>('getBlockTime', [currentSlot]);
     const currentTimestamp = BigInt(currentBlockTime ?? Math.floor(Date.now() / 1000));
 
+    if (ACTIVE_CLUSTER === 'mainnet-beta' && !isHeliusCredentialConfigured()) {
+      throw new LaunchpadRpcError('Paginated Mainnet pool discovery requires the configured Helius RPC. The public Solana RPC does not support cursor pagination for getProgramAccounts.', 503);
+    }
     const scans = await Promise.all(readySnapshots.map(async (snapshot) => {
       try {
-        const accounts = await launchpadRpc<RpcProgramAccount[]>('getProgramAccounts', [
-          METEORA_DBC_PROGRAM_ID,
-          {
-            commitment: 'confirmed',
-            encoding: 'base64',
-            filters: [
-              { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
-              { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
-            ],
-            dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
-          },
-        ], 15_000);
+        const accounts: RpcProgramAccount[] = [];
+        const usedCursors = new Set<string>();
+        let paginationKey: string | null = null;
+        do {
+          const page: { accounts?: RpcProgramAccount[]; paginationKey?: string | null } = await launchpadRpc<{ accounts?: RpcProgramAccount[]; paginationKey?: string | null }>('getProgramAccountsV2', [
+            METEORA_DBC_PROGRAM_ID,
+            {
+              commitment: 'confirmed',
+              encoding: 'base64',
+              limit: 1000,
+              paginationKey,
+              filters: [
+                { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+                { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
+              ],
+              dataSlice: { offset: 0, length: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
+            },
+          ], 20_000);
+          if (!Array.isArray(page.accounts)) {
+            throw new LaunchpadRpcError('Helius paginated pool discovery returned an invalid account page for ' + snapshot.tier.toUpperCase() + '.', 502);
+          }
+          accounts.push(...page.accounts);
+          const next: string | null = page.paginationKey ?? null;
+          if (next && usedCursors.has(next)) {
+            throw new LaunchpadRpcError('Helius pool discovery returned a repeated pagination cursor for ' + snapshot.tier.toUpperCase() + '.', 502);
+          }
+          if (next) usedCursors.add(next);
+          paginationKey = next;
+        } while (paginationKey !== null);
         return { snapshot, accounts, error: null as string | null, status: null as number | null, retryAfterMs: null as number | null };
       } catch (error) {
         const message = error instanceof LaunchpadRpcError
@@ -311,8 +330,7 @@ export async function GET() {
       }
     }
 
-    const capped = discovered.slice(0, MAX_POOLS);
-    const mints = [...new Set(capped.map(({ pool }) => pool.baseMint))];
+    const mints = [...new Set(discovered.map(({ pool }) => pool.baseMint))];
     const supplyByMint = new Map<string, { supply: bigint; decimals: number }>();
 
     for (let start = 0; start < mints.length; start += SUPPLY_BATCH_SIZE) {
@@ -328,7 +346,7 @@ export async function GET() {
     }
 
     const mintMetadata = await getTokenMetadata(mints);
-    const pools: PoolResponse[] = capped.map(({ pool, snapshot }) => {
+    const pools: PoolResponse[] = discovered.map(({ pool, snapshot }) => {
       const supply = supplyByMint.get(pool.baseMint) ?? null;
       const supplyMatchesConfig = supply?.decimals === snapshot.config.tokenDecimals;
       const supplyRaw = supplyMatchesConfig && supply ? supply.supply : null;
@@ -477,7 +495,8 @@ export async function GET() {
       solUsd,
       currentSlot,
       total: discovered.length,
-      truncated: discovered.length > MAX_POOLS,
+      truncated: false,
+      pagination: { provider: 'Helius getProgramAccountsV2', complete: true, paginatedAtRpc: true },
       new: newPools,
       graduating: graduatingPools,
       graduated: graduatedPools,

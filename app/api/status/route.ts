@@ -3,6 +3,7 @@ import { discoverWelpLaunchpadConfigs, type LaunchpadConfigSnapshot } from '@/li
 import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
+import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '@/src/config/mainnet-initialization-history';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,16 +57,26 @@ export async function GET() {
         ? 'A server-side Helius credential is present for server-side discovery and the Admin RPC relay. Creator browser launch transactions currently use the official public Solana Mainnet RPC; this Helius status does not guarantee browser-RPC throughput. The credential value is never returned.'
         : 'Basic Mainnet reads use the official Solana public RPC. Add HELIUS_API_KEY or HELIUS_RPC_URL for higher production throughput.',
     },
-    ...tierSnapshots.map((snapshot) => ({
-      name: 'Meteora DBC ' + snapshot.tier.toUpperCase() + ' PoolConfig',
-      state: snapshot.ok ? 'Verified' : snapshot.state === 'not_configured' ? 'Not configured' : 'Unavailable',
-      detail: snapshot.ok
-        ? snapshot.initialVirtualMarketCapSol + ' SOL initial FDV; ' +
-          snapshot.graduationMarketCapSol + ' SOL graduation FDV; ' +
-          snapshot.migrationQuoteThresholdSol + ' SOL quote reserve; ' +
-          snapshot.config.tokenDecimals + ' base decimals. This specific immutable config was checked against the SDK.'
-        : snapshot.error,
-    })),
+    ...tierSnapshots.map((snapshot) => {
+      const receipt = snapshot.tier === 'blitz'
+        ? MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz
+        : MAINNET_PARTNER_INITIALIZATION_HISTORY.titan;
+      return {
+        name: 'Meteora DBC ' + snapshot.tier.toUpperCase() + ' PoolConfig',
+        state: snapshot.ok ? 'Verified · initialized' : snapshot.state === 'not_configured' ? 'Not configured' : 'Unavailable',
+        detail: snapshot.ok
+          ? snapshot.address + ' · Initialized ' + receipt.initializedAtNairobi + ' · ' +
+            snapshot.initialVirtualMarketCapSol + ' SOL initial FDV; ' +
+            snapshot.graduationMarketCapSol + ' SOL graduation FDV; ' +
+            snapshot.migrationQuoteThresholdSol + ' SOL quote reserve; ' +
+            snapshot.config.tokenDecimals + ' base decimals. Live account owner, immutable profile and SDK parameters verified.'
+          : snapshot.error,
+        ...(snapshot.ok ? {
+          transactionUrl: 'https://explorer.solana.com/tx/' + receipt.signature + '?cluster=mainnet-beta',
+          configAddress: snapshot.address,
+        } : {}),
+      };
+    }),
     {
       name: 'Pinata metadata',
       state: process.env.PINATA_JWT?.trim() ? 'Configured' : 'Not configured',
@@ -80,9 +91,9 @@ export async function GET() {
     },
     {
       name: 'Wallet transactions',
-      state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launches + partner config' : 'Mainnet PoolConfig setup only') : 'Devnet only',
+      state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch path enabled · live device check pending' : 'Mainnet creator launches disabled') : 'Devnet only',
       detail: isMainnet
-        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after live quotes, simulation, exact wallet message/signature checks, explicit wallet approval and on-chain read-back. Shared partner Blitz/Titan config initialization is separate. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. A successful real-device Mainnet launch has not yet been recorded.'
+        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A successful real-device creator Mainnet launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
@@ -99,12 +110,13 @@ export async function GET() {
     tradingEnabled: false,
     creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEndToEndVerified: false,
-    mainnetConfigInitializationEnabled: isMainnet,
+    mainnetConfigInitializationEnabled: false,
+    mainnetPartnerConfigsImmutable: isMainnet && verifiedSharedTierCount === 2,
     releaseSha,
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are verified; creator token launches are enabled; swaps, fee claims and DAMM v2 migration remain disabled'
+        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; swaps, fee claims and DAMM v2 migration remain disabled'
         : 'Devnet launchpad configuration checks complete',
     tiers: tierSnapshots.map((snapshot) => snapshot.ok
       ? {
@@ -128,7 +140,7 @@ export async function GET() {
     sharedPartnerConfigCount: verifiedSharedTierCount,
     additionalCreatorOwnedConfigCount,
     sharedPartnerConfigs: tierSnapshots.map((snapshot) => snapshot.ok
-      ? { tier: snapshot.tier, state: 'initialized', address: snapshot.address, feeClaimer: snapshot.partnerFeeClaimer }
+      ? { tier: snapshot.tier, state: 'initialized', address: snapshot.address, feeClaimer: snapshot.partnerFeeClaimer, initializedAt: snapshot.tier === 'blitz' ? MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.initializedAtUtc : MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.initializedAtUtc, signature: snapshot.tier === 'blitz' ? MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.signature : MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.signature }
       : { tier: snapshot.tier, state: snapshot.state, address: snapshot.address, error: snapshot.error }),
     checks,
     updatedAt: new Date().toISOString(),

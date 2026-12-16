@@ -1,6 +1,6 @@
 # WELP UP launchpad release gates
 
-**Updated:** 16 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 17 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
@@ -12,8 +12,8 @@
 ## Current cluster and release boundary
 
 - Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
-- Mainnet read-only telemetry is separate from the partner-only Mainnet PoolConfig initializer.
-- The initializer may create only one immutable Meteora `create_config2` PoolConfig for the exact configured partner wallet. It is not a launch or pool-creation action.
+- Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
+- Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
 - Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps.
 - Mainnet swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled pending their separate release reviews.
 - Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
@@ -23,7 +23,7 @@
 - Server RPC uses HTTPS and targets Mainnet. Helius credentials remain server-only; never expose them through `NEXT_PUBLIC_` variables or browser bundles.
 - The browser uses the same-origin `/api/mainnet-config/rpc` route for the partner admin flow, not the public browser RPC endpoint.
 - The proxy must require a valid same-origin `Origin`, bounded JSON bodies, an explicit JSON-RPC method allowlist and a request rate limit.
-- `getBalance` is restricted to the configured partner wallet. `getProgramAccounts` is restricted to the Meteora DBC program and exactly one of two read shapes: account size 1,048 bytes plus the configured WELP fee claimer at byte offset 40 (partner Admin lookup), or those same filters plus WSOL quote mint at byte offset 8 (creator-config discovery). Arbitrary program scans, altered offsets, other fee claimers, other quote mints and partial-data slices are rejected.
+- The partner Admin RPC relay remains limited to its exact partner wallet and Meteora DBC read/transaction allowlist. The public read model verifies the two immutable receipt addresses and discovers creator-owned configs/pools through Helius `getProgramAccountsV2` with a 1,000-account page size, carrying `paginationKey` until the RPC returns null. It rejects invalid page payloads and repeated cursors; the ordinary Solana public RPC is not a fallback for this Helius-only pagination method.
 - Transaction simulation and broadcast must accept only the exact SDK-built transaction shape: fixed compute-unit limit followed by exactly one Meteora DBC `create_config2` instruction; exact partner payer/fee-claimer/leftover receiver; WSOL quote mint; expected System Program, event-authority PDA and DBC program accounts; only partner and ephemeral config signers; valid signatures before broadcast; preflight enabled; no priority-fee or extra instructions.
 - The endpoint must reject pool initialization, swaps, fee claims, migrations, arbitrary CPI and any unrelated instruction.
 - A deployment smoke check must call `getGenesisHash` through the same-origin proxy and match the official Solana Mainnet genesis hash. A 404 HTML response is a hard stop, not a successful RPC response.
@@ -75,7 +75,7 @@ The Vercel project must have Git automatic deployments disabled for all branches
 
 - PoolConfig accounts must be owned by the Meteora DBC program and match the pinned SDK's account discriminator and full decoded profile.
 - Verify quote mint, decimals, supply, authority settings, migration option, migration fee, quote threshold, fee scheduler, activation type, quote collection and pool-creation fee independently.
-- The shared partner-owned Mainnet Blitz PoolConfig has already been finalized and read back independently; do not submit a second Blitz initialization. Titan must still be read back independently after an existing-config discovery or its own approved initialization. Empty config constants are intentional when runtime discovery verifies partner-owned accounts.
+- The shared partner-owned Mainnet Blitz and Titan PoolConfigs are both recorded as finalized and their Admin setup controls are permanently disabled. Runtime verification must read each exact receipt address, validate Meteora program ownership and decode the full immutable profile against the pinned SDK. If live verification is unavailable, show an unavailable state while leaving setup locked; do not create a replacement account.
 - For every newly supported Blitz supply/decimal/anti-sniper selection, verify a separate immutable profile. A changed selection must not reuse an incompatible config.
 - For each creator Mainnet launch, simulate and quote the exact transaction, verify the approved message, prove mint/freeze authorities are revoked, and inspect the resulting pool and mint state after confirmation.
 - Before fee claims can be enabled, verify live DBC fee metrics and enforce the recorded creator/partner authority. Claims during DBC curve trading are independent of graduation; after migration, DAMM v2 fees require a separate LP-position/escrow claim path.
@@ -90,9 +90,9 @@ The Vercel project must have Git automatic deployments disabled for all branches
 
 ## Mainnet dual-tier promotion (Blitz / Titan)
 
-The current Mainnet source supports the separate partner-owned PoolConfig initializer only. Blitz is already initialized and decoded; Titan remains the only pending shared profile. The source profile targets are 18/35 SOL initial/graduation FDV for Blitz and 28/85 SOL for Titan; the quote-reserve thresholds remain 14.617236932 SOL and 30.995538807 SOL respectively. Blitz supply is creator-selected up to one billion; Titan remains fixed at one billion. Each changed supply, decimal or anti-sniper selection is a distinct immutable configuration.
+Both shared partner-owned Mainnet PoolConfigs are finalized and permanently closed to reinitialization. Blitz targets 18/35 SOL initial/graduation FDV with a 14.617236932 SOL quote-reserve threshold; Titan targets 28/85 SOL with a 30.995538807 SOL threshold. Blitz creator launch supply remains selectable up to one billion whole tokens; Titan uses one billion. Each creator-specific supply, decimal or anti-sniper selection that differs from an existing immutable config requires a separate creator-owned PoolConfig. These shared partner-owned configs are not universal creator configs.
 
-The historical Devnet proof does not authorize Mainnet token creation, pool creation, swaps, claims or migration. Those actions remain gated until their own transaction paths and on-chain postconditions are independently tested and reviewed.
+The creator-owned Mainnet launch path is separately enabled in code and requires live simulation, exact wallet-message checks, explicit approval and on-chain read-back. Historical Devnet receipts do not prove Mainnet execution. The first successful real-device Mainnet creator launch remains unrecorded. Mainnet DBC swaps, DBC fee claims and DAMM v2 migration remain separately disabled pending their own transaction-path reviews.
 
 ## Production promotion gates
 
@@ -110,7 +110,7 @@ Application and integration checks do not constitute an independent audit of Met
 
 ## Mainnet creator-launch verification
 
-The Mainnet creator path is enabled. It discovers exact creator-owned WELP PoolConfigs, creates a new immutable profile when no exact match exists, simulates and quotes both the config and atomic pool-plus-first-buy transactions, and requests each wallet approval separately. `MAINNET_CREATOR_LAUNCHES_ENABLED = true`; this enables creator launches only, not trading swaps, fee claims or migration.
+The Mainnet creator path is enabled in code, but the first successful real-device Mainnet creator launch has not yet been recorded. It discovers exact creator-owned WELP PoolConfigs, creates a new immutable profile when no exact match exists, simulates and quotes both the config and atomic pool-plus-first-buy transactions, and requests each wallet approval separately. `MAINNET_CREATOR_LAUNCHES_ENABLED = true`; this enables creator launches only, not trading swaps, fee claims or migration.
 
 After release, continue to verify:
 - Verify `/api/launchpad/configs/[creator]` against Mainnet: only configs whose fee claimer is WELP and whose leftover receiver is the requested creator are returned; candidate configs are re-read and all immutable fields are compared in the browser.

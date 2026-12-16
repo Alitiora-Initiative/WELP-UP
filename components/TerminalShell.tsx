@@ -34,7 +34,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
-      { label: 'Trade', href: '/trade', description: 'Buy and sell verified WELP launches when Mainnet trading is released', icon: ArrowLeftRight },
+      { label: 'Trade', href: '/trade', description: 'Inspect verified pools; Mainnet order execution is still gated', icon: ArrowLeftRight },
       { label: 'Pool stages', href: '/pool-stages', description: 'Explore new, graduating and migrated pools', icon: Activity },
       { label: 'Launch a token', href: '/launch', description: 'Configure Blitz or Titan, publish metadata and launch a Meteora DBC coin', icon: Coins },
       { label: 'Creator fees', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
@@ -196,7 +196,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         <div className="command-sidebar-bottom">
           <div className="command-security-card">
             <span className="command-security-icon"><ShieldCheck size={16} /></span>
-            <div><strong>Wallet-controlled</strong><small>Only reviewed Mainnet PoolConfig setup is enabled. Token launches, swaps and fee claims remain disabled.</small></div>
+            <div><strong>Wallet-controlled</strong><small>Creator-owned token launches use live quotes and wallet approval. Swaps, fee claims and DAMM v2 migration remain disabled.</small></div>
           </div>
           <Link href="/system-status" className="command-sidebar-status">
             <span className="command-status-dot" /> Service status <ArrowUpRight size={13} />

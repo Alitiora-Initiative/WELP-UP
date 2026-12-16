@@ -34,3 +34,15 @@
 .wl-status-page :is(a,button):focus-visible { outline:2px solid #ff8a3d; outline-offset:3px; }
 @media(max-width:650px) { .wl-status-page { width:calc(100% - 28px); padding-top:24px; } .wl-status-hero { align-items:flex-start; flex-direction:column; } .wl-status-grid { grid-template-columns:1fr; } .wl-status-overview { align-items:flex-start; flex-wrap:wrap; } .wl-status-overview>.wl-status-pill { margin-left:0; } }
 @media(prefers-reduced-motion:reduce) { .wl-status-page * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+
+
+.wl-status-proof-link { display:inline-flex; align-items:center; gap:5px; margin-top:10px; color:#225f42; font-size:11px; font-weight:700; text-decoration:none; }
+.wl-status-proof-link:hover { color:#e97835; }
+.wl-status-launch-link { display:inline-flex; align-items:center; gap:7px; padding:10px 15px; border-radius:999px; background:#f1843f; color:#172019; font-weight:750; text-decoration:none; }
+.wl-status-launch-link:hover { background:#ff995b; }
+.wl-status-pill.is-good { border-color:#c4dec9; background:#edf7ef; color:#286344; }
+.wl-status-card { border-color:#dce5db; border-radius:14px; background:#fff; box-shadow:0 8px 24px rgb(24 42 31 / 3%); }
+.wl-status-page { color:#17231d; font-family:var(--font-geist),Geist,sans-serif; }
+.wl-status-hero h1 { letter-spacing:-.06em; }
+.wl-status-hero p { max-width:690px; }
+.wl-status-resource-links { flex-wrap:wrap; }

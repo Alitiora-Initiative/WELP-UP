@@ -2,7 +2,7 @@
 
 **Owner:** WELP UP founding team  
 **Purpose:** Acquire the first qualified creators, turn successful pilots into repeat customers, and build distribution without depending on paid advertising.  
-**Status:** Operating plan for discovery and waitlist building. Public Mainnet token launches, swaps and fee claims are not enabled in the current release.
+**Status:** Creator-owned Mainnet launch code is enabled behind live quotes, simulation, explicit wallet approval and on-chain read-back. The first successful real-device creator launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
 ## 1. The strategic decision
 
@@ -24,12 +24,13 @@ As of the current repository release:
 - The live application is pinned to Solana Mainnet.
 - Both partner-owned Blitz and Titan Mainnet PoolConfigs are initialized and verified; Admin displays their finalized receipts and itemized costs and permanently locks both setup controls.
 - Titan is also finalized. Neither shared partner tier can be initialized again; any creator-specific PoolConfig is a separate creator-owned account and flow.
-- Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
+- Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code; the first real-device creator transaction still needs to be recorded and independently checked.
+- Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 - The creator metadata workspace can prepare metadata; it does not mean a token or pool has been launched.
 - Historical Blitz and Titan Devnet lifecycle evidence is test evidence, not Mainnet launch proof.
 - DAMM v2 migration and permanent LP locking are not proven by a configured percentage. Actual position and escrow state must be decoded.
 
-Therefore, the first campaign is a **founding creator discovery programme**, not a promise to launch tokens immediately. It can collect interest, interview creators, demonstrate current verified screens and run controlled Devnet demonstrations. Do not accept money for a Mainnet launch service until the relevant Mainnet release gates are complete.
+Therefore, the first campaign remains a **founding creator discovery programme** while the first creator-owned Mainnet launch is tested. Do not market the code path as proven until a real device has completed the flow and the signature, pool, mint supply, decimals and revoked mint/freeze authorities have been independently read back. Never accept payment for a feature that the live deployment has not verified.
 
 ## 3. Positioning
 
@@ -169,21 +170,21 @@ Publish education, not hype. Rotate these themes:
 - How to inspect a Solana transaction before signing.
 - Why a migration flag is not proof of permanent LP locking.
 
-Show the full anti-sniper schedule. The configured schedule starts at 99% and allows a creator-selected duration of 1–5 minutes, linear or exponential decay, and a 1%–15% ending-fee cap. The high opening fee is a material buyer cost and must not be hidden or described as harmless.
+Show the full anti-sniper schedule. The configured schedule starts at 99% and allows a creator-selected duration of 1–5 minutes, linear or exponential decay, and a 1%–5% ending-fee cap. The high opening fee is a material buyer cost and must not be hidden or described as harmless.
 
 ## 10. Objection handling
 
 **"Why should I use WELP instead of another launchpad?"**  
-"Do not switch based on a promise. Let's compare the launch settings, fee disclosures, wallet flow and on-chain evidence against the alternatives you are considering. WELP is still completing its public Mainnet launch workflow."
+"Do not switch based on a promise. Let's compare the launch settings, fee disclosures, wallet flow and on-chain evidence against the alternatives you are considering. WELP's creator launch flow is enabled in code; its first successful real-device Mainnet creator launch is still unrecorded."
 
 **"Will my token make money?"**  
 "No launchpad can promise that. Token prices can fall to zero, liquidity can be limited and buyers can lose their full purchase. WELP does not promise returns or buyers."
 
 **"Is the anti-sniper fee only 1%?"**  
-"No. The current schedule starts at 99%. The creator can select a 1–5 minute duration, a linear or exponential decay method and a terminal fee cap from 1% to 15%. Buyers must see the schedule and understand the actual fee before trading."
+"No. The current schedule starts at 99%. The creator can select a 1–5 minute duration, a linear or exponential decay method and a terminal fee cap from 1% to 5%. Buyers must see the schedule and understand the actual fee before trading."
 
 **"Can I launch on Mainnet today?"**  
-"Not through the current public release. Mainnet token and pool creation, swaps and fee claims remain disabled. We can discuss requirements and show current verified test evidence, but we will not represent a planned feature as live."
+"The creator-owned Mainnet config and atomic pool-plus-first-buy flow are enabled in code. A successful real-device launch has not yet been recorded, so treat the first live launch as a controlled verification—not as a proven service. Mainnet swaps, fee claims and DAMM v2 migration remain disabled."
 
 **"Is liquidity permanently locked?"**  
 "We do not claim that until the actual migrated position and escrow state and unlock conditions are independently verified on-chain."
@@ -195,7 +196,8 @@ Allowed:
 - "Blitz and Titan configuration targets are documented."
 - "The repository contains Devnet lifecycle evidence."
 - "The current Mainnet initializer is restricted to the configured partner wallet."
-- "Mainnet public launch and trading actions are not yet enabled."
+- "Creator-owned Mainnet launch code is enabled with wallet approval; the first successful real-device launch remains unverified."
+- "Mainnet swaps, fee claims and DAMM v2 migration remain disabled."
 
 Not allowed unless independently proven:
 - "Audited", "rug-proof", "risk-free", "guaranteed fair launch", "guaranteed liquidity", "guaranteed returns", "permanently locked" or "Mainnet launches are live".
@@ -227,7 +229,7 @@ Do not optimise for followers or raw waitlist count when qualified conversations
 ## 13. Scale decision
 
 Do not start paid advertising until all three are true:
-1. The public Mainnet launch, swap and fee-claim workflows are enabled and independently verified.
+1. The creator-owned Mainnet launch path has completed a successful real-device transaction with independent signature, pool and mint read-back; swap and fee-claim releases remain separately gated.
 2. At least three independent creators have completed a satisfactory pilot under the released product.
 3. WELP can measure real creator activation, unique wallets, trading volume, effective fees, collected partner revenue and support cost.
 

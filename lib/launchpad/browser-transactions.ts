@@ -165,7 +165,7 @@ export type WelpClaimInput = {
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
-    throw new Error('Mainnet token creation, trading-pool creation, swaps, and fee claims are disabled. Only Blitz/Titan Mainnet PoolConfig initialization is enabled. Nothing was signed or sent.');
+    throw new Error('Mainnet DBC swaps and fee claims remain disabled. Creator-owned Mainnet token launches use the separate quote-first launch flow. Nothing was signed or sent by this Devnet-only trade/claim function.');
   }
   if (session.chain !== 'solana:devnet') {
     throw new Error('This token or pool transaction is not enabled on Solana Mainnet. Use the separate Mainnet PoolConfig initializer only.');

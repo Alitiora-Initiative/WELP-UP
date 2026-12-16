@@ -4,11 +4,11 @@
 
 ## Current release state
 
-The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). The last observed Production deployment is Vercel deployment dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX, state READY, with welpup.fun assigned as a Production alias. Its deployed commit is 8b84ddf7104fe092ceed08b26719147572de58c3.
+The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). The last independently checked Production deployment is Vercel deployment `dpl_DXQYYyiAAZq9YJuM3NNQv7W6hds1`, state READY, with `welpup.fun` assigned as a Production alias. Its deployed commit is `9cdde04247c4884830ff4b371ed35dca1628d3cd`.
 
-The GitHub `main` source at merge commit `d899d6909476ae11519e9dac4ba02a6c7ee1c183` includes the operator-supplied finalized Titan receipt, a permanent two-tier setup lock and the reconciled partner-cost ledger alongside the Blitz receipt. CI passed on the merged PR. The protected manual Production workflow remains required before the updated Admin page is live at welpup.fun.
+The GitHub `main` source at `9cdde04247c4884830ff4b371ed35dca1628d3cd` includes both operator-supplied finalized receipts, permanent two-tier setup locks and the reconciled partner-cost ledger. The candidate branch `feat/mainnet-scale-status-launch-studio-20261217` adds receipt-address-based live verification, cursor-paginated Helius pool/config discovery, a 24-card `/coins` page view and the refreshed Launch Studio. These branch changes are not Production until CI passes, the PR is merged and the protected manual release serves the exact merged SHA.
 
-The last recorded Production API checks came from an earlier snapshot and must not be treated as a current Titan status check. At that time the observed deployment had release SHA `8b84ddf7104fe092ceed08b26719147572de58c3`; the Titan initialization transaction below was finalized later. Current source must live-verify both exact PoolConfig accounts before marking their RPC verification states as passed.
+Earlier Production API results below are a historical snapshot from before the Titan initialization receipt was incorporated. They must not be used to infer the status of the deployed `9cdde...` code or the pending candidate branch. The candidate branch uses the exact finalized receipt addresses and still requires live RPC owner/profile verification before showing either partner config as verified.
 
 Earlier Production API snapshot:
 - GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
@@ -29,7 +29,7 @@ Both fixed Mainnet config environment constants intentionally remain empty becau
 
 The first successful partner transaction exposed a client-side confirmation bug: the blockhash confirmation waiter expired after Trust Wallet had broadcast the transaction. The returned signature was subsequently found as finalized and the PoolConfig was independently read back. The merged historical-signature recovery fix checks Solana transaction history after blockhash expiry before reporting an unknown outcome; the current Production deployment contains that recovery code. No additional transaction is part of the fix.
 
-The GitHub Production workflow is manual-only and requires `confirm_production_deploy=true`. With PR #113 merged and CI passed, the operator must run the protected workflow once from `main` to publish both receipts and the permanent two-tier lock. Do not trigger an ad-hoc deployment or approve another partner initialization.
+The GitHub Production workflow is manual-only and requires `confirm_production_deploy=true`. For each reviewed release, merge only after CI passes, then run the protected workflow from `main` once to deploy that exact SHA. Do not trigger ad-hoc deployments or approve another partner initialization.
 
 ## Deployment policy
 
@@ -47,6 +47,7 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 
 ## Mainnet PoolConfig initialization
 
+- Both shared partner-owned Blitz and Titan PoolConfigs are already finalized. The Admin setup controls are permanently closed; the partner must never initialize either account again.
 - The partner fee-claimer is fixed to `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`; the connected wallet must match exactly on `solana:mainnet`.
 - Blitz and Titan are separate immutable PoolConfig accounts. Blitz accepts a positive whole-token supply up to one billion; Titan supply is fixed at one billion. Both accept 6–9 base decimals.
 - The creator-selected anti-sniper schedule starts at 99%, lasts 1–5 minutes, supports linear or exponential decay, and enforces a selected terminal-fee cap from 1% to 5%. The actual SDK-derived terminal fee must remain within the selected cap. The config enables Meteora's minimum-fee first-swap exception only for the creator's atomic `createPoolWithFirstBuy` transaction without a referral account; subsequent swaps follow the normal 99% decay schedule.
@@ -71,7 +72,7 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 3. Confirm the Production deployment commit equals the reviewed Git commit.
 4. Confirm `GET /api/status` reports the expected cluster and release SHA.
 5. Confirm same-origin `POST /api/mainnet-config/rpc` returns JSON-RPC (not a 404 HTML page) for `getGenesisHash`; verify the returned hash is Solana Mainnet.
-6. Confirm partner-filtered `getProgramAccounts`, account-size/rent quote, fee quote, simulation and read-back all work before any wallet approval.
+6. Confirm receipt-address and partner-filtered `getProgramAccountsV2` cursor discovery completes through a null cursor; verify account ownership, profile, account-size/rent quote, fee quote, simulation and read-back before wallet approval.
 7. Test Trust Wallet mobile handoff and the exact partner address on a real device. Connection approval and transaction approval must remain separate.
 8. Confirm creator Mainnet launch code is enabled and independently verify a successful real-device launch before declaring it production-proven. Confirm Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
 9. Record the previous Production deployment as rollback target and retain its commit SHA.

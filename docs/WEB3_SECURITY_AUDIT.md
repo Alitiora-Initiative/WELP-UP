@@ -1,10 +1,10 @@
 # WELP-UP Web3 and production security audit
 
-**Review date:** 17 December 2026 (Titan initialization follow-up)  
+**Review date:** 17 December 2026 (Mainnet discovery and creator-studio follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Last observed Production commit:** `8b84ddf7104fe092ceed08b26719147572de58c3` (`dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX`, READY)  
-**Current source:** `main` at merge commit `d899d6909476ae11519e9dac4ba02a6c7ee1c183` contains both finalized partner receipts, the permanent two-tier Admin lock and reconciled partner-cost records. PR #113 passed CI and is merged. The last observed Production deployment remains older than current source and still requires the protected manual release.
+**Last observed Production commit:** `9cdde04247c4884830ff4b371ed35dca1628d3cd` (`dpl_DXQYYyiAAZq9YJuM3NNQv7W6hds1`, READY)  
+**Current `main`:** `9cdde04247c4884830ff4b371ed35dca1628d3cd` contains both finalized partner receipts and permanent two-tier Admin locks. **Reviewed candidate:** `feat/mainnet-scale-status-launch-studio-20261217` adds receipt-address-based live verification, paginated Helius pool/config discovery, 24-card directory pagination and Launch Studio visual refinement. It is not in Production until CI, merge and the protected manual release complete.
 
 ## Current follow-up status — 17 December 2026
 
@@ -14,10 +14,22 @@ This section supersedes any older status below that describes either Blitz or Ti
 - **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
 - **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
 - **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Transaction: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Recorded profile: 1,000,000,000 tokens, 6 decimals, exponential three-minute schedule and selected 1.00% ending-fee cap.
-- Both partner setup controls are permanently disabled in the merged `main` source. Admin displays both finalized receipts and itemized expenses in the merged UI. These changes are not live until the protected manual Production workflow deploys the merged commit.
+- Both partner setup controls are permanently disabled in the merged `main` source. Admin displays both finalized receipts and itemized expenses in the merged UI. The candidate-branch changes described later are not Production until the protected manual workflow deploys their merged commit.
 - Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
 
 The detailed findings below preserve older audit snapshots, including pre-Blitz and Blitz-only states. Read them as historical evidence, not as the current partner initialization status.
+
+## Current candidate follow-up — 17 December 2026
+
+The current review branch adds the following changes; they remain a candidate until CI passes and the protected Production release is run:
+
+- Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy MAINNET_DBC_CONFIG constants. The API reports the setup as immutable only when both accounts are live-read, decoded as Meteora DBC accounts and match their expected SDK profiles. It returns each finalized transaction link.
+- Config-account discovery and pool-account discovery use Helius getProgramAccountsV2 cursor pagination. The cursor is followed until it is null; repeated cursors and invalid page payloads fail visibly. The hard 250-pool response ceiling is removed.
+- The /coins UI limits the visible grid to 24 entries per page, with each mint retaining its own /token/[mint] detail route. The current API remains a stateless complete scan; at significantly larger scale, add an indexed, persistent read cache rather than weakening on-chain verification.
+- The Launch Studio receives a clearer type hierarchy, lighter card surfaces and shorter onboarding copy. Creator Mainnet launch remains enabled in code behind exact quotes, simulation, explicit wallet approval and post-transaction read-back. No successful real-device creator launch has yet been recorded.
+- Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. No new wallet signing capability is added to those paths.
+
+Helius documents getProgramAccountsV2 as cursor-paginated: its result includes accounts and paginationKey, and callers must continue until the cursor is null. This candidate follows that model. See the Helius SDK's current V2 RPC type definitions: https://github.com/helius-labs/helius-sdk/blob/main/src/types/types.ts.
 
 ## Historical executive result (original pre-Blitz audit snapshot)
 
@@ -90,7 +102,7 @@ The production secret-sync workflow previously ran on push to main as well as ma
 
 ### Medium — Status and whitepaper contradicted the enabled creator launch path
 
-Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The audit branch updates /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled. The previously recorded status payload also reported a releaseSha that differed from Vercel's deployment metadata commit; the audit branch now prefers VERCEL_GIT_COMMIT_SHA over the public build-variable fallback.
+Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The earlier audit PR updated /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled. The previously recorded status payload also reported a releaseSha that differed from Vercel's deployment metadata commit; the audit branch now prefers VERCEL_GIT_COMMIT_SHA over the public build-variable fallback.
 
 ## Configuration review
 

@@ -520,4 +520,27 @@ test('system status reports the official Mainnet RPC fallback and optional Heliu
   assert.match(status, /official public Solana Mainnet RPC fallback/i);
   assert.match(status, /name: 'Mainnet Helius RPC capacity'/);
   assert.match(status, /isHeliusCredentialConfigured/);
+  assert.match(status, /MAINNET_PARTNER_INITIALIZATION_HISTORY/);
+  assert.match(status, /mainnetConfigInitializationEnabled: false/);
+  assert.match(status, /mainnetPartnerConfigsImmutable/);
+  assert.match(status, /transactionUrl:/);
+});
+
+test('Mainnet pool and config discovery use Helius cursor pagination without a hard pool cap', () => {
+  const configDiscovery = read('lib/server/launchpad-config.ts');
+  const poolRoute = read('app/api/pools/route.ts');
+  const directory = read('components/LaunchpadDiscoveryTerminal.tsx');
+  assert.match(configDiscovery, /getProgramAccountsV2/);
+  assert.match(configDiscovery, /paginationKey/);
+  assert.match(configDiscovery, /usedCursors\.has\(next\)/);
+  assert.match(poolRoute, /getProgramAccountsV2/);
+  assert.match(poolRoute, /isHeliusCredentialConfigured\(\)/);
+  assert.match(poolRoute, /do \{/);
+  assert.match(poolRoute, /while \(paginationKey !== null\)/);
+  assert.match(poolRoute, /usedCursors\.has\(next\)/);
+  assert.doesNotMatch(poolRoute, /MAX_POOLS|discovered\.slice\(/);
+  assert.match(poolRoute, /pagination: \{ provider: 'Helius getProgramAccountsV2', complete: true/);
+  assert.match(directory, /directoryPageSize = 24/);
+  assert.match(directory, /visibleDirectoryPools/);
+  assert.match(directory, /wl-directory-pagination/);
 });

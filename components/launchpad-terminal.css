@@ -358,3 +358,23 @@
 @media (prefers-reduced-transparency: reduce) {
   .wl-release-strip > .wl-release-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+
+.wl-directory-pagination {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  margin:16px 0 8px; padding:12px 14px;
+  border:1px solid #dce5db; border-radius:12px; background:#fff;
+  color:#647068; font-size:11px;
+}
+.wl-directory-pagination > div { display:flex; align-items:center; gap:10px; }
+.wl-directory-pagination strong { color:#26372d; font:650 10px var(--font-geist-mono), "Geist Mono", monospace; white-space:nowrap; }
+.wl-directory-pagination button {
+  min-height:34px; padding:0 12px; border:1px solid #dce5db; border-radius:999px;
+  background:#f8faf6; color:#26372d; cursor:pointer; font-size:11px; font-weight:650;
+}
+.wl-directory-pagination button:hover:not(:disabled) { border-color:#a7c782; background:#eef5e7; }
+.wl-directory-pagination button:disabled { opacity:.4; cursor:not-allowed; }
+@media(max-width:560px) {
+  .wl-directory-pagination { align-items:stretch; flex-direction:column; }
+  .wl-directory-pagination > div { justify-content:space-between; }
+}

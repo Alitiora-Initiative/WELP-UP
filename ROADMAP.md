@@ -19,7 +19,7 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 
 ## Current release boundary
 
-Browser transaction controls are restricted to Devnet and are never enabled on Mainnet. Mainnet PoolConfig creation, token launches, trades and fee claims remain gated until both tier lifecycles and production reviews pass. DAMM v2 migration is not submitted.
+The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled in code behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization. Mainnet swaps, DBC fee claims and DAMM v2 migration remain separately gated; a successful real-device creator launch has not yet been recorded.
 
 ## Verified on Devnet — operator-only evidence
 
@@ -61,7 +61,7 @@ The current `/trade` page is a staged interface. Buy/Sell tabs are selectable fo
 
 ## Later: production readiness
 
-- Review the Mainnet PoolConfig and fee-claimer addresses independently.
+- Keep the two finalized partner receipt addresses and fee-claimer identity under live RPC verification; do not initialize either shared config again.
 - Repeat transaction simulations and lifecycle tests against the exact Mainnet configuration.
 - Validate mobile wallet handoff, transaction review and recovery from interrupted signing.
 - Confirm RPC rate limits, provider failures, stale data handling and service alerts.

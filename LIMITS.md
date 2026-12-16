@@ -9,7 +9,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Inspect pool reserves, on-chain spot price, quote-reserve progress and migration state.
 - Inspect parsed swap history, mint/freeze authority state and largest token accounts where returned by RPC.
 - Prepare creator metadata and upload public image/JSON files to IPFS through Pinata.
-- Initialize the shared Blitz and Titan Mainnet PoolConfig accounts from `/admin`, after exact-wallet matching, live cost quote, simulation, explicit approval and on-chain read-back. Each tier is a separate transaction.
+- The shared Blitz and Titan Mainnet PoolConfigs are already initialized; their `/admin` setup controls are permanently disabled. Their receipts are historical platform costs, not new creator charges.
 - Create or exactly reuse a creator-owned immutable PoolConfig, then create a Meteora DBC pool with an atomic first buy from `/launch`; both transactions have separate live cost quotes and explicit wallet approvals.
 - Use the historical Devnet DBC buy/sell and fee-claim receipts as test evidence; those transaction actions are not enabled in the current Mainnet release.
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
@@ -31,7 +31,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 - Mainnet RPC prefers an active-cluster Helius endpoint. If the shared public RPC returns HTTP 429, requests back off using Retry-After and the UI preserves the last verified data. Helius credentials remain server-side.
 - A pool is displayed only when its on-chain account owner, discriminator, layout and configured PoolConfig association pass validation.
-- The pool feed is bounded. A truncated list must be identified as partial; absence from the list is not proof that an asset does not exist.
+- Pool discovery uses Helius cursor-paginated `getProgramAccountsV2` pages and the `/coins` directory renders 24 verified cards per page. RPC failures must remain explicit; never infer that a coin does not exist from a partial or unavailable scan.
 - Token display metadata is provider data and may be absent or stale. For the exact passed Blitz/Titan Devnet test pools, names and symbols may fall back to the matching certification record; all other unknown labels remain unavailable. On-chain mint and pool accounts remain authoritative for chain state.
 - SOL/USD is a reference value from a public WSOL pair. If no acceptable pair is returned, USD values stay unavailable.
 - Total-supply valuation is FDV, not circulating market capitalization.
