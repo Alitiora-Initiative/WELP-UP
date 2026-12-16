@@ -5,9 +5,9 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP is pinned to Solana Mainnet. `/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy. Each on-chain step is simulated, quoted and separately approved by the connected wallet. `/admin` displays the finalized, permanently locked Blitz receipt and allows only the separate Titan partner setup after fresh ownership discovery, a live quote and explicit wallet approval. An unresolved Titan submission signature blocks another setup request until it is checked. Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features.
+> **Current release:** WELP is pinned to Solana Mainnet. `/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy. Each on-chain step is simulated, quoted and separately approved by the connected wallet. `/admin` displays the finalized, permanently locked Blitz and Titan receipts, including exact timestamps, transaction links and itemized actual expenses. Both shared partner PoolConfigs are closed to repeat setup; no further partner initialization or wallet approval is required. Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features.
 
-> **Current shared partner configuration:** Blitz was initialized successfully on Solana Mainnet on **16 December 2026 at 19:46:56 UTC (22:46:56 EAT)**. Its finalized PoolConfig is `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`. The actual partner debit was **0.0030382 SOL**: 0.0030282 SOL rent plus 0.0000100 SOL network fee. Admin displays Blitz as initialized and disables any repeat setup action. Titan remains uninitialized and must be discovered on-chain immediately before its own live quote and wallet approval.
+> **Current shared partner configuration:** Blitz was finalized on Solana Mainnet on **16 December 2026 at 19:46:56 UTC (22:46:56 EAT)** at PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`, with transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan was finalized on **16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT)** at PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`, with transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Each initialization debited **0.0030382 SOL**: 0.0030282 SOL rent plus 0.0000100 SOL network fee. Both are permanently locked against repeat setup.
 
 ## Product scope
 
@@ -20,7 +20,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
 | `/launch` | Creator Studio: configure Blitz/Titan, pin public IPFS metadata, quote and approve the creator PoolConfig, then launch a Meteora DBC pool with an atomic first buy. |
 | `/rewards` | Creator/partner DBC fee telemetry; Mainnet fee claims remain disabled. The exact partner wallet can access the separate `/admin` setup route. |
-| `/admin` | Public Blitz initialization receipt and expense record; partner-wallet-gated Titan initialization only. This does not launch a token or enable swaps or claims. |
+| `/admin` | Read-only Blitz and Titan initialization receipts, transaction links and itemized costs. Both shared partner configurations are finalized; this page does not launch a token or enable swaps or claims. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |
@@ -69,7 +69,7 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/admin` initializes partner-owned Blitz/Titan profiles, while `/launch` creates or reuses an exact creator-owned immutable PoolConfig and launches a DBC pool with an atomic first buy after live quotes and explicit wallet approvals. Mainnet swaps, fee claims and DAMM v2 migration remain disabled pending their separate venue and position-verification work.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current source is pinned to Mainnet: `/admin` displays both finalized partner-owned Blitz/Titan receipts and does not offer another partner setup transaction. `/launch` creates or reuses an exact creator-owned immutable PoolConfig and launches a DBC pool with an atomic first buy after live quotes and explicit wallet approvals. Mainnet swaps, fee claims and DAMM v2 migration remain disabled pending their separate venue and position-verification work.
 
 
 
@@ -90,7 +90,7 @@ Read the relevant script and release requirements before running an operator com
 
 ## Mainnet launch tiers
 
-The Mainnet product has two separate launch profiles. The shared partner-owned Blitz PoolConfig is already initialized and locked against repeat setup; Titan is still pending its separate partner-owned initialization. Creator launches use separate creator-owned configs. Creator token/pool launches use `/launch` with live quotes and explicit wallet approvals:
+The Mainnet product has two separate launch profiles. Both shared partner-owned Blitz and Titan PoolConfigs are initialized and locked against repeat setup. Creator launches use separate creator-owned configs. Creator token/pool launches use `/launch` with live quotes and explicit wallet approvals:
 
 | Tier | Intended graduation FDV | Supply target | Initial FDV target |
 |---|---:|---|---:|
@@ -99,7 +99,7 @@ The Mainnet product has two separate launch profiles. The shared partner-owned B
 
 The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have historical Devnet lifecycle evidence; those receipts remain separate from Mainnet. On Mainnet, the partner-owned Blitz account is now finalized and independently discovered; Titan has not yet been initialized. The exact Blitz setup debit was 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee). The Admin page presents this as an immutable completed record with an expandable cost breakdown and no repeat-setup button. Titan preparation is guarded by a fresh on-chain discovery immediately before creating a draft, so an existing matching Titan account is reused and no duplicate rent transaction is prepared. Creator launches use separate creator-owned configs and must not be told that partner-paid initialization covers creator rent. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have historical Devnet lifecycle evidence; those receipts remain separate from Mainnet. On Mainnet, both partner-owned accounts are finalized and have separate transaction receipts. Each setup debit was 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee). The Admin page presents both as immutable completed records with expandable cost breakdowns and no repeat-setup buttons. Creator launches use separate creator-owned configs and must not be told that partner-paid initialization covers creator rent. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 

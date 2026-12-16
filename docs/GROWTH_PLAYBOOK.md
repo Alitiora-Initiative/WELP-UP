@@ -22,8 +22,8 @@ The first business proof is three independent creators completing a qualified pi
 As of the current repository release:
 - WELP is a Solana Meteora Dynamic Bonding Curve interface.
 - The live application is pinned to Solana Mainnet.
-- The partner-owned Blitz Mainnet PoolConfig is already initialized and verified; its Admin setup control is permanently locked and displays the finalized receipt and itemized cost.
-- Titan remains a separate partner-owned initialization. A fresh ownership-aware Mainnet discovery, current quote and explicit wallet approval are required; an unresolved signature blocks another request.
+- Both partner-owned Blitz and Titan Mainnet PoolConfigs are initialized and verified; Admin displays their finalized receipts and itemized costs and permanently locks both setup controls.
+- Titan is also finalized. Neither shared partner tier can be initialized again; any creator-specific PoolConfig is a separate creator-owned account and flow.
 - Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
 - The creator metadata workspace can prepare metadata; it does not mean a token or pool has been launched.
 - Historical Blitz and Titan Devnet lifecycle evidence is test evidence, not Mainnet launch proof.

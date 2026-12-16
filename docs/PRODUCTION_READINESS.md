@@ -1,31 +1,35 @@
 # WELP UP Production Readiness
 
-**Audit date:** 16 December 2026
+**Audit date:** 17 December 2026
 
 ## Current release state
 
 The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). The last observed Production deployment is Vercel deployment dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX, state READY, with welpup.fun assigned as a Production alias. Its deployed commit is 8b84ddf7104fe092ceed08b26719147572de58c3.
 
-The current GitHub main source is ahead of that Production deployment. It contains the finalized Blitz receipt and permanently disabled Blitz setup control, the corrected shared-tier status response, historical signature reconciliation after blockhash expiry, and fail-closed Titan candidate discovery. The merge CI for the current source passed on 16 December 2026; these newer Admin UI and Titan-discovery changes still require the repository's protected manual Production workflow before they are live at welpup.fun.
+The merged GitHub `main` source is ahead of that Production deployment. This follow-up branch adds the operator-supplied finalized Titan receipt, a permanent Titan setup lock, and a reconciled partner-cost ledger alongside the existing Blitz receipt. This follow-up has not yet been merged or deployed. The protected manual Production workflow remains required before the updated Admin page is live at welpup.fun.
 
-The live Production checks last returned:
+The last recorded Production API checks came from an earlier snapshot and must not be treated as a current Titan status check. At that time the observed deployment had release SHA `8b84ddf7104fe092ceed08b26719147572de58c3`; the Titan initialization transaction below was finalized later. Current source must live-verify both exact PoolConfig accounts before marking their RPC verification states as passed.
+
+Earlier Production API snapshot:
 - GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
-- verifiedConfigCount: 1; GET /api/launchpad/configs/Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr returns one state: verified partner-owned Blitz config at HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs;
+- verifiedConfigCount: 1 in that earlier snapshot; it returned the verified partner-owned Blitz config at HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs. This is historical and predates the Titan receipt below;
 - the decoded Blitz profile is 18 SOL initial FDV, 35 SOL graduation FDV, 14.617236932 SOL quote-reserve threshold, 1,000,000,000 tokens and six base decimals;
-- Titan has no verified partner-owned Mainnet PoolConfig yet;
+- Titan was not reflected in that earlier API snapshot; its separately finalized transaction is recorded below;
 - Helius and Pinata are configured server-side;
 - creator-owned Mainnet launch code is enabled, but a successful creator real-device Mainnet launch has not been verified;
 - Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
 
-**Blitz is initialized, finalized and closed to repeat setup.** Its transaction is CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm, finalized on 16 December 2026 at 19:46:56 UTC (22:46:56 EAT). The confirmed debit was 0.0030382 SOL: 0.0030282 SOL rent plus 0.0000100 SOL network fee. Do not request another Blitz signature or include a second Blitz amount in any budget.
+**Blitz is initialized, finalized and closed to repeat setup.** PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee).
 
-The initial Admin status endpoint response on the current Production deployment still includes empty environment-address placeholders alongside the dynamically discovered Blitz entry. The latest source fixes the summary shape so verified dynamic Blitz/Titan accounts take precedence and are exposed individually as blitz, titan and sharedPartnerConfigs. The latest Admin UI also renders the public Blitz receipt before wallet connection, disables the Blitz button, and leaves only Titan in the wallet-gated setup area.
+**Titan is also initialized, finalized and closed to repeat setup.** PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`; finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Both receipts were supplied from finalized Solana Explorer records and the Admin's confirmed-config display. Never prepare or approve either partner setup again. Combined partner setup debit: 0.0060764 SOL.
 
-**Titan is the only pending shared partner setup.** Before any Titan transaction draft is built, the latest source performs fresh partner-filtered on-chain discovery. A matching Titan is reused without a new debit. A recognized but unsupported or temporarily unreadable Titan candidate blocks creation instead of being mistaken for an absent account. If discovery is unavailable, Titan preparation stays disabled. The transaction is separately simulated and quoted for exact rent, fee, total debit and payer balance before wallet approval.
+Both fixed Mainnet config environment constants intentionally remain empty because runtime discovery verifies partner-owned accounts dynamically. The updated source records both exact addresses and requires live RPC discovery to match the recorded Titan PoolConfig before showing its live-verification state. Admin displays both finalized receipts and disables repeat setup for both tiers. A saved receipt is not a substitute for live RPC verification.
+
+**Partner setup is complete.** Both shared partner-owned PoolConfigs are recorded as finalized. No additional partner setup transaction, cost quote or wallet approval is needed. Both setup controls are permanently disabled; if live RPC cannot verify an exact recorded account, Admin reports verification unavailable while keeping the setup lock in place.
 
 The first successful partner transaction exposed a client-side confirmation bug: the blockhash confirmation waiter expired after Trust Wallet had broadcast the transaction. The returned signature was subsequently found as finalized and the PoolConfig was independently read back. The merged historical-signature recovery fix checks Solana transaction history after blockhash expiry before reporting an unknown outcome; the current Production deployment contains that recovery code. No additional transaction is part of the fix.
 
-The GitHub Production workflow is manual-only and requires confirm_production_deploy=true. After the documentation follow-up is merged and CI passes, run that workflow once from main to publish the newer Admin UI and Titan candidate guard. Do not use a separate ad-hoc deployment, and do not retry a wallet transaction just because an earlier UI message was uncertain.
+The GitHub Production workflow is manual-only and requires `confirm_production_deploy=true`. After this follow-up PR is merged and CI passes, the operator must run the protected workflow once from `main` to publish both receipts and the permanent two-tier lock. Do not trigger an ad-hoc deployment or approve another partner initialization.
 
 ## Deployment policy
 

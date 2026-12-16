@@ -157,7 +157,9 @@ test('partner Admin copy distinguishes shared config setup from creator token la
   assert.match(admin, /BLITZ INITIALIZED · SETUP CLOSED/);
   assert.match(admin, /View itemized Blitz initialization expenses/);
   assert.doesNotMatch(admin, /Check existing config & prepare Blitz/);
-  assert.match(admin, /Check existing config & prepare Titan/);
+  assert.match(admin, /TITAN INITIALIZED · SETUP CLOSED/);
+  assert.match(admin, /View itemized Titan initialization expenses/);
+  assert.doesNotMatch(admin, /Check existing config & prepare Titan/);
   assert.doesNotMatch(admin, /Mainnet creator launches remain disabled/);
 });
 

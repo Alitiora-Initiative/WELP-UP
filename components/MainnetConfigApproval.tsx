@@ -27,6 +27,10 @@ const TIERS: Array<{ tier: MainnetConfigTier; name: string; initialFdv: string; 
 
 type ConnectedSession = NonNullable<ReturnType<typeof createMeteoraWalletSession>>;
 
+function isPartnerConfigImmutable(tier: MainnetConfigTier): boolean {
+  return tier === 'blitz' || tier === 'titan';
+}
+
 type CompletedTier = {
   configAddress: string;
   profile: MainnetConfigProfile;
@@ -34,6 +38,27 @@ type CompletedTier = {
   explorerUrl?: string;
   alreadyInitialized: boolean;
 };
+
+function completedTitanReceiptFromHistory(): CompletedTier {
+  const receipt = MAINNET_PARTNER_INITIALIZATION_HISTORY.titan;
+  const endingFeeBps = Math.round(Number(receipt.profile.endingFeeCapPercent) * 100);
+  return {
+    configAddress: receipt.configAddress,
+    signature: receipt.signature,
+    explorerUrl: 'https://explorer.solana.com/tx/' + receipt.signature + '?cluster=mainnet-beta',
+    alreadyInitialized: true,
+    profile: {
+      totalTokenSupply: receipt.profile.totalTokenSupply,
+      tokenDecimals: receipt.profile.tokenDecimals as WelpTokenDecimals,
+      antiSniper: {
+        durationSeconds: receipt.profile.antiSniperDurationSeconds as WelpAntiSniperDurationSeconds,
+        decayMode: receipt.profile.antiSniperDecayMode as WelpAntiSniperDecayMode,
+        endingFeeBps,
+        actualEndingFeeBps: endingFeeBps,
+      },
+    },
+  };
+}
 
 type MainnetConfigSelection = {
   tokenSupply: string;
@@ -194,9 +219,12 @@ export function MainnetConfigApproval() {
     : null;
   const [drafts, setDrafts] = useState<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
   const draftRef = useRef<Partial<Record<MainnetConfigTier, MainnetConfigDraft>>>({});
-  const [completed, setCompleted] = useState<Partial<Record<MainnetConfigTier, CompletedTier>>>({});
+  const [completed, setCompleted] = useState<Partial<Record<MainnetConfigTier, CompletedTier>>>(() => ({
+    titan: completedTitanReceiptFromHistory(),
+  }));
   const [discoveryState, setDiscoveryState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [blitzVerified, setBlitzVerified] = useState(false);
+  const [titanVerified, setTitanVerified] = useState(false);
   const [uncertainSubmission, setUncertainSubmission] = useState<UncertainSubmission | null>(null);
   const [selections, setSelections] = useState<Record<MainnetConfigTier, MainnetConfigSelection>>({
     blitz: { ...DEFAULT_SELECTION },
@@ -217,6 +245,14 @@ export function MainnetConfigApproval() {
         const raw = window.localStorage.getItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw) as Partial<UncertainSubmission>;
+        const finalizedTitan = MAINNET_PARTNER_INITIALIZATION_HISTORY.titan;
+        if (
+          parsed.signature === finalizedTitan.signature
+          || parsed.configAddress === finalizedTitan.configAddress
+        ) {
+          window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+          return;
+        }
         if (
           parsed.tier === 'titan'
           && typeof parsed.signature === 'string'
@@ -237,7 +273,7 @@ export function MainnetConfigApproval() {
     field: keyof MainnetConfigSelection,
     value: string,
   ) {
-    if (tier === 'blitz') return;
+    if (isPartnerConfigImmutable(tier)) return;
     const oldDraft = draftRef.current[tier];
     if (oldDraft) discardWelpMainnetConfigDraft(oldDraft);
     delete draftRef.current[tier];
@@ -279,30 +315,47 @@ export function MainnetConfigApproval() {
     };
   }
 
-  async function refreshVerifiedPartnerConfigs(): Promise<{ titan: CompletedTier | null; titanFound: boolean }> {
+  async function refreshVerifiedPartnerConfigs(): Promise<{ titan: CompletedTier; titanFound: true }> {
     const verified = await readVerifiedPartnerConfigs();
-    const history = MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz;
+    const blitzHistory = MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz;
     const matchingBlitz = verified.find((item) =>
-      item.tier === 'blitz' && item.address === history.configAddress,
+      item.tier === 'blitz' && item.address === blitzHistory.configAddress,
     );
     setBlitzVerified(Boolean(matchingBlitz?.ok));
-    const titanSnapshot = verified.find((item) => item.tier === 'titan');
+
+    const titanHistory = MAINNET_PARTNER_INITIALIZATION_HISTORY.titan;
+    const titanCandidates = verified.filter((item) => item.tier === 'titan');
+    const titanSnapshot = titanCandidates.find((item) => item.address === titanHistory.configAddress);
+    const unexpectedTitan = titanCandidates.find((item) => item.address !== titanHistory.configAddress);
     const titanCompleted = titanSnapshot?.ok ? completedTierFromSnapshot(titanSnapshot) : null;
-    if (titanSnapshot && (!titanSnapshot.ok || !titanCompleted)) {
+
+    if (unexpectedTitan) {
+      setTitanVerified(false);
       setDiscoveryState('unavailable');
-      throw new Error('A partner-owned Titan PoolConfig candidate already exists, but its profile is not fully verified. WELP has paused setup to prevent a duplicate payment. Inspect the existing account before proceeding.');
+      throw new Error('A different partner-owned Titan candidate was discovered. Titan is already initialized in the recorded receipt, so WELP will not prepare or submit another Titan setup transaction.');
     }
-    if (titanCompleted) {
-      setCompleted((current) => ({ ...current, titan: titanCompleted }));
-      setUncertainSubmission(null);
-      try {
-        window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
-      } catch {
-        // Live verified chain state still closes Titan if browser storage is unavailable.
-      }
+    if (!titanSnapshot || !titanSnapshot.ok || !titanCompleted) {
+      setTitanVerified(false);
+      setDiscoveryState('unavailable');
+      throw new Error('The finalized Titan receipt is recorded, but live RPC has not verified its exact PoolConfig profile. Titan remains locked; do not retry or create another config.');
+    }
+
+    const receipt: CompletedTier = {
+      ...titanCompleted,
+      signature: titanHistory.signature,
+      explorerUrl: 'https://explorer.solana.com/tx/' + titanHistory.signature + '?cluster=mainnet-beta',
+      alreadyInitialized: true,
+    };
+    setTitanVerified(true);
+    setCompleted((current) => ({ ...current, titan: receipt }));
+    setUncertainSubmission(null);
+    try {
+      window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+    } catch {
+      // Live verified chain state still closes Titan if browser storage is unavailable.
     }
     setDiscoveryState('ready');
-    return { titan: titanCompleted, titanFound: Boolean(titanSnapshot) };
+    return { titan: receipt, titanFound: true };
   }
 
   const requestWalletConnection = useCallback(async (wallet: (typeof wallets)[number]) => {
@@ -322,23 +375,33 @@ export function MainnetConfigApproval() {
     void readVerifiedPartnerConfigs()
       .then((verified) => {
         if (!active) return;
-        const history = MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz;
-        const matchingBlitz = verified.find((item) => item.tier === 'blitz' && item.address === history.configAddress);
+        const blitzHistory = MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz;
+        const matchingBlitz = verified.find((item) => item.tier === 'blitz' && item.address === blitzHistory.configAddress);
         setBlitzVerified(Boolean(matchingBlitz?.ok));
-        const titanSnapshot = verified.find((item) => item.tier === 'titan');
+
+        const titanHistory = MAINNET_PARTNER_INITIALIZATION_HISTORY.titan;
+        const titanCandidates = verified.filter((item) => item.tier === 'titan');
+        const titanSnapshot = titanCandidates.find((item) => item.address === titanHistory.configAddress);
+        const unexpectedTitan = titanCandidates.find((item) => item.address !== titanHistory.configAddress);
         const titanCompleted = titanSnapshot?.ok ? completedTierFromSnapshot(titanSnapshot) : null;
-        if (titanSnapshot && (!titanSnapshot.ok || !titanCompleted)) {
+        if (unexpectedTitan || !titanSnapshot || !titanSnapshot.ok || !titanCompleted) {
+          setTitanVerified(false);
           setDiscoveryState('unavailable');
           return;
         }
-        if (titanCompleted) {
-          setCompleted((current) => ({ ...current, titan: titanCompleted }));
-          setUncertainSubmission(null);
-          try {
-            window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
-          } catch {
-            // Live verified chain state still closes Titan if browser storage is unavailable.
-          }
+        const receipt: CompletedTier = {
+          ...titanCompleted,
+          signature: titanHistory.signature,
+          explorerUrl: 'https://explorer.solana.com/tx/' + titanHistory.signature + '?cluster=mainnet-beta',
+          alreadyInitialized: true,
+        };
+        setTitanVerified(true);
+        setCompleted((current) => ({ ...current, titan: receipt }));
+        setUncertainSubmission(null);
+        try {
+          window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+        } catch {
+          // Live verified chain state still closes Titan if browser storage is unavailable.
         }
         setDiscoveryState('ready');
       })
@@ -425,12 +488,12 @@ export function MainnetConfigApproval() {
   }
 
   async function prepare(tier: MainnetConfigTier) {
-    if (tier === 'titan' && uncertainSubmission?.tier === 'titan') {
-      setError('A previous Titan transaction returned a signature but its final outcome is not yet verified. WELP has locked another setup request. Inspect the saved signature first.');
-      return;
-    }
-    if (tier === 'blitz') {
-      setError('Blitz is already initialized. Its immutable partner PoolConfig is closed to repeat initialization.');
+    if (isPartnerConfigImmutable(tier)) {
+      setError(
+        tier === 'titan'
+          ? 'Titan is already initialized and permanently closed to repeat setup. Its finalized receipt is shown below; no new transaction can be prepared.'
+          : 'Blitz is already initialized. Its immutable partner PoolConfig is closed to repeat initialization.',
+      );
       return;
     }
     if (discoveryState !== 'ready') {
@@ -484,12 +547,12 @@ export function MainnetConfigApproval() {
   }
 
   async function submit(tier: MainnetConfigTier) {
-    if (tier === 'titan' && uncertainSubmission?.tier === 'titan') {
-      setError('A previous Titan transaction is still awaiting final verification. No second transaction will be submitted.');
-      return;
-    }
-    if (tier === 'blitz') {
-      setError('Blitz is already initialized and closed to a second setup transaction.');
+    if (isPartnerConfigImmutable(tier)) {
+      setError(
+        tier === 'titan'
+          ? 'Titan is already initialized and permanently closed to repeat setup. No second transaction will be submitted.'
+          : 'Blitz is already initialized and closed to a second setup transaction.',
+      );
       return;
     }
     const draft = draftRef.current[tier];
@@ -556,8 +619,8 @@ export function MainnetConfigApproval() {
       <div className="wl-mainnet-admin-heading">
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
-          <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>Blitz is already initialized and permanently closed to duplicate setup. Titan is the only shared partner profile still available here; its account is discovered again immediately before the live rent/fee quote and wallet approval. These partner-owned configs do not launch tokens. Creator-owned configs use a separate flow. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.</p>
+          <h2 id="wl-mainnet-admin-title">Admin: Mainnet Partner Configurations</h2>
+          <p>Both shared partner-owned PoolConfigs, Blitz and Titan, are already finalized on Solana Mainnet and permanently closed to repeat setup. This page is a read-only initialization record; no further partner PoolConfig transaction or wallet approval is required. These partner-owned configs do not launch tokens. Creator-owned configs use a separate flow through Launch a token. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
@@ -649,7 +712,6 @@ export function MainnetConfigApproval() {
             {TIERS.filter((item) => item.tier === 'titan').map((item) => {
               const draft = walletMatches ? drafts[item.tier] : undefined;
               const result = completed[item.tier];
-              const isBusy = busy === item.tier;
               return (
                 <article className="wl-mainnet-tier" key={item.tier}>
                   <div className="wl-mainnet-tier-title">
@@ -664,34 +726,45 @@ export function MainnetConfigApproval() {
                     </label>
                     <label>
                       <span>Base-token decimals</span>
-                      <select value={selections[item.tier].tokenDecimals} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'tokenDecimals', event.target.value)}>
+                      <select value={selections[item.tier].tokenDecimals} disabled={Boolean(result) || Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'tokenDecimals', event.target.value)}>
                         <option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option>
                       </select>
                     </label>
                     <label>
                       <span>Anti-sniper duration</span>
-                      <select value={selections[item.tier].durationSeconds} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'durationSeconds', event.target.value)}>
+                      <select value={selections[item.tier].durationSeconds} disabled={Boolean(result) || Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'durationSeconds', event.target.value)}>
                         <option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option>
                       </select>
                     </label>
                     <label>
                       <span>Fee decay method</span>
-                      <select value={selections[item.tier].decayMode} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'decayMode', event.target.value)}>
+                      <select value={selections[item.tier].decayMode} disabled={Boolean(result) || Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'decayMode', event.target.value)}>
                         <option value="exponential">Exponential</option><option value="linear">Linear</option>
                       </select>
                     </label>
                     <label>
                       <span>Ending anti-sniper fee cap (%)</span>
-                      <input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={selections[item.tier].endingFeePercent} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'endingFeePercent', event.target.value)} />
+                      <input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={selections[item.tier].endingFeePercent} disabled={Boolean(result) || Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'endingFeePercent', event.target.value)} />
                       <small>The starting fee remains 99%; the actual SDK ending fee is checked against this cap.</small>
                     </label>
                   </div>
                   {result ? (
                     <div className="wl-mainnet-complete">
-                      <strong>{result.alreadyInitialized ? 'EXISTING CONFIG VERIFIED' : 'CONFIG CONFIRMED'}</strong>
-                      <span>{result.profile.totalTokenSupply.toLocaleString('en-US')} tokens · {result.profile.tokenDecimals} decimals · {result.profile.antiSniper.decayMode} · {result.profile.antiSniper.durationSeconds / 60} min · actual terminal fee {(result.profile.antiSniper.actualEndingFeeBps / 100).toFixed(2)}%</span>
-                      <code>{result.configAddress}</code>
-                      {result.signature && result.explorerUrl ? <a href={result.explorerUrl} target="_blank" rel="noreferrer">View confirmed transaction</a> : null}
+                      <strong>TITAN INITIALIZED · SETUP CLOSED</strong>
+                      <span>Finalized on Solana Mainnet on {MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.initializedAtNairobi} ({MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.initializedAtUtc} UTC).</span>
+                      <span>{titanVerified ? 'Live Mainnet RPC has verified this exact PoolConfig address and partner ownership.' : discoveryState === 'unavailable' ? 'The finalized transaction receipt is recorded, but live RPC could not currently verify the exact account. Setup remains permanently locked; do not create another config.' : 'Checking the recorded PoolConfig against live Mainnet RPC…'}</span>
+                      <span>{result.profile.totalTokenSupply.toLocaleString('en-US')} tokens · {result.profile.tokenDecimals} decimals · {result.profile.antiSniper.decayMode} · {result.profile.antiSniper.durationSeconds / 60} min · {titanVerified ? 'actual terminal fee ' + (result.profile.antiSniper.actualEndingFeeBps / 100).toFixed(2) + '%' : 'selected ending-fee cap ' + MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.profile.endingFeeCapPercent + '%'}</span>
+                      <code>{MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.configAddress}</code>
+                      <a href={'https://explorer.solana.com/tx/' + MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.signature + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">View finalized Titan transaction</a>
+                      <details className="wl-mainnet-expense-details">
+                        <summary>View itemized Titan initialization expenses</summary>
+                        <div className="wl-mainnet-expense-rows">
+                          <div><span>PoolConfig rent-exempt deposit</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.expenses.poolConfigRentSol} SOL</strong></div>
+                          <div><span>Solana network fee</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.expenses.networkFeeSol} SOL</strong></div>
+                          <div className="wl-mainnet-expense-total"><span>Total actually paid</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.expenses.totalSol} SOL · {MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.approximateUsdAtConfirmation}</strong></div>
+                          <p>The separate 0.01 SOL creator pool-creation fee was not charged for this PoolConfig initialization; it applies only when a creator creates a new token pool.</p>
+                        </div>
+                      </details>
                       <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" disabled aria-disabled="true">Titan initialized</button>
                     </div>
                   ) : draft ? (
@@ -708,7 +781,7 @@ export function MainnetConfigApproval() {
                       <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
                       <p>The separate 0.01 SOL token-pool creation fee is not charged during this PoolConfig initialization; it is charged only when a creator creates a token pool. No priority fee is added.</p>
                       <button type="button" onClick={() => void submit(item.tier)} disabled={Boolean(busy) || !walletMatches}>
-                        {isBusy ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
+                        {busy === item.tier ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
                       </button>
                       <button className="wl-mainnet-secondary" type="button" onClick={() => {
                         discardWelpMainnetConfigDraft(draft);
@@ -718,9 +791,7 @@ export function MainnetConfigApproval() {
                       }} disabled={Boolean(busy)}>Cancel prepared transaction</button>
                     </div>
                   ) : (
-                    <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare(item.tier)} disabled={Boolean(busy) || Boolean(uncertainSubmission?.tier === 'titan')}>
-                      {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare Titan'}
-                    </button>
+                    <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" onClick={() => void prepare(item.tier)} disabled aria-disabled="true">Titan initialized</button>
                   )}
                 </article>
               );
@@ -730,11 +801,11 @@ export function MainnetConfigApproval() {
       )}
 
       {connected && walletMatches ? (
-        <p className="wl-mainnet-message" role="status">Your wallet is connected. Blitz is initialized; Titan is checked separately before any new setup transaction.</p>
+        <p className="wl-mainnet-message" role="status">Your wallet is connected. Both Blitz and Titan are initialized and permanently locked. No partner PoolConfig setup transaction or approval remains.</p>
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
-      <p className="wl-mainnet-safety">Blitz is permanently closed in this UI because its partner-owned PoolConfig is already finalized. Titan supply is fixed at 1,000,000,000; Titan is discovered again immediately before preparation and its exact rent, network fee, total debit and balance are quoted before wallet approval. A submitted signature is reconciled against Solana transaction history after blockhash expiry before WELP reports an unknown outcome. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Creator token launches are separate; this page only initializes shared partner-owned profiles. Mainnet swaps, creator/partner fee claims and DAMM v2 migration remain disabled.</p>
+      <p className="wl-mainnet-safety">Both partner-owned PoolConfigs are finalized and permanently closed to repeat initialization. Blitz and Titan receipts, transaction links and actual expenses are recorded above. This page cannot prepare or submit another partner setup transaction. The Mainnet setup payer, fee claimer and leftover receiver are the configured WELP partner wallet. Creator token launches are separate and use Launch a token. Mainnet swaps, creator/partner fee claims and DAMM v2 migration remain disabled.</p>
     </section>
   );
 }

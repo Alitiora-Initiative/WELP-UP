@@ -125,7 +125,8 @@ test('creator launch keeps configurable Blitz supply and anti-sniper profile cho
   assert.match(transactions, /profile: MainnetConfigProfile/);
   assert.match(transactions, /same supply\/decimal pair can have a different immutable anti-sniper/);
   assert.match(component, /Titan is fixed at 1,000,000,000/);
-  assert.match(component, /Check existing config & prepare Titan/);
+  assert.doesNotMatch(component, /Check existing config & prepare Titan/);
+  assert.match(component, /TITAN INITIALIZED · SETUP CLOSED/);
 });
 
 test('finalized Blitz is permanently closed in Admin and its exact one-time costs are disclosed', () => {
@@ -136,7 +137,7 @@ test('finalized Blitz is permanently closed in Admin and its exact one-time cost
   assert.match(initializationHistory, /networkFeeSol: '0.0000100'/);
   assert.match(initializationHistory, /totalSol: '0.0030382'/);
   assert.match(component, /Blitz is already initialized/);
-  assert.match(component, /if \(tier === 'blitz'\)/);
+  assert.match(component, /isPartnerConfigImmutable\(tier\)/);
   assert.match(component, /disabled aria-disabled="true">Blitz initialized/);
   assert.match(component, /View itemized Blitz initialization expenses/);
   assert.match(component, /Total actually paid/);
@@ -144,15 +145,33 @@ test('finalized Blitz is permanently closed in Admin and its exact one-time cost
   assert.doesNotMatch(component, /Check existing config & prepare Blitz/);
 });
 
-test('Titan re-discovers existing partner configs and fails closed before creating another account', () => {
+test('finalized Titan receipt permanently locks partner setup and requires an exact live account match', () => {
   assert.match(component, /readVerifiedPartnerConfigs/);
   assert.match(component, /refreshVerifiedPartnerConfigs/);
   assert.match(component, /const onChain = await refreshVerifiedPartnerConfigs\(\)/);
   assert.match(component, /if \(onChain\.titanFound && onChain\.titan\)/);
-  assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
+  assert.match(component, /A different partner-owned Titan candidate was discovered/);
+  assert.match(component, /The finalized Titan receipt is recorded, but live RPC has not verified its exact PoolConfig profile/);
   assert.match(component, /discoveryState !== 'ready'/);
-  assert.match(component, /No new transaction was prepared and no SOL was spent/);
+  assert.match(component, /Titan is already initialized and permanently closed to repeat setup/);
+  assert.match(component, /No second transaction will be submitted/);
   assert.match(transactions, /getSignatureStatuses\(\[signature\], \{ searchTransactionHistory: true \}\)/);
+});
+
+
+test('finalized Titan Mainnet receipt records exact time, account, profile and paid expenses', () => {
+  assert.match(initializationHistory, /4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn/);
+  assert.match(initializationHistory, /3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E/);
+  assert.match(initializationHistory, /2026-12-16T21:12:35Z/);
+  assert.match(initializationHistory, /17 December 2026 · 00:12:35 EAT/);
+  assert.match(initializationHistory, /endingFeeCapPercent: '1.00'/);
+  assert.match(initializationHistory, /migrationQuoteThresholdSol: '30.995538807'/);
+  assert.match(component, /TITAN INITIALIZED · SETUP CLOSED/);
+  assert.match(component, /View itemized Titan initialization expenses/);
+  assert.match(component, /disabled aria-disabled="true">Titan initialized/);
+  assert.match(component, /isPartnerConfigImmutable\(tier\)/);
+  assert.doesNotMatch(component, /Check existing config & prepare Titan/);
+  assert.doesNotMatch(component, /Titan is the only shared partner profile still available/);
 });
 
 test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the browser public RPC', () => {
@@ -213,7 +232,7 @@ test('Blitz receipt is public, permanently read-only and appears before wallet c
   assert.match(component, /Solana network fee/);
   assert.match(component, /Total actually paid/);
   assert.match(component, /Blitz is already initialized/);
-  assert.match(component, /if \(tier === 'blitz'\)/);
+  assert.match(component, /isPartnerConfigImmutable\(tier\)/);
   assert.match(component, /TIERS\.filter\(\(item\) => item\.tier === 'titan'\)/);
   assert.doesNotMatch(component, /Check existing config & prepare Blitz/);
 });
@@ -241,7 +260,7 @@ test('Titan setup blocks on existing partner-owned candidate even when its profi
   assert.match(inventory, /RPC read failure must not make an existing account look absent to Admin/);
   assert.match(dbcStatus, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
   assert.match(component, /item\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
-  assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
+  assert.match(component, /A different partner-owned Titan candidate was discovered/);
   assert.match(component, /!titanSnapshot\.ok \|\| !titanCompleted/);
   assert.doesNotMatch(component, /item\.ok === true\s*&& item\.partnerFeeClaimer/);
 });
