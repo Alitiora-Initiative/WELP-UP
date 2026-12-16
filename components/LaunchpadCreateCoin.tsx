@@ -10,6 +10,7 @@ import { client } from '@/components/Providers';
 import {
   discardWelpLaunchConfigDraft,
   discardWelpLaunchPoolDraft,
+  findReusableWelpCreatorConfig,
   prepareWelpLaunchConfig,
   prepareWelpLaunchPool,
   submitWelpLaunchConfig,
@@ -75,6 +76,7 @@ export function LaunchpadCreateCoin() {
   const [pinned, setPinned] = useState<UploadResult | null>(null);
   const [configReceipt, setConfigReceipt] = useState<WelpConfigReceipt | null>(null);
   const [configDraft, setConfigDraft] = useState<WelpConfigDraft | null>(null);
+  const [reusedConfigAddress, setReusedConfigAddress] = useState('');
   const [poolDraft, setPoolDraft] = useState<WelpPoolDraft | null>(null);
   const [poolReceipt, setPoolReceipt] = useState<WelpPoolReceipt | null>(null);
   const [launching, setLaunching] = useState(false);
@@ -84,6 +86,7 @@ export function LaunchpadCreateCoin() {
   const [previewingBuy, setPreviewingBuy] = useState(false);
   const [previewError, setPreviewError] = useState('');
   const firstBuyNumber = Number(firstBuySol);
+  const activeConfigAddress = configReceipt?.configAddress ?? reusedConfigAddress;
 
   function clearPoolLaunchState() {
     if (poolDraft) discardWelpLaunchPoolDraft(poolDraft);
@@ -98,6 +101,7 @@ export function LaunchpadCreateCoin() {
     setConfigDraft(null);
     clearPoolLaunchState();
     setConfigReceipt(null);
+    setReusedConfigAddress('');
     setLaunchError('');
   }
 
@@ -140,9 +144,19 @@ export function LaunchpadCreateCoin() {
     setLaunching(true);
     try {
       const input = launchInput();
+      setLaunchStage('Checking your existing creator-owned WELP PoolConfigs…');
+      const session = walletSession();
+      const existing = await findReusableWelpCreatorConfig(session, input);
+      if (existing) {
+        setReusedConfigAddress(existing);
+        setConfigDraft(null);
+        setLaunchStage('An exact creator-owned config is already available; no new config rent is needed.');
+        return;
+      }
+      setReusedConfigAddress('');
       setLaunchStage('Building and simulating the immutable creator PoolConfig…');
       if (configDraft) discardWelpLaunchConfigDraft(configDraft);
-      const draft = await prepareWelpLaunchConfig(walletSession(), input);
+      const draft = await prepareWelpLaunchConfig(session, input);
       setConfigDraft(draft);
       setLaunchStage('');
     } catch (caught) {
@@ -164,6 +178,7 @@ export function LaunchpadCreateCoin() {
       setLaunchStage('Requesting wallet approval for the quoted PoolConfig setup…');
       const receipt = await submitWelpLaunchConfig(walletSession(), configDraft);
       setConfigReceipt(receipt);
+      setReusedConfigAddress('');
       setConfigDraft(null);
       clearPoolLaunchState();
       setLaunchStage('');
@@ -182,7 +197,7 @@ export function LaunchpadCreateCoin() {
     setPreviewingBuy(true);
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before preparing the launch transaction.');
-      if (!configReceipt) throw new Error('Create and verify the creator-owned PoolConfig first.');
+      if (!activeConfigAddress) throw new Error('Find or create and verify the creator-owned PoolConfig first.');
       if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
@@ -190,7 +205,7 @@ export function LaunchpadCreateCoin() {
       const input = launchInput();
       const draft = await prepareWelpLaunchPool(walletSession(), {
         ...input,
-        configAddress: configReceipt.configAddress,
+        configAddress: activeConfigAddress,
         firstBuySol: firstBuySol.trim(),
         name,
         symbol,
@@ -210,8 +225,8 @@ export function LaunchpadCreateCoin() {
     setLaunching(true);
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
-      if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
-      if (!poolDraft || poolDraft.configAddress !== configReceipt.configAddress
+      if (!activeConfigAddress) throw new Error('Find or create and verify this creator-funded PoolConfig first.');
+      if (!poolDraft || poolDraft.configAddress !== activeConfigAddress
         || poolDraft.firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
         throw new Error('Prepare a fresh pool and first-buy cost quote before launch.');
       }
@@ -425,7 +440,7 @@ export function LaunchpadCreateCoin() {
                   <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
                   <small>This buy is placed atomically with pool creation. The first swap uses Meteora’s minimum-fee exception; later trades follow the 99% anti-sniper schedule.</small>
                 </label>
-                <button className="wl-pin-button wl-preview-buy-button" type="button" disabled={previewingBuy || launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void previewInitialBuy()}>
+                <button className="wl-pin-button wl-preview-buy-button" type="button" disabled={previewingBuy || launching || !connected || !activeConfigAddress || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0} onClick={() => void previewInitialBuy()}>
                   {previewingBuy ? 'Simulating pool and quoting all costs…' : 'Prepare pool + first-buy live cost quote'}
                 </button>
                 {firstBuyPreview ? (
@@ -461,14 +476,14 @@ export function LaunchpadCreateCoin() {
                     <tr><th>First-buy quote</th><td>{firstBuyPreview ? 'Minimum ' + firstBuyPreview.minimumTokenAmount + ' tokens at ' + (firstBuyPreview.slippageBps / 100).toFixed(2) + '% maximum slippage' : 'Refresh quote before launch'}</td></tr>
                     <tr><th>DBC trading-fee split</th><td>20% Meteora · 40% WELP partner · 40% creator</td></tr>
                     <tr><th>Post-migration LP target</th><td>50% partner-locked · 50% creator-locked (on-chain lock must be verified after migration)</td></tr>
-                    <tr><th>Creator PoolConfig rent</th><td>{configDraft?.costQuote.permanentAccountRentSol ?? configReceipt?.costQuote.permanentAccountRentSol ?? 'Live quote not prepared'} SOL</td></tr>
-                    <tr><th>Creator config network fee</th><td>{configDraft?.costQuote.transactionFeeSol ?? configReceipt?.costQuote.transactionFeeSol ?? 'Live quote not prepared'} SOL</td></tr>
+                    <tr><th>Creator PoolConfig rent</th><td>{reusedConfigAddress ? '0.000000000 (existing config reused)' : configDraft?.costQuote.permanentAccountRentSol ?? configReceipt?.costQuote.permanentAccountRentSol ?? 'Live quote not prepared'} SOL</td></tr>
+                    <tr><th>Creator config network fee</th><td>{reusedConfigAddress ? '0.000000000 (no config transaction)' : configDraft?.costQuote.transactionFeeSol ?? configReceipt?.costQuote.transactionFeeSol ?? 'Live quote not prepared'} SOL</td></tr>
                     <tr><th>Pool, mint, vault and metadata rent</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccountRentSol + ' SOL across ' + (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccounts.length + ' newly funded accounts' : 'Live quote not prepared'}</td></tr>
                     <tr><th>WELP pool-creation fee</th><td>0.010000 SOL · included once in the pool-creation transaction (0.009 WELP / 0.001 Meteora)</td></tr>
                     <tr><th>Initial buy capital</th><td>{firstBuySol || '—'} SOL · separate from rent and network fee</td></tr>
                     <tr><th>Pool-creation network fee</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).transactionFeeSol + ' SOL · exact message fee' : 'Live quote not prepared'}</td></tr>
                     <tr><th>Simulated net pool-transaction debit</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitSol + ' SOL' : 'Live quote not prepared'}</td></tr>
-                    <tr><th>Total across setup + launch</th><td>{configReceipt && (poolDraft || poolReceipt) ? ((configReceipt.costQuote.netWalletDebitLamports + (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
+                    <tr><th>Total across setup + launch</th><td>{(configReceipt || reusedConfigAddress) && (poolDraft || poolReceipt) ? (((configReceipt?.costQuote.netWalletDebitLamports ?? 0) + (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
                   </tbody>
                 </table>
                 <p className="wl-launch-review-note">The 0.01 SOL WELP fee is included exactly once in the atomic pool-creation transaction; 0.009 SOL accrues to WELP’s partner claim balance and 0.001 SOL goes to Meteora. The live quote enumerates newly funded accounts from the exact simulation, obtains current rent minima by account size, and reconciles the exact transaction fee and simulated wallet debit. Temporary wrapped-SOL account rent is shown separately because it is returned in the same transaction.</p>
@@ -476,7 +491,7 @@ export function LaunchpadCreateCoin() {
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect your Solana wallet</strong><span>WELP never requests a seed phrase or private key.</span></div></div> : (
                 <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Connected network: {ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet'}. {ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Mainnet creator signing is locked pending the real-device Trust Wallet signing and confirmation test. You can inspect live quotes; no wallet request will be sent.' : 'Review each live quote before wallet approval.'}</span></div></div>
               )}
-              {configDraft ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : null}
+              {configDraft ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : reusedConfigAddress ? <div className="wl-first-buy-quote" role="status"><strong>Existing creator-owned PoolConfig verified</strong><span>Config address: {reusedConfigAddress}</span><span>Creator config rent: 0 SOL · no setup transaction needed</span><small>WELP re-read this config from Solana and matched the creator wallet, fee claimer, Blitz/Titan profile, supply, decimals, fee schedule, first-swap exception and migration settings.</small></div> : null}
               {configReceipt ? (
                 <div className="wl-pinned-result">
                   <CheckCircle2 size={18} />
@@ -498,7 +513,7 @@ export function LaunchpadCreateCoin() {
                 </div>
               ) : (
                 <>
-                  {!configReceipt && !configDraft ? (
+                  {!configReceipt && !reusedConfigAddress && !configDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected} onClick={() => void initializeLaunchConfig()}>
                       {launching ? (launchStage || 'Preparing live quote…') : '1. Prepare creator PoolConfig + live cost quote'} <LockKeyhole size={15} />
                     </button>
@@ -508,7 +523,7 @@ export function LaunchpadCreateCoin() {
                       {launching ? (launchStage || 'Waiting for wallet…') : '1. Approve PoolConfig setup (' + configDraft.costQuote.netWalletDebitSol + ' SOL)'} <LockKeyhole size={15} />
                     </button>
                   ) : null}
-                  {configReceipt && poolDraft ? (
+                  {(configReceipt || reusedConfigAddress) && poolDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
                       {launching ? (launchStage || 'Waiting for wallet…') : '2. Launch coin + initial buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
                     </button>
@@ -516,7 +531,7 @@ export function LaunchpadCreateCoin() {
                 </>
               )}
               {launchError ? <div className="wl-studio-error" role="alert">{launchError}</div> : null}
-              <small>PoolConfig: {configReceipt ? 'confirmed' : configDraft ? 'quoted; awaiting approval' : 'not prepared'} · Pool: {poolReceipt ? 'confirmed and read back' : poolDraft ? 'quoted; awaiting approval' : 'not prepared'}</small>
+              <small>PoolConfig: {configReceipt ? 'created and confirmed' : reusedConfigAddress ? 'existing config verified and reused' : configDraft ? 'quoted; awaiting approval' : 'not prepared'} · Pool: {poolReceipt ? 'confirmed and read back' : poolDraft ? 'quoted; awaiting approval' : 'not prepared'}</small>
             </section>
           ) : null}
         </form>
