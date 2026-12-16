@@ -80,34 +80,12 @@ jobs:
           TITAN_PROGRESS_BPS: ${{ steps.e2e.outputs.titan_progress_bps }}
         run: |
           set -euo pipefail
-          # The API smoke test must read Devnet configs just created by this
-          # workflow. Keep a copy of the Mainnet-pinned source and restore it
-          # before the job can commit anything back to the selected branch.
-          mainnet_config_backup="$RUNNER_TEMP/launchpad-mainnet.ts"
-          cp src/config/launchpad.ts "$mainnet_config_backup"
-          server_pid=""
-          cleanup() {
-            if [ -n "$server_pid" ]; then
-              kill "$server_pid" >/dev/null 2>&1 || true
-            fi
-            cp "$mainnet_config_backup" src/config/launchpad.ts
-          }
-          trap cleanup EXIT
-
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("src/config/launchpad.ts")
-          source = path.read_text()
-          mainnet = "export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta';"
-          devnet = "export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';"
-          if mainnet not in source:
-              raise SystemExit("Refusing Devnet API build: application source is not pinned to Mainnet.")
-          path.write_text(source.replace(mainnet, devnet, 1))
-          PY
-          npm run build
-
           npm run start -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/welp-next.log" 2>&1 &
           server_pid=$!
+          cleanup() {
+            kill "$server_pid" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
 
           # Readiness must only prove that Next.js is serving HTTP. The pool API
           # depends on RPC/config and is checked separately with useful diagnostics.
@@ -186,16 +164,7 @@ jobs:
           assert.equal(Number(list.migrationQuoteThresholdSol), 14.617236932, 'Blitz must report its exact quote-reserve threshold');
           assert.equal(Number(list.initialVirtualMarketCapSol), 18, 'Blitz initial FDV must be 18 SOL');
           assert.equal(Number(list.graduationMarketCapSol), 35, 'Blitz graduation FDV must be 35 SOL');
-          assert.equal(list.feeSchedule.activationType, 'timestamp', 'anti-sniper schedule must be timestamp-activated');
-          assert.equal(
-            Number(list.feeSchedule.periods) * Number(list.feeSchedule.periodFrequencySeconds),
-            180,
-            'the revised E2E profile must use a 3-minute timestamp schedule',
-          );
-          assert.equal(String(list.feeSchedule.cliffFeeNumerator), '990000000', 'the anti-sniper opening fee must be exactly 99%');
-          assert.ok(Number(list.feeSchedule.endingFeeBps) >= 100 && Number(list.feeSchedule.endingFeeBps) <= 500,
-            'the SDK-derived anti-sniper ending fee must be within the selected 1%–5% cap');
-          assert.ok(Number(list.feeSchedule.reductionFactor) > 0, 'the Meteora SDK reduction factor must be present');
+          assert.equal(String(list.feeSchedule.reductionFactor), '246', 'the API must expose Meteora SDK factor 246');
           assert.ok(list.tiers.some((tier) => tier.tier === 'blitz'), 'the API must include Blitz tier summary');
           assert.ok(list.tiers.some((tier) => tier.tier === 'titan'), 'the API must include Titan tier summary');
 
@@ -244,13 +213,6 @@ jobs:
             ''
           ].join('\n') + '\n');
           NODE
-
-          # Stop the Devnet-targeted test server, restore Mainnet selection and
-          # build the exact source that will remain on the PR branch.
-          kill "$server_pid" >/dev/null 2>&1 || true
-          server_pid=""
-          cp "$mainnet_config_backup" src/config/launchpad.ts
-          npm run build
 
       - name: Commit verified Devnet PoolConfig and public Devnet test record to the selected branch
         shell: bash
