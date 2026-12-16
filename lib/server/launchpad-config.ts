@@ -215,7 +215,7 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
     const legacyDevnetConfig = isLegacyCertifiedDevnetConfig(address);
     const antiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
     if (!legacyDevnetConfig && !antiSniper) {
-      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 15%.'];
+      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 5%.'];
     }
     const sdk = buildWelpCurveConfig({
       tier,
@@ -385,7 +385,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
         priorPrice = point.sqrtPriceRaw;
       }
     }
-    if (config.enableFirstSwapWithMinFee !== 0) unsupported.push('The PoolConfig enables the minimum-fee first-swap override, conflicting with the anti-sniper starting fee.');
+    if (config.enableFirstSwapWithMinFee !== 1) unsupported.push('The PoolConfig must enable Meteora’s minimum-fee first swap so the creator’s atomic launch buy is not charged the 99% opening anti-sniper fee.');
     if (
       config.migrationBaseThresholdRaw <= 0n
       || config.preMigrationTokenSupplyRaw <= 0n
@@ -438,7 +438,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
     }
     const decodedAntiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
     if ((!legacyDevnetConfig && !decodedAntiSniper) || config.baseFee.dynamicFeeInitialized !== 0) {
-      unsupported.push('The PoolConfig must use the approved 99% timestamp-based anti-sniper schedule with a 1%–15% ending fee and disabled volatility fee.');
+      unsupported.push('The PoolConfig must use the approved 99% timestamp-based anti-sniper schedule with a 1%–5% ending fee and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(profile.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig quote-reserve threshold is not the exact SDK-derived ' + profile.migrationQuoteThresholdLamports + ' lamports for the ' + tier.toUpperCase() + ' FDV pair.');
