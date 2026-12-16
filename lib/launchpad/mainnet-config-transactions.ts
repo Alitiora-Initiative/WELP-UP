@@ -268,7 +268,12 @@ export async function prepareWelpMainnetConfig(
     transaction.recentBlockhash = latest.blockhash;
     transaction.partialSign(configKeypair);
 
-    const simulation = await connection.simulateTransaction(transaction);
+    const simulation = await connection.simulateTransaction(transaction, {
+      // Simulation is a read-only estimate. The partner has not signed yet;
+      // full ephemeral-config + partner signature verification is mandatory
+      // in the sendTransaction relay immediately before broadcast.
+      sigVerify: false,
+    });
     const simulationFailure = getSimulationError(simulation);
     if (simulationFailure) throw new Error(simulationFailure);
 
