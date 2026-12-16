@@ -4,26 +4,27 @@
 
 ## Current release state
 
-The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The current Production alias `welpup.fun` is served by deployment `dpl_8tXFCZfNkTseyeezhhNgFDVTtrur`, commit `990cd49ed3d103293e64976941e0ff929c332e70` (`READY`).
+The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The latest Production deployment verified during this audit is `dpl_5L8R6HX17ZUSXuyF78sQKn7PqskV`, commit `09764101e6a9d5c2a13cd5a8603c683319b2da77` (`READY`), with `welpup.fun` attached as a Production alias.
 
 The live `/api/status` endpoint returned HTTP 200 on 16 December 2026 and reported:
 - `cluster: mainnet-beta`, `mainnetEnabled: false`, and `mainnetConfigInitializationEnabled: true`;
 - `releaseSha: 990cd49ed3d103293e64976941e0ff929c332e70`;
 - Blitz and Titan both `not_configured`, with empty addresses and `verifiedConfigCount: 0`;
 - Production Helius and Pinata credentials detected server-side;
-- Mainnet token launches, trading-pool creation, swaps and fee claims disabled;
+- creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launch code enabled; a successful real-device Mainnet launch is not yet verified;
+- Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled;
 - DAMM v2 migration and LP lock not submitted or verified.
 
 A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. The deployed `990cd49` route still has a broader DBC-instruction validator and does not yet contain the strict `create_config2`-only policy from PR #101.
 
 **Do not initialize Blitz or Titan from the current Production build.** PR #101 contains the strict relay validator and regression tests. The candidate preview at the latest PR head does not contain Production-only Helius or Pinata credentials, so it must not be promoted as a substitute for a Production build. Merge and deploy the reviewed PR, then verify the Production release SHA, server-side secrets, and same-origin POST smoke tests before any wallet approval.
 
-The Vercel Hobby deployment limit previously returned `api-deployments-free-per-day` on 15 December 2026 at 14:32:28 UTC. That message indicated a 24-hour retry window; the approximate point 24 hours later is 16 December 2026 at 17:32:28 EAT. Vercel does not expose an exact live quota-reset timestamp. Do not trigger repeated deploy attempts.
+Vercel Hobby has a daily Production deployment allowance. Do not probe the quota by repeatedly deploying. The Production release workflow is manual-only; run it once, after CI, release-SHA review, secret checks and explicit operator approval are complete. A `READY` deployment proves the build and alias assignment, not successful wallet signing or on-chain transaction execution.
 
 The release is ready for a controlled Production deployment only after the latest PR head has green CI, the deployment quota permits one build, the deployed SHA matches the reviewed source, and the same-origin RPC route passes the POST smoke checks below.
 ## Deployment policy
 
-WELP-UP is developed and reviewed as a GitHub release bundle. The repository's Vercel Ignored Build Step skips all Git-triggered Preview and Production deployments by returning exit code 0. GitHub Actions still performs the production build and release checks. A merge does not trigger an automatic Production deployment under this policy. A later manual Vercel deployment requires explicit operator approval, a verified quota and the exact reviewed SHA. The release process must not retry deployments to test quota availability.
+WELP-UP is developed and reviewed as a GitHub release bundle. The repository's Vercel Ignored Build Step skips all Git-triggered Preview and Production deployments by returning exit code 0. GitHub Actions still performs the production build and release checks. A merge does not trigger an automatic Production deployment under this policy. The GitHub production workflow must be manually dispatched after explicit operator approval and must verify the exact reviewed SHA. The release process must not retry deployments to test quota availability.
 
 ## Required environment
 
@@ -63,7 +64,7 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 5. Confirm same-origin `POST /api/mainnet-config/rpc` returns JSON-RPC (not a 404 HTML page) for `getGenesisHash`; verify the returned hash is Solana Mainnet.
 6. Confirm partner-filtered `getProgramAccounts`, account-size/rent quote, fee quote, simulation and read-back all work before any wallet approval.
 7. Test Trust Wallet mobile handoff and the exact partner address on a real device. Connection approval and transaction approval must remain separate.
-8. Confirm Mainnet launch, pool creation, swaps, fee claims and migration submission remain disabled.
+8. Confirm creator Mainnet launch code is enabled and independently verify a successful real-device launch before declaring it production-proven. Confirm Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
 9. Record the previous Production deployment as rollback target and retain its commit SHA.
 
 ## Residual review items
