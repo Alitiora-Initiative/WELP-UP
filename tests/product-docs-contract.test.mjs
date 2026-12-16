@@ -206,6 +206,7 @@ test('current production-readiness docs distinguish the finalized Blitz debit fr
   assert.match(security, /Current follow-up status — 16 December 2026/);
   assert.match(security, /Blitz is initialized and finalized/);
   assert.match(security, /Titan's shared partner-owned Mainnet PoolConfig has not been initialized/);
+  assert.doesNotMatch(security, /Broadcast signature rejection remains unresolved in Production/);
   assert.match(productAudit, /Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer/);
   assert.match(costs, /Public-market discovery is implemented as scoped dynamic verification/);
   assert.doesNotMatch(costs, /Before enabling Mainnet creator launch, engineers must prove that the public directory/);
