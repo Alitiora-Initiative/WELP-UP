@@ -137,7 +137,7 @@ test('finalized Blitz is permanently closed in Admin and its exact one-time cost
   assert.match(initializationHistory, /networkFeeSol: '0.0000100'/);
   assert.match(initializationHistory, /totalSol: '0.0030382'/);
   assert.match(component, /Blitz is already initialized/);
-  assert.match(component, /if \(tier === 'blitz'\)/);
+  assert.match(component, /isPartnerConfigImmutable\(tier\)/);
   assert.match(component, /disabled aria-disabled="true">Blitz initialized/);
   assert.match(component, /View itemized Blitz initialization expenses/);
   assert.match(component, /Total actually paid/);
@@ -169,7 +169,7 @@ test('finalized Titan Mainnet receipt records exact time, account, profile and p
   assert.match(component, /TITAN INITIALIZED · SETUP CLOSED/);
   assert.match(component, /View itemized Titan initialization expenses/);
   assert.match(component, /disabled aria-disabled="true">Titan initialized/);
-  assert.match(component, /if \(tier === 'titan'\)/);
+  assert.match(component, /isPartnerConfigImmutable\(tier\)/);
   assert.doesNotMatch(component, /Check existing config & prepare Titan/);
   assert.doesNotMatch(component, /Titan is the only shared partner profile still available/);
 });
@@ -232,7 +232,7 @@ test('Blitz receipt is public, permanently read-only and appears before wallet c
   assert.match(component, /Solana network fee/);
   assert.match(component, /Total actually paid/);
   assert.match(component, /Blitz is already initialized/);
-  assert.match(component, /if \(tier === 'blitz'\)/);
+  assert.match(component, /isPartnerConfigImmutable\(tier\)/);
   assert.match(component, /TIERS\.filter\(\(item\) => item\.tier === 'titan'\)/);
   assert.doesNotMatch(component, /Check existing config & prepare Blitz/);
 });
