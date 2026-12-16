@@ -88,10 +88,11 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-Mainnet end-user/browser signing remains disabled. Browser transaction functions are restricted to Devnet:
+Mainnet creator transactions can now be prepared and simulated for live cost review, but Mainnet wallet signing and broadcast remain disabled by `MAINNET_CREATOR_LAUNCHES_ENABLED = false` until the Trust Wallet real-device approval/confirmation gate is passed. The browser flow supports live quote preparation on Mainnet but actual transaction submission remains gated. The currently executable transaction paths are:
 
 - Devnet Creator Studio PoolConfig creation and DBC pool/mint signer submission.
-- Public UI atomic first-buy.
+- Mainnet Creator Studio PoolConfig and atomic pool-plus-first-buy preparation only; no signature or broadcast is opened while the release gate is false.
+- Public UI atomic first-buy on Devnet.
 - Devnet DBC buy/sell swaps.
 - Devnet creator/partner DBC fee claims for the on-chain creator/fee-claimer only.
 - Public UI manual DAMM v2 migration.
