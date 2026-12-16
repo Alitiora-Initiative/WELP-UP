@@ -777,7 +777,7 @@ export function MainnetConfigApproval() {
                       <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
                       <p>The separate 0.01 SOL token-pool creation fee is not charged during this PoolConfig initialization; it is charged only when a creator creates a token pool. No priority fee is added.</p>
                       <button type="button" onClick={() => void submit(item.tier)} disabled={Boolean(busy) || !walletMatches}>
-                        {isBusy ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
+                        {busy === item.tier ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
                       </button>
                       <button className="wl-mainnet-secondary" type="button" onClick={() => {
                         discardWelpMainnetConfigDraft(draft);
