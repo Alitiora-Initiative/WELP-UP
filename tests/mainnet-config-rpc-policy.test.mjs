@@ -8,7 +8,10 @@ import {
   Transaction,
   TransactionInstruction,
 } from '@solana/web3.js';
-import { validateMainnetConfigRpcRequest } from '../lib/server/mainnet-config-rpc-policy.ts';
+import {
+  normalizeValidatedMainnetConfigRpcParams,
+  validateMainnetConfigRpcRequest,
+} from '../lib/server/mainnet-config-rpc-policy.ts';
 
 const PARTNER = Keypair.generate();
 const CONFIG = Keypair.generate();
@@ -77,6 +80,40 @@ test('only a fully signed exact create_config2 transaction can be submitted', ()
     preflightCommitment: 'confirmed',
     maxRetries: 3,
   }]), null);
+});
+
+test('Wallet Standard send options without JSON-RPC fields are normalized safely by the relay', () => {
+  const transaction = makeTransaction({ signedByPartner: true });
+  const params = [encode(transaction), {
+    preflightCommitment: 'confirmed',
+    skipPreflight: false,
+  }];
+
+  // Wallet Standard has no JSON-RPC encoding option; some providers also
+  // omit maxRetries. The server pins base64 and a bounded retry count.
+  assert.equal(validate('sendTransaction', params), null);
+  assert.equal(params[1].encoding, undefined);
+  assert.equal(params[1].maxRetries, undefined);
+
+  const upstream = normalizeValidatedMainnetConfigRpcParams('sendTransaction', params);
+  assert.deepEqual(upstream[1], {
+    preflightCommitment: 'confirmed',
+    skipPreflight: false,
+    encoding: 'base64',
+    maxRetries: 3,
+  });
+
+  const bareWalletParams = [encode(transaction)];
+  assert.equal(validate('sendTransaction', bareWalletParams), null);
+  assert.deepEqual(normalizeValidatedMainnetConfigRpcParams('sendTransaction', bareWalletParams)[1], {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  });
+
+  const readParams = [['unused']];
+  assert.equal(normalizeValidatedMainnetConfigRpcParams('getBalance', readParams), readParams);
 });
 
 test('simulation does not depend on signatures that are checked before broadcast', () => {
@@ -204,21 +241,26 @@ test('transaction relay rejects priority fees, altered compute limits and unsafe
   const encoded = encode(transaction);
   assert.match(validate('sendTransaction', [encoded, { skipPreflight: true }]), /preflight enabled/);
   assert.match(validate('sendTransaction', [encoded, { maxRetries: 9 }]), /three retries/);
-  assert.match(validate('sendTransaction', [encoded]), /explicit safe send options/);
-  assert.match(validate('sendTransaction', [encoded, {
+  assert.equal(validate('sendTransaction', [encoded]), null, 'the relay supplies safe defaults when wallet RPC options are omitted');
+  assert.equal(validate('sendTransaction', [encoded, {
     encoding: 'base64',
     skipPreflight: false,
-  }]), /explicitly keep preflight enabled/);
+  }]), null, 'the relay supplies the bounded maxRetries default');
   assert.match(validate('sendTransaction', [encoded, {
     encoding: 'base58',
     skipPreflight: false,
     maxRetries: 3,
-  }]), /explicitly keep preflight enabled/);
+  }]), /use base64 encoding/);
   assert.match(validate('sendTransaction', [encoded, {
     encoding: 'base64',
     skipPreflight: false,
     maxRetries: 4,
-  }]), /explicitly keep preflight enabled/);
+  }]), /never exceed three retries/);
+  assert.match(validate('sendTransaction', [encoded, {
+    encoding: 'base64',
+    skipPreflight: true,
+    maxRetries: 3,
+  }]), /keep preflight enabled/);
 });
 
 test('the read proxy restricts partner balance and exact WELP PoolConfig discovery filters', () => {

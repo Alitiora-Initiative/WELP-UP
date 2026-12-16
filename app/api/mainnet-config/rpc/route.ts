@@ -1,7 +1,10 @@
 import { Buffer } from 'node:buffer';
 import { NextRequest, NextResponse } from 'next/server';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
-import { validateMainnetConfigRpcRequest } from '@/lib/server/mainnet-config-rpc-policy';
+import {
+  normalizeValidatedMainnetConfigRpcParams,
+  validateMainnetConfigRpcRequest,
+} from '@/lib/server/mainnet-config-rpc-policy';
 import {
   ACTIVE_CLUSTER,
   METEORA_DBC_PROGRAM_ID,
@@ -133,8 +136,13 @@ export async function POST(request: NextRequest) {
   );
   if (validationError) return jsonRpcError(id, -32001, validationError, 403);
 
+  // Wallet Standard does not expose JSON-RPC's encoding option. The strict
+  // validator checks the signed transaction and safe preflight/retry options;
+  // then the relay pins base64 for the upstream Solana RPC.
+  const upstreamParams = normalizeValidatedMainnetConfigRpcParams(body.method, params);
+
   try {
-    const result = await launchpadRpc<unknown>(body.method, params, 20_000);
+    const result = await launchpadRpc<unknown>(body.method, upstreamParams, 20_000);
     return NextResponse.json(
       { jsonrpc: '2.0', id, result },
       { headers: { 'Cache-Control': 'no-store' } },

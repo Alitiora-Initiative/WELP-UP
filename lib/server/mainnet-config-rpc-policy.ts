@@ -275,17 +275,23 @@ function validateConfigCreationTransaction(
         return 'One or more required PoolConfig transaction signatures are invalid; nothing was broadcast.';
       }
       const options = params[1];
-      if (!isObject(options)) {
-        return 'PoolConfig submission must include explicit safe send options.';
+      if (options !== undefined && options !== null && !isObject(options)) {
+        return 'PoolConfig submission options must be a JSON object when supplied.';
       }
-      if (
-        options.skipPreflight !== false
-        || options.encoding !== 'base64'
-        || !Number.isSafeInteger(options.maxRetries)
-        || Number(options.maxRetries) < 0
-        || Number(options.maxRetries) > 3
-      ) {
-        return 'PoolConfig submission must explicitly keep preflight enabled, use base64 encoding and set no more than three retries.';
+      if (isObject(options)) {
+        if (
+          options.skipPreflight === true
+          || (options.encoding !== undefined && options.encoding !== 'base64')
+          || (options.maxRetries !== undefined && (
+            !Number.isSafeInteger(options.maxRetries)
+            || Number(options.maxRetries) < 0
+            || Number(options.maxRetries) > 3
+          ))
+          || (options.preflightCommitment !== undefined
+            && !['processed', 'confirmed', 'finalized'].includes(String(options.preflightCommitment)))
+        ) {
+          return 'PoolConfig submission must keep preflight enabled, use base64 encoding and never exceed three retries.';
+        }
       }
     }
   } catch {
@@ -293,6 +299,26 @@ function validateConfigCreationTransaction(
   }
 
   return null;
+}
+
+/**
+ * Wallet Standard signAndSendTransaction does not expose the JSON-RPC
+ * encoding option. After the request has passed the strict policy above,
+ * pin the upstream Solana RPC encoding to base64 here. Never forward an
+ * explicit non-base64 encoding.
+ */
+export function normalizeValidatedMainnetConfigRpcParams(
+  method: string,
+  params: unknown[],
+): unknown[] {
+  if (method !== 'sendTransaction') return params;
+  const options = isObject(params[1]) ? params[1] : {};
+  return [params[0], {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: options.preflightCommitment ?? 'confirmed',
+    maxRetries: options.maxRetries ?? 3,
+  }];
 }
 
 /**
