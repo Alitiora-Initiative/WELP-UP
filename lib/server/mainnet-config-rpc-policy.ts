@@ -257,12 +257,22 @@ function validateConfigCreationTransaction(
     }
 
     if (method === 'sendTransaction') {
-      // web3.js verifies every required signer, including the ephemeral
-      // PoolConfig keypair and the partner wallet, against the exact message.
-      // Avoid a second, independent crypto verifier that can disagree with
-      // the SDK's own transaction signature semantics.
+      const configSignature = transaction.signatures.find(
+        (entry) => entry.publicKey.equals(configAccount),
+      )?.signature;
+      if (!configSignature) {
+        return 'The temporary PoolConfig signature is missing; nothing was submitted.';
+      }
+      const partnerSignature = transaction.signatures.find(
+        (entry) => entry.publicKey.equals(payer),
+      )?.signature;
+      if (!partnerSignature) {
+        return 'The configured partner wallet signature is missing; nothing was submitted.';
+      }
+      // Use the pinned web3.js transaction verifier for both required signers.
+      // It validates the signatures against the exact serialized message.
       if (!transaction.verifySignatures(true)) {
-        return 'The signed PoolConfig transaction failed local signature verification; nothing was broadcast.';
+        return 'One or more required PoolConfig transaction signatures are invalid; nothing was broadcast.';
       }
       const options = params[1];
       if (!isObject(options)) {
