@@ -275,19 +275,23 @@ function validateConfigCreationTransaction(
         return 'One or more required PoolConfig transaction signatures are invalid; nothing was broadcast.';
       }
       const options = params[1];
-      if (!isObject(options)) {
-        return 'PoolConfig submission must include explicit safe send options.';
+      if (options !== undefined && options !== null && !isObject(options)) {
+        return 'PoolConfig submission options must be a JSON object when supplied.';
       }
-      if (
-        options.skipPreflight !== false
-        || (options.encoding !== undefined && options.encoding !== 'base64')
-        || (options.maxRetries !== undefined && (
-          !Number.isSafeInteger(options.maxRetries)
-          || Number(options.maxRetries) < 0
-          || Number(options.maxRetries) > 3
-        ))
-      ) {
-        return 'PoolConfig submission must keep preflight enabled, accept only base64 encoding and never exceed three retries.';
+      if (isObject(options)) {
+        if (
+          options.skipPreflight === true
+          || (options.encoding !== undefined && options.encoding !== 'base64')
+          || (options.maxRetries !== undefined && (
+            !Number.isSafeInteger(options.maxRetries)
+            || Number(options.maxRetries) < 0
+            || Number(options.maxRetries) > 3
+          ))
+          || (options.preflightCommitment !== undefined
+            && !['processed', 'confirmed', 'finalized'].includes(String(options.preflightCommitment)))
+        ) {
+          return 'PoolConfig submission must keep preflight enabled, use base64 encoding and never exceed three retries.';
+        }
       }
     }
   } catch {
@@ -308,9 +312,14 @@ export function normalizeValidatedMainnetConfigRpcParams(
   params: unknown[],
 ): unknown[] {
   if (method !== 'sendTransaction') return params;
-  const options = params[1];
-  if (!isObject(options)) return params;
-  return [params[0], { ...options, encoding: 'base64', maxRetries: options.maxRetries ?? 3 }];
+  const options = isObject(params[1]) ? params[1] : {};
+  return [params[0], {
+    ...options,
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: options.preflightCommitment ?? 'confirmed',
+    maxRetries: options.maxRetries ?? 3,
+  }];
 }
 
 /**
