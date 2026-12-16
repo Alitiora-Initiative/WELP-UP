@@ -67,6 +67,7 @@ export type LaunchpadConfigSnapshot =
       error: string;
       address: string;
       partnerFeeClaimer: string;
+      leftoverReceiver?: string;
       launchTransactionsEnabled: false;
       blockers: string[];
     };
@@ -82,6 +83,7 @@ function fail(
   address: string,
   error: string,
   extra: string[] = [],
+  leftoverReceiver?: string,
 ): LaunchpadConfigSnapshot {
   return {
     ok: false,
@@ -90,6 +92,7 @@ function fail(
     error,
     address,
     partnerFeeClaimer: ACTIVE_CLUSTER === 'devnet' ? '' : PARTNER_FEE_CLAIMER,
+    ...(leftoverReceiver ? { leftoverReceiver } : {}),
     launchTransactionsEnabled: false,
     blockers: [...transactionBlockers, ...extra],
   };
@@ -448,7 +451,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
     }
 
     if (unsupported.length) {
-      return fail(tier, 'unsupported_config', address, 'A valid PoolConfig exists, but it does not match the WELP ' + tier.toUpperCase() + ' launch specification.', unsupported);
+      return fail(tier, 'unsupported_config', address, 'A valid PoolConfig exists, but it does not match the WELP ' + tier.toUpperCase() + ' launch specification.', unsupported, config.leftoverReceiver);
     }
 
     return {
@@ -486,6 +489,7 @@ export async function getLaunchpadConfigSnapshot(
  * second account because its profile failed an exact-match check.
  */
 function identifyPartnerTierCandidate(config: MeteoraDbcPoolConfig): WelpLaunchTier | null {
+  if (ACTIVE_CLUSTER === 'mainnet-beta' && config.leftoverReceiver !== PARTNER_FEE_CLAIMER) return null;
   const marketCaps = calculateConfiguredCurveMarketCaps(config);
   for (const tier of ['blitz', 'titan'] as const) {
     const profile = WELP_LAUNCH_TIERS[tier];

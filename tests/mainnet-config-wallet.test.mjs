@@ -189,11 +189,16 @@ test('a submitted Mainnet PoolConfig is recovered from historical finalized sign
   assert.match(transactions, /getPoolConfig\(configAddress\)/);
 });
 
-test('Meteora status chooses a verified discovered tier config ahead of an empty env placeholder', () => {
+test('Meteora status chooses verified partner-owned configs ahead of empty placeholders and creator-owned configs', () => {
   const statusRoute = read('app/api/meteora-dbc/status/route.ts');
-  assert.match(statusRoute, /item\.tier === 'blitz' && item\.ok/);
-  assert.match(statusRoute, /item\.tier === 'titan' && item\.ok/);
-  assert.match(statusRoute, /primaryTitan/);
+  assert.match(statusRoute, /leftoverReceiver: snapshot\.config\.leftoverReceiver/);
+  assert.match(statusRoute, /isPartnerOwned: snapshot\.config\.leftoverReceiver === PARTNER_FEE_CLAIMER/);
+  assert.match(statusRoute, /const primaryForTier = \(tier: 'blitz' \| 'titan'\)/);
+  assert.match(statusRoute, /item\.tier === tier && item\.isPartnerOwned && item\.ok/);
+  assert.match(statusRoute, /item\.tier === tier && item\.isPartnerOwned/);
+  assert.match(statusRoute, /primaryBlitz = primaryForTier\('blitz'\)/);
+  assert.match(statusRoute, /primaryTitan = primaryForTier\('titan'\)/);
+  assert.match(statusRoute, /additionalCreatorOwnedConfigCount/);
 });
 
 test('Blitz receipt is public, permanently read-only and appears before wallet connection', () => {

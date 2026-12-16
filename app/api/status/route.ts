@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs, type LaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 
@@ -15,12 +15,22 @@ export async function GET() {
   const ready = snapshots.filter((snapshot) => snapshot.ok);
   // One public status row per shared tier: a discovered, SDK-verified account
   // wins over the intentionally empty environment placeholder.
+  const isPartnerOwnedSnapshot = (snapshot: LaunchpadConfigSnapshot) =>
+    snapshot.ok
+      ? snapshot.config.leftoverReceiver === PARTNER_FEE_CLAIMER
+      : snapshot.leftoverReceiver === PARTNER_FEE_CLAIMER;
   const tierSnapshots = (['blitz', 'titan'] as const)
-    .map((tier) => snapshots.find((snapshot) => snapshot.tier === tier && snapshot.ok)
-      ?? snapshots.find((snapshot) => snapshot.tier === tier && Boolean(snapshot.address))
-      ?? snapshots.find((snapshot) => snapshot.tier === tier))
+    .map((tier) => snapshots.find((snapshot) => snapshot.tier === tier && snapshot.ok && isPartnerOwnedSnapshot(snapshot))
+      ?? snapshots.find((snapshot) => snapshot.tier === tier && !snapshot.ok && isPartnerOwnedSnapshot(snapshot))
+      ?? snapshots.find((snapshot) => snapshot.tier === tier && !snapshot.ok && snapshot.state === 'not_configured')
+      ?? snapshots.find((snapshot) => snapshot.tier === tier && !snapshot.ok && snapshot.state === 'rpc_unavailable'))
     .filter((snapshot): snapshot is LaunchpadConfigSnapshot => snapshot !== undefined);
-  const verifiedSharedTierCount = tierSnapshots.filter((snapshot) => snapshot.ok).length;
+  const verifiedSharedTierCount = tierSnapshots.filter((snapshot) =>
+    snapshot.ok && snapshot.config.leftoverReceiver === PARTNER_FEE_CLAIMER,
+  ).length;
+  const additionalCreatorOwnedConfigCount = ready.filter((snapshot) =>
+    snapshot.config.leftoverReceiver !== PARTNER_FEE_CLAIMER,
+  ).length;
   const isMainnet = ACTIVE_CLUSTER === 'mainnet-beta';
   // Prefer Vercel's deployment-scoped commit SHA. A stale public build
   // variable must never mask the commit actually serving this request.
@@ -116,6 +126,7 @@ export async function GET() {
         }),
     verifiedConfigCount: ready.length,
     sharedPartnerConfigCount: verifiedSharedTierCount,
+    additionalCreatorOwnedConfigCount,
     sharedPartnerConfigs: tierSnapshots.map((snapshot) => snapshot.ok
       ? { tier: snapshot.tier, state: 'initialized', address: snapshot.address, feeClaimer: snapshot.partnerFeeClaimer }
       : { tier: snapshot.tier, state: snapshot.state, address: snapshot.address, error: snapshot.error }),
