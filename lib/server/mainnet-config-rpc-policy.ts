@@ -1,5 +1,4 @@
 import { Buffer } from 'node:buffer';
-import { createPublicKey, verify as verifyEd25519Signature } from 'node:crypto';
 import {
   ComputeBudgetProgram,
   PublicKey,
@@ -140,30 +139,6 @@ function validatePartnerPoolConfigQuery(
     : 'The PoolConfig query must be pinned to the WELP fee-claimer and, when present, the WSOL quote mint.';
 }
 
-function hasValidPoolConfigSignature(transaction: Transaction, configAccount: PublicKey): boolean {
-  const signature = transaction.signatures.find(
-    (entry) => entry.publicKey.equals(configAccount),
-  )?.signature;
-  if (!signature || signature.length !== 64) return false;
-
-  try {
-    // Verify only the ephemeral PoolConfig signer on simulation. The partner
-    // wallet has not approved the transaction yet, so its signature must not
-    // be required or allowed to invalidate the already-present config proof.
-    const publicKey = createPublicKey({
-      key: Buffer.concat([
-        Buffer.from('302a300506032b6570032100', 'hex'),
-        configAccount.toBuffer(),
-      ]),
-      format: 'der',
-      type: 'spki',
-    });
-    return verifyEd25519Signature(null, transaction.serializeMessage(), publicKey, signature);
-  } catch {
-    return false;
-  }
-}
-
 function validateConfigCreationTransaction(
   method: 'simulateTransaction' | 'sendTransaction',
   params: unknown[],
@@ -282,9 +257,10 @@ function validateConfigCreationTransaction(
     }
 
     if (method === 'sendTransaction') {
-      if (!hasValidPoolConfigSignature(transaction, configAccount)) {
-        return 'The temporary PoolConfig signature is missing or invalid; nothing was submitted.';
-      }
+      // web3.js verifies every required signer, including the ephemeral
+      // PoolConfig keypair and the partner wallet, against the exact message.
+      // Avoid a second, independent crypto verifier that can disagree with
+      // the SDK's own transaction signature semantics.
       if (!transaction.verifySignatures(true)) {
         return 'The signed PoolConfig transaction failed local signature verification; nothing was broadcast.';
       }
