@@ -258,6 +258,7 @@ export function LaunchpadCreateCoin() {
     event.preventDefault();
     setError('');
     setPinned(null);
+    clearPoolLaunchState();
     if (!file) {
       setError('Choose a token logo before pinning metadata.');
       return;
@@ -392,18 +393,18 @@ export function LaunchpadCreateCoin() {
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
             </div>
             <div className="wl-studio-fields">
-              <label><span>Token name</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={32} required placeholder="Your coin name" /></label>
-              <label><span>Ticker (up to 10 characters)</span><input value={symbol} onChange={(event) => setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} maxLength={10} required placeholder="TICKER" /></label>
-              <label className="is-wide"><span>Description (up to 500 characters)</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} required rows={4} placeholder="What is this coin about?" /></label>
+              <label><span>Token name</span><input value={name} onChange={(event) => { setName(event.target.value); setPinned(null); clearPoolLaunchState(); }} maxLength={32} required placeholder="Your coin name" /></label>
+              <label><span>Ticker (up to 10 characters)</span><input value={symbol} onChange={(event) => { setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); setPinned(null); clearPoolLaunchState(); }} maxLength={10} required placeholder="TICKER" /></label>
+              <label className="is-wide"><span>Description (up to 500 characters)</span><textarea value={description} onChange={(event) => { setDescription(event.target.value); setPinned(null); clearPoolLaunchState(); }} maxLength={500} required rows={4} placeholder="What is this coin about?" /></label>
             </div>
           </section>
 
           <section className="wl-studio-panel">
             <div className="wl-studio-panel-head"><div><span>03 / COMMUNITY</span><h2>Social links</h2></div><ArrowUpRight size={18} /></div>
             <div className="wl-studio-fields">
-              <label><span>X / Twitter</span><input value={twitter} onChange={(event) => setTwitter(event.target.value)} type="url" placeholder="https://x.com/..." /></label>
-              <label><span>Telegram</span><input value={telegram} onChange={(event) => setTelegram(event.target.value)} type="url" placeholder="https://t.me/..." /></label>
-              <label className="is-wide"><span>Website</span><input value={website} onChange={(event) => setWebsite(event.target.value)} type="url" placeholder="https://..." /></label>
+              <label><span>X / Twitter</span><input value={twitter} onChange={(event) => { setTwitter(event.target.value); setPinned(null); clearPoolLaunchState(); }} type="url" placeholder="https://x.com/..." /></label>
+              <label><span>Telegram</span><input value={telegram} onChange={(event) => { setTelegram(event.target.value); setPinned(null); clearPoolLaunchState(); }} type="url" placeholder="https://t.me/..." /></label>
+              <label className="is-wide"><span>Website</span><input value={website} onChange={(event) => { setWebsite(event.target.value); setPinned(null); clearPoolLaunchState(); }} type="url" placeholder="https://..." /></label>
             </div>
           </section>
 
@@ -421,7 +422,7 @@ export function LaunchpadCreateCoin() {
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
                 <label className="wl-first-buy-field">
                   <span>Initial buy amount (SOL)</span>
-                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); setPoolReceipt(null); setLaunchError(''); setFirstBuyPreview(null); setPreviewError(''); }} />
+                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
                   <small>This buy is placed atomically with pool creation. The first swap uses Meteora’s minimum-fee exception; later trades follow the 99% anti-sniper schedule.</small>
                 </label>
                 <button className="wl-pin-button wl-preview-buy-button" type="button" disabled={previewingBuy || launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void previewInitialBuy()}>
