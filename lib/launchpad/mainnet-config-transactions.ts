@@ -360,11 +360,9 @@ export async function submitWelpMainnetConfig(
     if (!payer.equals(internal.payer) || draft.payer !== PARTNER_FEE_CLAIMER) {
       throw new Error('The connected Trust Wallet changed after the transaction was prepared. Prepare it again with the approved address.');
     }
-    const currentHeight = await internal.connection.getBlockHeight('confirmed');
-    if (currentHeight > internal.lastValidBlockHeight) {
-      throw new Error('The prepared transaction blockhash expired. Prepare a fresh quote before approving.');
-    }
-
+    // Do not await an RPC call before invoking the wallet feature. Trust Wallet
+    // and other mobile/injected providers may require the user-activation window
+    // from this button click to open their approval UI.
     const serialized = internal.transaction.serialize({
       requireAllSignatures: false,
       verifySignatures: false,
@@ -408,6 +406,10 @@ export async function submitWelpMainnetConfig(
       }
       if (!signedTransaction.feePayer?.equals(payer) || !signedTransaction.verifySignatures(true)) {
         throw new Error('The wallet returned a changed transaction or invalid signature. Nothing was broadcast.');
+      }
+      const currentHeight = await internal.connection.getBlockHeight('confirmed');
+      if (currentHeight > internal.lastValidBlockHeight) {
+        throw new Error('The wallet signed the transaction, but its prepared blockhash expired before broadcast. No transaction was sent; prepare a fresh quote.');
       }
       const payerSignature = signedTransaction.signatures.find((entry) => entry.publicKey.equals(payer));
       if (!payerSignature?.signature) {
