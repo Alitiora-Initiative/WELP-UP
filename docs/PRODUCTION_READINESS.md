@@ -21,6 +21,10 @@ A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-pat
 The Vercel Hobby deployment limit previously returned `api-deployments-free-per-day` on 15 December 2026 at 14:32:28 UTC. That message indicated a 24-hour retry window; the approximate point 24 hours later is 16 December 2026 at 17:32:28 EAT. Vercel does not expose an exact live quota-reset timestamp. Do not trigger repeated deploy attempts.
 
 The release is ready for a controlled Production deployment only after the latest PR head has green CI, the deployment quota permits one build, the deployed SHA matches the reviewed source, and the same-origin RPC route passes the POST smoke checks below.
+## Deployment policy
+
+WELP-UP is developed and reviewed as a GitHub release bundle. The repository's Vercel Ignored Build Step skips all Git-triggered Preview and Production deployments by returning exit code 0. GitHub Actions still performs the production build and release checks. A merge does not trigger an automatic Production deployment under this policy. A later manual Vercel deployment requires explicit operator approval, a verified quota and the exact reviewed SHA. The release process must not retry deployments to test quota availability.
+
 ## Required environment
 
 | Variable | Use | Exposure |
