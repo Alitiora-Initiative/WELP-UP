@@ -94,8 +94,8 @@ test('wallet prompt happens only after live cost quote and successful transactio
 
 test('Mainnet config initialization is not a token launch or a Mainnet cluster activation', () => {
   assert.match(component, /These partner-owned configs do not launch tokens/);
-  assert.match(component, /Creator-owned configs are created separately through Launch a token/);
-  assert.match(component, /Mainnet swaps, fee claims and DAMM v2 migration remain disabled/);
+  assert.match(component, /Creator-owned configs use a separate flow/);
+  assert.match(component, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
   assert.doesNotMatch(component, /Mainnet creator launches remain disabled/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
@@ -148,7 +148,8 @@ test('Titan re-discovers existing partner configs and fails closed before creati
   assert.match(component, /readVerifiedPartnerConfigs/);
   assert.match(component, /refreshVerifiedPartnerConfigs/);
   assert.match(component, /const onChain = await refreshVerifiedPartnerConfigs\(\)/);
-  assert.match(component, /if \(onChain\.titan\)/);
+  assert.match(component, /if \(onChain\.titanFound && onChain\.titan\)/);
+  assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
   assert.match(component, /discoveryState !== 'ready'/);
   assert.match(component, /No new transaction was prepared and no SOL was spent/);
   assert.match(transactions, /getSignatureStatuses\(\[signature\], \{ searchTransactionHistory: true \}\)/);
