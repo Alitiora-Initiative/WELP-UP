@@ -5,6 +5,7 @@ import { useConnect, useConnectedWallet, useDisconnect, useWallets } from '@sola
 import { mainnetClient } from '@/components/Providers';
 import {
   discardWelpMainnetConfigDraft,
+  isWelpMainnetConfigDraftPending,
   prepareWelpMainnetConfig,
   submitWelpMainnetConfig,
   type MainnetConfigDraft,
@@ -294,10 +295,10 @@ export function MainnetConfigApproval() {
     setError('');
     setMessage('Your wallet should now show the ' + tier.toUpperCase() + ' transaction. Review it there and approve only if the details match.');
     setBusy(tier);
-    delete draftRef.current[tier];
-    setDrafts((current) => ({ ...current, [tier]: undefined }));
     try {
       const receipt: MainnetConfigReceipt = await submitWelpMainnetConfig(session, draft);
+      delete draftRef.current[tier];
+      setDrafts((current) => ({ ...current, [tier]: undefined }));
       setCompleted((current) => ({
         ...current,
         [tier]: {
@@ -310,6 +311,12 @@ export function MainnetConfigApproval() {
       }));
       setMessage(receipt.tier.toUpperCase() + ' Mainnet PoolConfig confirmed and verified on-chain. This did not create or launch a token.');
     } catch (caught) {
+      // Keep the reviewed quote available only when the wallet explicitly
+      // rejected before signing/submission (e.g. Wallet Standard account check).
+      if (!isWelpMainnetConfigDraftPending(draft)) {
+        delete draftRef.current[tier];
+        setDrafts((current) => ({ ...current, [tier]: undefined }));
+      }
       setError(caught instanceof Error ? caught.message : 'The Mainnet PoolConfig transaction was not confirmed.');
       setMessage('');
     } finally {
