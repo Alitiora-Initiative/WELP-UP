@@ -14,7 +14,7 @@ The live `/api/status` endpoint returned HTTP 200 on 16 December 2026 and report
 - Mainnet token launches, trading-pool creation, swaps and fee claims disabled;
 - DAMM v2 migration and LP lock not submitted or verified.
 
-A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. The deployed `990cd49` route still has a broader DBC-instruction validator and does not yet contain the strict `create_config2)-only policy from PR #101.
+A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. The deployed `990cd49` route still has a broader DBC-instruction validator and does not yet contain the strict `create_config2`-only policy from PR #101.
 
 **Do not initialize Blitz or Titan from the current Production build.** PR #101 contains the strict relay validator and regression tests. The candidate preview at the latest PR head does not contain Production-only Helius or Pinata credentials, so it must not be promoted as a substitute for a Production build. Merge and deploy the reviewed PR, then verify the Production release SHA, server-side secrets, and same-origin POST smoke tests before any wallet approval.
 
