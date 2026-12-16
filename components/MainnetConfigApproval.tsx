@@ -27,6 +27,10 @@ const TIERS: Array<{ tier: MainnetConfigTier; name: string; initialFdv: string; 
 
 type ConnectedSession = NonNullable<ReturnType<typeof createMeteoraWalletSession>>;
 
+function isPartnerConfigImmutable(tier: MainnetConfigTier): boolean {
+  return tier === 'blitz' || tier === 'titan';
+}
+
 type CompletedTier = {
   configAddress: string;
   profile: MainnetConfigProfile;
@@ -269,7 +273,7 @@ export function MainnetConfigApproval() {
     field: keyof MainnetConfigSelection,
     value: string,
   ) {
-    if (tier === 'blitz' || tier === 'titan') return;
+    if (isPartnerConfigImmutable(tier)) return;
     const oldDraft = draftRef.current[tier];
     if (oldDraft) discardWelpMainnetConfigDraft(oldDraft);
     delete draftRef.current[tier];
@@ -484,12 +488,12 @@ export function MainnetConfigApproval() {
   }
 
   async function prepare(tier: MainnetConfigTier) {
-    if (tier === 'titan') {
-      setError('Titan is already initialized and permanently closed to repeat setup. Its finalized receipt is shown below; no new transaction can be prepared.');
-      return;
-    }
-    if (tier === 'blitz') {
-      setError('Blitz is already initialized. Its immutable partner PoolConfig is closed to repeat initialization.');
+    if (isPartnerConfigImmutable(tier)) {
+      setError(
+        tier === 'titan'
+          ? 'Titan is already initialized and permanently closed to repeat setup. Its finalized receipt is shown below; no new transaction can be prepared.'
+          : 'Blitz is already initialized. Its immutable partner PoolConfig is closed to repeat initialization.',
+      );
       return;
     }
     if (discoveryState !== 'ready') {
@@ -543,12 +547,12 @@ export function MainnetConfigApproval() {
   }
 
   async function submit(tier: MainnetConfigTier) {
-    if (tier === 'titan') {
-      setError('Titan is already initialized and permanently closed to repeat setup. No second transaction will be submitted.');
-      return;
-    }
-    if (tier === 'blitz') {
-      setError('Blitz is already initialized and closed to a second setup transaction.');
+    if (isPartnerConfigImmutable(tier)) {
+      setError(
+        tier === 'titan'
+          ? 'Titan is already initialized and permanently closed to repeat setup. No second transaction will be submitted.'
+          : 'Blitz is already initialized and closed to a second setup transaction.',
+      );
       return;
     }
     const draft = draftRef.current[tier];
