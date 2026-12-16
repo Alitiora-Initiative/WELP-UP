@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Activity, ArrowUpRight, CheckCircle2, CircleAlert, RefreshCw, ShieldCheck } from 'lucide-react';
 import './launchpad-status.css';
 
-type Check = { name: string; state: string; detail: string };
+type Check = { name: string; state: string; detail: string; transactionUrl?: string; configAddress?: string };
 type Status = {
   provider?: string;
   updatedAt?: string;
@@ -15,6 +15,8 @@ type Status = {
   creatorLaunchesEndToEndVerified?: boolean;
   tradingEnabled?: boolean;
   mainnetConfigInitializationEnabled?: boolean;
+  mainnetPartnerConfigsImmutable?: boolean;
+  releaseSha?: string | null;
   error?: string;
 };
 
@@ -68,7 +70,7 @@ export function LaunchpadSystemStatus() {
         <div>
           <span>OVERALL STATUS</span>
           <strong>{loading && !status ? 'Checking services…' : status?.overall || (error ? 'Status unavailable' : 'Waiting for checks')}</strong>
-          <small>{status?.updatedAt ? 'Updated ' + new Date(status.updatedAt).toLocaleString() : 'Status is read from the current API response.'}</small>
+          <small>{status?.updatedAt ? 'Updated ' + new Date(status.updatedAt).toLocaleString() : 'Status is read from the current API response.'}{status?.releaseSha ? ' · Release ' + status.releaseSha.slice(0, 8) : ''}</small>
         </div>
         <span className={'wl-status-pill ' + tone(status?.overall || 'unknown')}>{error ? 'UNAVAILABLE' : loading ? 'CHECKING' : 'LIVE CHECK'}</span>
       </section>
@@ -83,6 +85,7 @@ export function LaunchpadSystemStatus() {
               <span className={'wl-status-pill ' + tone(item.state)}>{item.state}</span>
             </div>
             <p>{item.detail}</p>
+            {item.transactionUrl ? <a className="wl-status-proof-link" href={item.transactionUrl} target="_blank" rel="noreferrer">View finalized setup receipt <ArrowUpRight size={13} /></a> : null}
           </article>
         ))}
         {!loading && !error && status && !status.checks?.length ? (
@@ -93,13 +96,14 @@ export function LaunchpadSystemStatus() {
       <section className="wl-status-boundary">
         <CheckCircle2 size={18} />
         <div>
-          <strong>{status?.creatorLaunchesEnabled ? 'Creator launch code enabled · live verification pending' : 'Transaction scope'}</strong>
+          <strong>{status?.creatorLaunchesEnabled ? 'Creator launch path enabled · first live-device proof pending' : 'Transaction scope'}</strong>
           <p>{status?.creatorLaunchesEnabled
-            ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code and require a live quote, simulation and explicit wallet approval. A successful real-device Mainnet launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. This status page does not authorize a wallet transaction.'
+            ? 'You can prepare a creator-owned PoolConfig, review its live rent and network-fee quote, pin token metadata, then simulate and approve one atomic DBC pool + first-buy transaction in your wallet. WELP checks the confirmed mint and pool after submission. The partner-owned Blitz and Titan setup accounts are already initialized; those setup actions are closed. Swaps, fee claims and DAMM v2 migration remain disabled.'
             : 'This status page is read-only. Check the current API response for the enabled transaction scope; no wallet transaction is authorized here.'}</p>
         </div>
       </section>
       <nav className="wl-status-resource-links" aria-label="Related system pages">
+        {status?.creatorLaunchesEnabled ? <Link href="/launch" className="wl-status-launch-link">Launch a token <ArrowUpRight size={14} /></Link> : null}
         <Link href="/devnet-evidence">Review public Devnet test records <ArrowUpRight size={14} /></Link>
         <Link href="/liquidity">Inspect liquidity and lock evidence <ArrowUpRight size={14} /></Link>
       </nav>
