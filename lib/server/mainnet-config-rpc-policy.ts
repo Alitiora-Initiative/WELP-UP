@@ -280,12 +280,12 @@ function validateConfigCreationTransaction(
       }
       if (
         options.skipPreflight !== false
-        || options.encoding !== 'base64'
+        || (options.encoding !== undefined && options.encoding !== 'base64')
         || !Number.isSafeInteger(options.maxRetries)
         || Number(options.maxRetries) < 0
         || Number(options.maxRetries) > 3
       ) {
-        return 'PoolConfig submission must explicitly keep preflight enabled, use base64 encoding and set no more than three retries.';
+        return 'PoolConfig submission must keep preflight enabled, accept only base64 encoding and set no more than three retries.';
       }
     }
   } catch {
@@ -293,6 +293,22 @@ function validateConfigCreationTransaction(
   }
 
   return null;
+}
+
+/**
+ * Wallet Standard signAndSendTransaction does not expose the JSON-RPC
+ * encoding option. After the request has passed the strict policy above,
+ * pin the upstream Solana RPC encoding to base64 here. Never forward an
+ * explicit non-base64 encoding.
+ */
+export function normalizeValidatedMainnetConfigRpcParams(
+  method: string,
+  params: unknown[],
+): unknown[] {
+  if (method !== 'sendTransaction') return params;
+  const options = params[1];
+  if (!isObject(options)) return params;
+  return [params[0], { ...options, encoding: 'base64' }];
 }
 
 /**
