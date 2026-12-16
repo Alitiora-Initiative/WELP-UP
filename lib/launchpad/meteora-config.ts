@@ -111,7 +111,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
     || antiSniper.endingFeeBps < WELP_CURVE_TARGETS.antiSniperMinEndingFeeBps
     || antiSniper.endingFeeBps > WELP_CURVE_TARGETS.antiSniperMaxEndingFeeBps
   ) {
-    throw new RangeError('The anti-sniper ending fee must be between 1% and 15%.');
+    throw new RangeError('The anti-sniper ending fee must be between 1% and 5%.');
   }
 
   if (!Number.isSafeInteger(totalTokenSupply) || totalTokenSupply <= 0) {
@@ -231,7 +231,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
       collectFeeMode: CollectFeeMode.QuoteToken,
       creatorTradingFeePercentage: WELP_CURVE_TARGETS.creatorTradingFeePercent,
       poolCreationFee: poolCreationFeeSol,
-      enableFirstSwapWithMinFee: false,
+      enableFirstSwapWithMinFee: true,
     },
     migration: {
       migrationOption: MigrationOption.MET_DAMM_V2,
