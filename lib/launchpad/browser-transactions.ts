@@ -67,12 +67,16 @@ export type WelpTransactionReceipt = {
   confirmed: true;
 };
 
-export type WelpConfigReceipt = WelpTransactionReceipt & {
+export type WelpConfigReceipt = {
+  signature: string | null;
+  explorerUrl: string | null;
+  confirmed: true;
   configAddress: string;
   tier: WelpLaunchTier;
   totalTokenSupply: number;
   tokenDecimals: number;
-  costQuote: SolanaTransactionCostQuote;
+  costQuote: SolanaTransactionCostQuote | null;
+  reusedExisting: boolean;
 };
 
 export type WelpFirstBuyPreview = {
@@ -106,8 +110,9 @@ export type WelpConfigDraft = {
   tier: WelpLaunchTier;
   totalTokenSupply: number;
   tokenDecimals: number;
-  costQuote: SolanaTransactionCostQuote;
-  expiresAtBlockHeight: number;
+  costQuote: SolanaTransactionCostQuote | null;
+  expiresAtBlockHeight: number | null;
+  reusedExisting: boolean;
 };
 
 export type WelpPoolDraft = {
@@ -475,9 +480,57 @@ export async function prepareWelpLaunchConfig(
   const connection = connectionForActiveCluster();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const built = buildWelpCurveConfig(input);
+
+  // Discover only WELP-verified configs whose leftover receiver is this
+  // creator. Re-read and compare every immutable field locally before reuse.
+  const lookup = await fetch('/api/launchpad/configs/' + encodeURIComponent(creator.toBase58()), {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  if (!lookup.ok) {
+    throw new Error('WELP could not verify your existing creator-owned PoolConfigs (HTTP ' + lookup.status + '). No duplicate config will be created until discovery succeeds.');
+  }
+  const discovered = await lookup.json() as {
+    state?: string;
+    creator?: string;
+    configs?: Array<{ address?: string }>;
+    error?: string;
+  };
+  if (discovered.state !== 'verified' || discovered.creator !== creator.toBase58() || !Array.isArray(discovered.configs)) {
+    throw new Error(discovered.error ?? 'Creator PoolConfig discovery did not return a verified response. No duplicate config will be created.');
+  }
+
+  for (const candidate of discovered.configs) {
+    if (typeof candidate.address !== 'string') continue;
+    let address: PublicKey;
+    try {
+      address = new PublicKey(candidate.address);
+    } catch {
+      continue;
+    }
+    const existingConfig = await client.state.getPoolConfig(address);
+    if (!existingConfig) {
+      throw new Error('A WELP directory candidate could not be read back from Meteora. Refresh discovery before preparing another config.');
+    }
+    try {
+      assertConfigMatchesSelection(existingConfig, input, creator);
+      return {
+        configAddress: address.toBase58(),
+        tier: input.tier,
+        totalTokenSupply: input.totalTokenSupply,
+        tokenDecimals: input.tokenDecimals,
+        costQuote: null,
+        expiresAtBlockHeight: null,
+        reusedExisting: true,
+      };
+    } catch {
+      // A creator can own several profiles. Continue until every immutable
+      // field matches the exact tier, supply, decimal and anti-sniper choices.
+    }
+  }
+
   const configKeypair = Keypair.generate();
   let kept = false;
-
   try {
     const transaction = await client.partner.createConfig2({
       config: configKeypair.publicKey,
@@ -502,6 +555,7 @@ export async function prepareWelpLaunchConfig(
       tokenDecimals: input.tokenDecimals,
       costQuote: prepared.costQuote,
       expiresAtBlockHeight: prepared.lastValidBlockHeight,
+      reusedExisting: false,
     };
     pendingConfigDrafts.set(draft, { ...prepared, configKeypair, client, input });
     kept = true;
@@ -510,7 +564,6 @@ export async function prepareWelpLaunchConfig(
     if (!kept) configKeypair.secretKey.fill(0);
   }
 }
-
 export function discardWelpLaunchConfigDraft(draft: WelpConfigDraft): void {
   const internal = pendingConfigDrafts.get(draft);
   if (!internal) return;
@@ -522,6 +575,20 @@ export async function submitWelpLaunchConfig(
   session: WelpWalletSession,
   draft: WelpConfigDraft,
 ): Promise<WelpConfigReceipt> {
+  if (draft.reusedExisting) {
+    return {
+      signature: null,
+      explorerUrl: null,
+      confirmed: true,
+      configAddress: draft.configAddress,
+      tier: draft.tier,
+      totalTokenSupply: draft.totalTokenSupply,
+      tokenDecimals: draft.tokenDecimals,
+      costQuote: null,
+      reusedExisting: true,
+    };
+  }
+
   const internal = pendingConfigDrafts.get(draft);
   if (!internal) throw new Error('The prepared creator PoolConfig quote expired or was discarded. Prepare a fresh quote.');
   pendingConfigDrafts.delete(draft);
@@ -536,6 +603,7 @@ export async function submitWelpLaunchConfig(
       totalTokenSupply: draft.totalTokenSupply,
       tokenDecimals: draft.tokenDecimals,
       costQuote: draft.costQuote,
+      reusedExisting: false,
     };
   } finally {
     internal.configKeypair.secretKey.fill(0);
