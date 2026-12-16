@@ -17,6 +17,7 @@ export async function GET() {
   // wins over the intentionally empty environment placeholder.
   const tierSnapshots = (['blitz', 'titan'] as const)
     .map((tier) => snapshots.find((snapshot) => snapshot.tier === tier && snapshot.ok)
+      ?? snapshots.find((snapshot) => snapshot.tier === tier && Boolean(snapshot.address))
       ?? snapshots.find((snapshot) => snapshot.tier === tier))
     .filter((snapshot): snapshot is LaunchpadConfigSnapshot => snapshot !== undefined);
   const verifiedSharedTierCount = tierSnapshots.filter((snapshot) => snapshot.ok).length;
