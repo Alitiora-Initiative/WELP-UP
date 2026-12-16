@@ -251,10 +251,7 @@ export async function GET() {
         const usedCursors = new Set<string>();
         let paginationKey: string | null = null;
         do {
-          const page = await launchpadRpc<{
-            accounts?: RpcProgramAccount[];
-            paginationKey?: string | null;
-          }>('getProgramAccountsV2', [
+          const page: { accounts?: RpcProgramAccount[]; paginationKey?: string | null } = await launchpadRpc<{ accounts?: RpcProgramAccount[]; paginationKey?: string | null }>('getProgramAccountsV2', [
             METEORA_DBC_PROGRAM_ID,
             {
               commitment: 'confirmed',
@@ -272,7 +269,7 @@ export async function GET() {
             throw new LaunchpadRpcError('Helius paginated pool discovery returned an invalid account page for ' + snapshot.tier.toUpperCase() + '.', 502);
           }
           accounts.push(...page.accounts);
-          const next = page.paginationKey ?? null;
+          const next: string | null = page.paginationKey ?? null;
           if (next && usedCursors.has(next)) {
             throw new LaunchpadRpcError('Helius pool discovery returned a repeated pagination cursor for ' + snapshot.tier.toUpperCase() + '.', 502);
           }
