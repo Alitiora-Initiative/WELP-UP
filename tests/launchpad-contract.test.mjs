@@ -59,7 +59,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /activationType: 'TIMESTAMP'/);
   assert.match(config, /initialFeeBps: 9900/);
   assert.match(config, /minEndingFeeBps: 100/);
-  assert.match(config, /maxEndingFeeBps: 500/);
+  assert.match(config, /maxEndingFeeBps: 1500/);
   assert.match(config, /minDurationSeconds: 60/);
   assert.match(config, /maxDurationSeconds: 300/);
   assert.doesNotMatch(config, /exponentialFeeSlots|exponentialReductionFactor|feeSchedulerMode: 'EXPONENTIAL'/);
@@ -157,27 +157,15 @@ test('Mainnet application allows only the separate PoolConfig initializer', () =
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
-  const e2e = read('scripts/devnet-e2e.ts');
   assert.match(config, /launchTransactionsEnabled: false/);
   assert.match(launchStudio, /createWelpLaunchConfig/);
   assert.match(launchStudio, /createWelpLaunchPool/);
-  assert.match(launchStudio, /Review every setting and payment/);
-  assert.match(launchStudio, /firstBuySol/);
-  assert.match(launchStudio, /previewWelpFirstBuy/);
-  assert.match(launchStudio, /Preview first buy and refresh quote/);
-  assert.match(launchStudio, /Refresh the first-buy quote before launching/);
-  assert.match(launchStudio, /0\.010000 SOL/);
-  assert.match(launchStudio, /Planning subtotal/);
-  assert.match(launchStudio, /Mainnet creator launches remain disabled/);
+  assert.match(launchStudio, /0\.033189 SOL/);
+  assert.match(launchStudio, /no automatic first buy/i);
   assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(transactions, /simulateTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
-  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
-  assert.match(transactions, /export async function previewWelpFirstBuy\(/);
-  assert.match(transactions, /minimumTokenAmount: formatRawUnits/);
-  assert.match(transactions, /eligibleForFirstSwapWithMinFee: onChainConfig\.enableFirstSwapWithMinFee === 1/);
-  assert.match(transactions, /config\.enableFirstSwapWithMinFee !== 1/);
-  assert.match(e2e, /config\.enableFirstSwapWithMinFee !== 1/);
+  assert.match(transactions, /client\.creator\.createPool\(/);
   assert.match(transactions, /claimPartnerTradingFee/);
   assert.match(transactions, /claimCreatorTradingFee/);
   assert.match(transactions, /mint\.mintAuthority !== null/);
@@ -388,20 +376,22 @@ test('the Devnet workflow independently certifies both Blitz and Titan pool life
   assert.match(workflow, /titanFollowUpBuy/);
 });
 
-test('the revised Devnet workflow reruns both tiers with the 5% anti-sniper cap and minimum-fee first buy', () => {
+test('the next manual Devnet run exercises Titan only and reuses prior passed Blitz evidence', () => {
   const e2e = read('scripts/devnet-e2e.ts');
+  const archive = read('public/launchpad/devnet-certifications.json');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
-  assert.match(e2e, /endingFeeBps: 500/);
-  assert.match(e2e, /config\.enableFirstSwapWithMinFee !== 1/);
-  assert.match(e2e, /const blitz = await runTierLifecycle/);
+  assert.match(e2e, /A prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found/);
+  assert.match(e2e, /Refusing to spend Devnet SOL on a second Blitz run/);
   assert.match(e2e, /const titan = await runTierLifecycle/);
-  assert.match(e2e, /MINIMUM_FUNDING_LAMPORTS = 120_000_000n/);
-  assert.match(e2e, /Skipping an older immutable WELP/);
-  assert.match(e2e, /No keypair file or artifact was created/);
-  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
-  assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
-  assert.match(workflow, /steps\.e2e\.outputs\.titan_first_buy_signature/);
-  assert.doesNotMatch(e2e, /prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found/);
+  assert.doesNotMatch(e2e, /const blitz = await runTierLifecycle/);
+  assert.match(e2e, /verifyPoolMathAndMigrationBuilder\([\s\S]*tier: 'blitz'/);
+  assert.match(e2e, /titanPartnerClaimSignature/);
+  assert.match(e2e, /titanCreatorClaimSignature/);
+  assert.match(e2e, /titanMint/);
+  assert.match(archive, /"status": "passed"/);
+  assert.match(archive, /"network": "devnet"/);
+  assert.match(workflow, /welp-titan-detail\.json/);
+  assert.match(workflow, /verifyPool\(titanMint, titanConfig, 'titan'/);
 });
 
 test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
