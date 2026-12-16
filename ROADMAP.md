@@ -37,6 +37,7 @@ The passed certification archive now records the complete funded Blitz and Titan
 - [x] Add a dedicated `/trade` route using the same terminal shell as the launchpad.
 - [x] Populate the market only from the verified WELP `/api/pools` feed; do not accept arbitrary mint addresses as listings.
 - [x] Provide searchable launch rows, Buy/Sell direction tabs, an amount input, wallet status and an honest disabled order panel.
+- [x] Show real parsed candles and recent on-chain swaps from the selected WELP token-detail API, with a truthful empty state when no trades exist.
 - [x] Link each token detail page and wallet holding into the trade desk.
 - [x] Keep Git-triggered Vercel builds disabled while the bundle is developed and reviewed through GitHub.
 - [ ] Add a production quote endpoint with strict pool/config validation, input-size limits, rate limits, stale-quote expiry and exact minimum-output display.
