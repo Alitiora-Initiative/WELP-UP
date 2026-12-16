@@ -616,7 +616,7 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Mainnet Partner Configurations</h2>
-          <p>Both shared partner-owned PoolConfigs, Blitz and Titan, are already finalized on Solana Mainnet and permanently closed to repeat setup. This page is a read-only initialization record; no further partner PoolConfig transaction or wallet approval is required. Creator-owned token launches use the separate Launch a token flow. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.</p>
+          <p>Both shared partner-owned PoolConfigs, Blitz and Titan, are already finalized on Solana Mainnet and permanently closed to repeat setup. This page is a read-only initialization record; no further partner PoolConfig transaction or wallet approval is required. These partner-owned configs do not launch tokens. Creator-owned configs use a separate Launch a token flow. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
