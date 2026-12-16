@@ -166,18 +166,51 @@ test('transaction relay rejects priority fees, altered compute limits and unsafe
   }]), /explicitly keep preflight enabled/);
 });
 
-test('the read proxy restricts partner balance and the exact two PoolConfig filters', () => {
+test('the read proxy restricts partner balance and exact WELP PoolConfig discovery filters', () => {
   const address = PARTNER.publicKey.toBase58();
   assert.equal(validate('getBalance', [address]), null);
   assert.match(validate('getBalance', [Keypair.generate().publicKey.toBase58()]), /partner wallet balance/);
 
-  const filters = [
-    { dataSize: 500 },
+  const adminFilters = [
+    { dataSize: 1048 },
     { memcmp: { offset: 40, bytes: address, encoding: 'base58' } },
   ];
-  assert.equal(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), { filters }]), null);
+  assert.equal(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
+    commitment: 'confirmed',
+    encoding: 'base64',
+    filters: adminFilters,
+  }]), null);
+
+  const discoveryFilters = [
+    { dataSize: 1048 },
+    { memcmp: { offset: 40, bytes: address, encoding: 'base58' } },
+    { memcmp: { offset: 8, bytes: 'So11111111111111111111111111111111111111112', encoding: 'base58' } },
+  ];
+  assert.equal(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
+    commitment: 'confirmed',
+    encoding: 'base64',
+    filters: discoveryFilters,
+  }]), null);
   assert.match(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
-    filters: [{ memcmp: { offset: 40, bytes: Keypair.generate().publicKey.toBase58() } }],
-  }]), /account-size and partner/);
-  assert.match(validate('getProgramAccounts', [Keypair.generate().publicKey.toBase58(), { filters }]), /partner-owned Meteora/);
+    filters: [{ memcmp: { offset: 40, bytes: address } }],
+  }]) ?? '', /account size, WELP partner fee-claimer/);
+  assert.match(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
+    filters: [
+      { dataSize: 999 },
+      { memcmp: { offset: 40, bytes: address } },
+    ],
+  }]) ?? '', /unsupported, duplicate or incorrect/);
+  assert.match(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
+    filters: [
+      ...discoveryFilters.slice(0, 2),
+      { memcmp: { offset: 8, bytes: Keypair.generate().publicKey.toBase58() } },
+    ],
+  }]) ?? '', /unsupported, duplicate or incorrect/);
+  assert.match(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {
+    filters: discoveryFilters,
+    dataSlice: { offset: 0, length: 128 },
+  }]) ?? '', /complete account data/);
+  assert.match(validate('getProgramAccounts', [Keypair.generate().publicKey.toBase58(), {
+    filters: adminFilters,
+  }]) ?? '', /WELP-owned Meteora PoolConfigs/);
 });
