@@ -29,8 +29,8 @@ The immediate budget summary is therefore:
 
 | Budget owner | Item | Planning amount | Treatment |
 |---|---|---:|---|
-| WELP partner wallet | Partner-owned Blitz PoolConfig | Prior estimate 0.0030382 SOL | Re-quote rent and exact network fee before approval |
-| WELP partner wallet | Partner-owned Titan PoolConfig | Prior estimate 0.0030382 SOL | Re-quote rent and exact network fee before approval |
+| WELP partner wallet | Partner-owned Blitz PoolConfig | Confirmed 0.0030382 SOL | Paid and finalized: 0.0030282 rent + 0.0000100 network fee; do not retry |
+| WELP partner wallet | Partner-owned Titan PoolConfig | Pending live quote | No Titan account has been initialized; discover and quote its exact transaction before approval |
 | WELP partner wallet | Both partner-owned configs | 0.0030382 SOL paid for Blitz + Titan pending | Not the old 0.0060764 SOL estimate; Titan requires its own fresh quote |
 | Creator wallet | Creator-specific PoolConfig rent | UI estimate ~0.008185 SOL | Estimate only; live Mainnet quote required |
 | Creator wallet | Mint and vault/token-account rent | UI estimate ~0.015004 SOL | Combined estimate only; account-by-account live quote required |
@@ -145,9 +145,9 @@ Titan has not yet been initialized on Mainnet. Its exact rent and network fee ar
 
 Adding the two historic tier planning figures gives:
 
-0.0030382 SOL + 0.0030382 SOL = 0.0060764 SOL.
+Prior two-tier planning example (superseded): 0.0030382 SOL + 0.0030382 SOL = 0.0060764 SOL.
 
-This is the earlier planning amount for the two partner-owned config initializations. It should be described as a prior combined estimate only. The new planner should return a separate quote for Blitz and a separate quote for Titan. The approval decision must be made per tier; WELP should not approve both in a single unreviewed click simply because the historic sum was small.
+That was a historical estimate made before the actual Blitz signature was inspected. The current ledger is different: Blitz has already cost 0.0030382 SOL and is closed to repeat initialization; Titan remains pending with no confirmed setup debit. Only Titan should receive a fresh live quote and a separate approval decision.
 
 The current planner's actual total is:
 
@@ -367,7 +367,7 @@ Combined:
 
 From the two launch fees, 0.018 SOL is allocated to WELP's partner claim balance and 0.002 SOL to Meteora. The 0.018 SOL is not a discount against the creator's 0.066378 SOL debit. It is the partner's gross fee allocation after the creator pays the gross 0.020 SOL.
 
-This two-pool example does not include the WELP partner's separate 0.0060764 SOL historical estimate for initializing its own partner-owned Blitz and Titan configs. The creator and partner costs belong to separate wallets and separate actions. If the partner independently chooses to initialise both partner-owned configurations, that partner expense remains a separate ledger entry.
+This two-pool creator example does not include WELP's partner-funded setup expense. The partner's Blitz expense is already confirmed at 0.0030382 SOL; Titan remains pending. Creator and partner costs belong to separate wallets and separate actions.
 
 If the same creator can reuse an exact existing creator-owned Blitz config or Titan config for a later pool, the additional PoolConfig rent estimate for that reused profile is not paid again. The new pool still incurs its own mint/vault account funding, launch fee and pool transaction fee. The current implementation and public flow must make reuse explicit and confirm the account on chain.
 
@@ -601,7 +601,7 @@ For every quote, store whether the value was fetched live, the RPC endpoint iden
 
 WELP's own immediate two-tier platform preparation budget is not the same as the amount an individual creator needs to launch a coin. The Blitz partner config is already finalized at an actual debit of 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee). There is no second Blitz expense. Titan remains pending; its exact rent and fee are not known until a fresh quote is created for the selected immutable profile. The combined total is therefore 0.0030382 SOL paid for Blitz plus Titan's still-unknown live quote, not the old 0.0060764 SOL estimate.
 
-The creator launch budget is separate. The creator-specific config rent estimate shown in the UI is approximately 0.008185 SOL. The combined mint/vault rent estimate is approximately 0.015004 SOL. The 0.01 SOL WELP fee is charged once for each new DBC pool. These estimated components total 0.033189 SOL before first-buy capital and network fees. With the current 0.005 SOL default atomic first buy, the displayed planning subtotal becomes 0.038189 SOL before network fees. These are estimates only; the creator UI does not yet provide live account-by-account Mainnet rent and exact compiled-message fee quotes, and the creator path remains gated to Devnet.
+The creator launch budget is separate. The earlier creator rent figures of approximately 0.008185 SOL for config rent and 0.015004 SOL for combined mint/vault rent are historical examples, not the present approval amount. The creator flow now simulates the exact SDK-built config and pool messages, enumerates newly funded accounts, fetches current rent minima and quotes exact network fees before wallet approval. The 0.01 SOL WELP fee is charged once per new pool; first-buy capital remains separate market capital. Always use the current itemized creator quote, not these old planning examples.
 
 For a creator who launches one Blitz and one Titan with two new configs and uses the 0.005 SOL default initial buy for each, the planning subtotal is approximately 0.076378 SOL before network fees. Without the two first buys, the prior rent-and-WELP-fee subtotal remains 0.066378 SOL. Of the two 0.01 SOL pool fees, 0.018 SOL accrues to WELP's partner claim balance and 0.002 SOL is allocated to Meteora. Those amounts are splits of the creator fees, not extra payments and not WELP initialization costs.
 
