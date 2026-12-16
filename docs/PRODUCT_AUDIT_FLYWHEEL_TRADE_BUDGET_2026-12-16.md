@@ -5,7 +5,7 @@
 **Release branch:** audit/mainnet-rpc-hardening-20261215  
 **Existing review PR:** #101 — Audit: lock Mainnet RPC proxy to PoolConfig creation  
 **Production domain:** https://welpup.fun  
-**Deployment policy:** GitHub bundle and review first; Production deployments require manual dispatch and explicit Vercel quota approval.
+**Deployment policy:** GitHub bundle and review first; no Git-triggered Vercel Preview or Production deployments. Production deployments require manual dispatch and explicit Vercel quota approval.
 
 > **Follow-up status (16 December 2026):** This report's original assessment below is an earlier audit baseline. PR #105 subsequently reached Production and enabled creator-owned Mainnet PoolConfig setup plus atomic DBC pool-and-first-buy launches in code. Mainnet swaps, DBC claims and DAMM v2 migration remain disabled. The Admin broadcast signature error is still unresolved in Production; follow-up PR #106 contains the signature-verifier, status, metadata-abuse and manual-deployment fixes. Use `docs/WEB3_SECURITY_AUDIT.md` for the latest verified status.
 
