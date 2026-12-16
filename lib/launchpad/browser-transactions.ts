@@ -49,6 +49,7 @@ export type CreateWelpPoolInput = CreateWelpConfigInput & {
   name: string;
   symbol: string;
   metadataUri: string;
+  firstBuySol: string;
 };
 
 export type WelpTransactionReceipt = {
@@ -74,6 +75,8 @@ export type WelpPoolReceipt = WelpTransactionReceipt & {
   configAddress: string;
   mintAuthorityRevoked: boolean;
   freezeAuthorityRevoked: boolean;
+  firstBuySol: string;
+  firstBuyMinimumTokenAmountRaw: string;
 };
 
 export type WelpTradeInput = {
@@ -195,6 +198,7 @@ export function assertConfigMatchesSelection(
   if (!config.leftoverReceiver.equals(creator)) {
     throw new Error('This PoolConfig was created for a different creator wallet. Create a new per-launch config rather than reusing it.');
   }
+  if (config.enableFirstSwapWithMinFee !== 1) throw new Error('The selected PoolConfig must enable the minimum-fee first swap for the creator’s bundled launch buy.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The selected PoolConfig does not collect SOL/WSOL quote fees.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The selected PoolConfig does not graduate to Meteora DAMM v2.');
   if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The selected PoolConfig does not use the 1.00% DAMM v2 fee tier.');
@@ -313,17 +317,40 @@ export async function createWelpLaunchPool(
   const onChainConfig = await client.state.getPoolConfig(configAddress);
   assertConfigMatchesSelection(onChainConfig, input, creator);
 
+  const firstBuyAmount = toRawAmount(input.firstBuySol, 9);
+  const currentPoint = await getCurrentPoint(connection, onChainConfig.activationType);
+  const firstBuyQuote = client.pool.getQuoteFromInputAmount({
+    config: onChainConfig,
+    swapBaseForQuote: false,
+    amountIn: firstBuyAmount,
+    swapMode: SwapMode.ExactIn,
+    slippageBps: 500,
+    currentPoint,
+    eligibleForFirstSwapWithMinFee: onChainConfig.enableFirstSwapWithMinFee === 1,
+  });
+  if (!firstBuyQuote.minimumAmountOut || firstBuyQuote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora returned no positive minimum token output for the initial buy. No transaction was sent.');
+  }
+
   const mintKeypair = Keypair.generate();
   const poolAddress = deriveDbcPoolAddress(NATIVE_MINT, mintKeypair.publicKey, configAddress);
   try {
-    const transaction = await client.creator.createPool({
-      name: input.name.trim(),
-      symbol: input.symbol,
-      uri: input.metadataUri,
-      payer: creator,
-      poolCreator: creator,
-      config: configAddress,
-      baseMint: mintKeypair.publicKey,
+    const transaction = await client.creator.createPoolWithFirstBuy({
+      createPoolParam: {
+        name: input.name.trim(),
+        symbol: input.symbol,
+        uri: input.metadataUri,
+        payer: creator,
+        poolCreator: creator,
+        config: configAddress,
+        baseMint: mintKeypair.publicKey,
+      },
+      firstBuyParam: {
+        buyer: creator,
+        buyAmount: firstBuyAmount,
+        minimumAmountOut: firstBuyQuote.minimumAmountOut,
+        referralTokenAccount: null,
+      },
     });
     const receipt = await submitReviewedTransaction({
       connection,
@@ -362,6 +389,8 @@ export async function createWelpLaunchPool(
       configAddress: configAddress.toBase58(),
       mintAuthorityRevoked: true,
       freezeAuthorityRevoked: true,
+      firstBuySol: input.firstBuySol,
+      firstBuyMinimumTokenAmountRaw: firstBuyQuote.minimumAmountOut.toString(),
     };
   } finally {
     mintKeypair.secretKey.fill(0);
