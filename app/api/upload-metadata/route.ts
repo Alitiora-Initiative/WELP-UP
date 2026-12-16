@@ -12,6 +12,46 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_REQUEST_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
+const REQUEST_WINDOW_MS = 10 * 60 * 1_000;
+const MAX_REQUESTS_PER_WINDOW = 20;
+const MAX_RATE_LIMIT_ENTRIES = 2_048;
+
+type RateLimitEntry = { startedAt: number; count: number };
+const requestWindows = new Map<string, RateLimitEntry>();
+
+function isSameOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === request.nextUrl.origin;
+  } catch {
+    return false;
+  }
+}
+
+function checkRateLimit(request: NextRequest): boolean {
+  // Vercel supplies x-real-ip. The in-memory limit is best-effort per instance;
+  // the signed upload URL still has a strict size/MIME limit at Pinata.
+  const clientKey = request.headers.get('x-real-ip')?.trim()
+    || request.headers.get('x-forwarded-for')?.split(',').pop()?.trim()
+    || 'unknown';
+  const now = Date.now();
+  for (const [key, entry] of requestWindows) {
+    if (now - entry.startedAt >= REQUEST_WINDOW_MS) requestWindows.delete(key);
+  }
+  let current = requestWindows.get(clientKey);
+  if (!current || now - current.startedAt >= REQUEST_WINDOW_MS) {
+    if (requestWindows.size >= MAX_RATE_LIMIT_ENTRIES) {
+      const oldestKey = requestWindows.keys().next().value;
+      if (oldestKey) requestWindows.delete(oldestKey);
+    }
+    current = { startedAt: now, count: 0 };
+    requestWindows.set(clientKey, current);
+  }
+  current.count += 1;
+  return current.count <= MAX_REQUESTS_PER_WINDOW;
+}
 
 function textValue(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
@@ -131,6 +171,16 @@ async function handleMultipartUpload(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: 'This upload endpoint accepts same-origin WELP creator requests only.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const contentLength = request.headers.get('content-length');
+  if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_REQUEST_BODY_BYTES)) {
+    return NextResponse.json({ error: 'The metadata upload request is too large.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!checkRateLimit(request)) {
+    return NextResponse.json({ error: 'Too many creator metadata uploads. Wait ten minutes and retry.' }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '600' } });
+  }
   if (request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
     return handleJsonAction(request);
   }
