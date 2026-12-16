@@ -121,9 +121,11 @@ async function readVerifiedPartnerConfigs(): Promise<VerifiedTierSnapshot[]> {
   if (!Array.isArray(payload.tiers)) {
     throw new Error('Live Mainnet PoolConfig discovery returned an incomplete response. No new configuration transaction will be prepared.');
   }
+  // Keep both verified accounts and recognizable-but-unsupported partner
+  // candidates. An existing candidate with the wrong immutable profile must
+  // block Titan creation; it is not the same as an absent account.
   return payload.tiers.filter((item) =>
-    item.ok === true
-    && item.partnerFeeClaimer === PARTNER_FEE_CLAIMER
+    item.partnerFeeClaimer === PARTNER_FEE_CLAIMER
     && Boolean(item.address),
   );
 }
@@ -248,12 +250,12 @@ export function MainnetConfigApproval() {
     const matchingBlitz = verified.find((item) =>
       item.tier === 'blitz' && item.address === history.configAddress,
     );
-    setBlitzVerified(Boolean(matchingBlitz));
+    setBlitzVerified(Boolean(matchingBlitz?.ok));
     const titanSnapshot = verified.find((item) => item.tier === 'titan');
-    const titanCompleted = titanSnapshot ? completedTierFromSnapshot(titanSnapshot) : null;
-    if (titanSnapshot && !titanCompleted) {
+    const titanCompleted = titanSnapshot?.ok ? completedTierFromSnapshot(titanSnapshot) : null;
+    if (titanSnapshot && (!titanSnapshot.ok || !titanCompleted)) {
       setDiscoveryState('unavailable');
-      throw new Error('A partner-owned Titan PoolConfig exists, but its profile could not be fully decoded. WELP has paused setup to prevent a duplicate payment.');
+      throw new Error('A partner-owned Titan PoolConfig candidate already exists, but its profile is not fully verified. WELP has paused setup to prevent a duplicate payment. Inspect the existing account before proceeding.');
     }
     if (titanCompleted) {
       setCompleted((current) => ({ ...current, titan: titanCompleted }));
@@ -280,10 +282,11 @@ export function MainnetConfigApproval() {
       .then((verified) => {
         if (!active) return;
         const history = MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz;
-        setBlitzVerified(verified.some((item) => item.tier === 'blitz' && item.address === history.configAddress));
+        const matchingBlitz = verified.find((item) => item.tier === 'blitz' && item.address === history.configAddress);
+        setBlitzVerified(Boolean(matchingBlitz?.ok));
         const titanSnapshot = verified.find((item) => item.tier === 'titan');
-        const titanCompleted = titanSnapshot ? completedTierFromSnapshot(titanSnapshot) : null;
-        if (titanSnapshot && !titanCompleted) {
+        const titanCompleted = titanSnapshot?.ok ? completedTierFromSnapshot(titanSnapshot) : null;
+        if (titanSnapshot && (!titanSnapshot.ok || !titanCompleted)) {
           setDiscoveryState('unavailable');
           return;
         }
