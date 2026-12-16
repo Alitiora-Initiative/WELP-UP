@@ -233,7 +233,7 @@ test('Titan setup blocks on existing partner-owned candidate even when its profi
   assert.match(inventory, /identifyPartnerTierCandidate/);
   assert.match(inventory, /migrationQuoteThresholdRaw === BigInt\(profile\.migrationQuoteThresholdLamports\)/);
   assert.match(inventory, /const snapshot = await getLaunchpadConfigSnapshotAtAddress\(tier, entry\.pubkey\);[\s\S]*dynamic\.push\(snapshot\);[\s\S]*known\.add\(entry\.pubkey\);/);
-  assert.match(inventory, /Even a transient second RPC read failure must not make an existing account look absent to Admin/);
+  assert.match(inventory, /RPC read failure must not make an existing account look absent to Admin/);
   assert.match(dbcStatus, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
   assert.match(component, /item\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
   assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
