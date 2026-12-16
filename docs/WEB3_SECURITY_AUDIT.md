@@ -108,7 +108,7 @@ Both profiles use a 99% opening timestamp anti-sniper fee, creator-selected 1–
 
 The separate 0.01 SOL pool-creation fee is split 0.009 SOL to the partner and 0.001 SOL to Meteora. It is not part of PoolConfig initialization rent or transaction fees.
 
-These settings are source/configuration review results, not proof that every shared tier exists. The partner-owned Blitz PoolConfig is now independently verified on Mainnet at `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; Titan remains pending. Both fixed Mainnet config constants intentionally remain empty because runtime discovery locates and validates partner-owned accounts by fee-claimer and quote mint. Actual account owner, discriminator and decoded fields must still be verified on-chain.
+These settings are source/configuration review results, not proof that every arbitrary profile exists. Both partner-owned Mainnet PoolConfigs are recorded as finalized: Blitz `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` and Titan `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Both fixed Mainnet config constants intentionally remain empty because runtime discovery locates and validates partner-owned accounts by fee-claimer and quote mint. The updated Admin code cross-checks the exact recorded Titan account and on-chain profile before showing its live-verification state.
 
 ## Wallet and transaction review
 
