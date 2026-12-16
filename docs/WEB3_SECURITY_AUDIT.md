@@ -68,7 +68,7 @@ The production secret-sync workflow previously ran on push to main as well as ma
 
 ### Medium — Status and whitepaper contradicted the enabled creator launch path
 
-Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The audit branch updates /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled.
+Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The audit branch updates /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled. The previously recorded status payload also reported a releaseSha that differed from Vercel's deployment metadata commit; the audit branch now prefers VERCEL_GIT_COMMIT_SHA over the public build-variable fallback.
 
 ## Configuration review
 
