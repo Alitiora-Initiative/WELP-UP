@@ -278,7 +278,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                  )}
                  {connected ? <span className="wl-connected-label">Connected wallet: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
                  <Link className="wl-trading-cta" href={'/trade?mint=' + encodeURIComponent(mint)}>Open WELP trade desk <ExternalLink size={13} /></Link>
-                 <small className="wl-trading-disclaimer">Interface preview only · no quote, signature or transaction will be created.</small>
+                 <small className="wl-trading-disclaimer">Mainnet token trading is disabled. Interface preview only · no quote, signature or transaction will be created.</small>
                </div>
              </aside>
           </section>
