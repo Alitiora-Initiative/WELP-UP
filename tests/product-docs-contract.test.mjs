@@ -184,5 +184,4 @@ test('Mainnet creator launch prepares exact live quotes and remains gated pendin
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
-}
 });
