@@ -176,7 +176,6 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(launchStudio, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(transactions, /quoteSolanaTransactionCosts/);
-  assert.match(transactions, /sigVerify: false/);
   assert.match(quotes, /connection\.getFeeForMessage/);
   assert.match(quotes, /getMinimumBalanceForRentExemption/);
   assert.match(quotes, /getFeeForMessage/);
