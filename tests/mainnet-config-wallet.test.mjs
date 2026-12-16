@@ -150,7 +150,8 @@ test('finalized Titan receipt permanently locks partner setup and requires an ex
   assert.match(component, /refreshVerifiedPartnerConfigs/);
   assert.match(component, /const onChain = await refreshVerifiedPartnerConfigs\(\)/);
   assert.match(component, /if \(onChain\.titanFound && onChain\.titan\)/);
-  assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
+  assert.match(component, /A different partner-owned Titan candidate was discovered/);
+  assert.match(component, /The finalized Titan receipt is recorded, but live RPC has not verified its exact PoolConfig profile/);
   assert.match(component, /discoveryState !== 'ready'/);
   assert.match(component, /Titan is already initialized and permanently closed to repeat setup/);
   assert.match(component, /No second transaction will be submitted/);
@@ -259,7 +260,7 @@ test('Titan setup blocks on existing partner-owned candidate even when its profi
   assert.match(inventory, /RPC read failure must not make an existing account look absent to Admin/);
   assert.match(dbcStatus, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
   assert.match(component, /item\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
-  assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
+  assert.match(component, /A different partner-owned Titan candidate was discovered/);
   assert.match(component, /!titanSnapshot\.ok \|\| !titanCompleted/);
   assert.doesNotMatch(component, /item\.ok === true\s*&& item\.partnerFeeClaimer/);
 });
