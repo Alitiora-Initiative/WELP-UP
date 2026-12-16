@@ -75,6 +75,8 @@ The prior Blitz lifecycle used an atomic 0.005 Devnet SOL first buy, a 0.005 Dev
 
 **Configuration update after the archived Stage 1 run:** the revised creator launch configuration now caps the anti-sniper ending fee at 5% and enables Meteora's `enableFirstSwapWithMinFee` option for the atomic `createPoolWithFirstBuy` transaction. A previously certified on-chain config created with the old 15% cap or with the minimum-fee first-swap flag disabled cannot be edited in place and must not be reused as proof of the revised profile. Create and field-verify new Devnet configs for the revised settings, then rerun the Blitz and Titan lifecycle tests. The archived older pool receipts remain historical Devnet evidence only.
 
+**Revised re-certification workflow:** the current manual Stage 1 runner now uses a three-minute exponential timestamp schedule with the ending-fee cap tested at 5%, retains the 99% opening fee, requires the first-swap minimum-fee flag, and independently runs the full Blitz and Titan pool lifecycles. It skips superseded immutable configs rather than silently reusing them. It requires at least 0.12 Devnet SOL to exercise both tiers, including first buys, follow-up buys, sells, partner/creator claims, and verified pool/detail/candles APIs. The app source remains Mainnet-pinned; only the API smoke-test build temporarily selects Devnet and is restored before the branch is committed. The revised workflow has been prepared in source but its funded manual run has not yet produced new chain receipts.
+
 The previous Devnet test config with a 35 SOL quote-reserve threshold is superseded. It is not the 35 SOL Blitz FDV target, and it must not be reused as the new profile.
 
 ## 7. Mainnet release gates
