@@ -388,22 +388,20 @@ test('the Devnet workflow independently certifies both Blitz and Titan pool life
   assert.match(workflow, /titanFollowUpBuy/);
 });
 
-test('the next manual Devnet run exercises Titan only and reuses prior passed Blitz evidence', () => {
+test('the revised Devnet workflow reruns both tiers with the 5% anti-sniper cap and minimum-fee first buy', () => {
   const e2e = read('scripts/devnet-e2e.ts');
-  const archive = read('public/launchpad/devnet-certifications.json');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
-  assert.match(e2e, /A prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found/);
-  assert.match(e2e, /Refusing to spend Devnet SOL on a second Blitz run/);
+  assert.match(e2e, /endingFeeBps: 500/);
+  assert.match(e2e, /config\.enableFirstSwapWithMinFee !== 1/);
+  assert.match(e2e, /const blitz = await runTierLifecycle/);
   assert.match(e2e, /const titan = await runTierLifecycle/);
-  assert.doesNotMatch(e2e, /const blitz = await runTierLifecycle/);
-  assert.match(e2e, /verifyPoolMathAndMigrationBuilder\([\s\S]*tier: 'blitz'/);
-  assert.match(e2e, /titanPartnerClaimSignature/);
-  assert.match(e2e, /titanCreatorClaimSignature/);
-  assert.match(e2e, /titanMint/);
-  assert.match(archive, /"status": "passed"/);
-  assert.match(archive, /"network": "devnet"/);
-  assert.match(workflow, /welp-titan-detail\.json/);
-  assert.match(workflow, /verifyPool\(titanMint, titanConfig, 'titan'/);
+  assert.match(e2e, /MINIMUM_FUNDING_LAMPORTS = 120_000_000n/);
+  assert.match(e2e, /Skipping an older immutable WELP/);
+  assert.match(e2e, /No keypair file or artifact was created/);
+  assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
+  assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
+  assert.match(workflow, /steps\.e2e\.outputs\.titan_first_buy_signature/);
+  assert.doesNotMatch(e2e, /prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found/);
 });
 
 test('Stage 1 HTTP readiness is independent from RPC-backed pool discovery', () => {
