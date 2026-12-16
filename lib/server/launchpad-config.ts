@@ -557,12 +557,11 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     if (!tier) continue;
 
     const snapshot = await getLaunchpadConfigSnapshotAtAddress(tier, entry.pubkey);
-    // Keep unsupported-but-recognizable partner accounts in discovery. The
-    // Admin must see them and fail closed instead of treating them as absent.
-    if (snapshot.ok || snapshot.state === 'unsupported_config') {
-      dynamic.push(snapshot);
-      known.add(entry.pubkey);
-    }
+    // Once the partner account has been decoded and classified by its tier's
+    // economic anchors, always retain it in discovery. Even a transient second
+    // RPC read failure must not make an existing account look absent to Admin.
+    dynamic.push(snapshot);
+    known.add(entry.pubkey);
   }
   return [...defaults, ...dynamic];
 }
