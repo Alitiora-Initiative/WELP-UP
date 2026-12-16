@@ -39,6 +39,14 @@ type PoolFeed = {
 };
 
 type Side = 'buy' | 'sell';
+type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
+type RecentTrade = { signature: string; timestamp: number; side: 'buy' | 'sell'; amountTokens: string; amountSol: string; priceSol: string; feeLamports: string };
+type TradeDetail = {
+  pool?: { spotPriceSol: string | null; quoteReserveSol: string; progressPercent: string; migrated: boolean; currentFeePercent: string | null };
+  candles?: Candle[];
+  recentTrades?: RecentTrade[];
+  updatedAt?: string;
+};
 
 function formatUsd(value: string | null | undefined) {
   if (value == null) return 'Unavailable';
@@ -60,6 +68,39 @@ function short(value: string) {
   return value.length > 16 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
 }
 
+function MiniCandleChart({ candles }: { candles: Candle[] }) {
+  const rows = candles.filter((row) =>
+    [row.open, row.high, row.low, row.close].every(Number.isFinite)
+    && row.high > 0 && row.low > 0,
+  ).slice(-34);
+  if (!rows.length) {
+    return <div className="wl-trade-chart-empty">No parsed on-chain swaps yet. WELP will not draw sample candles.</div>;
+  }
+  const min = Math.min(...rows.map((row) => row.low));
+  const max = Math.max(...rows.map((row) => row.high));
+  const range = Math.max(max - min, max * 0.000001, 1e-12);
+  const width = 520;
+  const height = 145;
+  const y = (value: number) => 126 - ((value - min) / range) * 108;
+  const step = width / rows.length;
+  return (
+    <svg className="wl-trade-candles" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Recent on-chain WELP token price candles">
+      {[20, 55, 90, 125].map((line) => <line key={line} x1="0" y1={line} x2={width} y2={line} stroke="#28352c" strokeDasharray="3 5" />)}
+      {rows.map((row, index) => {
+        const x = index * step + step / 2;
+        const rising = row.close >= row.open;
+        return (
+          <g key={row.time}>
+            <line x1={x} x2={x} y1={y(row.high)} y2={y(row.low)} stroke={rising ? '#a8d75b' : '#e7857b'} strokeWidth="1.2" />
+            <rect x={x - Math.max(1.5, step * 0.27)} y={Math.min(y(row.open), y(row.close))} width={Math.max(3, step * 0.54)} height={Math.max(2, Math.abs(y(row.close) - y(row.open)))} rx="1" fill={rising ? '#a8d75b' : '#e7857b'} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+
 export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string }) {
   const connected = useConnectedWallet(client);
   const [feed, setFeed] = useState<PoolFeed | null>(null);
@@ -70,6 +111,8 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   const [selectedMint, setSelectedMint] = useState(initialMint);
   const [side, setSide] = useState<Side>('buy');
   const [amount, setAmount] = useState('0.1');
+  const [priceDetail, setPriceDetail] = useState<{ mint: string; data: TradeDetail } | null>(null);
+  const [detailError, setDetailError] = useState('');
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -120,7 +163,36 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   }, [pools, query]);
 
   const selected = pools.find((pool) => pool.baseMint === selectedMint) ?? null;
+  const selectedDetail = priceDetail?.mint === selectedMint ? priceDetail.data : null;
   const walletAddress = connected?.account.address ?? '';
+
+  useEffect(() => {
+    if (!selectedMint) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/api/pools/' + encodeURIComponent(selectedMint), {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const text = await response.text();
+        let data: TradeDetail;
+        try {
+          if (!text.trim()) throw new Error('empty response');
+          data = JSON.parse(text) as TradeDetail;
+        } catch {
+          throw new Error('The selected WELP pool returned an invalid detail response.');
+        }
+        if (!response.ok) throw new Error('The selected WELP pool detail is unavailable.');
+        setPriceDetail({ mint: selectedMint, data });
+        setDetailError('');
+      } catch (caught) {
+        if (controller.signal.aborted) return;
+        setDetailError(caught instanceof Error ? caught.message : 'Price history is unavailable.');
+      }
+    })();
+    return () => controller.abort();
+  }, [selectedMint]);
 
   function selectPool(mint: string) {
     setSelectedMint(mint);
@@ -206,7 +278,30 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
                 <span>{selected.tokenName || selected.tokenSymbol || 'WELP launch'}</span>
                 <small>{short(selected.baseMint)}</small>
                 <div><strong>{formatUsd(selected.spotPriceUsd)}</strong><span>{formatSol(selected.spotPriceSol)}</span></div>
+                <div className="wl-trade-detail-links">
+                  <Link href={'/token/' + encodeURIComponent(selected.baseMint)}>Token details <ArrowUpRight size={12} /></Link>
+                  <span>{selected.launchTier.toUpperCase()} · {selected.migrated ? 'Graduated' : 'Bonding curve'}</span>
+                </div>
               </div>
+              <section className="wl-trade-chart-panel">
+                <div className="wl-trade-chart-head"><strong>On-chain price action</strong><span>Recent parsed swaps · 1m</span></div>
+                {detailError ? <p className="wl-trade-chart-error">{detailError}</p> : null}
+                <MiniCandleChart candles={selectedDetail?.candles ?? []} />
+                <div className="wl-trade-chart-foot">
+                  <span>Reserve {formatSol(selected.quoteReserveSol)}</span>
+                  <span>{selected.migrated ? 'Graduated' : 'Curve ' + selected.progressPercent}</span>
+                </div>
+              </section>
+              <section className="wl-trade-recent">
+                <div className="wl-trade-chart-head"><strong>Recent trades</strong><span>{selectedDetail?.recentTrades?.length ?? 0}</span></div>
+                {selectedDetail?.recentTrades?.length ? selectedDetail.recentTrades.slice(0, 5).map((trade) => (
+                  <div className="wl-trade-recent-row" key={trade.signature}>
+                    <b className={trade.side === 'buy' ? 'is-buy' : 'is-sell'}>{trade.side.toUpperCase()}</b>
+                    <span>{trade.amountTokens} tokens</span>
+                    <strong>{formatSol(trade.amountSol)}</strong>
+                  </div>
+                )) : <div className="wl-trade-recent-empty">No parsed trades for this pool yet.</div>}
+              </section>
               <div className="wl-trade-tabs" role="group" aria-label="Trade direction">
                 <button type="button" className={side === 'buy' ? 'is-active is-buy' : ''} onClick={() => setSide('buy')} aria-pressed={side === 'buy'}>Buy</button>
                 <button type="button" className={side === 'sell' ? 'is-active is-sell' : ''} onClick={() => setSide('sell')} aria-pressed={side === 'sell'}>Sell</button>
