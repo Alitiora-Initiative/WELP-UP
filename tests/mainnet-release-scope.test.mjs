@@ -26,6 +26,7 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(status, /tradingEnabled: false/);
   assert.match(status, /Creator launches \+ partner config/);
   assert.match(status, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(status, /Creator browser launch transactions currently use the official public Solana Mainnet RPC/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
