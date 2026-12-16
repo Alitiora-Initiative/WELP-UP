@@ -66,3 +66,21 @@
 @keyframes wl-trade-spin{to{transform:rotate(360deg)}}
 @media(max-width:950px){.wl-trade-layout{grid-template-columns:1fr}.wl-trade-order{position:static}}
 @media(max-width:650px){.wl-trade-page{padding:18px 12px 30px;gap:13px}.wl-trade-hero{align-items:flex-start;flex-direction:column}.wl-trade-hero-wallet{align-self:flex-start}.wl-trade-table-head,.wl-trade-asset{grid-template-columns:minmax(120px,1.5fr) minmax(70px,.8fr) minmax(72px,.8fr);gap:8px;padding-left:11px;padding-right:11px}.wl-trade-table-head span:nth-child(3),.wl-trade-asset>span:nth-child(3){display:none}.wl-trade-table-head span:last-child,.wl-trade-asset>span:last-child{justify-content:flex-end}.wl-trade-market-head,.wl-trade-order-head{padding-left:12px;padding-right:12px}.wl-trade-search{margin-left:12px;margin-right:12px}.wl-trade-market-foot{padding:11px 12px;flex-direction:column}.wl-trade-status{padding:13px}.wl-trade-hero h1{font-size:36px}}
+
+.wl-trade-detail-links{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px;color:#8c9a8e;font-size:10px}
+.wl-trade-detail-links a{display:inline-flex;align-items:center;gap:5px;color:#b5df78;text-decoration:none}
+.wl-trade-chart-panel,.wl-trade-recent{padding:13px 18px;border-bottom:1px solid #28342b;background:#0c130e}
+.wl-trade-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.wl-trade-chart-head strong{color:#d8e4d5;font-size:11px}
+.wl-trade-chart-head span{color:#7f9182;font-size:9px}
+.wl-trade-candles{display:block;width:100%;height:auto;min-height:90px}
+.wl-trade-chart-empty,.wl-trade-recent-empty{padding:22px 8px;text-align:center;color:#819083;font-size:10px;line-height:1.6}
+.wl-trade-chart-foot{display:flex;justify-content:space-between;gap:10px;margin-top:5px;color:#849488;font-size:9px}
+.wl-trade-chart-error{margin:0 0 8px;color:#e3a79c;font-size:10px}
+.wl-trade-recent{display:grid;gap:8px}
+.wl-trade-recent-row{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #202b23;font-size:10px;color:#a7b5a7}
+.wl-trade-recent-row b{font-size:9px;letter-spacing:.07em}
+.wl-trade-recent-row b.is-buy{color:#a8d75b}
+.wl-trade-recent-row b.is-sell{color:#e7857b}
+.wl-trade-recent-row strong{color:#d9e5d6;font-size:10px}
+@media(max-width:650px){.wl-trade-chart-panel,.wl-trade-recent{padding-left:12px;padding-right:12px}}
