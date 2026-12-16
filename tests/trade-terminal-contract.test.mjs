@@ -51,6 +51,7 @@ test('the route can preselect only a mint provided by the server-rendered URL an
   const trade = read('components/LaunchpadTradeDesk.tsx');
   assert.match(page, /searchParams: Promise<{ mint\?: string }>/);
   assert.match(page, /initialMint=\{mint \?\? ''\}/);
-  assert.match(trade, /if \(!feed\) return/);
-  assert.match(trade, /pools\.some\(\(pool\) => pool\.baseMint === initialMint\)/);
+  assert.match(trade, /useState\(initialMint\)/);
+  assert.match(trade, /pools\.find\(\(pool\) => pool\.baseMint === selectedMint\)/);
+  assert.doesNotMatch(trade, /setSelectedMint\(initialMint\)/);
 });
