@@ -35,7 +35,7 @@ export async function GET() {
       name: 'Mainnet Helius RPC capacity',
       state: heliusConfigured ? 'Configured' : 'Optional fallback active',
       detail: heliusConfigured
-        ? 'A server-side Helius credential is present. The credential value is never returned.'
+        ? 'A server-side Helius credential is present for server-side discovery and the Admin RPC relay. Creator browser launch transactions currently use the official public Solana Mainnet RPC; this Helius status does not guarantee browser-RPC throughput. The credential value is never returned.'
         : 'Basic Mainnet reads use the official Solana public RPC. Add HELIUS_API_KEY or HELIUS_RPC_URL for higher production throughput.',
     },
     ...snapshots.map((snapshot) => ({
