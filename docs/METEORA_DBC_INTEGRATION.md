@@ -66,7 +66,7 @@ The SDK migration-supply shares are approximately 41.7635340942% for Blitz and 3
 
 
 
-Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts creator-selected positive whole-token supply up to one billion; Titan is fixed at one billion. Meteora DBC supports base decimals 6, 7, 8 or 9; SOL/WSOL quote decimals remain 9. Every different supply/decimal selection requires its own config and a fresh rent estimate.
+Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts creator-selected positive whole-token supply up to one billion; Titan is fixed at one billion. Meteora DBC supports base decimals 6, 7, 8 or 9; SOL/WSOL quote decimals remain 9. Every different supply/decimal/anti-sniper selection requires its own immutable creator config unless the same creator already owns an exact match. The creator flow simulates each config transaction and retrieves live rent and network-fee quotes before requesting wallet approval.
 
 
 
