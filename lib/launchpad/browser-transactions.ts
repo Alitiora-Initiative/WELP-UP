@@ -684,6 +684,10 @@ export async function submitWelpLaunchPool(
     if (mint.mintAuthority !== null || mint.freezeAuthority !== null) {
       throw new Error('The newly created token still has an active mint or freeze authority. Confirmed signature: ' + receipt.signature);
     }
+    const confirmedMinimumAmountOut = internal.firstBuyQuote.minimumAmountOut;
+    if (!confirmedMinimumAmountOut || confirmedMinimumAmountOut.isZero()) {
+      throw new Error('The prepared first-buy quote is no longer valid. Refresh it before launching.');
+    }
     return {
       ...receipt,
       mint: draft.mint,
@@ -695,7 +699,7 @@ export async function submitWelpLaunchPool(
       mintAuthorityRevoked: true,
       freezeAuthorityRevoked: true,
       firstBuySol: internal.input.firstBuySol,
-      firstBuyMinimumTokenAmountRaw: internal.firstBuyQuote.minimumAmountOut.toString(),
+      firstBuyMinimumTokenAmountRaw: confirmedMinimumAmountOut.toString(),
       costQuote: draft.costQuote,
     };
   } finally {
