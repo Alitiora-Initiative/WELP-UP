@@ -61,7 +61,7 @@ export const WELP_CURVE_TARGETS = Object.freeze({
   meteoraPoolCreationFeeLamports: '1000000',
   antiSniperStartingFeeBps: 9_900,
   antiSniperMinEndingFeeBps: 100,
-  antiSniperMaxEndingFeeBps: 1_500,
+  antiSniperMaxEndingFeeBps: 500,
   antiSniperPeriodFrequencySeconds: 1,
   creatorTradingFeePercent: 50,
   partnerPermanentLockedLiquidityPercent: 50,
