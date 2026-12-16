@@ -281,13 +281,6 @@ function validateConfigCreationTransaction(
       return 'The transaction must require only the configured partner wallet and the temporary PoolConfig account to sign.';
     }
 
-    if (method === 'simulateTransaction') {
-      const simulationOptions = params[1];
-      if (!isObject(simulationOptions) || simulationOptions.sigVerify !== false) {
-        return 'PoolConfig simulation must explicitly disable signature verification; the complete signature set is enforced only before broadcast.';
-      }
-    }
-
     if (method === 'sendTransaction') {
       if (!hasValidPoolConfigSignature(transaction, configAccount)) {
         return 'The temporary PoolConfig signature is missing or invalid; nothing was submitted.';
