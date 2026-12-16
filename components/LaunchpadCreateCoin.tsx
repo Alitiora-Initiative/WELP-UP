@@ -345,7 +345,7 @@ export function LaunchpadCreateCoin() {
   return (
     <main className="wl-studio-page">
       <div className="wl-studio-head">
-        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Launch your <span>next coin.</span></h1><p>Choose Blitz or Titan, set your anti-sniper schedule, add your token identity and publish the metadata to public IPFS. WELP shows the live cost of each on-chain step before your wallet is asked to approve it.</p></div>
+        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Launch your <span>next coin.</span></h1><p>Choose a launch profile, publish your token metadata, then review the live Solana cost quote. Your wallet approves the creator config and the atomic pool + first buy separately.</p></div>
         <div className="wl-studio-head-actions">
           <Link href="#launch-configuration" className="wl-launch-token-cta">Launch a token <ArrowUpRight size={16} /></Link>
           <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
@@ -383,7 +383,7 @@ export function LaunchpadCreateCoin() {
               <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
               <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
               <div><span>WELP partner shared-config setup</span><b>Platform-funded · not charged to creators</b></div>
-              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The creator setup prepares exact transaction quotes by simulating the SDK-built transactions, enumerating newly funded accounts and querying current rent minima by account size. Creator-owned configs remain separate from WELP&apos;s partner-owned shared configs: WELP&apos;s already-paid Blitz setup rent and fee are platform expenses, not a creator charge, and do not replace a creator-owned PoolConfig. A successful partner config transaction does not count as proof that every creator wallet has passed its own end-to-end launch test. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
+              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The setup quote simulates the exact SDK transaction and shows each funded account's current rent and network fee. Creator-owned configs are separate from WELP's partner configs. WELP's paid Blitz and Titan setup costs are platform expenses, not creator charges. A successful partner setup does not prove a creator wallet has completed its own launch. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
             </div>
           </section>
 
@@ -431,7 +431,7 @@ export function LaunchpadCreateCoin() {
           </button>
           {pinned ? (
             <section className="wl-studio-panel wl-studio-launch-panel" id="wl-launch-review">
-              <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET PREVIEW'}</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>
+              <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'SOLANA MAINNET'}</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>
               <section className="wl-launch-review" aria-labelledby="wl-launch-review-title">
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
                 <label className="wl-first-buy-field">
