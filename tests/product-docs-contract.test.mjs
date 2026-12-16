@@ -191,3 +191,22 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });
+
+test('current production-readiness docs distinguish the finalized Blitz debit from the pending Titan release', () => {
+  const readiness = read('docs/PRODUCTION_READINESS.md');
+  const security = read('docs/WEB3_SECURITY_AUDIT.md');
+  const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
+  const costs = read('docs/WELP_TWO_TIER_CONFIG_AND_CREATOR_LAUNCH_COST_BREAKDOWN_2026-12-16.md');
+  assert.match(readiness, /releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3/);
+  assert.match(readiness, /verifiedConfigCount: 1/);
+  assert.match(readiness, /Blitz is initialized, finalized and closed to repeat setup/);
+  assert.match(readiness, /Titan is the only pending shared partner setup/);
+  assert.match(readiness, /confirm_production_deploy=true/);
+  assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
+  assert.match(security, /Current follow-up status — 16 December 2026/);
+  assert.match(security, /Blitz is initialized and finalized/);
+  assert.match(security, /Titan's shared partner-owned Mainnet PoolConfig has not been initialized/);
+  assert.match(productAudit, /Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer/);
+  assert.match(costs, /Public-market discovery is implemented as scoped dynamic verification/);
+  assert.doesNotMatch(costs, /Before enabling Mainnet creator launch, engineers must prove that the public directory/);
+});
