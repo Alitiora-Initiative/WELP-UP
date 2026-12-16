@@ -479,6 +479,195 @@ export function MainnetConfigApproval() {
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
 
+      <article className="wl-mainnet-tier wl-mainnet-public-initialized" aria-label="Blitz initialization record">
+        <div className="wl-mainnet-tier-title">
+          <div><strong>Blitz · Initialized</strong><span>18 SOL initial FDV · 35 SOL graduation FDV</span></div>
+          <small>14.617236932 SOL quote reserve</small>
+        </div>
+        <div className="wl-mainnet-complete wl-mainnet-initialized-panel">
+          <strong>BLITZ INITIALIZED · SETUP CLOSED</strong>
+          <span>Finalized on Solana Mainnet on {MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.initializedAtNairobi}.</span>
+          <span>{blitzVerified ? 'Live RPC discovery has verified this exact PoolConfig and partner fee-claimer.' : discoveryState === 'unavailable' ? 'The finalized transaction record is retained; live RPC discovery is temporarily unavailable. Duplicate initialization stays disabled.' : 'Checking the on-chain PoolConfig against the finalized transaction record…'}</span>
+          <span>1,000,000,000 tokens · 6 decimals · 99% opening fee · 3-minute exponential decay.</span>
+          <code>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.configAddress}</code>
+          <a href={'https://explorer.solana.com/tx/' + MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.signature + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">View finalized Blitz transaction</a>
+          <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" disabled aria-disabled="true">Blitz initialized</button>
+          <details className="wl-mainnet-expense-details">
+            <summary>View itemized Blitz initialization expenses</summary>
+            <div className="wl-mainnet-expense-rows">
+              <div><span>PoolConfig rent-exempt deposit</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.poolConfigRentSol} SOL</strong></div>
+              <div><span>Solana network fee</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.networkFeeSol} SOL</strong></div>
+              <div className="wl-mainnet-expense-total"><span>Total actually paid</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.totalSol} SOL · {MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.approximateUsdAtConfirmation}</strong></div>
+              <p>Explorer price reference at confirmation: {'
+        <div className="wl-mainnet-connect">
+          <p>Connect the wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
+          {wallets.length ? wallets.map((wallet) => (
+            <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connectionPending || connectIsRunning}>
+              {connectionPending || connectIsRunning ? 'Connecting…' : 'Connect ' + wallet.name}
+            </button>
+          )) : (
+            <>
+              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet is injected into this browser. Choose a wallet below to open WELP-UP inside that wallet&apos;s browser; WELP will then request connection approval.</p>
+            </>
+          )}
+          {connectionPending || connectIsRunning ? (
+            <p className="wl-mainnet-message" role="status">Approve the connection request in your wallet, then return here.</p>
+          ) : null}
+          {connectionError || (connect.error instanceof Error ? connect.error.message : '') ? (
+            <p className="wl-mainnet-error" role="alert">{connectionError || (connect.error as Error).message}</p>
+          ) : null}
+          <div className="wl-mainnet-mobile-wallets" aria-label="Open WELP in a mobile wallet">
+            <span>OPEN IN WALLET APP</span>
+            <div>
+              <button type="button" onClick={() => openInMobileWallet('phantom')}>Phantom</button>
+              <button type="button" onClick={() => openInMobileWallet('solflare')}>Solflare</button>
+              <button type="button" onClick={() => openInMobileWallet('trust')}>Trust Wallet</button>
+              <button type="button" onClick={() => openInMobileWallet('metamask')}>MetaMask</button>
+              <button type="button" onClick={() => openInMobileWallet('backpack')}>Backpack</button>
+            </div>
+          </div>
+        </div>
+      ) : !walletMatches ? (
+        <div className="wl-mainnet-connect">
+          <p className="wl-mainnet-error">The connected account does not match the configured partner fee-claimer wallet.</p>
+          <p>Required: <code>{PARTNER_FEE_CLAIMER}</code></p>
+          <p>Connected: <code>{walletAddress}</code></p>
+          <button type="button" onClick={() => disconnect.dispatch()} disabled={disconnect.isRunning}>Disconnect this wallet</button>
+        </div>
+      ) : (
+        <>
+          <div className="wl-mainnet-wallet-row">
+            <span>CONNECTED WALLET · {connected?.wallet.name}</span>
+            <code>{short(walletAddress)}</code>
+            <span className="wl-mainnet-match">ADDRESS MATCHED</span>
+          </div>
+          <div className="wl-mainnet-tiers">
+            {TIERS.filter((item) => item.tier === 'titan').map((item) => {
+              const draft = item.tier === 'titan' ? drafts.titan : undefined;
+              const result = item.tier === 'titan' ? completed.titan : undefined;
+              const isBusy = busy === item.tier;
+              const isBlitz = item.tier === 'blitz';
+
+              return (
+                <article className="wl-mainnet-tier" key={item.tier}>
+                  <div className="wl-mainnet-tier-title">
+                    <div><strong>{item.name}</strong><span>{item.initialFdv} initial · {item.graduationFdv} graduation</span></div>
+                    <small>{item.threshold} quote reserve</small>
+                  </div>
+
+                  {isBlitz ? (
+                    <div className="wl-mainnet-complete wl-mainnet-initialized-panel">
+                      <strong>BLITZ INITIALIZED · SETUP CLOSED</strong>
+                      <span>Finalized on Solana Mainnet on {MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.initializedAtNairobi}.</span>
+                      <span>{blitzVerified ? 'Live RPC discovery has verified this exact PoolConfig and partner fee-claimer.' : discoveryState === 'unavailable' ? 'The finalized transaction record is retained; live RPC discovery is temporarily unavailable. Duplicate initialization stays disabled.' : 'Checking the on-chain PoolConfig against the finalized transaction record…'}</span>
+                      <span>1,000,000,000 tokens · 6 decimals · 99% opening fee · 3-minute exponential decay · 18 SOL initial FDV · 35 SOL graduation FDV.</span>
+                      <code>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.configAddress}</code>
+                      <a href={'https://explorer.solana.com/tx/' + MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.signature + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">View finalized Blitz transaction</a>
+                      <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" disabled aria-disabled="true">Blitz initialized</button>
+                      <details className="wl-mainnet-expense-details">
+                        <summary>View itemized Blitz initialization expenses</summary>
+                        <div className="wl-mainnet-expense-rows">
+                          <div><span>PoolConfig rent-exempt deposit</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.poolConfigRentSol} SOL</strong></div>
+                          <div><span>Solana network fee</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.networkFeeSol} SOL</strong></div>
+                          <div className="wl-mainnet-expense-total"><span>Total actually paid</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.totalSol} SOL · {MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.approximateUsdAtConfirmation}</strong></div>
+                          <p>Explorer price reference at confirmation: {'$'}{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.explorerSolUsdAtConfirmation} per SOL. The separate 0.01 SOL creator pool-creation fee was not charged for this PoolConfig initialization; it applies only when a creator creates a new token pool.</p>
+                        </div>
+                      </details>
+                    </div>
+                  ) : result ? (
+                    <div className="wl-mainnet-complete">
+                      <strong>{result.alreadyInitialized ? 'EXISTING CONFIG VERIFIED' : 'CONFIG CONFIRMED'}</strong>
+                      <span>{result.profile.totalTokenSupply.toLocaleString('en-US')} tokens · {result.profile.tokenDecimals} decimals · {result.profile.antiSniper.decayMode} · {result.profile.antiSniper.durationSeconds / 60} min · actual terminal fee {(result.profile.antiSniper.actualEndingFeeBps / 100).toFixed(2)}%</span>
+                      <code>{result.configAddress}</code>
+                      {result.signature && result.explorerUrl ? <a href={result.explorerUrl} target="_blank" rel="noreferrer">View confirmed transaction</a> : null}
+                      <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" disabled aria-disabled="true">Titan initialized</button>
+                    </div>
+                  ) : draft ? (
+                    <div className="wl-mainnet-quote">
+                      <div><span>Token supply</span><strong>{draft.profile.totalTokenSupply.toLocaleString('en-US')}</strong></div>
+                      <div><span>Base-token decimals</span><strong>{draft.profile.tokenDecimals}</strong></div>
+                      <div><span>Anti-sniper schedule</span><strong>99% → {(draft.profile.antiSniper.actualEndingFeeBps / 100).toFixed(2)}% · {draft.profile.antiSniper.durationSeconds / 60} min · {draft.profile.antiSniper.decayMode}</strong></div>
+                      <div><span>Leftover token receiver</span><strong>{short(draft.payer)}</strong></div>
+                      <div><span>Post-migration LP allocation</span><strong>50% partner-locked / 50% creator-locked</strong></div>
+                      <div><span>PoolConfig rent</span><strong>{draft.rentSol} SOL</strong></div>
+                      <div><span>Network transaction fee</span><strong>{draft.transactionFeeSol} SOL</strong></div>
+                      <div><span>Total debit now</span><strong>{draft.totalDebitSol} SOL</strong></div>
+                      <div><span>Current wallet balance</span><strong>{draft.payerBalanceSol} SOL</strong></div>
+                      <div><span>Required signatures</span><strong>{draft.requiredTransactionSignatures}</strong></div>
+                      <p>The separate 0.01 SOL token-pool creation fee is not charged during this PoolConfig initialization; it is charged only when a creator creates a token pool. No priority fee is added.</p>
+                      <button type="button" onClick={() => void submit('titan')} disabled={Boolean(busy) || !walletMatches}>
+                        {isBusy ? 'Waiting for wallet approval…' : 'Review & confirm in wallet'}
+                      </button>
+                      <button className="wl-mainnet-secondary" type="button" onClick={() => {
+                        discardWelpMainnetConfigDraft(draft);
+                        delete draftRef.current.titan;
+                        setDrafts((current) => ({ ...current, titan: undefined }));
+                        setMessage('Prepared Titan transaction discarded. No SOL was sent.');
+                      }} disabled={Boolean(busy)}>Cancel prepared transaction</button>
+                    </div>
+                  ) : (
+                    <>
+                      {!result ? (
+                        <div className="wl-mainnet-profile">
+                          <label>
+                            <span>Whole-token supply</span>
+                            <input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value="1000000000" disabled />
+                            <small>Titan is fixed at 1,000,000,000.</small>
+                          </label>
+                          <label>
+                            <span>Base-token decimals</span>
+                            <select value={selections.titan.tokenDecimals} disabled={Boolean(busy)} onChange={(event) => updateSelection('titan', 'tokenDecimals', event.target.value)}>
+                              <option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option>
+                            </select>
+                          </label>
+                          <label>
+                            <span>Anti-sniper duration</span>
+                            <select value={selections.titan.durationSeconds} disabled={Boolean(busy)} onChange={(event) => updateSelection('titan', 'durationSeconds', event.target.value)}>
+                              <option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option>
+                            </select>
+                          </label>
+                          <label>
+                            <span>Fee decay method</span>
+                            <select value={selections.titan.decayMode} disabled={Boolean(busy)} onChange={(event) => updateSelection('titan', 'decayMode', event.target.value)}>
+                              <option value="exponential">Exponential</option><option value="linear">Linear</option>
+                            </select>
+                          </label>
+                          <label>
+                            <span>Ending anti-sniper fee cap (%)</span>
+                            <input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={selections.titan.endingFeePercent} disabled={Boolean(busy)} onChange={(event) => updateSelection('titan', 'endingFeePercent', event.target.value)} />
+                            <small>The starting fee remains 99%; the actual SDK ending fee is checked against this cap.</small>
+                          </label>
+                        </div>
+                      ) : null}
+                      {discoveryState === 'loading' ? <p className="wl-mainnet-message" role="status">Checking existing partner-owned Titan configuration on Solana Mainnet…</p> : null}
+                      {discoveryState === 'unavailable' ? <p className="wl-mainnet-error" role="alert">Titan setup is paused because live account discovery is unavailable. This prevents a duplicate setup payment when a prior transaction may already have landed.</p> : null}
+                      <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare('titan')} disabled={Boolean(busy) || discoveryState !== 'ready'}>
+                        {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare Titan'}
+                      </button>
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {connected && walletMatches && discoveryState === 'ready' ? (
+        <p className="wl-mainnet-message" role="status">Your wallet is connected. Blitz is initialized; Titan is checked separately before a new setup quote is created.</p>
+      ) : null}
+      {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
+      {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
+      <p className="wl-mainnet-safety">Blitz is permanently closed in this UI because its partner-owned PoolConfig is already finalized. Titan supply is fixed at 1,000,000,000; Titan is discovered again immediately before preparation and its exact rent, network fee, total debit and balance are quoted before wallet approval. A submitted signature is reconciled against Solana transaction history after blockhash expiry before WELP reports an unknown outcome. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Creator token launches are separate; this page only initializes shared partner-owned profiles. Mainnet swaps, creator/partner fee claims and DAMM v2 migration remain disabled.</p>
+    </section>
+  );
+}
+}{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.explorerSolUsdAtConfirmation} per SOL. The separate 0.01 SOL creator pool-creation fee was not charged for this PoolConfig initialization; it applies only when a creator creates a new token pool.</p>
+            </div>
+          </details>
+        </div>
+      </article>
+
       {!session ? (
         <div className="wl-mainnet-connect">
           <p>Connect the wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
