@@ -593,6 +593,8 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     if (!tier) continue;
 
     const snapshot = await getLaunchpadConfigSnapshotAtAddress(tier, entry.pubkey);
+    // RPC read failure must not make an existing account look absent to Admin.
+    // Keep the discovered address and its explicit unavailable state visible.
     dynamic.push(snapshot);
     known.add(entry.pubkey);
   }
