@@ -163,15 +163,19 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   }, [pools, query]);
 
   const selected = pools.find((pool) => pool.baseMint === selectedMint) ?? null;
-  const selectedDetail = priceDetail?.mint === selectedMint ? priceDetail.data : null;
+  const verifiedSelectedMint = selected?.baseMint ?? '';
+  const selectedDetail = priceDetail?.mint === verifiedSelectedMint ? priceDetail.data : null;
+  const selectedDetailError = detailError && priceDetail?.mint !== verifiedSelectedMint ? detailError : detailError;
   const walletAddress = connected?.account.address ?? '';
 
   useEffect(() => {
-    if (!selectedMint) return;
+    // Never query token details from a URL parameter alone. The mint must first
+    // exist in the current verified WELP directory response.
+    if (!verifiedSelectedMint) return;
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch('/api/pools/' + encodeURIComponent(selectedMint), {
+        const response = await fetch('/api/pools/' + encodeURIComponent(verifiedSelectedMint), {
           cache: 'no-store',
           signal: controller.signal,
         });
@@ -184,7 +188,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
           throw new Error('The selected WELP pool returned an invalid detail response.');
         }
         if (!response.ok) throw new Error('The selected WELP pool detail is unavailable.');
-        setPriceDetail({ mint: selectedMint, data });
+        setPriceDetail({ mint: verifiedSelectedMint, data });
         setDetailError('');
       } catch (caught) {
         if (controller.signal.aborted) return;
@@ -192,7 +196,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
       }
     })();
     return () => controller.abort();
-  }, [selectedMint]);
+  }, [verifiedSelectedMint]);
 
   function selectPool(mint: string) {
     setSelectedMint(mint);
@@ -285,7 +289,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
               </div>
               <section className="wl-trade-chart-panel">
                 <div className="wl-trade-chart-head"><strong>On-chain price action</strong><span>Recent parsed swaps · 1m</span></div>
-                {detailError ? <p className="wl-trade-chart-error">{detailError}</p> : null}
+                {selectedDetailError ? <p className="wl-trade-chart-error">{selectedDetailError}</p> : null}
                 <MiniCandleChart candles={selectedDetail?.candles ?? []} />
                 <div className="wl-trade-chart-foot">
                   <span>Reserve {formatSol(selected.quoteReserveSol)}</span>
