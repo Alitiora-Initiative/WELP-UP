@@ -4,7 +4,7 @@
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
 **Production commit verified:** `990cd49ed3d103293e64976941e0ff929c332e70`  
-**Hardening PR head:** `0e42dea368b6980fa986272a6602424c39b9f0b4` (`audit/mainnet-rpc-hardening-20261215`)
+**Hardening PR:** [#101 — Audit: lock Mainnet RPC proxy to PoolConfig creation](https://github.com/Alitiora-Initiative/WELP-UP/pull/101) (`audit/mainnet-rpc-hardening-20261215`). Always verify the current PR head and its latest CI run before merge.
 
 ## Executive result
 
@@ -51,7 +51,7 @@ The hardening branch replaces that check with a dedicated policy that accepts on
 - a valid temporary PoolConfig partial signature before simulation and complete valid signatures before broadcast;
 - preflight-enabled submission, base64 encoding and no more than three retries.
 
-Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. A dedicated regression test suite is added to CI. The hardening PR head `0e42dea368b6980fa986272a6602424c39b9f0b4` passed CI run `49564887299`: `npm ci`, lint, typecheck, all configured launchpad tests including the new RPC-policy suite, Next.js production build, dependency audit and secret scanning all completed successfully. The Snyk PR status also passed. Vercel's separate status failed only because the Hobby deployment limit was reached; that is not a code-test failure. The strict validator remains on the PR branch and is not yet in Production.
+Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. The validator also requires explicit `sendTransaction` options: `encoding: "base64"`, `skipPreflight: false`, and an integer `maxRetries` from 0 through 3. This avoids relying on Solana RPC defaults, which otherwise use base58 encoding and continue retrying until the transaction is finalized or its blockhash expires when `maxRetries` is omitted. The current browser sender supplies preflight-enabled submission with three retries. Dedicated regression tests cover omitted and unsafe send options. Check the latest PR #101 head and its latest CI/Snyk statuses before merge; prior green results do not apply automatically after a new commit. The strict validator remains on the PR branch and is not yet in Production.
 
 ### Medium — Secret-scanning action uses a moving reference\n\nThe CI workflow invokes `trufflesecurity/trufflehog@main`. A moving branch can change without a repository commit, which weakens reproducibility of the security pipeline. Pin this action to a reviewed immutable commit SHA and keep its version updates explicit.\n\n### Medium — Per-instance request rate limiting is not a global quota
 
