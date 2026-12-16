@@ -10,7 +10,6 @@ import { client } from '@/components/Providers';
 import {
   discardWelpLaunchConfigDraft,
   discardWelpLaunchPoolDraft,
-  findReusableWelpCreatorConfig,
   prepareWelpLaunchConfig,
   prepareWelpLaunchPool,
   submitWelpLaunchConfig,
@@ -144,20 +143,16 @@ export function LaunchpadCreateCoin() {
     setLaunching(true);
     try {
       const input = launchInput();
-      setLaunchStage('Checking your existing creator-owned WELP PoolConfigs…');
-      const session = walletSession();
-      const existing = await findReusableWelpCreatorConfig(session, input);
-      if (existing) {
-        setReusedConfigAddress(existing);
-        setConfigDraft(null);
-        setLaunchStage('An exact creator-owned config is already available; no new config rent is needed.');
-        return;
-      }
-      setReusedConfigAddress('');
-      setLaunchStage('Building and simulating the immutable creator PoolConfig…');
+      setLaunchStage('Checking existing configs and preparing the exact creator PoolConfig…');
       if (configDraft) discardWelpLaunchConfigDraft(configDraft);
-      const draft = await prepareWelpLaunchConfig(session, input);
-      setConfigDraft(draft);
+      const draft = await prepareWelpLaunchConfig(walletSession(), input);
+      if (draft.reusedExisting) {
+        setReusedConfigAddress(draft.configAddress);
+        setConfigDraft(null);
+      } else {
+        setReusedConfigAddress('');
+        setConfigDraft(draft);
+      }
       setLaunchStage('');
     } catch (caught) {
       setLaunchError(caught instanceof Error ? caught.message : 'The Meteora PoolConfig could not be prepared.');
@@ -483,7 +478,7 @@ export function LaunchpadCreateCoin() {
                     <tr><th>Initial buy capital</th><td>{firstBuySol || '—'} SOL · separate from rent and network fee</td></tr>
                     <tr><th>Pool-creation network fee</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).transactionFeeSol + ' SOL · exact message fee' : 'Live quote not prepared'}</td></tr>
                     <tr><th>Simulated net pool-transaction debit</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitSol + ' SOL' : 'Live quote not prepared'}</td></tr>
-                    <tr><th>Total across setup + launch</th><td>{(configReceipt || reusedConfigAddress) && (poolDraft || poolReceipt) ? (((configReceipt?.costQuote.netWalletDebitLamports ?? 0) + (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
+                    <tr><th>Total across setup + launch</th><td>{(configReceipt || reusedConfigAddress) && (poolDraft || poolReceipt) ? (((configReceipt?.costQuote?.netWalletDebitLamports ?? configDraft?.costQuote?.netWalletDebitLamports ?? 0) + (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
                   </tbody>
                 </table>
                 <p className="wl-launch-review-note">The 0.01 SOL WELP fee is included exactly once in the atomic pool-creation transaction; 0.009 SOL accrues to WELP’s partner claim balance and 0.001 SOL goes to Meteora. The live quote enumerates newly funded accounts from the exact simulation, obtains current rent minima by account size, and reconciles the exact transaction fee and simulated wallet debit. Temporary wrapped-SOL account rent is shown separately because it is returned in the same transaction.</p>
@@ -491,13 +486,13 @@ export function LaunchpadCreateCoin() {
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect your Solana wallet</strong><span>WELP never requests a seed phrase or private key.</span></div></div> : (
                 <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Connected network: {ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet'}. {ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Mainnet creator signing is locked pending the real-device Trust Wallet signing and confirmation test. You can inspect live quotes; no wallet request will be sent.' : 'Review each live quote before wallet approval.'}</span></div></div>
               )}
-              {configDraft ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : reusedConfigAddress ? <div className="wl-first-buy-quote" role="status"><strong>Existing creator-owned PoolConfig verified</strong><span>Config address: {reusedConfigAddress}</span><span>Creator config rent: 0 SOL · no setup transaction needed</span><small>WELP re-read this config from Solana and matched the creator wallet, fee claimer, Blitz/Titan profile, supply, decimals, fee schedule, first-swap exception and migration settings.</small></div> : null}
+              {configDraft?.costQuote ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt?.costQuote ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : reusedConfigAddress ? <div className="wl-first-buy-quote" role="status"><strong>Existing creator-owned PoolConfig verified</strong><span>Config address: {reusedConfigAddress}</span><span>Creator config rent: 0 SOL · no setup transaction needed</span><small>WELP re-read this config from Solana and matched the creator wallet, fee claimer, Blitz/Titan profile, supply, decimals, fee schedule, first-swap exception and migration settings.</small></div> : null}
               {configReceipt ? (
                 <div className="wl-pinned-result">
                   <CheckCircle2 size={18} />
                   <strong>Creator PoolConfig confirmed</strong>
                   <small>Config address</small><code>{configReceipt.configAddress}</code>
-                  <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a>
+                  {configReceipt.explorerUrl ? <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a> : <small>Existing config reused; no new transaction was sent.</small>}
                 </div>
               ) : null}
               {poolReceipt ? (
@@ -520,7 +515,7 @@ export function LaunchpadCreateCoin() {
                   ) : null}
                   {!configReceipt && configDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void approveLaunchConfig()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : '1. Approve PoolConfig setup (' + configDraft.costQuote.netWalletDebitSol + ' SOL)'} <LockKeyhole size={15} />
+                      {launching ? (launchStage || 'Waiting for wallet…') : '1. Approve PoolConfig setup (' + (configDraft.costQuote?.netWalletDebitSol ?? '—') + ' SOL)'} <LockKeyhole size={15} />
                     </button>
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
