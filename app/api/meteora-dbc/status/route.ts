@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs, getDecodedAntiSniperSettings } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,8 @@ export async function GET() {
         state: snapshot.state,
         address: snapshot.address,
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
+        leftoverReceiver: snapshot.config.leftoverReceiver,
+        isPartnerOwned: snapshot.config.leftoverReceiver === PARTNER_FEE_CLAIMER,
         config: {
           quoteMint: snapshot.config.quoteMint,
           migrationOption: snapshot.config.migrationOption,
@@ -48,17 +50,21 @@ export async function GET() {
         state: snapshot.state,
         address: snapshot.address,
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
+        leftoverReceiver: snapshot.leftoverReceiver,
+        isPartnerOwned: snapshot.leftoverReceiver === PARTNER_FEE_CLAIMER,
         error: snapshot.error,
       });
   // Prefer a discovered, verified on-chain config over the empty environment
   // placeholder. Dynamic creator-selected Blitz configs are intentionally not
   // stored as one fixed MAINNET_DBC_CONFIG address.
-  const primaryBlitz = tiers.find((item) => item.tier === 'blitz' && item.ok)
-    ?? tiers.find((item) => item.tier === 'blitz' && Boolean(item.address))
-    ?? tiers.find((item) => item.tier === 'blitz');
-  const primaryTitan = tiers.find((item) => item.tier === 'titan' && item.ok)
-    ?? tiers.find((item) => item.tier === 'titan' && Boolean(item.address))
-    ?? tiers.find((item) => item.tier === 'titan');
+  const primaryForTier = (tier: 'blitz' | 'titan') =>
+    tiers.find((item) => item.tier === tier && item.isPartnerOwned && item.ok)
+      ?? tiers.find((item) => item.tier === tier && item.isPartnerOwned)
+      ?? tiers.find((item) => item.tier === tier && item.state === 'not_configured')
+      ?? tiers.find((item) => item.tier === tier && item.state === 'rpc_unavailable');
+  const primaryBlitz = primaryForTier('blitz');
+  const primaryTitan = primaryForTier('titan');
+  const additionalCreatorOwnedConfigCount = tiers.filter((item) => item.ok && !item.isPartnerOwned).length;
   return NextResponse.json({
     provider: 'Meteora Dynamic Bonding Curve',
     mode: 'Verified Blitz/Titan and creator config discovery',
@@ -70,6 +76,7 @@ export async function GET() {
       blitz: primaryBlitz,
       titan: primaryTitan,
     },
+    additionalCreatorOwnedConfigCount,
     launchTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEndToEndVerified: false,

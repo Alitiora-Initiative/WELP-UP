@@ -49,6 +49,8 @@ type VerifiedTierSnapshot = {
   state: string;
   address: string;
   partnerFeeClaimer?: string;
+  leftoverReceiver?: string;
+  isPartnerOwned?: boolean;
   config?: {
     tokenDecimals: number;
     tokenSupplyRaw: string;
@@ -61,6 +63,15 @@ type VerifiedTierSnapshot = {
 };
 
 type DiscoveryResponse = { tiers?: VerifiedTierSnapshot[] };
+
+type UncertainSubmission = {
+  tier: MainnetConfigTier;
+  signature: string;
+  configAddress: string;
+  recordedAt: string;
+};
+
+const UNCERTAIN_SUBMISSION_STORAGE_KEY = 'welp_mainnet_config_uncertain_submission';
 
 function completedTierFromSnapshot(snapshot: VerifiedTierSnapshot): CompletedTier | null {
   const config = snapshot.config;
@@ -126,6 +137,8 @@ async function readVerifiedPartnerConfigs(): Promise<VerifiedTierSnapshot[]> {
   // block Titan creation; it is not the same as an absent account.
   return payload.tiers.filter((item) =>
     item.partnerFeeClaimer === PARTNER_FEE_CLAIMER
+    && item.leftoverReceiver === PARTNER_FEE_CLAIMER
+    && item.isPartnerOwned === true
     && Boolean(item.address),
   );
 }
@@ -184,6 +197,7 @@ export function MainnetConfigApproval() {
   const [completed, setCompleted] = useState<Partial<Record<MainnetConfigTier, CompletedTier>>>({});
   const [discoveryState, setDiscoveryState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [blitzVerified, setBlitzVerified] = useState(false);
+  const [uncertainSubmission, setUncertainSubmission] = useState<UncertainSubmission | null>(null);
   const [selections, setSelections] = useState<Record<MainnetConfigTier, MainnetConfigSelection>>({
     blitz: { ...DEFAULT_SELECTION },
     titan: { ...DEFAULT_SELECTION },
@@ -196,6 +210,27 @@ export function MainnetConfigApproval() {
   const mobileAutoConnectAttempted = useRef(false);
 
   const walletMatches = walletAddress === PARTNER_FEE_CLAIMER;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Partial<UncertainSubmission>;
+        if (
+          parsed.tier === 'titan'
+          && typeof parsed.signature === 'string'
+          && typeof parsed.configAddress === 'string'
+          && typeof parsed.recordedAt === 'string'
+        ) {
+          setUncertainSubmission(parsed as UncertainSubmission);
+        }
+      } catch {
+        window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   function updateSelection(
     tier: MainnetConfigTier,
@@ -259,6 +294,12 @@ export function MainnetConfigApproval() {
     }
     if (titanCompleted) {
       setCompleted((current) => ({ ...current, titan: titanCompleted }));
+      setUncertainSubmission(null);
+      try {
+        window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+      } catch {
+        // Live verified chain state still closes Titan if browser storage is unavailable.
+      }
     }
     setDiscoveryState('ready');
     return { titan: titanCompleted, titanFound: Boolean(titanSnapshot) };
@@ -292,6 +333,12 @@ export function MainnetConfigApproval() {
         }
         if (titanCompleted) {
           setCompleted((current) => ({ ...current, titan: titanCompleted }));
+          setUncertainSubmission(null);
+          try {
+            window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+          } catch {
+            // Live verified chain state still closes Titan if browser storage is unavailable.
+          }
         }
         setDiscoveryState('ready');
       })
@@ -378,6 +425,10 @@ export function MainnetConfigApproval() {
   }
 
   async function prepare(tier: MainnetConfigTier) {
+    if (tier === 'titan' && uncertainSubmission?.tier === 'titan') {
+      setError('A previous Titan transaction returned a signature but its final outcome is not yet verified. WELP has locked another setup request. Inspect the saved signature first.');
+      return;
+    }
     if (tier === 'blitz') {
       setError('Blitz is already initialized. Its immutable partner PoolConfig is closed to repeat initialization.');
       return;
@@ -433,6 +484,10 @@ export function MainnetConfigApproval() {
   }
 
   async function submit(tier: MainnetConfigTier) {
+    if (tier === 'titan' && uncertainSubmission?.tier === 'titan') {
+      setError('A previous Titan transaction is still awaiting final verification. No second transaction will be submitted.');
+      return;
+    }
     if (tier === 'blitz') {
       setError('Blitz is already initialized and closed to a second setup transaction.');
       return;
@@ -459,6 +514,12 @@ export function MainnetConfigApproval() {
           alreadyInitialized: false,
         },
       }));
+      setUncertainSubmission(null);
+      try {
+        window.localStorage.removeItem(UNCERTAIN_SUBMISSION_STORAGE_KEY);
+      } catch {
+        // Verified on-chain state is authoritative even if storage is unavailable.
+      }
       setMessage(receipt.tier.toUpperCase() + ' Mainnet PoolConfig confirmed and verified on-chain. This did not create or launch a token.');
     } catch (caught) {
       // Keep the reviewed quote available only when the wallet explicitly
@@ -467,7 +528,23 @@ export function MainnetConfigApproval() {
         delete draftRef.current[tier];
         setDrafts((current) => ({ ...current, [tier]: undefined }));
       }
-      setError(caught instanceof Error ? caught.message : 'The Mainnet PoolConfig transaction was not confirmed.');
+      let detail = caught instanceof Error ? caught.message : 'The Mainnet PoolConfig transaction was not confirmed.';
+      const submittedSignature = detail.match(/Transaction was submitted with signature ([1-9A-HJ-NP-Za-km-z]{70,100})/i)?.[1];
+      if (tier === 'titan' && submittedSignature) {
+        const pending: UncertainSubmission = {
+          tier: 'titan',
+          signature: submittedSignature,
+          configAddress: draft.configAddress,
+          recordedAt: new Date().toISOString(),
+        };
+        setUncertainSubmission(pending);
+        try {
+          window.localStorage.setItem(UNCERTAIN_SUBMISSION_STORAGE_KEY, JSON.stringify(pending));
+        } catch {
+          detail += ' Browser storage is unavailable. Do not retry; inspect the submitted signature before leaving this page.';
+        }
+      }
+      setError(detail);
       setMessage('');
     } finally {
       setBusy('');
@@ -509,6 +586,20 @@ export function MainnetConfigApproval() {
           </details>
         </div>
       </article>
+
+      {uncertainSubmission?.tier === 'titan' ? (
+        <article className="wl-mainnet-tier wl-mainnet-uncertain" aria-live="polite">
+          <div className="wl-mainnet-tier-title">
+            <div><strong>Titan · Submission outcome uncertain</strong><span>Duplicate setup is locked until the signature is checked.</span></div>
+          </div>
+          <div className="wl-mainnet-complete">
+            <strong>RETRY LOCKED · DO NOT APPROVE ANOTHER REQUEST</strong>
+            <span>WELP received a wallet signature but has not completed final on-chain verification. A blockhash timeout or RPC read error does not prove that the transaction failed.</span>
+            <code>{uncertainSubmission.configAddress}</code>
+            <a href={'https://explorer.solana.com/tx/' + encodeURIComponent(uncertainSubmission.signature) + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">Inspect submitted Titan signature</a>
+          </div>
+        </article>
+      ) : null}
 
       {!session ? (
         <div className="wl-mainnet-connect">
@@ -627,7 +718,7 @@ export function MainnetConfigApproval() {
                       }} disabled={Boolean(busy)}>Cancel prepared transaction</button>
                     </div>
                   ) : (
-                    <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare(item.tier)} disabled={Boolean(busy)}>
+                    <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare(item.tier)} disabled={Boolean(busy) || Boolean(uncertainSubmission?.tier === 'titan')}>
                       {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare Titan'}
                     </button>
                   )}

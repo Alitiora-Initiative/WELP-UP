@@ -235,8 +235,40 @@ test('Titan setup blocks on existing partner-owned candidate even when its profi
   assert.match(inventory, /const snapshot = await getLaunchpadConfigSnapshotAtAddress\(tier, entry\.pubkey\);[\s\S]*dynamic\.push\(snapshot\);[\s\S]*known\.add\(entry\.pubkey\);/);
   assert.match(inventory, /RPC read failure must not make an existing account look absent to Admin/);
   assert.match(dbcStatus, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
+  assert.match(dbcStatus, /leftoverReceiver: snapshot\.config\.leftoverReceiver/);
+  assert.match(dbcStatus, /isPartnerOwned: snapshot\.config\.leftoverReceiver === PARTNER_FEE_CLAIMER/);
   assert.match(component, /item\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /item\.leftoverReceiver === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /item\.isPartnerOwned === true/);
   assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
   assert.match(component, /!titanSnapshot\.ok \|\| !titanCompleted/);
   assert.doesNotMatch(component, /item\.ok === true\s*&& item\.partnerFeeClaimer/);
+});
+
+
+test('partner-owned tier discovery excludes creator configs but retains unsupported partner candidates', () => {
+  const discovery = read('lib/server/launchpad-config.ts');
+  const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
+  const statusRoute = read('app/api/status/route.ts');
+  const admin = read('components/MainnetConfigApproval.tsx');
+  assert.match(discovery, /leftoverReceiver\?: string/);
+  assert.match(discovery, /unsupported, config\.leftoverReceiver/);
+  assert.match(discovery, /config\.leftoverReceiver !== PARTNER_FEE_CLAIMER\) return null/);
+  assert.match(dbcStatus, /isPartnerOwned: snapshot\.config\.leftoverReceiver === PARTNER_FEE_CLAIMER/);
+  assert.match(dbcStatus, /item\.isPartnerOwned && item\.ok/);
+  assert.match(statusRoute, /snapshot\.config\.leftoverReceiver === PARTNER_FEE_CLAIMER/);
+  assert.match(statusRoute, /additionalCreatorOwnedConfigCount/);
+  assert.match(admin, /item\.leftoverReceiver === PARTNER_FEE_CLAIMER/);
+  assert.match(admin, /item\.isPartnerOwned === true/);
+});
+
+test('ambiguous Titan submission is persisted and prevents a second request', () => {
+  const admin = read('components/MainnetConfigApproval.tsx');
+  assert.match(admin, /UNCERTAIN_SUBMISSION_STORAGE_KEY/);
+  assert.match(admin, /localStorage\.getItem\(UNCERTAIN_SUBMISSION_STORAGE_KEY\)/);
+  assert.match(admin, /localStorage\.setItem\(UNCERTAIN_SUBMISSION_STORAGE_KEY/);
+  assert.match(admin, /Transaction was submitted with signature/);
+  assert.match(admin, /if \(tier === 'titan' && uncertainSubmission\?\.tier === 'titan'\)/);
+  assert.match(admin, /RETRY LOCKED · DO NOT APPROVE ANOTHER REQUEST/);
+  assert.match(admin, /Inspect submitted Titan signature/);
 });
