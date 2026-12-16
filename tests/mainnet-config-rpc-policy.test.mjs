@@ -250,7 +250,7 @@ test('transaction relay rejects priority fees, altered compute limits and unsafe
     encoding: 'base58',
     skipPreflight: false,
     maxRetries: 3,
-  }]), /accept only base64 encoding/);
+  }]), /use base64 encoding/);
   assert.match(validate('sendTransaction', [encoded, {
     encoding: 'base64',
     skipPreflight: false,
