@@ -150,6 +150,7 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
       if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
+      if (!firstBuyPreview || firstBuyPreview.configAddress !== configReceipt.configAddress || firstBuyPreview.firstBuySol !== firstBuySol.trim()) throw new Error('Refresh the first-buy quote before launching.');
       if (!firstBuyPreview || firstBuyPreview.configAddress !== configReceipt.configAddress || firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
         throw new Error('Refresh the first-buy quote before launching.');
       }
@@ -368,9 +369,23 @@ export function LaunchpadCreateCoin() {
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
                 <label className="wl-first-buy-field">
                   <span>Initial buy amount (SOL)</span>
-                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); setPoolReceipt(null); setLaunchError(''); }} />
+                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); setPoolReceipt(null); setLaunchError(''); setFirstBuyPreview(null); setPreviewError(''); }} />
                   <small>This buy is placed atomically with pool creation. The first swap uses Meteora’s minimum-fee exception; later trades follow the 99% anti-sniper schedule.</small>
                 </label>
+                <button className="wl-pin-button wl-preview-buy-button" type="button" disabled={previewingBuy || launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || ACTIVE_CLUSTER !== 'devnet'} onClick={() => void previewInitialBuy()}>
+                  {previewingBuy ? 'Quoting first buy…' : 'Preview first buy and refresh quote'}
+                </button>
+                {firstBuyPreview ? (
+                  <div className="wl-first-buy-quote" role="status">
+                    <strong>First-buy quote ready</strong>
+                    <span>Input: {firstBuyPreview.firstBuySol} SOL · {firstBuyPreview.firstBuyLamports} lamports</span>
+                    <span>Minimum token output: {firstBuyPreview.minimumTokenAmount}</span>
+                    <span>Maximum slippage: {(firstBuyPreview.slippageBps / 100).toFixed(2)}%</span>
+                    <span>Fee treatment: Meteora minimum-fee first swap</span>
+                    <small>The launch transaction rebuilds and re-quotes immediately before simulation and wallet approval. The wallet remains the final source for the exact network fee.</small>
+                  </div>
+                ) : null}
+                {previewError ? <div className="wl-studio-error" role="alert">{previewError}</div> : null}
                 <table className="wl-launch-review-table">
                   <tbody>
                     <tr><th>Token</th><td>{name || 'Not entered'} ({symbol || '—'})</td></tr>
@@ -382,6 +397,7 @@ export function LaunchpadCreateCoin() {
                     <tr><th>Graduation quote reserve</th><td>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</td></tr>
                     <tr><th>Anti-sniper schedule</th><td>99% opening → {endingFeePreset === 'custom' ? customEndingFeePercent : endingFeePreset}% maximum ending · {Number(antiSniperDurationSeconds) / 60} min · {antiSniperDecayMode}</td></tr>
                     <tr><th>Bundled first-swap fee</th><td>Minimum-fee exception enabled; no 99% opening fee on the creator’s atomic first buy</td></tr>
+                    <tr><th>First-buy quote</th><td>{firstBuyPreview ? 'Minimum ' + firstBuyPreview.minimumTokenAmount + ' tokens at ' + (firstBuyPreview.slippageBps / 100).toFixed(2) + '% maximum slippage' : 'Refresh quote before launch'}</td></tr>
                     <tr><th>DBC trading-fee split</th><td>20% Meteora · 40% WELP partner · 40% creator</td></tr>
                     <tr><th>Post-migration LP target</th><td>50% partner-locked · 50% creator-locked (on-chain lock must be verified after migration)</td></tr>
                     <tr><th>Creator PoolConfig rent</th><td>~0.008185 SOL estimate · paid in the setup step if a new matching config is required</td></tr>
@@ -422,7 +438,7 @@ export function LaunchpadCreateCoin() {
                   <button className="wl-pin-button" type="button" disabled={launching || !connected || Boolean(configReceipt) || ACTIVE_CLUSTER !== 'devnet'} onClick={() => void initializeLaunchConfig()}>
                     {launching && !configReceipt ? (launchStage || 'Preparing config…') : configReceipt ? '1. PoolConfig already confirmed' : '1. Create my immutable PoolConfig'} <LockKeyhole size={15} />
                   </button>
-                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || ACTIVE_CLUSTER !== 'devnet'} onClick={() => void createCoinPool()}>
+                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !firstBuyPreview || ACTIVE_CLUSTER !== 'devnet'} onClick={() => void createCoinPool()}>
                     {launching && configReceipt ? (launchStage || 'Creating pool…') : '2. Launch coin + initial buy'} <ArrowUpRight size={15} />
                   </button>
                 </>
