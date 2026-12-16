@@ -9,6 +9,7 @@ import {
 const MAX_TRANSACTION_BYTES = 1_232;
 const MAX_ENCODED_TRANSACTION_LENGTH = 2_000;
 const MAX_COMPUTE_UNITS = 1_000_000;
+const MAX_MULTIPLE_ACCOUNT_READS = 16;
 const CREATE_CONFIG2_DISCRIMINATOR = Buffer.from([
   9, 202, 24, 203, 143, 212, 252, 81,
 ]);
@@ -22,6 +23,57 @@ function validatePartnerBalance(params: unknown[], partnerFeeClaimer: string): s
   return params[0] === partnerFeeClaimer
     ? null
     : 'This RPC route only serves the configured WELP partner wallet balance.';
+}
+
+function validateBoundedMultipleAccountRead(params: unknown[]): string | null {
+  const addresses = params[0];
+  if (
+    !Array.isArray(addresses)
+    || addresses.length < 1
+    || addresses.length > MAX_MULTIPLE_ACCOUNT_READS
+    || addresses.some((address) => typeof address !== 'string')
+  ) {
+    return 'Multiple-account reads are limited to 1–16 explicitly supplied Solana public keys.';
+  }
+
+  try {
+    const parsed = addresses.map((address) => new PublicKey(address as string).toBase58());
+    if (new Set(parsed).size !== parsed.length) {
+      return 'Multiple-account reads must not contain duplicate public keys.';
+    }
+  } catch {
+    return 'Multiple-account reads contain an invalid Solana public key.';
+  }
+
+  const options = params[1];
+  if (options === undefined) return null;
+  if (!isObject(options)) return 'Multiple-account read options must be a JSON object.';
+  if (
+    options.encoding !== undefined
+    && options.encoding !== 'base64'
+  ) {
+    return 'Multiple-account reads support base64 encoding only.';
+  }
+  if (
+    options.commitment !== undefined
+    && !['processed', 'confirmed', 'finalized'].includes(String(options.commitment))
+  ) {
+    return 'Multiple-account reads require a supported Solana commitment.';
+  }
+  if (options.dataSlice !== undefined) {
+    if (!isObject(options.dataSlice)) return 'The multiple-account data slice is invalid.';
+    const { offset, length } = options.dataSlice;
+    if (
+      !Number.isSafeInteger(offset)
+      || Number(offset) < 0
+      || !Number.isSafeInteger(length)
+      || Number(length) < 0
+      || Number(length) > 1_024
+    ) {
+      return 'Multiple-account data slices are limited to 1,024 bytes with a non-negative offset.';
+    }
+  }
+  return null;
 }
 
 function validatePartnerPoolConfigQuery(
@@ -231,6 +283,9 @@ export function validateMainnetConfigRpcRequest(
   }
   if (method === 'getProgramAccounts') {
     return validatePartnerPoolConfigQuery(params, partnerFeeClaimer, dbcProgramId);
+  }
+  if (method === 'getMultipleAccounts') {
+    return validateBoundedMultipleAccountRead(params);
   }
   if (method === 'simulateTransaction' || method === 'sendTransaction') {
     return validateConfigCreationTransaction(
