@@ -165,7 +165,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   const selected = pools.find((pool) => pool.baseMint === selectedMint) ?? null;
   const verifiedSelectedMint = selected?.baseMint ?? '';
   const selectedDetail = priceDetail?.mint === verifiedSelectedMint ? priceDetail.data : null;
-  const selectedDetailError = detailError && priceDetail?.mint !== verifiedSelectedMint ? detailError : detailError;
+  const selectedDetailError = detailError;
   const walletAddress = connected?.account.address ?? '';
 
   useEffect(() => {
