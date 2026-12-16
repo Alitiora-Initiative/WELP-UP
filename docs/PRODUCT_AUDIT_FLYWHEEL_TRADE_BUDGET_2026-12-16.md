@@ -282,11 +282,11 @@ The reference conversion used in this report is approximately US$55.24 per SOL o
 
 Illustrative conversions:
 
-- 0.0060764 SOL is about US$0.34 or KSh44.
-- 0.01 SOL is about US$0.55 or KSh72.
-- 0.02 SOL is about US$1.10 or KSh144.
-- 0.0260764 SOL is about US$1.44 or KSh188.
-- 45.612775739 SOL is about US$2,519 or KSh328,000.
+- 0.0060764 SOL is about US$0.34 or KSh44 (the earlier two-config initialization estimate for WELP).
+- 0.01 SOL is about US$0.55 or KSh72 (the amount paid by each creator per pool launch, not a WELP setup expense).
+- 0.009 SOL is about KSh65 (the WELP partner's gross claim allocation per creator launch).
+- 0.001 SOL is about KSh7 (the Meteora protocol allocation per creator launch).
+- 45.612775739 SOL is about US$2,519 or KSh328,000 (combined migration reserve thresholds, not a setup fee).
 
 These values should be refreshed when preparing a live budget. Exchange providers use spreads and fees. The CBK reference rate is not a payment-provider guarantee. The SOL market price is volatile and may differ from an exchange's execution price.
 
