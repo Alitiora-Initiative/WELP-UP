@@ -225,3 +225,16 @@ test('partner status API exposes one verified tier snapshot and correct time-bas
   assert.match(dbcStatusRoute, /titan: primaryTitan/);
   assert.doesNotMatch(dbcStatusRoute, /\.\.\.primaryBlitz/);
 });
+
+test('Titan setup blocks on existing partner-owned candidate even when its profile is unsupported', () => {
+  const inventory = read('lib/server/launchpad-config.ts');
+  const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
+  assert.match(inventory, /identifyPartnerTierCandidate/);
+  assert.match(inventory, /snapshot\.state === 'unsupported_config'/);
+  assert.match(inventory, /migrationQuoteThresholdRaw === BigInt\(profile\.migrationQuoteThresholdLamports\)/);
+  assert.match(dbcStatus, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
+  assert.match(component, /item\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
+  assert.match(component, /A partner-owned Titan PoolConfig candidate already exists/);
+  assert.match(component, /!titanSnapshot\.ok \|\| !titanCompleted/);
+  assert.doesNotMatch(component, /item\.ok === true\s*&& item\.partnerFeeClaimer/);
+});
