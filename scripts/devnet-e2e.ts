@@ -1052,8 +1052,11 @@ async function main(): Promise<void> {
 
   try {
     const source = await readFile(CONFIG_PATH, 'utf8');
-    if (!/export const ACTIVE_CLUSTER: SolanaCluster = 'devnet';/.test(source)) {
-      throw new Error("ACTIVE_CLUSTER must be the fixed 'devnet' value before running Stage 1.");
+    // This runner creates and tests on Devnet through its own explicit RPC
+    // endpoint list. The app source must stay pinned to Mainnet throughout the
+    // test run; only the later API smoke-test build temporarily targets Devnet.
+    if (!/export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta';/.test(source)) {
+      throw new Error("The application source must remain pinned to 'mainnet-beta' during Devnet certification.");
     }
     if (!/export const MAINNET_DBC_CONFIG = '';/.test(source)) {
       throw new Error('MAINNET_DBC_CONFIG must remain empty during the Devnet certification.');
