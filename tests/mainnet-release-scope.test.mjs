@@ -53,10 +53,16 @@ test('Mainnet docs distinguish code enablement from successful real-device verif
   const integration = read('docs/METEORA_DBC_INTEGRATION.md');
   const terminal = read('docs/MAINNET_CONFIG_TERMINAL.md');
   const readiness = read('docs/PRODUCTION_READINESS.md');
+  const founder = read('docs/FOUNDING_CREATOR_PROGRAM.md');
+  const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
   assert.match(integration, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path/);
   assert.match(integration, /has not yet passed a successful real-device Mainnet end-to-end test/);
   assert.match(terminal, /enabled for Mainnet signing and broadcast in source/);
   assert.match(terminal, /has not yet passed a successful real-device Mainnet launch test/);
   assert.match(readiness, /daily Production deployment allowance/);
   assert.match(readiness, /manual-only/);
+  assert.match(founder, /ending-fee cap is 1%–5%/);
+  assert.doesNotMatch(founder, /1%–15%/);
+  assert.match(productAudit, /follow-up status \(16 December 2026\)/i);
+  assert.match(productAudit, /PR #105 subsequently reached Production/);
 });
