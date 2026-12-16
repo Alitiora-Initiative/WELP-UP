@@ -116,7 +116,7 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
       if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
-      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
+      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\d*)(?:\.\d{1,9})?$/.test(firstBuySol.trim())) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
       const input = launchInput();
@@ -358,8 +358,8 @@ export function LaunchpadCreateCoin() {
                 </table>
                 <p className="wl-launch-review-note">The 0.01 SOL WELP fee is not a separate transfer on top of the pool transaction. It is charged once by the configured Meteora PoolConfig when the new pool is created; 0.009 SOL accrues to WELP’s partner claim balance and 0.001 SOL goes to Meteora. The first buy is included in that same atomic pool-creation transaction. The rent figures above are estimates, not live Mainnet quotes. Mainnet creator launches remain disabled until account-by-account rent and exact transaction-fee quotes, transaction allow-listing, directory verification and device-wallet tests are complete.</p>
               </section>
-              {!connected ? <div className="wl-studio-lock"><div><strong>Connect a Solana Devnet wallet</strong><span>No seed phrase or private key is requested by WELP. Your wallet shows and approves each transaction.</span></div></div> : (
-                <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>The launch transaction is Devnet-only in this release. Mainnet stays disabled until creator-launch security and cost-quote gates pass.</span></div></div>
+              {!connected ? <div className="wl-studio-lock"><div><strong>Connect your Solana wallet</strong><span>Creator launches are currently disabled on Mainnet. No seed phrase or private key is ever requested by WELP.</span></div></div> : (
+                <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Connected network: {ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet'}. Creator launch execution is disabled on Mainnet until security and cost-quote gates pass.</span></div></div>
               )}
               {configReceipt ? (
                 <div className="wl-pinned-result">
@@ -382,10 +382,10 @@ export function LaunchpadCreateCoin() {
                 </div>
               ) : (
                 <>
-                  <button className="wl-pin-button" type="button" disabled={launching || !connected || Boolean(configReceipt)} onClick={() => void initializeLaunchConfig()}>
+                  <button className="wl-pin-button" type="button" disabled={launching || !connected || Boolean(configReceipt) || ACTIVE_CLUSTER !== 'devnet'} onClick={() => void initializeLaunchConfig()}>
                     {launching && !configReceipt ? (launchStage || 'Preparing config…') : configReceipt ? '1. PoolConfig already confirmed' : '1. Create my immutable PoolConfig'} <LockKeyhole size={15} />
                   </button>
-                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0} onClick={() => void createCoinPool()}>
+                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || ACTIVE_CLUSTER !== 'devnet'} onClick={() => void createCoinPool()}>
                     {launching && configReceipt ? (launchStage || 'Creating pool…') : '2. Launch coin + initial buy'} <ArrowUpRight size={15} />
                   </button>
                 </>
