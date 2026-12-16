@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'This upload endpoint accepts same-origin WELP creator requests only.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
   const contentLength = request.headers.get('content-length');
-  if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_REQUEST_BODY_BYTES)) {
+  if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > MAX_REQUEST_BODY_BYTES)) {
     return NextResponse.json({ error: 'The metadata upload request is too large.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } });
   }
   if (!checkRateLimit(request)) {
