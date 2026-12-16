@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 
@@ -60,9 +60,9 @@ export async function GET() {
     },
     {
       name: 'Wallet transactions',
-      state: isMainnet ? 'Mainnet PoolConfig setup only' : 'Devnet only',
+      state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launches + partner config' : 'Mainnet PoolConfig setup only') : 'Devnet only',
       detail: isMainnet
-        ? 'Only shared Blitz/Titan PoolConfig initialization is enabled after the exact partner wallet, live cost quote, simulation, explicit wallet approval and on-chain read-back. Mainnet token launches, trading-pool creation, swaps and fee claims remain disabled.'
+        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after live quotes, simulation, exact wallet message/signature checks, explicit wallet approval and on-chain read-back. Shared partner Blitz/Titan config initialization is separate. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. A successful real-device Mainnet launch has not yet been recorded.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
@@ -76,14 +76,17 @@ export async function GET() {
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
     mainnetEnabled: false,
+    tradingEnabled: false,
+    creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED,
+    creatorLaunchesEndToEndVerified: false,
     mainnetConfigInitializationEnabled: isMainnet,
     releaseSha,
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
         ? ready.length > 0
-          ? 'Mainnet infrastructure checks complete; one or more WELP PoolConfigs are verified; token actions remain disabled'
-          : 'Mainnet RPC and service checks complete; no WELP PoolConfig is configured or verified; token actions remain disabled'
+          ? 'Mainnet infrastructure checks complete; creator token launches are enabled; swaps, fee claims and DAMM v2 migration remain disabled'
+          : 'Mainnet RPC and service checks complete; creator token launches are enabled, but no shared Blitz/Titan partner PoolConfig is configured or verified; swaps, fee claims and DAMM v2 migration remain disabled'
         : 'Devnet launchpad configuration checks complete',
     tiers: snapshots.map((snapshot) => snapshot.ok
       ? {
