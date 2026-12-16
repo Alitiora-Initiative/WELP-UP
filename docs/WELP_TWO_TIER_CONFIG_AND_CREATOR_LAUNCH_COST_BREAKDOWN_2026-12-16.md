@@ -96,7 +96,7 @@ The sum of the current Blitz and Titan quote-reserve thresholds is 45.612775739 
 
 ## 4. Immutable anti-sniper choices and their cost effect
 
-The anti-sniper configuration begins at a 99% DBC base fee. The creator chooses the duration, decay method and ending-fee cap. The supported duration is 1, 2, 3, 4 or 5 minutes. The decay method is linear or exponential. The ending-fee cap can be 1%, 1.5%, 2% or a custom value between 1% and 15%.
+The anti-sniper configuration begins at a 99% DBC base fee. The creator chooses the duration, decay method and ending-fee cap. The supported duration is 1, 2, 3, 4 or 5 minutes. The decay method is linear or exponential. The ending-fee cap can be 1%, 1.5%, 2%, 3%, 4%, 5% or a custom value between 1% and 5%.
 
 The pinned Meteora SDK derives the actual schedule and terminal rate. Fixed-point rounding means the actual terminal rate may differ slightly from the cap entered by the creator. The builder searches for a valid schedule whose actual rate remains at or below the creator-selected cap and is no lower than the 1% floor. The on-chain config verifier rebuilds the expected schedule and compares it to the stored configuration.
 
@@ -104,7 +104,7 @@ These choices matter to config reuse and cost. A creator-owned PoolConfig create
 
 The choice of duration, curve shape or ending fee does not by itself mean the creator must purchase extra SOL liquidity. It changes the immutable configuration values, not the FDV amount the user must deposit. A different configuration may mean another PoolConfig account and therefore another rent deposit and config transaction fee. It is not a percentage tax paid upfront equal to the selected terminal fee. The anti-sniper rate is charged only through the DBC trading-fee mechanics when applicable trades occur.
 
-The UI must not make it look as though choosing 15% means the creator immediately sends 15% of supply or 15% of SOL to WELP. It is the configured DBC fee schedule, not a launch deposit.
+The UI must not make it look as though choosing 5% means the creator immediately sends 5% of supply or 5% of SOL to WELP. It is the configured DBC fee schedule, not a launch deposit.
 
 ## 5. WELP partner-owned Mainnet configurations: exact ownership and payer
 
@@ -316,14 +316,14 @@ The creator UI currently contains the following illustrative pre-network-fee cal
 | Mint/vault account rent | ~0.015004 SOL | Creator | Combined estimate; exact accounts not itemised |
 | Config transaction network fee | Not included | Creator | Exact compiled-message fee required |
 | Pool-creation transaction network fee | Not included | Creator | Exact compiled-message fee required |
-| Optional first buy | Not included | Creator | Optional capital, not setup fee |
+| Atomic first buy | Creator-selected; current UI default 0.005 SOL | Creator | Market capital, not a setup fee; included with pool creation |
 | Metadata/IPFS service cost | Not priced in SOL here | Usually WELP operating account | Depends on provider plan and usage |
 
 The arithmetic is:
 
-0.008185 SOL + 0.010000 SOL + 0.015004 SOL = 0.033189 SOL.
+0.008185 SOL + 0.010000 SOL + 0.015004 SOL = 0.033189 SOL before the first buy and network fees. With the current 0.005 SOL default first buy, the illustrative subtotal is 0.038189 SOL before network fees.
 
-This is the current displayed estimate for a creator that needs a new PoolConfig and one new token/pool. It is before network transaction fees. It is not an exact Mainnet quote. The config rent amount is a literal estimate in the current creator transaction receipt type. The mint/vault amount is a combined display estimate. The creator transaction helper does not presently fetch and present each account rent and exact message fee as a pre-approval cost quote. That is a Mainnet launch blocker.
+This is the displayed planning estimate for a creator that needs a new PoolConfig and one new token/pool, before first-buy capital and network transaction fees. With the 0.005 SOL default initial buy, the UI subtotal is 0.038189 SOL before network fees. The rent values remain estimates, not live quotes. It is not an exact Mainnet quote. The config rent amount is a literal estimate in the current creator transaction receipt type. The mint/vault amount is a combined display estimate. The creator transaction helper does not presently fetch and present each account rent and exact message fee as a pre-approval cost quote. That is a Mainnet launch blocker.
 
 ### 11.1 What this total does include
 
@@ -331,11 +331,11 @@ It includes one illustrative creator-specific config rent amount, one gross 0.01
 
 ### 11.2 What this total does not include
 
-It does not include config transaction network fees, pool creation transaction network fees, optional priority fees, any additional account rent not represented by the 0.015004 SOL estimate, first-buy capital, optional extra liquidity, exchange or wallet-provider fees, paid metadata provider upgrades, or the creator's personal marketing and legal expenses. It must not be described as an all-in amount until those items are queried or explicitly marked not included.
+It does not include config transaction network fees, pool-creation transaction network fees, optional priority fees, any additional account rent not represented by the 0.015004 SOL estimate, any extra buy beyond the selected initial buy, optional extra liquidity, exchange or wallet-provider fees, paid metadata provider upgrades, or the creator's personal marketing and legal expenses. It must not be described as an all-in amount until those items are queried or explicitly marked not included.
 
 ### 11.3 What the creator should see
 
-The product should show separate steps because config initialization and pool creation are separate wallet approvals. Step one: new creator PoolConfig rent plus exact config transaction fee. Step two: mint/vault/pool account rent plus the 0.01 SOL launch fee plus exact pool transaction fee. Step three, if selected: optional first buy with its own exact amount and fee. The combined total across the steps should be shown, but the wallet should not be asked to approve both steps without showing the exact transaction it is signing.
+The product should show separate wallet approvals because creator PoolConfig initialization and pool creation are separate transactions. Step one: new creator PoolConfig rent plus exact config transaction fee. Step two: mint/vault/pool account rent plus the 0.01 SOL WELP pool-creation fee, the creator-selected initial buy and the exact pool transaction fee. The initial buy is bundled atomically with pool creation through `createPoolWithFirstBuy`; it is not a separate later swap. The combined review table should show the complete profile and every payment before either approval. The wallet should show the exact transaction being signed.
 
 If a matching creator-owned config is reused, Step one should display zero new config rent and zero new config transaction fee for that launch, and clearly explain that the existing config is being reused. It must still show the pool creation rent, launch fee and pool transaction fee. A creator should never be charged for a second config account that is not being created.
 
@@ -347,19 +347,21 @@ For Blitz:
 - creator PoolConfig rent estimate: 0.008185 SOL;
 - mint/vault rent estimate: 0.015004 SOL;
 - launch fee: 0.010000 SOL;
-- subtotal before transaction fees: 0.033189 SOL.
+- subtotal before network fees and excluding first-buy capital: 0.033189 SOL.
+- with the current 0.005 SOL default first buy: 0.038189 SOL before network fees.
 
 For Titan:
 - creator PoolConfig rent estimate: 0.008185 SOL;
 - mint/vault rent estimate: 0.015004 SOL;
 - launch fee: 0.010000 SOL;
-- subtotal before transaction fees: 0.033189 SOL.
+- subtotal before network fees and excluding first-buy capital: 0.033189 SOL.
+- with the current 0.005 SOL default first buy: 0.038189 SOL before network fees.
 
 Combined:
 - two creator-specific config rent estimates: 0.016370 SOL;
 - two mint/vault rent estimates: 0.030008 SOL;
 - two WELP launch fees: 0.020000 SOL;
-- total before network fees: 0.066378 SOL.
+- total before first-buy capital and network fees: 0.066378 SOL; with two 0.005 SOL default first buys, 0.076378 SOL before network fees.
 
 From the two launch fees, 0.018 SOL is allocated to WELP's partner claim balance and 0.002 SOL to Meteora. The 0.018 SOL is not a discount against the creator's 0.066378 SOL debit. It is the partner's gross fee allocation after the creator pays the gross 0.020 SOL.
 
@@ -421,9 +423,7 @@ The accounting record should have two distinct amount fields: cash required at c
 
 ## 16. Optional first buy and liquidity capital
 
-The reviewed creator pool flow does not automatically make a first buy. The UI states there is no automatic first buy. This is important because a first buy is not a rent deposit or a configuration fee. It is a separate buy transaction, with its own SOL input, trading fee, slippage and transaction network fee. It also creates market exposure: the purchased token can fall in value, become illiquid or fail to sell at the displayed spot price.
-
-A creator may decide to buy some tokens after creating a pool. That is optional. The amount should be chosen by the creator and shown as optional capital, not silently included in the launch setup price. The creator should see the exact quote, minimum output, price impact, DBC fee and transaction fee before signing. Until the swap feature is independently implemented and released, the UI must not imply that a first buy can be executed through WELP Mainnet.
+The creator launch screen now asks the creator to choose an initial buy amount (default 0.005 SOL) and submits it atomically with pool creation through Meteora's `createPoolWithFirstBuy`. The buy is market capital, not a rent deposit or a configuration fee. The SDK quote uses ExactIn, a 5% slippage bound and no referral account. The PoolConfig enables Meteora's `enableFirstSwapWithMinFee` option, so this one bundled create-pool-plus-first-buy transaction receives the minimum-fee exception instead of the 99% opening anti-sniper fee. This exception applies to the eligible first swap in that initialization transaction only. Later DBC trades follow the 99% timestamp-based decay schedule toward the creator's selected 1%–5% ending cap. The creator must review the SOL input, minimum token output, slippage, price impact and exact transaction fee before signing. This implementation remains Devnet-gated; Mainnet creator launch is not enabled by this change.
 
 WELP may also decide to provide liquidity or treasury support later. That is another separate capital decision and should have its own approval, wallet, risk policy and accounting. WELP must not fund the migration threshold simply to make a progress bar fill or create apparent demand. Users should see real reserve values from chain. WELP must not fabricate volume, buy activity or a guaranteed migration outcome.
 
@@ -492,7 +492,7 @@ Show:
 - Partner allocation: 0.009000000 SOL, accrued to a separate claim balance.
 - Meteora protocol allocation: 0.001000000 SOL.
 - Exact pool-creation transaction network fee.
-- Optional first-buy amount clearly set to zero unless creator selects it in a separate transaction.
+- Creator-selected atomic first-buy amount (current form default 0.005 SOL), with quote, minimum output, slippage and network fee disclosed.
 - Total debit for Stage B.
 - Creator wallet balance and funding gap.
 - Quote expiry, exact message identifier or preview and explicit wallet approval state.
@@ -501,7 +501,7 @@ Show:
 
 Display Stage A plus Stage B and label the result "estimated total creator funding for this launch" only after all required network quotes and account rent values have been successfully fetched. If any value is unavailable, show "not yet quoted" and stop the wallet approval flow. Do not silently substitute an old default amount.
 
-The page should also state that rent is account funding rather than a network fee, that recovery depends on account/program close rules, that the 0.01 SOL fee is non-rent and allocated 90/10, and that a first buy is optional and excluded unless separately selected.
+The page should also state that rent is account funding rather than a network fee, that recovery depends on account/program close rules, that the 0.01 SOL fee is non-rent and allocated 90/10, and that the creator-selected initial buy is separate market capital bundled into the pool-creation transaction.
 
 ## 21. Recommended WELP partner admin cost-preview layout
 
@@ -546,7 +546,7 @@ Subtotal before network fees: 0.033189 SOL.
 Partner claim allocation: 0.009000 SOL of the launch fee.  
 Meteora allocation: 0.001000 SOL of the launch fee.  
 New config and pool transaction network fees: unquoted by current creator UI.  
-Optional first buy: excluded.
+Initial buy: 0.005 SOL default (creator may change); included in the atomic pool-creation transaction.
 
 ### 22.3 One creator creates one new Titan pool
 
@@ -599,9 +599,9 @@ For every quote, store whether the value was fetched live, the RPC endpoint iden
 
 WELP's own immediate two-tier platform preparation budget is not the same as the amount an individual creator needs to launch a coin. The old planning figure for the two partner-owned Mainnet PoolConfigs is 0.0060764 SOL total, approximately 0.0030382 SOL each. That total is historical and must be re-quoted. The current Mainnet planner is designed to separate account rent from exact transaction fees, and those live values are the only values that should be approved. The partner wallet pays these costs because it creates and owns those partner PoolConfigs.
 
-The creator launch budget is separate. The creator-specific config rent estimate shown in the UI is approximately 0.008185 SOL. The combined mint/vault rent estimate shown in the UI is approximately 0.015004 SOL. The 0.01 SOL launch fee is charged for each created DBC pool. The current displayed subtotal is therefore 0.033189 SOL for one new creator-specific config and one pool, before network fees. This is a planning subtotal only; the current creator UI does not yet provide the full live Mainnet cost quote and the creator path remains gated to Devnet in the reviewed source.
+The creator launch budget is separate. The creator-specific config rent estimate shown in the UI is approximately 0.008185 SOL. The combined mint/vault rent estimate is approximately 0.015004 SOL. The 0.01 SOL WELP fee is charged once for each new DBC pool. These estimated components total 0.033189 SOL before first-buy capital and network fees. With the current 0.005 SOL default atomic first buy, the displayed planning subtotal becomes 0.038189 SOL before network fees. These are estimates only; the creator UI does not yet provide live account-by-account Mainnet rent and exact compiled-message fee quotes, and the creator path remains gated to Devnet.
 
-For a creator who launches one Blitz and one Titan with two new configs, the current displayed subtotal is approximately 0.066378 SOL before transaction fees. Of the two 0.01 SOL pool fees, 0.018 SOL accrues to WELP's partner claim balance and 0.002 SOL is allocated to Meteora. Those amounts are splits of the creator fees, not extra payments and not WELP initialization costs.
+For a creator who launches one Blitz and one Titan with two new configs and uses the 0.005 SOL default initial buy for each, the planning subtotal is approximately 0.076378 SOL before network fees. Without the two first buys, the prior rent-and-WELP-fee subtotal remains 0.066378 SOL. Of the two 0.01 SOL pool fees, 0.018 SOL accrues to WELP's partner claim balance and 0.002 SOL is allocated to Meteora. Those amounts are splits of the creator fees, not extra payments and not WELP initialization costs.
 
 WELP must not add the creator's 0.008185 SOL config estimate, 0.015004 SOL mint/vault estimate or 0.01 SOL launch fee to the partner's 0.0060764 SOL historic setup estimate. It must not add the 0.009 and 0.001 fee allocations again after the gross 0.01 SOL is counted. It must not treat FDV targets or quote-reserve thresholds as deposits. It must not state that rent is refundable unless the relevant account close flow has been proven.
 
