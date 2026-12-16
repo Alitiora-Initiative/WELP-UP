@@ -14,8 +14,10 @@ export async function GET() {
   ]);
   const ready = snapshots.filter((snapshot) => snapshot.ok);
   const isMainnet = ACTIVE_CLUSTER === 'mainnet-beta';
-  const releaseSha = process.env.NEXT_PUBLIC_WELP_RELEASE_SHA?.trim()
-    || process.env.VERCEL_GIT_COMMIT_SHA?.trim()
+  // Prefer Vercel's deployment-scoped commit SHA. A stale public build
+  // variable must never mask the commit actually serving this request.
+  const releaseSha = process.env.VERCEL_GIT_COMMIT_SHA?.trim()
+    || process.env.NEXT_PUBLIC_WELP_RELEASE_SHA?.trim()
     || null;
   const heliusConfigured = isHeliusCredentialConfigured();
   const rpcAvailable = isLaunchpadRpcConfigured();
