@@ -589,9 +589,10 @@ export function MainnetConfigApproval() {
                   {result ? (
                     <div className="wl-mainnet-complete">
                       <strong>{result.alreadyInitialized ? 'EXISTING CONFIG VERIFIED' : 'CONFIG CONFIRMED'}</strong>
-                      <span>{result.profile.totalTokenSupply.toLocaleString('en-US')} tokens · {result.profile.tokenDecimals} decimals · {result.profile.antiSniper.decayMode} · {result.profile.antiSniper.durationSeconds / 60} min · selected cap {(result.profile.antiSniper.endingFeeBps / 100).toFixed(2)}%</span>
+                      <span>{result.profile.totalTokenSupply.toLocaleString('en-US')} tokens · {result.profile.tokenDecimals} decimals · {result.profile.antiSniper.decayMode} · {result.profile.antiSniper.durationSeconds / 60} min · actual terminal fee {(result.profile.antiSniper.actualEndingFeeBps / 100).toFixed(2)}%</span>
                       <code>{result.configAddress}</code>
                       {result.signature && result.explorerUrl ? <a href={result.explorerUrl} target="_blank" rel="noreferrer">View confirmed transaction</a> : null}
+                      <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" disabled aria-disabled="true">Titan initialized</button>
                     </div>
                   ) : draft ? (
                     <div className="wl-mainnet-quote">
@@ -771,11 +772,11 @@ export function MainnetConfigApproval() {
       )}
 
       {connected && walletMatches ? (
-        <p className="wl-mainnet-message" role="status">Your wallet is connected. You can now prepare Blitz and review its separate transaction request.</p>
+        <p className="wl-mainnet-message" role="status">Your wallet is connected. Blitz is initialized; Titan is checked separately before any new setup transaction.</p>
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
-      <p className="wl-mainnet-safety">Every selected profile is an immutable PoolConfig; changing Blitz supply, decimals, duration, decay mode or ending-fee cap requires another config. Titan supply remains fixed at 1,000,000,000. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Creator token launches are available separately in Launch a token; this page initializes only the shared partner-owned profiles. Mainnet swaps, creator/partner fee claims and DAMM v2 migration remain disabled. WELP simulates first, then opens the wallet approval screen, and verifies the exact selected profile after confirmation. Rejecting the wallet request sends nothing.</p>
+      <p className="wl-mainnet-safety">Blitz is permanently closed in this UI because its partner-owned PoolConfig is already finalized. Titan supply is fixed at 1,000,000,000; Titan is discovered again immediately before preparation and its exact rent, network fee, total debit and balance are quoted before wallet approval. A submitted signature is reconciled against Solana transaction history after blockhash expiry before WELP reports an unknown outcome. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Creator token launches are separate; this page only initializes shared partner-owned profiles. Mainnet swaps, creator/partner fee claims and DAMM v2 migration remain disabled.</p>
     </section>
   );
 }
