@@ -30,7 +30,7 @@ The immediate budget summary is therefore:
 | Budget owner | Item | Planning amount | Treatment |
 |---|---|---:|---|
 | WELP partner wallet | Partner-owned Blitz PoolConfig | Confirmed 0.0030382 SOL | Paid and finalized: 0.0030282 rent + 0.0000100 network fee; do not retry |
-| WELP partner wallet | Partner-owned Titan PoolConfig | Pending live quote | No Titan account has been initialized; discover and quote its exact transaction before approval |
+| WELP partner wallet | Partner-owned Titan PoolConfig | 0.0030382 SOL paid | Finalized; exact transaction recorded; no repeat setup payment |
 | WELP partner wallet | Both partner-owned configs | 0.0060764 SOL total paid (0.0030382 SOL per tier) | Both finalized receipts recorded; no repeat setup payment |
 | Creator wallet | Creator-specific PoolConfig rent | UI estimate ~0.008185 SOL | Estimate only; live Mainnet quote required |
 | Creator wallet | Mint and vault/token-account rent | UI estimate ~0.015004 SOL | Combined estimate only; account-by-account live quote required |
@@ -139,7 +139,7 @@ One partner-owned Blitz configuration account is created for the exact Blitz pro
 
 One partner-owned Titan configuration account is created for the exact Titan profile selected by the admin planner. The payer is again WELP. The rent deposit and network fee are paid from the partner wallet. The PoolConfig has WELP as its leftover receiver and WELP as partner fee claimer. It is not a universal config for unrelated creator wallets.
 
-Titan has not yet been initialized on Mainnet. Its exact rent and network fee are therefore unknown and must be fetched for the actual Titan transaction message after a fresh on-chain discovery. Do not copy Blitz's historical 0.0030382 SOL amount into the Titan quote. Titan's fixed supply does not eliminate the ownership condition and does not guarantee that an unrelated creator can use the partner-owned account.
+Titan was finalized on Mainnet at 21:12:35 UTC on 16 December 2026 (00:12:35 EAT on 17 December). Its PoolConfig is `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. The confirmed debit is 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee), the same as Blitz. Do not obtain another Titan quote or approve another partner setup transaction.
 
 ### 5.3 Combined partner-owned two-tier setup
 
@@ -623,7 +623,7 @@ The public flow must state that a partner-owned PoolConfig and a creator-owned P
 
 No additional Blitz approval or payment is needed.
 
-### WELP partner wallet: Titan — pending
+### WELP partner wallet: Titan — finalized expense
 
 - [ ] Confirm the partner wallet address exactly matches the configured fee claimer.
 - [ ] Run a fresh on-chain discovery immediately before preparing Titan; stop if a matching config already exists.
