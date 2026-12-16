@@ -494,7 +494,7 @@ export async function prepareWelpLaunchConfig(
   const discovered = await lookup.json() as {
     state?: string;
     creator?: string;
-    configs?: Array<{ address?: string }>;
+    configs?: Array<{ address?: string; tier?: WelpLaunchTier }>;
     error?: string;
   };
   if (discovered.state !== 'verified' || discovered.creator !== creator.toBase58() || !Array.isArray(discovered.configs)) {
@@ -502,7 +502,7 @@ export async function prepareWelpLaunchConfig(
   }
 
   for (const candidate of discovered.configs) {
-    if (typeof candidate.address !== 'string') continue;
+    if (candidate.tier !== input.tier || typeof candidate.address !== 'string') continue;
     let address: PublicKey;
     try {
       address = new PublicKey(candidate.address);
