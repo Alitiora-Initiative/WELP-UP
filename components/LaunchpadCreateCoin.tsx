@@ -269,7 +269,7 @@ export function LaunchpadCreateCoin() {
               <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
               <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
               <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
-              <p>Choose the profile first. Each supply and decimal combination creates a separate immutable PoolConfig; changing either selection requires a new config. Meteora DBC supports 6–9 base decimals. Every creator launch gets a separate immutable PoolConfig for its exact supply and decimals; the creator pays about 0.008185 SOL in config rent. This is an estimate, not a fixed network quote. The actual minimum token supply is also checked by Meteora’s SDK and on-chain validation.</p>
+              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. A new creator config currently has an illustrative rent estimate of about 0.008185 SOL; this is not a live Mainnet quote. Mainnet creator launches remain disabled until the flow can quote the exact config rent and network fee before wallet approval. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
             </div>
           </section>
 
@@ -319,13 +319,13 @@ export function LaunchpadCreateCoin() {
             <section className="wl-studio-panel wl-studio-launch-panel">
               <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · DEVNET</span><h2>Create your Meteora coin</h2></div><LockKeyhole size={18} /></div>
               <div className="wl-cost-summary">
-                <div><span>Creator-funded PoolConfig rent</span><b>~0.008185 SOL</b></div>
-                <div><span>WELP creator launch fee</span><b>0.010000 SOL</b></div>
-                <div><span>WELP partner share (90%)</span><b>0.009000 SOL</b></div>
-                <div><span>Meteora protocol share (10%)</span><b>0.001000 SOL</b></div>
-                <div><span>Estimated mint / vault account rent</span><b>~0.015004 SOL</b></div>
-                <div><span>Estimated total before network fees</span><b>~0.033189 SOL</b></div>
-                <p>The config and pool are separate wallet-approved transactions. You pay creator-side launch costs from your connected wallet. There is no automatic first buy. The 0.01 SOL WELP launch fee is charged when the pool is created: 0.009 SOL accrues to the configured WELP partner fee-claimer and 0.001 SOL is allocated to Meteora. The partner share is claimed separately by the authorised WELP wallet. Final rent and network fees can vary.</p>
+                <div><span>Illustrative creator-specific PoolConfig rent</span><b>~0.008185 SOL</b></div>
+                <div><span>WELP launch fee per new pool</span><b>0.010000 SOL</b></div>
+                <div><span>Of that fee: WELP partner allocation (90%)</span><b>0.009000 SOL</b></div>
+                <div><span>Of that fee: Meteora allocation (10%)</span><b>0.001000 SOL</b></div>
+                <div><span>Illustrative combined mint / vault rent</span><b>~0.015004 SOL</b></div>
+                <div><span>Illustrative subtotal before network fees</span><b>~0.033189 SOL</b></div>
+                <p>The config and pool are separate wallet-approved transactions. These figures are estimates from the current creator screen, not a live Mainnet quote. The 0.008185 SOL config rent and 0.015004 SOL combined mint/vault rent have not yet been re-quoted account by account on Mainnet. Config-creation and pool-creation network fees are not included in the subtotal and must be quoted from each exact transaction before Mainnet approval. The 0.01 SOL WELP launch fee is charged once per new pool; its 0.009 SOL partner share and 0.001 SOL Meteora share are allocations of that same 0.01 SOL, not extra charges. The partner share accrues to a separate claim balance and must be claimed by the authorised WELP wallet. There is no automatic first buy. This launch path is currently Devnet-only; Mainnet remains disabled.</p>
               </div>
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect a Solana Devnet wallet</strong><span>No seed phrase or private key is requested by WELP. Your wallet shows and approves each transaction.</span></div></div> : (
                 <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Transactions are currently limited to Solana Devnet. Mainnet stays off until the separate Mainnet release milestone.</span></div></div>
