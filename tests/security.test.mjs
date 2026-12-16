@@ -62,5 +62,9 @@ test('active API routes remain server-read-only except creator metadata publicat
   assert.match(portfolio, /getProgramAccounts|getTokenAccountsByOwner/);
   assert.match(status, /mainnetEnabled: false/);
   assert.match(upload, /sign-image|complete/);
+  assert.match(upload, /isSameOrigin\(request\)/);
+  assert.match(upload, /checkRateLimit\(request\)/);
+  assert.match(upload, /MAX_REQUEST_BODY_BYTES/);
+  assert.match(upload, /Retry-After/);
   assert.doesNotMatch(pools + detail + portfolio + status + upload, /Keypair\.fromSecretKey|PARTNER_PRIVATE_KEY/);
 });
