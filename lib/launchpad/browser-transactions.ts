@@ -195,8 +195,9 @@ function assertCreatorWallet(session: WelpWalletSession): PublicKey {
   if (session.chain !== activeChain()) {
     throw new Error('Connect a wallet on ' + (ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet') + ' before preparing this launch.');
   }
-  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
-  if (!capability.supported) throw new Error(capability.reason);
+  // Quoting and read-only config discovery do not require wallet signing
+  // support. Signing capability is checked immediately before the actual
+  // wallet request in submitPreparedTransaction().
   try {
     return new PublicKey(session.account.address);
   } catch {
