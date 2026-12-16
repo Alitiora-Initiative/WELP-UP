@@ -9,7 +9,6 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import BN from 'bn.js';
 import {
-  BaseFeeMode,
   CollectFeeMode,
   deriveDbcPoolAddress,
   DynamicBondingCurveClient,
@@ -47,12 +46,13 @@ import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import { METEORA_DBC_PROGRAM_ID } from '../src/config/launchpad.ts';
 
 const LAMPORTS_PER_SOL = 1_000_000_000n;
-const MINIMUM_FUNDING_LAMPORTS = 50_000_000n;
+const MINIMUM_FUNDING_LAMPORTS = 120_000_000n; // 0.12 Devnet SOL for two independently exercised tiers
 const FUNDING_TIMEOUT_MS = 10 * 60 * 1000;
 const FUNDING_POLL_MS = 5_000;
 const FIRST_BUY_LAMPORTS = 5_000_000n;
 const FOLLOW_UP_BUY_LAMPORTS = 5_000_000n;
 const SLIPPAGE_BPS = 500;
+const E2E_ANTI_SNIPER = Object.freeze({ durationSeconds: 180, decayMode: 'exponential' as const, endingFeeBps: 500 });
 const CONFIG_PATH = new URL('../src/config/launchpad.ts', import.meta.url);
 const MAINNET_PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
@@ -215,68 +215,51 @@ type Stage1PoolConfig = NonNullable<
 const POOL_CONFIG_ACCOUNT_DISCRIMINATOR = Buffer.from(METEORA_DBC_POOL_CONFIG_DISCRIMINATOR);
 
 function assertWelpPoolConfig(config: Stage1PoolConfig, feeClaimer: PublicKey, tier: 'blitz' | 'titan'): void {
-  const expected = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
+  const built = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6, antiSniper: E2E_ANTI_SNIPER });
+  const expected = built.config;
   const expectedTokenSupply = expected.tokenSupply;
-  if (!expectedTokenSupply) throw new Error('Meteora SDK builder did not return token supply parameters.');
+  if (!expectedTokenSupply) throw new Error('Meteora SDK builder did not return token-supply parameters.');
   if (!config.feeClaimer.equals(feeClaimer)) throw new Error('The on-chain PoolConfig fee claimer is not the persistent Devnet test signer.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The on-chain PoolConfig quote mint is not native SOL/WSOL.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The on-chain PoolConfig is not configured for DAMM v2.');
   if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The on-chain PoolConfig does not select the 1.00% DAMM v2 fee tier.');
   if (config.migrationFeePercentage !== 0 || config.creatorMigrationFeePercentage !== 0) throw new Error('The on-chain DBC migration fee percentages must both be zero.');
-  if (config.poolFees.baseFee.baseFeeMode !== BaseFeeMode.FeeSchedulerExponential) throw new Error('The on-chain fee scheduler is not exponential.');
-  if (config.poolFees.baseFee.firstFactor !== 120) throw new Error('The on-chain fee scheduler does not have 120 one-slot periods.');
-  if (config.poolFees.baseFee.secondFactor.toString() !== '1') throw new Error('The on-chain fee scheduler period frequency is not one slot.');
-  if (config.poolFees.baseFee.thirdFactor.toString() !== expected.poolFees.baseFee.thirdFactor.toString()) throw new Error('The on-chain fee scheduler reduction factor does not match the Meteora SDK output.');
-  // PoolConfig stores DynamicFeeConfig as an inline struct even when disabled.
-  // The on-chain initialized byte (0 = disabled, 1 = enabled) is the source of truth.
+  const actualFee = config.poolFees.baseFee;
+  const expectedFee = expected.poolFees.baseFee;
+  if (
+    actualFee.baseFeeMode !== expectedFee.baseFeeMode
+    || actualFee.firstFactor !== expectedFee.firstFactor
+    || actualFee.secondFactor.toString() !== expectedFee.secondFactor.toString()
+    || actualFee.thirdFactor.toString() !== expectedFee.thirdFactor.toString()
+    || actualFee.cliffFeeNumerator.toString() !== expectedFee.cliffFeeNumerator.toString()
+    || config.activationType !== expected.activationType
+  ) throw new Error('The on-chain 99% timestamp anti-sniper schedule does not match the revised Meteora SDK profile.');
+  if (built.antiSniper.actualEndingFeeBps < 100 || built.antiSniper.actualEndingFeeBps > 500) {
+    throw new Error('The SDK-derived anti-sniper ending fee must be between 1% and the selected 5% maximum.');
+  }
   const dynamicFee = config.poolFees.dynamicFee;
-  if (!dynamicFee || dynamicFee.initialized !== 0) {
-    throw new Error('A separate volatility fee is enabled or its on-chain state is missing; expected dynamicFee.initialized to be 0.');
-  }
+  if (!dynamicFee || dynamicFee.initialized !== 0) throw new Error('A separate volatility fee is enabled or its on-chain state is missing.');
   if (config.poolCreationFee.toString() !== '10000000') throw new Error('The WELP on-chain pool creation fee is not exactly 0.01 SOL.');
-  if (config.enableFirstSwapWithMinFee !== 1) throw new Error('The WELP config must enable the minimum-fee exception for its atomic first buy.');
+  if (config.enableFirstSwapWithMinFee !== 1) throw new Error('The WELP config must enable Meteora minimum-fee treatment for the atomic first buy.');
   if (config.migrationQuoteThreshold.toString() !== expected.migrationQuoteThreshold.toString()) throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold does not match the exact Meteora SDK result.');
-  if (config.tokenDecimal !== 6
-    || config.preMigrationTokenSupply.toString() !== '1000000000000000'
-    || config.postMigrationTokenSupply.toString() !== '1000000000000000') {
-    throw new Error('The verified WELP Devnet tier config must be fixed at one billion SPL tokens and six decimals.');
-  }
+  if (config.tokenDecimal !== 6 || config.preMigrationTokenSupply.toString() !== '1000000000000000'
+    || config.postMigrationTokenSupply.toString() !== '1000000000000000') throw new Error('The verified WELP Devnet tier config must be fixed at one billion SPL tokens and six decimals.');
   if (!config.migrationBaseThreshold || config.migrationBaseThreshold.isZero()
-    || config.migrationBaseThreshold.gte(config.preMigrationTokenSupply)) {
-    throw new Error('The SDK-derived base-token migration threshold must be positive and smaller than the configured supply.');
-  }
-  const expectedMigrationSqrtPrice = getMigrationThresholdPrice(
-    expected.migrationQuoteThreshold,
-    expected.sqrtStartPrice,
-    expected.curve,
-  );
-  const expectedMigrationBaseThreshold = getMigrationBaseToken(
-    expected.migrationQuoteThreshold,
-    expectedMigrationSqrtPrice,
-    expected.migrationOption,
-    expected.migratedPoolFee.collectFeeMode,
-  );
-  if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expectedMigrationSqrtPrice)) {
-    throw new Error('The on-chain start and migration prices do not match the tier Meteora SDK output.');
-  }
-  if (!config.migrationBaseThreshold.eq(expectedMigrationBaseThreshold)) {
-    throw new Error('The on-chain base-token migration threshold does not match the tier Meteora SDK calculation.');
-  }
+    || config.migrationBaseThreshold.gte(config.preMigrationTokenSupply)) throw new Error('The SDK-derived base-token migration threshold must be positive and smaller than the configured supply.');
+  const expectedMigrationSqrtPrice = getMigrationThresholdPrice(expected.migrationQuoteThreshold, expected.sqrtStartPrice, expected.curve);
+  const expectedMigrationBaseThreshold = getMigrationBaseToken(expected.migrationQuoteThreshold, expectedMigrationSqrtPrice, expected.migrationOption, expected.migratedPoolFee.collectFeeMode);
+  if (!config.sqrtStartPrice.eq(expected.sqrtStartPrice) || !config.migrationSqrtPrice.eq(expectedMigrationSqrtPrice)) throw new Error('The on-chain start and migration prices do not match the tier Meteora SDK output.');
+  if (!config.migrationBaseThreshold.eq(expectedMigrationBaseThreshold)) throw new Error('The on-chain base-token migration threshold does not match the tier Meteora SDK calculation.');
   if (!config.preMigrationTokenSupply.eq(expectedTokenSupply.preMigrationTokenSupply)
     || !config.postMigrationTokenSupply.eq(expectedTokenSupply.postMigrationTokenSupply)
-    || config.tokenDecimal !== expected.tokenDecimal) {
-    throw new Error('The on-chain raw supply and decimals do not match the tier Meteora SDK output.');
-  }
+    || config.tokenDecimal !== expected.tokenDecimal) throw new Error('The on-chain raw supply and decimals do not match the tier Meteora SDK output.');
   const expectedCurve = expected.curve.filter((point) => !point.liquidity.isZero());
   const actualCurve = config.curve.filter((point) => !point.liquidity.isZero());
   if (actualCurve.length !== expectedCurve.length || actualCurve.some((point, index) =>
-    !point.sqrtPrice.eq(expectedCurve[index].sqrtPrice) || !point.liquidity.eq(expectedCurve[index].liquidity))) {
-    throw new Error('The on-chain curve liquidity points do not exactly match the tier Meteora SDK output.');
-  }
+    !point.sqrtPrice.eq(expectedCurve[index].sqrtPrice) || !point.liquidity.eq(expectedCurve[index].liquidity))) throw new Error('The on-chain curve liquidity points do not exactly match the tier Meteora SDK output.');
   if (config.creatorTradingFeePercentage !== 50) throw new Error('The on-chain creator/partner QuoteToken fee split is not 50/50.');
   if (config.collectFeeMode !== CollectFeeMode.QuoteToken) throw new Error('The on-chain fee collection mode is not QuoteToken.');
 }
-
 async function findRecentVerifiedDbcConfig(
   connection: Connection,
   payer: Keypair,
@@ -332,21 +315,27 @@ async function findRecentVerifiedDbcConfig(
       if (!config) {
         throw new Error('A recent DBC PoolConfig account was found but the SDK could not decode it; refusing to create a duplicate.');
       }
-          const expectedThreshold = buildWelpCurveConfig({ tier }).config.migrationQuoteThreshold.toString();
+          const expectedProfile = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6, antiSniper: E2E_ANTI_SNIPER }).config;
+      const expectedThreshold = expectedProfile.migrationQuoteThreshold.toString();
       const observedThreshold = config.migrationQuoteThreshold.toString();
-      const legacyFeeOptionAllowed = observedThreshold === '35000000000'
-        && config.migrationFeeOption === MigrationFeeOption.FixedBps200;
-      const currentFeeOptionAllowed = config.migrationFeeOption === MigrationFeeOption.FixedBps100;
       const isKnownWelpConfig = config.feeClaimer.equals(payer.publicKey)
         && config.quoteMint.equals(NATIVE_MINT)
         && config.migrationOption === MigrationOption.MET_DAMM_V2
-        && (currentFeeOptionAllowed || legacyFeeOptionAllowed)
+        && config.migrationFeeOption === MigrationFeeOption.FixedBps100
         && config.poolCreationFee.toString() === '10000000'
         && config.creatorTradingFeePercentage === 50
-        && config.collectFeeMode === CollectFeeMode.QuoteToken
-        && ['14617236932', '30995538807', '35000000000'].includes(observedThreshold);
-      if (isKnownWelpConfig && config.migrationQuoteThreshold.toString() !== expectedThreshold) {
-        process.stdout.write('Skipping a previously verified but different WELP tier config: ' + address + '\\n');
+        && config.collectFeeMode === CollectFeeMode.QuoteToken;
+      if (!isKnownWelpConfig || observedThreshold !== expectedThreshold) continue;
+      const expectedFee = expectedProfile.poolFees.baseFee;
+      const matchesRevisedProfile = config.enableFirstSwapWithMinFee === 1
+        && config.activationType === expectedProfile.activationType
+        && config.poolFees.baseFee.baseFeeMode === expectedFee.baseFeeMode
+        && config.poolFees.baseFee.firstFactor === expectedFee.firstFactor
+        && config.poolFees.baseFee.secondFactor.toString() === expectedFee.secondFactor.toString()
+        && config.poolFees.baseFee.thirdFactor.toString() === expectedFee.thirdFactor.toString()
+        && config.poolFees.baseFee.cliffFeeNumerator.toString() === expectedFee.cliffFeeNumerator.toString();
+      if (!matchesRevisedProfile) {
+        process.stdout.write('Skipping an older immutable WELP ' + tier.toUpperCase() + ' config; it does not match the revised 5% cap / minimum-fee first-buy profile: ' + address + '\\n');
         continue;
       }
       assertWelpPoolConfig(config, payer.publicKey, tier);
@@ -368,19 +357,23 @@ async function createOrRecoverDbcConfig(
   reused: boolean;
   feeSplit: { partnerLamports: string; meteoraLamports: string };
 }> {
-  const built = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 });
+  const built = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6, antiSniper: E2E_ANTI_SNIPER });
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
 
   if (configuredAddress) {
     const config = await client.state.getPoolConfig(new PublicKey(configuredAddress));
-    if (!config) throw new Error('DEVNET_DBC_CONFIG is set, but its on-chain PoolConfig account could not be read; refusing to replace it.');
-    assertWelpPoolConfig(config, payer.publicKey, tier);
-    return {
-      address: configuredAddress,
-      signature: null,
-      reused: true,
-      feeSplit: built.poolCreationFeeSplit,
-    };
+    if (!config) throw new Error('DEVNET_' + tier.toUpperCase() + '_DBC_CONFIG is set, but its on-chain account could not be read; refusing to overwrite an unreadable account.');
+    try {
+      assertWelpPoolConfig(config, payer.publicKey, tier);
+      return {
+        address: configuredAddress,
+        signature: null,
+        reused: true,
+        feeSplit: built.poolCreationFeeSplit,
+      };
+    } catch {
+      process.stdout.write('The configured ' + tier.toUpperCase() + ' Devnet PoolConfig is an older immutable profile and will not be reused for the revised tests.\\n');
+    }
   }
 
   const recovered = await findRecentVerifiedDbcConfig(connection, payer, client, tier);
@@ -790,7 +783,7 @@ async function verifyPoolMathAndMigrationBuilder(params: {
   }
   const onChainConfig = await client.state.getPoolConfig(new PublicKey(configAddress));
   if (!onChainConfig) throw new Error('The exact on-chain ' + tier.toUpperCase() + ' PoolConfig could not be read during migration-threshold verification.');
-  const sdkConfig = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6 }).config;
+  const sdkConfig = buildWelpCurveConfig({ tier, totalTokenSupply: 1_000_000_000, tokenDecimals: 6, antiSniper: E2E_ANTI_SNIPER }).config;
   if (onChainConfig.migrationQuoteThreshold.toString() !== sdkConfig.migrationQuoteThreshold.toString()) {
     throw new Error('The on-chain ' + tier.toUpperCase() + ' quote-reserve threshold differs from the Meteora SDK builder output.');
   }
@@ -1024,7 +1017,8 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Atomic first buy (0.005 Devnet SOL):** [' + result.firstBuySignature + '](' + explorerTx(result.firstBuySignature) + ')',
     '- **Follow-up swap2 buy (0.005 Devnet SOL):** [' + result.buySignature + '](' + explorerTx(result.buySignature) + ')',
     '- **Sell:** [' + result.sellSignature + '](' + explorerTx(result.sellSignature) + ')',
-    '- **Blitz partner and creator fee claims:** already confirmed in the prior passed Devnet certification; not repeated in this Titan-only run.',
+    '- **Blitz partner fee claim:** [' + result.partnerClaimSignature + '](' + explorerTx(result.partnerClaimSignature) + '); net SOL increase ' + solString(BigInt(result.partnerClaimIncreaseLamports)) + ' SOL',
+    '- **Blitz creator fee claim:** [' + result.creatorClaimSignature + '](' + explorerTx(result.creatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.creatorClaimIncreaseLamports)) + ' SOL',
     '- **Titan atomic first buy:** [' + result.titanFirstBuySignature + '](' + explorerTx(result.titanFirstBuySignature) + ')',
     '- **Titan follow-up buy:** [' + result.titanBuySignature + '](' + explorerTx(result.titanBuySignature) + ')',
     '- **Titan sell:** [' + result.titanSellSignature + '](' + explorerTx(result.titanSellSignature) + ')',
@@ -1032,7 +1026,7 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     '- **Titan creator fee claim:** [' + result.titanCreatorClaimSignature + '](' + explorerTx(result.titanCreatorClaimSignature) + '); net SOL increase ' + solString(BigInt(result.titanCreatorClaimIncreaseLamports)) + ' SOL',
     '- **Pool-creation fee target:** 0.01 SOL (0.009 SOL partner / 0.001 SOL Meteora allocation basis)',
     '- **QuoteToken trading-fee allocation:** 50% creator / 50% partner',
-    '- **Fee schedule:** 20% starting fee, 120 one-slot periods, SDK-derived reduction factor 246 (100 bps at period 120)',
+    '- **Anti-sniper schedule:** 99% opening fee; 3-minute exponential timestamp decay; 5% selected maximum ending-fee cap; Meteora minimum-fee exception applies only to the atomic create-and-first-buy transaction.',
     '- **Graduation quote-reserve threshold:** 14.617236932 SOL (Blitz: 18 SOL initial FDV to 35 SOL migration FDV)',
     '- **Live spot price:** ' + migration.priceSol + ' SOL',
     '- **Total-supply FDV calculation:** ' + migration.marketCapSol + ' SOL',
@@ -1083,50 +1077,12 @@ async function main(): Promise<void> {
     const titanConfig = await createOrRecoverDbcConfig(connection, payer, configuredTitanAddress, 'titan');
     await saveVerifiedDevnetConfig(titanConfig.address, 'titan');
 
-    // Blitz already has a passed, public Devnet certification. Reuse that
-    // exact record and re-check its live read state; do not create another
-    // Blitz pool, buy, sell or claim fees in this Titan-only run.
-    const archive = JSON.parse(await readFile(new URL('../public/launchpad/devnet-certifications.json', import.meta.url), 'utf8')) as {
-      schemaVersion: number;
-      certifications: Array<{
-        status: string;
-        network: string;
-        poolConfigAddress: string;
-        token?: { mint?: string };
-        poolAddress?: string;
-        transactions?: {
-          createPoolAndFirstBuy?: string;
-          followUpBuy?: string;
-          sell?: string;
-          partnerFeeClaim?: string;
-          creatorFeeClaim?: string;
-        };
-        migrationSubmitted?: boolean;
-      }>;
-    };
-    if (archive.schemaVersion !== 1 || !Array.isArray(archive.certifications)) {
-      throw new Error('The existing Devnet certification archive is invalid; refusing to repeat the Blitz test.');
-    }
-    const blitzRecord = archive.certifications.find((record) =>
-      record.status === 'passed' &&
-      record.network === 'devnet' &&
-      record.poolConfigAddress === config.address &&
-      record.migrationSubmitted === false &&
-      Boolean(record.token?.mint && record.poolAddress && record.transactions?.createPoolAndFirstBuy &&
-        record.transactions?.followUpBuy && record.transactions?.sell &&
-        record.transactions?.partnerFeeClaim && record.transactions?.creatorFeeClaim)
-    );
-    if (!blitzRecord?.token?.mint || !blitzRecord.poolAddress || !blitzRecord.transactions) {
-      throw new Error('A prior passed Blitz Devnet certification matching the current Blitz PoolConfig was not found. Refusing to spend Devnet SOL on a second Blitz run.');
-    }
-
-    const blitzPoolAddress = new PublicKey(blitzRecord.poolAddress);
-    const blitzMintAddress = new PublicKey(blitzRecord.token.mint);
-    const blitzMigration = await verifyPoolMathAndMigrationBuilder({
+    // Re-run both tiers against the revised immutable profile. The prior
+    // archived configs are historical evidence and may not have the new fee flag.
+    const blitz = await runTierLifecycle({
       connection,
       payer,
       configAddress: config.address,
-      poolAddress: blitzPoolAddress,
       tier: 'blitz',
     });
     const titan = await runTierLifecycle({
@@ -1144,20 +1100,20 @@ async function main(): Promise<void> {
       titanConfigAddress: titanConfig.address,
       titanConfigSignature: titanConfig.signature,
       titanConfigReused: titanConfig.reused,
-      mint: blitzMintAddress.toBase58(),
-      pool: blitzPoolAddress.toBase58(),
-      firstBuySignature: blitzRecord.transactions.createPoolAndFirstBuy,
-      buySignature: blitzRecord.transactions.followUpBuy,
-      sellSignature: blitzRecord.transactions.sell,
-      partnerClaimSignature: blitzRecord.transactions.partnerFeeClaim,
-      creatorClaimSignature: blitzRecord.transactions.creatorFeeClaim,
-      partnerClaimIncreaseLamports: '0',
-      creatorClaimIncreaseLamports: '0',
-      marketCapSol: blitzMigration.marketCapSol,
-      progressBps: blitzMigration.progressBps,
-      priceSol: blitzMigration.priceSol,
-      quoteReserveSol: blitzMigration.quoteReserveSol,
-      migration: blitzMigration,
+      mint: blitz.pool.mint.toBase58(),
+      pool: blitz.pool.pool.toBase58(),
+      firstBuySignature: blitz.pool.signature,
+      buySignature: blitz.buySignature,
+      sellSignature: blitz.sellSignature,
+      partnerClaimSignature: blitz.partnerClaim.signature,
+      creatorClaimSignature: blitz.creatorClaim.signature,
+      partnerClaimIncreaseLamports: blitz.partnerClaim.increaseLamports,
+      creatorClaimIncreaseLamports: blitz.creatorClaim.increaseLamports,
+      marketCapSol: blitz.migration.marketCapSol,
+      progressBps: blitz.migration.progressBps,
+      priceSol: blitz.migration.priceSol,
+      quoteReserveSol: blitz.migration.quoteReserveSol,
+      migration: blitz.migration,
       titanMint: titan.pool.mint.toBase58(),
       titanPool: titan.pool.pool.toBase58(),
       titanFirstBuySignature: titan.pool.signature,
