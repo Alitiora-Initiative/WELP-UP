@@ -18,11 +18,12 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /live wallet and RPC are pinned to Solana Mainnet/i);
-  assert.match(readme, /Token creation, trading-pool creation, swaps, and fee claims remain disabled/i);
+  assert.match(readme, /Creator-owned PoolConfig setup and atomic token-pool creation with a first buy are enabled on Mainnet/i);
+  assert.match(readme, /Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /historical Devnet DBC buy\/sell and fee-claim receipts as test evidence/);
-  assert.match(limits, /Mainnet token creation, trading-pool creation, swaps or creator\/partner fee claims/);
+  assert.match(limits, /Mainnet DBC swaps, creator\/partner trading-fee claims and DAMM v2 migration/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
   assert.match(releaseGates, /Completed revised Devnet lifecycle/);
@@ -36,7 +37,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(productAudit, /45\.612775739 SOL/);
   assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(launchTiers, /live application is Mainnet-only for wallet connection and shared PoolConfig initialization/i);
+  assert.match(launchTiers, /creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled/i);
   assert.match(launchTiers, /Mainnet PoolConfigs are initialized and decoded/);
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
