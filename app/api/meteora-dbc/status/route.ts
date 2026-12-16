@@ -54,6 +54,8 @@ export async function GET() {
     mode: 'Verified Blitz/Titan and creator config discovery',
     updatedAt: new Date().toISOString(),
     tiers,
+    blitz: primaryBlitz,
+    titan: primaryTitan,
     ...primaryBlitz,
     launchTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
