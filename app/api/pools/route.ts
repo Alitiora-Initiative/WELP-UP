@@ -446,7 +446,21 @@ export async function GET() {
         reductionFactor: primaryBlitz.config.baseFee.reductionFactor.toString(),
         cliffFeeNumerator: primaryBlitz.config.baseFee.cliffFeeNumerator.toString(),
         periods: primaryBlitz.config.baseFee.numberOfPeriods,
+        activationType: primaryBlitz.config.activationType === 1 ? 'timestamp' : 'slot',
+        periodFrequency: primaryBlitz.config.baseFee.periodFrequency.toString(),
+        periodFrequencySeconds: primaryBlitz.config.activationType === 1
+          ? primaryBlitz.config.baseFee.periodFrequency.toString()
+          : null,
+        // Retain the old field name for API compatibility; do not interpret it
+        // as slots when activationType is timestamp.
         periodFrequencySlots: primaryBlitz.config.baseFee.periodFrequency.toString(),
+        endingFeeBps: calculateFeeSchedulerEndingBaseFeeBps(
+          Number(primaryBlitz.config.baseFee.cliffFeeNumerator),
+          primaryBlitz.config.baseFee.numberOfPeriods,
+          Number(primaryBlitz.config.baseFee.periodFrequency),
+          Number(primaryBlitz.config.baseFee.reductionFactor),
+          primaryBlitz.config.baseFee.mode,
+        ),
       } : null,
       tiers: (['blitz', 'titan'] as const).flatMap((tier) => {
         const snapshot = readySnapshots.find((item) => item.tier === tier);
