@@ -51,6 +51,8 @@ export type MeteoraSignTransactionFeature = {
 export type MeteoraWallet = {
   chains: readonly string[];
   features: Record<string, unknown>;
+  /** Original Wallet Standard account, resolved from Kit's UI account wrapper. */
+  standardAccount?: MeteoraWalletAccount;
   /** Account features WELP could not resolve through Wallet Standard. */
   featureResolutionErrors?: readonly string[];
 };
@@ -86,8 +88,9 @@ const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
  * the feature implementations themselves must be resolved from the account
  * handle using Wallet Standard's getWalletAccountFeature().
  *
- * Keep the original account handle: Wallet Standard uses it to look up the
- * owning wallet and its account-scoped feature implementation.
+ * Resolve and keep the original wallet-standard account separately: the UI
+ * account wrapper is suitable for feature lookup, but must not be passed to
+ * the wallet's signing method.
  */
 export function createMeteoraWalletSession(
   wallet: { chains: readonly string[] },
@@ -239,6 +242,9 @@ export function getMeteoraWalletCapability(
   }
   if (!wallet.chains.includes(chain) || (account.chains && !account.chains.includes(chain))) {
     return { ...base, supported: false, reason: `The connected wallet account does not support ${chain}.` };
+  }
+  if (!wallet.standardAccount || wallet.standardAccount.address !== account.address) {
+    return { ...base, supported: false, reason: 'WELP could not map the connected UI account to its original Wallet Standard account. Reconnect the wallet before signing.' };
   }
 
   const feature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
