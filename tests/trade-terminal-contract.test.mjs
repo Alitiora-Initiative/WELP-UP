@@ -11,6 +11,10 @@ test('the trading desk lists only pools returned by the verified WELP directory 
   assert.match(trade, /feed\?\.new/);
   assert.match(trade, /feed\?\.graduating/);
   assert.match(trade, /feed\?\.graduated/);
+  assert.match(trade, /fetch\('\/api\/pools\/' \+ encodeURIComponent\(selectedMint\)/);
+  assert.match(trade, /MiniCandleChart candles=\{selectedDetail\?\.candles \?\? \[\]\}/);
+  assert.match(trade, /selectedDetail\?\.recentTrades/);
+  assert.match(trade, /No parsed on-chain swaps yet/);
   assert.match(trade, /pool\.baseMint && pool\.poolAddress && pool\.configAddress/);
   assert.match(poolApi, /discoverWelpLaunchpadConfigs/);
   assert.match(poolApi, /launchTransactionsEnabled: false/);
