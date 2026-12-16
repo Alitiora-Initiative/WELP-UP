@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Keypair, PublicKey } from '@solana/web3.js';
+import { Keypair } from '@solana/web3.js';
 import { validateMainnetConfigRpcRequest } from '../lib/server/mainnet-config-rpc-policy.ts';
 
-const PARTNER = 'Dj3VK3nM2R7n6wWJ7HLZ8SzbjzX3fC3d9A3zj9QfNxRscr';
+const PARTNER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 const DBC_PROGRAM = 'dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN';
 
 function validate(method, params) {
