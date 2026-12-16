@@ -3,10 +3,23 @@
 **Review date:** 16 December 2026 (production follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Production commit verified:** `09764101e6a9d5c2a13cd5a8603c683319b2da77` (`dpl_5L8R6HX17ZUSXuyF78sQKn7PqskV`, READY)  
-**Previous hardening:** PR #105 was merged and reached Production. This follow-up audit is being prepared on `audit/web3-relay-and-launch-safety-20261216`; it is not yet merged or deployed.
+**Last observed Production commit:** `8b84ddf7104fe092ceed08b26719147572de58c3` (`dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX`, READY)  
+**Current source:** main includes the completed Blitz receipt/UI, historical signature recovery, dynamic tier status and fail-closed Titan candidate discovery. The latest merge CI passed; the source changes after the last Production deployment still require the protected manual release.
 
-## Executive result
+## Current follow-up status — 16 December 2026
+
+This section supersedes any older status below that says Blitz is absent, that the Admin transaction still has the earlier -32001 signature-verification failure, or that Titan can be prepared without a fresh candidate check.
+
+- **Blitz is initialized and finalized.** PoolConfig: HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs. Transaction: CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm. Finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee). Do not initialize Blitz again.
+- **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
+- **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
+- **Titan is not yet initialized.** Current main re-discovers partner-owned configs immediately before preparing Titan, retains recognizable candidates even when a second RPC read fails, and blocks creation when an existing candidate cannot be fully verified. A failed or unavailable discovery must not be overridden or bypassed.
+- The last observed Production build is still behind current main. The new Blitz receipt UI and candidate-aware Titan guard become live only after the protected manual Production workflow deploys the reviewed main commit.
+- Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
+
+The detailed findings below preserve the original pre-Blitz audit snapshot and its original release observations. Read them as historical evidence, not as a statement of the current Production or main status.
+
+## Historical executive result (original pre-Blitz audit snapshot)
 
 The production source has a strict Mainnet partner Admin relay for one Meteora `create_config2` instruction and a separate creator-owned launch path. Creator launches are enabled in code and include live cost quotes, simulation, explicit wallet approval and post-confirmation read-back. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
@@ -28,7 +41,7 @@ Reviewed source areas include:
 
 Production evidence was taken from Vercel's project/deployment metadata and the operator-provided production PowerShell probe. A full browser crawl and a direct Mainnet on-chain account inspection were not available in this review environment; those items are explicitly not marked as passed.
 
-## Findings
+## Historical findings at the original audit snapshot
 
 ### Resolved in Production — The Admin RPC relay is restricted to one config-creation instruction
 
@@ -129,17 +142,18 @@ The following are future release gates, not passed controls:
 - real Trust Wallet, Phantom, Solflare, MetaMask and Backpack device tests;
 - transaction signature reconciliation, retry controls and monitoring.
 
-## What is still not verified
+## What is still not verified at the current source snapshot
 
-- The strict create_config2-only RPC validator is not yet on the observed Production deployment.
-- No Blitz or Titan Mainnet PoolConfig was created or read back during this audit.
-- No wallet transaction was signed, broadcast or funded by this review.
-- Real Trust Wallet iOS/Android handoff and signing were not physically exercised.
-- The actual DAMM v2 position/escrow balances and 50/50 permanent-lock terms have not been verified on Mainnet. The 50/50 figures remain configuration targets until chain state proves them.
-- Meteora's deployed on-chain programs were not independently audited.
+- Titan's shared partner-owned Mainnet PoolConfig has not been initialized. It must be discovered, simulated, quoted and approved separately from Blitz.
+- A successful real-device creator Mainnet launch has not yet been recorded, even though creator-owned config and atomic pool-plus-first-buy launch code is enabled.
+- A full real-device Trust Wallet test of the Titan approval path is still outstanding. Blitz's partner transaction did succeed and is finalized; do not ask the partner to sign it again.
+- DAMM v2 position NFTs, escrow accounts, balances and permanent-lock conditions have not been independently decoded and verified on Mainnet.
+- Meteora's deployed on-chain programs have not been independently audited. This repository review is not a formal smart-contract audit or penetration test.
 
 ## Release decision
 
-**Mainnet PoolConfig initialization: BLOCKED until the strict RPC allowlist is deployed and verified.**
+**Blitz partner initialization: COMPLETE and read back.** Its Admin setup control must remain disabled, and no second Blitz transaction should be prepared.
 
-After the hardened deployment, verify the deployed commit SHA and `/api/status`, then exercise same-origin `getGenesisHash`, the exact partner-filtered PoolConfig query, rent/fee quote and simulation. Confirm that the relay rejects arbitrary DBC instructions, extra instructions, changed accounts and unsafe send options. The Blitz wallet transaction is already finalized and read back; do not ask the partner to sign it again. Titan is a separate config and requires a separate discovery, live quote and wallet approval.
+**Titan partner initialization: PENDING.** Use only the latest candidate-aware source after the protected Production workflow publishes it. Fresh partner-filtered discovery must run immediately before the quote. A recognized Titan candidate that is unsupported or unreadable must block initialization rather than trigger a duplicate account creation. Review the exact rent, fee, total debit, balance, instruction list and destination before the user's separate wallet approval.
+
+The confirmed Blitz transaction and its account read-back demonstrate the partner PoolConfig path works for that transaction. They do not prove Titan is initialized, do not prove the creator launch path end-to-end, and do not enable swaps, fee claims or DAMM v2 migration.
