@@ -17,13 +17,14 @@ The existing Vercel project remains connected for historical deployment records 
 WELP-UP uses a **bundle first, deploy later** release policy.
 
 1. All work is committed to a feature/release branch and reviewed in GitHub pull requests.
-2. Vercel's configured Ignored Build Step returns exit code 0 for every Git-triggered deployment. This skips both Pull Request Preview builds and Production builds from Git merges.
+2. `vercel.json` sets `git.deploymentEnabled: false`, which disables automatic Git deployments for all branches. The Ignored Build Step also returns exit code 0 as a second defence if an event reaches the build stage.
 3. GitHub Actions remains responsible for lint, type checking, regression tests, dependency audit, secret scanning and Next.js build validation.
-4. A GitHub merge is a source-code merge only. It is not permission to deploy.
+4. A GitHub merge is a source-code merge only. It is not permission to deploy. GitHub Git triggers are disabled; only a later manually initiated CLI release can be considered.
 5. A manual Vercel deployment may be considered only when the user explicitly declares the bundle ready, the production quota is available, and the release checklist passes.
 6. Never trigger repeated Vercel deployments to test a daily quota. Do not upgrade the plan solely to test a route.
 7. If the ignore command cannot read Git metadata or the diff is empty, it still skips Git deployment. This project deliberately fails closed against accidental deployments.
 8. Do not add Vercel tokens to source, PR bodies or untrusted workflows.
+9. On the current Hobby team, the Vercel API rejected project-level deployment-source policy with `pro_plan_required`; do not upgrade just for this. The committed `git.deploymentEnabled: false` file policy is the available automatic-Git safeguard.
 
 **Important:** the ignore command controls Git-connected deployments. A later manual CLI/API deployment is a separate operator action and must not be run automatically by CI, scripts or an assistant without the user's explicit release instruction.
 
