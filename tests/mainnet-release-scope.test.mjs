@@ -24,14 +24,16 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.ok(status.indexOf('process.env.VERCEL_GIT_COMMIT_SHA') < status.indexOf('process.env.NEXT_PUBLIC_WELP_RELEASE_SHA'), 'the deployment-scoped commit SHA must take precedence over a potentially stale public build variable');
   assert.match(status, /creatorLaunchesEndToEndVerified: false/);
   assert.match(status, /tradingEnabled: false/);
-  assert.match(status, /Creator launches \+ partner config/);
+  assert.match(status, /Creator launch path enabled · live device check pending/);
+  assert.match(status, /mainnetConfigInitializationEnabled: false/);
+  assert.match(status, /mainnetPartnerConfigsImmutable/);
   assert.match(status, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
   assert.match(status, /Creator browser launch transactions currently use the official public Solana Mainnet RPC/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
-  assert.match(systemStatus, /Creator launch code enabled · live verification pending/);
+  assert.match(systemStatus, /Creator launch path enabled · first live-device proof pending/);
   assert.match(systemStatus, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
   assert.match(whitepaper, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
   assert.match(whitepaper, /successful real-device Mainnet launch has not yet been recorded/);
@@ -53,7 +55,9 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /creatorLaunchesEnabled !== true/);
   assert.match(workflow, /creatorLaunchesEndToEndVerified !== false/);
   assert.match(workflow, /tradingEnabled !== false/);
-  assert.match(workflow, /Creator launches \+ partner config/);
+  assert.match(workflow, /Creator launch path enabled · live device check pending/);
+  assert.match(workflow, /mainnetPartnerConfigsImmutable !== true/);
+  assert.match(workflow, /sharedPartnerConfigCount !== 2/);
 });
 
 test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
