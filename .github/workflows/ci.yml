@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: TruffleHog OSS secret scan
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@b08108be73371bbc4b6c9edd9b5ce943298579ec
         with:
           extra_args: --only-verified
 
