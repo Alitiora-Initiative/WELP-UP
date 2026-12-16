@@ -20,7 +20,7 @@ import {
   type LaunchpadConfigSnapshot,
 } from '@/lib/server/launchpad-config';
 import { getSolUsd } from '@/lib/server/sol-usd';
-import { isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 import { ACTIVE_CLUSTER, type WelpLaunchTier } from '@/src/config/launchpad';
 import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
 import { getDevnetCertifiedTokenMetadata } from '@/lib/launchpad/devnet-certified-metadata';
@@ -242,7 +242,7 @@ export async function GET() {
     const currentBlockTime = await launchpadRpc<number | null>('getBlockTime', [currentSlot]);
     const currentTimestamp = BigInt(currentBlockTime ?? Math.floor(Date.now() / 1000));
 
-    if (ACTIVE_CLUSTER === 'mainnet-beta' && !process.env.HELIUS_API_KEY?.trim() && !process.env.HELIUS_RPC_URL?.trim()) {
+    if (ACTIVE_CLUSTER === 'mainnet-beta' && !isHeliusCredentialConfigured()) {
       throw new LaunchpadRpcError('Paginated Mainnet pool discovery requires the configured Helius RPC. The public Solana RPC does not support cursor pagination for getProgramAccounts.', 503);
     }
     const scans = await Promise.all(readySnapshots.map(async (snapshot) => {
