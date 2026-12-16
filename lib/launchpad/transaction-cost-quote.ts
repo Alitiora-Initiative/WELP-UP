@@ -1,0 +1,295 @@
+import type { Commitment, Connection, PublicKey, Transaction } from '@solana/web3.js';
+
+export type SolanaRentAccountQuote = {
+  address: string;
+  label: string;
+  dataSizeBytes: number;
+  minimumRentLamports: number;
+  fundedLamports: number;
+  rentSol: string;
+};
+
+export type SolanaCostCharge = {
+  label: string;
+  lamports: number;
+  sol: string;
+};
+
+export type SolanaTransactionCostQuote = {
+  network: 'devnet' | 'mainnet-beta';
+  commitment: Commitment;
+  simulationSlot: number;
+  transactionFeeLamports: number;
+  transactionFeeSol: string;
+  permanentAccountRentLamports: number;
+  permanentAccountRentSol: string;
+  permanentAccounts: SolanaRentAccountQuote[];
+  temporaryRentLamports: number;
+  temporaryRentSol: string;
+  temporaryRentAccounts: SolanaCostCharge[];
+  accountRefundLamports: number;
+  accountRefundSol: string;
+  accountRefunds: SolanaCostCharge[];
+  additionalCharges: SolanaCostCharge[];
+  netWalletDebitLamports: number;
+  netWalletDebitSol: string;
+  minimumWalletBalanceForExecutionLamports: number;
+  minimumWalletBalanceForExecutionSol: string;
+  optionalPriorityFeeLamports: 0;
+};
+
+export type SolanaCostAccountHint = {
+  address: PublicKey;
+  label: string;
+  temporaryRentSpaceBytes?: number;
+  expectClosed?: boolean;
+};
+
+export type SolanaCostQuoteOptions = {
+  network: 'devnet' | 'mainnet-beta';
+  payer: PublicKey;
+  transaction: Transaction;
+  connection: Connection;
+  commitment?: Commitment;
+  accountHints?: SolanaCostAccountHint[];
+  additionalCharges?: Array<{ label: string; lamports: number }>;
+};
+
+type SimulatedAccount = {
+  executable?: boolean;
+  lamports?: number;
+  data?: Uint8Array | [string, string] | { space?: number };
+  space?: number | null;
+} | null;
+
+function formatSol(lamports: number): string {
+  return (lamports / 1_000_000_000).toFixed(9);
+}
+
+function dataSpace(account: SimulatedAccount): number {
+  if (!account) return 0;
+  if (Number.isSafeInteger(account.space) && Number(account.space) >= 0) {
+    return Number(account.space);
+  }
+  const data = account.data;
+  if (data instanceof Uint8Array) return data.byteLength;
+  if (Array.isArray(data) && typeof data[0] === 'string') {
+    const encoded = data[0];
+    const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+    return Math.max(0, Math.floor(encoded.length * 3 / 4) - padding);
+  }
+  if (data && typeof data === 'object' && Number.isSafeInteger(data.space)) {
+    return Number(data.space);
+  }
+  throw new Error('The RPC returned a created account without a measurable data size. No wallet approval was requested.');
+}
+
+function charge(label: string, lamports: number): SolanaCostCharge {
+  return { label, lamports, sol: formatSol(lamports) };
+}
+
+/**
+ * Quote the exact transaction message before a wallet is asked to sign.
+ *
+ * This requests post-simulation account states for every message key, compares
+ * them with pre-simulation account state, and queries current rent for each
+ * newly funded account's exact data size. It fails closed if the RPC cannot
+ * return the complete post-simulation account set.
+ */
+export async function quoteSolanaTransactionCosts(
+  options: SolanaCostQuoteOptions,
+): Promise<SolanaTransactionCostQuote> {
+  const commitment = options.commitment ?? 'confirmed';
+  const transaction = options.transaction;
+  const payer = options.payer;
+  const message = transaction.compileMessage();
+  const keys = message.accountKeys;
+  if (!transaction.feePayer?.equals(payer)) {
+    throw new Error('The reviewed transaction fee payer does not match the connected wallet.');
+  }
+  if (keys.length === 0 || keys.length > 100) {
+    throw new Error('The transaction account set is outside the supported live-cost quote range.');
+  }
+
+  const [before, feeResponse] = await Promise.all([
+    options.connection.getMultipleAccountsInfo(keys, commitment),
+    options.connection.getFeeForMessage(message, commitment),
+  ]);
+  if (feeResponse.value === null) {
+    throw new Error('Solana RPC did not return an exact fee for the prepared transaction message.');
+  }
+
+  const addresses = keys.map((key) => key.toBase58());
+  const simulation = await options.connection.simulateTransaction(transaction, {
+    commitment,
+    sigVerify: false,
+    replaceRecentBlockhash: false,
+    accounts: { encoding: 'base64', addresses },
+  });
+  if (simulation.value.err) {
+    const logs = simulation.value.logs?.filter(Boolean).slice(-10).join('\n');
+    throw new Error(
+      'The exact transaction failed simulation. Nothing was signed or sent. '
+      + JSON.stringify(simulation.value.err)
+      + (logs ? '\n' + logs : ''),
+    );
+  }
+
+  const after = simulation.value.accounts as unknown as SimulatedAccount[] | null;
+  if (!after || after.length !== keys.length) {
+    throw new Error(
+      'This Solana RPC did not return every post-simulation account state. WELP cannot verify all account rent costs, so no wallet approval was opened.',
+    );
+  }
+
+  const payerIndex = keys.findIndex((key) => key.equals(payer));
+  const preBalances = simulation.value.preBalances;
+  const postBalances = simulation.value.postBalances;
+  if (
+    payerIndex < 0
+    || !preBalances
+    || !postBalances
+    || preBalances[payerIndex] === undefined
+    || postBalances[payerIndex] === undefined
+  ) {
+    throw new Error('The transaction simulation did not return the payer balance change needed for an exact debit quote.');
+  }
+
+  const hints = new Map((options.accountHints ?? []).map((hint) => [
+    hint.address.toBase58(),
+    hint,
+  ]));
+  const permanentAccounts: SolanaRentAccountQuote[] = [];
+  const temporaryRentAccounts: SolanaCostCharge[] = [];
+  const accountRefunds: SolanaCostCharge[] = [];
+  const rentSizes = new Set<number>();
+
+  for (let index = 0; index < keys.length; index += 1) {
+    const prior = before[index];
+    const simulated = after[index];
+    const hint = hints.get(addresses[index]);
+
+    if (!prior && simulated && simulated.executable !== true) {
+      const space = dataSpace(simulated);
+      rentSizes.add(space);
+      const fundedLamports = Number(simulated.lamports ?? 0);
+      if (!Number.isSafeInteger(fundedLamports) || fundedLamports < 0) {
+        throw new Error('The simulation returned an invalid lamport balance for a newly created account.');
+      }
+      permanentAccounts.push({
+        address: addresses[index],
+        label: hint?.label ?? 'New on-chain account',
+        dataSizeBytes: space,
+        minimumRentLamports: 0,
+        fundedLamports,
+        rentSol: formatSol(fundedLamports),
+      });
+      continue;
+    }
+
+    if (hint?.temporaryRentSpaceBytes && !prior && !simulated) {
+      rentSizes.add(hint.temporaryRentSpaceBytes);
+      temporaryRentAccounts.push(charge(
+        hint.label + ' (temporary; rent is returned in the same transaction)',
+        0,
+      ));
+    }
+
+    if (hint?.expectClosed && prior && !simulated) {
+      const refundedLamports = Number(prior.lamports ?? 0);
+      if (Number.isSafeInteger(refundedLamports) && refundedLamports > 0) {
+        accountRefunds.push(charge(hint.label + ' (closed and refunded)', refundedLamports));
+      }
+    }
+  }
+
+  const rentBySize = new Map<number, number>();
+  await Promise.all([...rentSizes].map(async (space) => {
+    const minimum = await options.connection.getMinimumBalanceForRentExemption(space, commitment);
+    if (!Number.isSafeInteger(minimum) || minimum < 0) {
+      throw new Error('Solana RPC returned an invalid rent-exemption quote for an account of ' + space + ' bytes.');
+    }
+    rentBySize.set(space, minimum);
+  }));
+
+  for (const account of permanentAccounts) {
+    const minimum = rentBySize.get(account.dataSizeBytes);
+    if (minimum === undefined) throw new Error('A newly created account is missing its rent-exemption quote.');
+    if (account.fundedLamports < minimum) {
+      throw new Error(
+        'The simulated account ' + account.address + ' is funded below its current rent-exempt minimum. WELP will not request a wallet signature.',
+      );
+    }
+    account.minimumRentLamports = minimum;
+  }
+
+  for (const entry of temporaryRentAccounts) {
+    const hint = (options.accountHints ?? []).find((item) =>
+      entry.label.startsWith(item.label),
+    );
+    if (!hint?.temporaryRentSpaceBytes) continue;
+    const minimum = rentBySize.get(hint.temporaryRentSpaceBytes);
+    if (minimum === undefined) throw new Error('Temporary account rent could not be quoted.');
+    entry.lamports = minimum;
+    entry.sol = formatSol(minimum);
+  }
+
+  const permanentAccountRentLamports = permanentAccounts.reduce(
+    (sum, account) => sum + account.fundedLamports,
+    0,
+  );
+  const temporaryRentLamports = temporaryRentAccounts.reduce((sum, item) => sum + item.lamports, 0);
+  const accountRefundLamports = accountRefunds.reduce((sum, item) => sum + item.lamports, 0);
+  const additionalCharges = (options.additionalCharges ?? []).map((item) => {
+    if (!Number.isSafeInteger(item.lamports) || item.lamports < 0) {
+      throw new Error('A transaction charge is invalid.');
+    }
+    return charge(item.label, item.lamports);
+  });
+  const additionalChargeLamports = additionalCharges.reduce((sum, item) => sum + item.lamports, 0);
+  const transactionFeeLamports = feeResponse.value;
+  const netWalletDebitLamports = Number(preBalances[payerIndex]) - Number(postBalances[payerIndex]);
+  if (!Number.isSafeInteger(netWalletDebitLamports)) {
+    throw new Error('The simulated wallet debit is outside the safe lamport range.');
+  }
+
+  const explainedNetDebit = permanentAccountRentLamports
+    + transactionFeeLamports
+    + additionalChargeLamports
+    - accountRefundLamports;
+  if (Math.abs(netWalletDebitLamports - explainedNetDebit) > 1_000) {
+    throw new Error(
+      'WELP could not reconcile the live wallet debit against every new account rent, network fee, launch charge and refund. '
+      + 'Expected ' + explainedNetDebit + ' lamports; simulation reported ' + netWalletDebitLamports
+      + '. No wallet approval was opened.',
+    );
+  }
+
+  const minimumWalletBalanceForExecutionLamports = Math.max(
+    0,
+    netWalletDebitLamports + accountRefundLamports + temporaryRentLamports,
+  );
+
+  return {
+    network: options.network,
+    commitment,
+    simulationSlot: simulation.context.slot,
+    transactionFeeLamports,
+    transactionFeeSol: formatSol(transactionFeeLamports),
+    permanentAccountRentLamports,
+    permanentAccountRentSol: formatSol(permanentAccountRentLamports),
+    permanentAccounts,
+    temporaryRentLamports,
+    temporaryRentSol: formatSol(temporaryRentLamports),
+    temporaryRentAccounts,
+    accountRefundLamports,
+    accountRefundSol: formatSol(accountRefundLamports),
+    accountRefunds,
+    additionalCharges,
+    netWalletDebitLamports,
+    netWalletDebitSol: formatSol(netWalletDebitLamports),
+    minimumWalletBalanceForExecutionLamports,
+    minimumWalletBalanceForExecutionSol: formatSol(minimumWalletBalanceForExecutionLamports),
+    optionalPriorityFeeLamports: 0,
+  };
+}
