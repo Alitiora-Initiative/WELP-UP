@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigs, getDecodedAntiSniperSettings } from '@/lib/server/launchpad-config';
 import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
@@ -29,8 +29,15 @@ export async function GET() {
           poolCreationFeeSol: (Number(snapshot.config.poolCreationFeeRaw) / 1_000_000_000).toFixed(9),
           feeSchedule: {
             startFeeNumerator: snapshot.config.baseFee.cliffFeeNumerator.toString(),
+            startingFeeBps: Number(snapshot.config.baseFee.cliffFeeNumerator / 100_000n),
             periods: snapshot.config.baseFee.numberOfPeriods,
+            // DBC anti-sniper configs are timestamp-activated; this is seconds,
+            // not slots. Keep the legacy field temporarily for API compatibility.
+            periodFrequencySeconds: snapshot.config.baseFee.periodFrequency.toString(),
             periodFrequencySlots: snapshot.config.baseFee.periodFrequency.toString(),
+            durationSeconds: getDecodedAntiSniperSettings(snapshot.config)?.durationSeconds ?? null,
+            decayMode: getDecodedAntiSniperSettings(snapshot.config)?.decayMode ?? null,
+            actualEndingFeeBps: getDecodedAntiSniperSettings(snapshot.config)?.endingFeeBps ?? null,
             reductionFactor: snapshot.config.baseFee.reductionFactor.toString(),
           },
         },
@@ -56,7 +63,10 @@ export async function GET() {
     tiers,
     blitz: primaryBlitz,
     titan: primaryTitan,
-    ...primaryBlitz,
+    sharedPartnerConfigs: {
+      blitz: primaryBlitz,
+      titan: primaryTitan,
+    },
     launchTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEndToEndVerified: false,
