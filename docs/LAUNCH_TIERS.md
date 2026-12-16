@@ -28,6 +28,18 @@ Token supply and decimals are encoded into the immutable PoolConfig. Each distin
 
 Historical Devnet certification built and verified the standard Blitz and Titan immutable PoolConfigs and their test pools through explicit Devnet wallet approvals. The current production browser is pinned to Mainnet and does not expose creator-specific config creation or DBC pool creation. Only the separate shared Blitz/Titan PoolConfig initializer on /rewards is enabled; each tier requires its own live quote, simulation, explicit partner-wallet approval and on-chain read-back. Custom Blitz supply/decimal config provisioning remains disabled in this release.
 
+## 2.1 Partner-owned and creator-owned PoolConfigs are different
+
+The Mainnet admin initializer creates partner-owned Blitz and Titan PoolConfigs. In that transaction, the configured WELP partner wallet is the payer, fee claimer and leftover receiver. The partner pays the rent-exempt deposit and exact network fee for each account.
+
+The creator launch builder uses the connected creator as payer and leftover receiver, while retaining the configured WELP partner wallet as fee claimer. Its strict validator rejects a config whose leftover receiver is not the creator and checks the full immutable profile. Therefore a partner-owned admin config is not automatically reusable by an unrelated creator wallet.
+
+A creator-owned config may be reused for another pool only if the same creator address owns it and every immutable field matches exactly, including tier, supply, decimals, anti-sniper duration, decay method, SDK-derived ending schedule and the other DBC parameters. A new creator address or different immutable profile requires a different config account. The creator, not WELP's partner wallet, pays the creator-specific config rent and the config transaction network fee.
+
+The creator also pays the new pool's mint/vault/token-account rent, the 0.01 SOL WELP fee per pool creation and the pool-creation transaction network fee. Current creator UI rent figures are estimates, not live Mainnet quotes. The creator flow remains Devnet-gated; a Mainnet launch must quote exact rents and message fees before wallet approval.
+
+Before Mainnet creator launch is enabled, verify that the public pool directory discovers and validates creator-specific PoolConfig addresses safely. Do not simply accept every Meteora PoolConfig or every DBC pool. The listing system must verify WELP's required fee claimer, quote mint, fee schedule, migration settings, profile fields and creator ownership. An on-chain-valid pool that is not recognised by the WELP verified directory must not be advertised as a live WELP-listed coin.
+
 ## 3. Curve migration supply is not LP ownership
 
 The SDK migration-supply percentages are different for Blitz and Titan because the FDV ratios differ. The remaining percentage is sold through the bonding curve. Do not describe either tier as an 80/20 supply split.
