@@ -33,6 +33,10 @@ export type SolanaTransactionCostQuote = {
   additionalCharges: SolanaCostCharge[];
   netWalletDebitLamports: number;
   netWalletDebitSol: string;
+  payerBalanceLamports: number;
+  payerBalanceSol: string;
+  fundingGapLamports: number;
+  fundingGapSol: string;
   minimumWalletBalanceForExecutionLamports: number;
   minimumWalletBalanceForExecutionSol: string;
   optionalPriorityFeeLamports: 0;
@@ -269,6 +273,8 @@ export async function quoteSolanaTransactionCosts(
     0,
     netWalletDebitLamports + accountRefundLamports + temporaryRentLamports,
   );
+  const payerBalanceLamports = Number(preBalances[payerIndex]);
+  const fundingGapLamports = Math.max(0, minimumWalletBalanceForExecutionLamports - payerBalanceLamports);
 
   return {
     network: options.network,
@@ -288,6 +294,10 @@ export async function quoteSolanaTransactionCosts(
     additionalCharges,
     netWalletDebitLamports,
     netWalletDebitSol: formatSol(netWalletDebitLamports),
+    payerBalanceLamports,
+    payerBalanceSol: formatSol(payerBalanceLamports),
+    fundingGapLamports,
+    fundingGapSol: formatSol(fundingGapLamports),
     minimumWalletBalanceForExecutionLamports,
     minimumWalletBalanceForExecutionSol: formatSol(minimumWalletBalanceForExecutionLamports),
     optionalPriorityFeeLamports: 0,
