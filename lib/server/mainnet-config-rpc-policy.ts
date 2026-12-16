@@ -87,8 +87,8 @@ function validatePartnerPoolConfigQuery(
 
   const options = params[1];
   const filters = options.filters;
-  if (!Array.isArray(filters) || filters.length !== 3) {
-    return 'The PoolConfig query must include exactly account size, WELP partner fee-claimer and WSOL quote-mint filters.';
+  if (!Array.isArray(filters) || (filters.length !== 2 && filters.length !== 3)) {
+    return 'The PoolConfig query must include account size, WELP partner fee-claimer and, when supplied, the WSOL quote-mint filter.';
   }
   if (options.encoding !== undefined && options.encoding !== 'base64') {
     return 'PoolConfig program-account reads support base64 encoding only.';
@@ -134,9 +134,9 @@ function validatePartnerPoolConfigQuery(
     return 'The PoolConfig query contains an unsupported, duplicate or incorrect filter.';
   }
 
-  return hasAccountSize && hasPartnerFeeClaimer && hasWsolQuoteMint
+  return hasAccountSize && hasPartnerFeeClaimer && (filters.length === 2 || hasWsolQuoteMint)
     ? null
-    : 'The PoolConfig query must be pinned to the WELP fee-claimer and WSOL quote mint.';
+    : 'The PoolConfig query must be pinned to the WELP fee-claimer and, when present, the WSOL quote mint.';
 }
 
 function validateConfigCreationTransaction(
