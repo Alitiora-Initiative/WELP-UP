@@ -31,7 +31,6 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
 
   const messageKeys = transaction.compileMessage().accountKeys;
   const payerIndex = messageKeys.findIndex((key) => key.equals(payer.publicKey));
-  const accountIndex = messageKeys.findIndex((key) => key.equals(created.publicKey));
   const before = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(10_000_000)
     : key.equals(created.publicKey) ? null : account(1, new Uint8Array(), true));
