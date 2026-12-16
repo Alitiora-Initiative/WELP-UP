@@ -412,3 +412,104 @@
   }
 }
 
+
+
+/* Pre-launch review: complete fee, rent, supply and first-buy disclosure. */
+.wl-launch-review {
+  display:grid;
+  gap:14px;
+  margin-top:16px;
+  padding:16px;
+  border:1px solid #465344;
+  border-radius:10px;
+  background:linear-gradient(145deg,#101812,#0b100d);
+}
+.wl-launch-review .wl-studio-panel-head { margin-bottom:0; }
+.wl-launch-review .wl-studio-panel-head h3 {
+  margin:0;
+  color:#edf4ec;
+  font:700 17px var(--terminal-display,sans-serif);
+}
+.wl-first-buy-field { display:grid; gap:7px; }
+.wl-first-buy-field>span { color:#d4e0d3; font-size:13px; font-weight:700; }
+.wl-first-buy-field input {
+  width:100%;
+  min-height:46px;
+  padding:10px 12px;
+  border:1px solid #52644f;
+  border-radius:8px;
+  background:#080d0a;
+  color:#f4f8f2;
+  font:600 16px var(--terminal-mono,monospace);
+}
+.wl-first-buy-field input:focus-visible { outline:2px solid #ff8a3d; outline-offset:2px; }
+.wl-first-buy-field small {
+  color:#aab8ab;
+  font-size:11px;
+  line-height:1.65;
+}
+.wl-launch-review-table {
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+  font-size:12px;
+}
+.wl-launch-review-table tr { border-bottom:1px solid #27332b; }
+.wl-launch-review-table tr:last-child { border-bottom:0; }
+.wl-launch-review-table th,
+.wl-launch-review-table td {
+  padding:10px 8px;
+  text-align:left;
+  vertical-align:top;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+}
+.wl-launch-review-table th {
+  width:39%;
+  color:#9eaf9f;
+  font-weight:600;
+}
+.wl-launch-review-table td {
+  color:#edf4ec;
+  font-family:var(--terminal-mono,monospace);
+  font-size:11px;
+}
+.wl-launch-review-note {
+  margin:0;
+  padding-top:12px;
+  border-top:1px solid #2d3a30;
+  color:#a8b5a9;
+  font-size:11px;
+  line-height:1.7;
+}
+@media(max-width:560px) {
+  .wl-launch-review { padding:12px; gap:12px; }
+  .wl-launch-review .wl-studio-panel-head h3 { font-size:15px; }
+  .wl-launch-review-table th,.wl-launch-review-table td { padding:9px 5px; }
+  .wl-launch-review-table th { width:37%; font-size:11px; }
+  .wl-launch-review-table td { font-size:10px; }
+}
+@media(max-width:380px) {
+  .wl-launch-review-table,.wl-launch-review-table tbody,.wl-launch-review-table tr,
+  .wl-launch-review-table th,.wl-launch-review-table td { display:block; width:100%; }
+  .wl-launch-review-table tr { padding:8px 0; }
+  .wl-launch-review-table th { padding:3px 5px; color:#9eaf9f; }
+  .wl-launch-review-table td { padding:3px 5px; }
+}
+
+.wl-preview-buy-button { background:#a8d66d; color:#10180d; }
+.wl-first-buy-quote {
+  display:grid;
+  gap:6px;
+  padding:12px;
+  border:1px solid #526a41;
+  border-radius:8px;
+  background:#101a10;
+  color:#e8f2e2;
+  font-size:11px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.wl-first-buy-quote strong { color:#bce486; font-size:12px; }
+.wl-first-buy-quote span { color:#e0ebdc; font-family:var(--terminal-mono,monospace); }
+.wl-first-buy-quote small { margin-top:4px; color:#a7b8a1; font-size:10px; line-height:1.65; }

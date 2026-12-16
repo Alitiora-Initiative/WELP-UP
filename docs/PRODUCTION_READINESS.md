@@ -1,36 +1,73 @@
 # WELP UP Production Readiness
 
-## Current deployment intent
+**Audit date:** 16 December 2026
 
-WELP UP is a Meteora DBC launchpad interface. Stage 1 is pinned to Devnet. The release currently supports pool discovery, token detail reads, creator metadata preparation, fee telemetry, wallet portfolio reads and service status.
+## Current release state
+
+The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The current Production alias `welpup.fun` is served by deployment `dpl_8tXFCZfNkTseyeezhhNgFDVTtrur`, commit `990cd49ed3d103293e64976941e0ff929c332e70` (`READY`).
+
+The live `/api/status` endpoint returned HTTP 200 on 16 December 2026 and reported:
+- `cluster: mainnet-beta`, `mainnetEnabled: false`, and `mainnetConfigInitializationEnabled: true`;
+- `releaseSha: 990cd49ed3d103293e64976941e0ff929c332e70`;
+- Blitz and Titan both `not_configured`, with empty addresses and `verifiedConfigCount: 0`;
+- Production Helius and Pinata credentials detected server-side;
+- Mainnet token launches, trading-pool creation, swaps and fee claims disabled;
+- DAMM v2 migration and LP lock not submitted or verified.
+
+A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. The deployed `990cd49` route still has a broader DBC-instruction validator and does not yet contain the strict `create_config2`-only policy from PR #101.
+
+**Do not initialize Blitz or Titan from the current Production build.** PR #101 contains the strict relay validator and regression tests. The candidate preview at the latest PR head does not contain Production-only Helius or Pinata credentials, so it must not be promoted as a substitute for a Production build. Merge and deploy the reviewed PR, then verify the Production release SHA, server-side secrets, and same-origin POST smoke tests before any wallet approval.
+
+The Vercel Hobby deployment limit previously returned `api-deployments-free-per-day` on 15 December 2026 at 14:32:28 UTC. That message indicated a 24-hour retry window; the approximate point 24 hours later is 16 December 2026 at 17:32:28 EAT. Vercel does not expose an exact live quota-reset timestamp. Do not trigger repeated deploy attempts.
+
+The release is ready for a controlled Production deployment only after the latest PR head has green CI, the deployment quota permits one build, the deployed SHA matches the reviewed source, and the same-origin RPC route passes the POST smoke checks below.
+## Deployment policy
+
+WELP-UP is developed and reviewed as a GitHub release bundle. The repository's Vercel Ignored Build Step skips all Git-triggered Preview and Production deployments by returning exit code 0. GitHub Actions still performs the production build and release checks. A merge does not trigger an automatic Production deployment under this policy. A later manual Vercel deployment requires explicit operator approval, a verified quota and the exact reviewed SHA. The release process must not retry deployments to test quota availability.
 
 ## Required environment
 
 | Variable | Use | Exposure |
 |---|---|---|
-| `HELIUS_RPC_URL` | Optional server RPC endpoint for the active cluster | Server only |
-| `HELIUS_API_KEY` | Helius server RPC/DAS access | Server only |
-| `PINATA_JWT` | Authorize metadata JSON and signed image upload URLs | Server only |
+| `HELIUS_API_KEY` | Server-side Helius RPC credential; Mainnet endpoint is derived from this key | Server only |
+| `HELIUS_RPC_URL` | Optional cluster-specific server RPC endpoint; Mainnet accepts only a Mainnet Helius URL | Server only |
+| `PINATA_JWT` | Authorize metadata JSON pinning and signed image upload URLs | Server only |
 
-The browser wallet provider uses the public RPC for `ACTIVE_CLUSTER`. Never prefix a Helius key with `NEXT_PUBLIC_`. Helius and Pinata credentials remain server-side.
+Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wallet secret, seed phrase or private key in application configuration.
+
+## Mainnet PoolConfig initialization
+
+- The partner fee-claimer is fixed to `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`; the connected wallet must match exactly on `solana:mainnet`.
+- Blitz and Titan are separate immutable PoolConfig accounts. Blitz accepts a positive whole-token supply up to one billion; Titan supply is fixed at one billion. Both accept 6–9 base decimals.
+- The creator-selected anti-sniper schedule starts at 99%, lasts 1–5 minutes, supports linear or exponential decay, and enforces a selected terminal-fee cap from 1% to 5%. The actual SDK-derived terminal fee must remain within the selected cap. The config enables Meteora's minimum-fee first-swap exception only for the creator's atomic `createPoolWithFirstBuy` transaction without a referral account; subsequent swaps follow the normal 99% decay schedule.
+- The builder derives and checks the tier's quote-reserve threshold. Blitz is 14.617236932 SOL; Titan is 30.995538807 SOL. These are reserve thresholds, not graduation FDVs.
+- The browser checks the Mainnet genesis hash, finds an exact existing profile, simulates the transaction and obtains live rent, transaction-fee and wallet-balance values before the wallet approval prompt.
+- The temporary PoolConfig keypair exists in browser memory only. The partner wallet is the fee claimer, payer and leftover receiver. WELP does not collect the wallet's private key.
+- The separate 0.01 SOL pool-creation fee is not charged by PoolConfig initialization. It is charged when a creator later creates a token pool.
+- The Mainnet RPC proxy is same-origin and must relay only the SDK-built `create_config2` instruction with the fixed compute limit and exact reviewed accounts. It is not a general transaction relay.
 
 ## Read-service checks
 
-- Devnet may use the public Solana Devnet RPC fallback when no Helius credential is configured; `/api/status` must label that fallback accurately.
-- Mainnet server-side RPC requires the existing `HELIUS_API_KEY` or `HELIUS_RPC_URL` secret in Vercel Production. A Devnet public fallback is not a Mainnet credential.
-- Helius request-rate limits are separate from monthly credits; detail-route RPC calls must remain paced and cached.
-- PoolConfig owner, discriminator and read-profile fields must pass validation.
-- Pinata must be configured before metadata uploads are available; a missing `PINATA_JWT` must be shown as a blocker rather than a successful check.
-- SOL/USD values remain unavailable when no valid liquid WSOL pair is returned.
-- Token authorities and DAMM v2 position/lock details remain unknown when their accounts cannot be decoded.
+- Mainnet RPC must be HTTPS and resolve to the Helius Mainnet endpoint or the official Solana Mainnet RPC fallback.
+- The browser must never receive a Helius credential.
+- PoolConfig owner, discriminator, fee-claimer and all tier-specific fields must pass validation.
+- SOL/USD remains unavailable when no valid liquid WSOL pair is returned.
+- Token authorities, DAMM v2 LP positions, escrow balances and lock conditions remain unknown until their accounts are independently decoded.
 
-## Deployment checklist
+## Production deployment checklist
 
-1. Run lint, typecheck, launchpad tests and production build.
-2. Run secret scanning and production dependency security audit.
-3. Verify the Vercel preview uses the intended cluster and environment values.
-4. Confirm discovery and token details show only real configured DBC pools.
-5. Confirm metadata upload works without exposing the Pinata JWT.
-6. Confirm every transaction action remains absent/disabled until its release gates pass.
-7. Confirm documentation and safety disclosures match the deployed code.
+1. Run clean dependency install, ESLint with zero warnings, TypeScript typecheck, all regression tests and the Next.js production build.
+2. Run secret scanning and the production dependency audit.
+3. Confirm the Production deployment commit equals the reviewed Git commit.
+4. Confirm `GET /api/status` reports the expected cluster and release SHA.
+5. Confirm same-origin `POST /api/mainnet-config/rpc` returns JSON-RPC (not a 404 HTML page) for `getGenesisHash`; verify the returned hash is Solana Mainnet.
+6. Confirm partner-filtered `getProgramAccounts`, account-size/rent quote, fee quote, simulation and read-back all work before any wallet approval.
+7. Test Trust Wallet mobile handoff and the exact partner address on a real device. Connection approval and transaction approval must remain separate.
+8. Confirm Mainnet launch, pool creation, swaps, fee claims and migration submission remain disabled.
+9. Record the previous Production deployment as rollback target and retain its commit SHA.
 
+## Residual review items
+
+- The RPC proxy's in-memory, per-instance IP rate limiter is a best-effort guard, not a globally coordinated quota. Keep the method allowlist and signed-transaction checks as the primary controls; add Vercel Firewall/WAF rate limits if traffic requires it.
+- This repository review is not an independent audit of Meteora's deployed on-chain program or a formal penetration test.
+- The intended 50/50 partner/creator DAMM v2 LP allocation is a configuration target. Do not claim LP tokens are locked until the migrated position and escrow accounts, amounts and unlock conditions have been decoded from Mainnet.

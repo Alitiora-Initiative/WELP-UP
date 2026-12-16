@@ -215,7 +215,7 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
     const legacyDevnetConfig = isLegacyCertifiedDevnetConfig(address);
     const antiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
     if (!legacyDevnetConfig && !antiSniper) {
-      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 15%.'];
+      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 5%.'];
     }
     const sdk = buildWelpCurveConfig({
       tier,
@@ -385,7 +385,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
         priorPrice = point.sqrtPriceRaw;
       }
     }
-    if (config.enableFirstSwapWithMinFee !== 0) unsupported.push('The PoolConfig enables the minimum-fee first-swap override, conflicting with the anti-sniper starting fee.');
+    if (config.enableFirstSwapWithMinFee !== 1) unsupported.push('The PoolConfig must enable Meteora’s minimum-fee first swap so the creator’s atomic launch buy is not charged the 99% opening anti-sniper fee.');
     if (
       config.migrationBaseThresholdRaw <= 0n
       || config.preMigrationTokenSupplyRaw <= 0n
@@ -438,7 +438,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
     }
     const decodedAntiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
     if ((!legacyDevnetConfig && !decodedAntiSniper) || config.baseFee.dynamicFeeInitialized !== 0) {
-      unsupported.push('The PoolConfig must use the approved 99% timestamp-based anti-sniper schedule with a 1%–15% ending fee and disabled volatility fee.');
+      unsupported.push('The PoolConfig must use the approved 99% timestamp-based anti-sniper schedule with a 1%–5% ending fee and disabled volatility fee.');
     }
     if (config.migrationQuoteThresholdRaw !== BigInt(profile.migrationQuoteThresholdLamports)) {
       unsupported.push('The PoolConfig quote-reserve threshold is not the exact SDK-derived ' + profile.migrationQuoteThresholdLamports + ' lamports for the ' + tier.toUpperCase() + ' FDV pair.');
@@ -488,7 +488,14 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     getLaunchpadConfigSnapshot('blitz'),
     getLaunchpadConfigSnapshot('titan'),
   ]);
-  if (!PARTNER_FEE_CLAIMER) return defaults;
+  // Mainnet discovery is pinned to WELP's Trust fee-claimer. Devnet
+  // certification configs deliberately use the persistent Devnet test signer;
+  // derive that address from an already verified tier config rather than
+  // accidentally searching Devnet for the Mainnet Trust address.
+  const discoveryFeeClaimer = ACTIVE_CLUSTER === 'devnet'
+    ? defaults.find((snapshot): snapshot is Extract<LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok)?.config.feeClaimer ?? ''
+    : PARTNER_FEE_CLAIMER;
+  if (!discoveryFeeClaimer) return defaults;
 
   const accounts = await launchpadRpc<Array<{
     pubkey: string;
@@ -500,7 +507,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
       encoding: 'base64',
       filters: [
         { dataSize: METEORA_DBC_POOL_CONFIG_DATA_SIZE },
-        { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: PARTNER_FEE_CLAIMER } },
+        { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: discoveryFeeClaimer } },
         { memcmp: { offset: METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET, bytes: METEORA_DBC_WSOL_MINT } },
       ],
     },
@@ -514,7 +521,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
       entry.account.owner,
       new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
     );
-    if (!decoded || decoded.feeClaimer !== PARTNER_FEE_CLAIMER) continue;
+    if (!decoded || decoded.feeClaimer !== discoveryFeeClaimer) continue;
 
     const supply = getConfiguredWholeTokenSupply(decoded);
     if (supply === null) continue;

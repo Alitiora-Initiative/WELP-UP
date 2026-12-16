@@ -263,34 +263,24 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
               <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
             </div>
             <aside className="wl-war-panel wl-availability-panel">
-              <div className="wl-war-panel-head"><div><span>TRADE THIS COIN</span><h2>{migrated ? 'Graduated pool' : 'DBC buy / sell'}</h2></div><Wallet size={17} /></div>
-              <div className="wl-trading-status">
-                {migrated ? (
-                  <>
-                    <strong>DBC trading has ended for this coin</strong>
-                    <p>This coin graduated to DAMM v2. WELP’s DAMM v2 swap path remains disabled until it passes its own transaction and fee-accounting verification.</p>
-                  </>
-                ) : (
-                  <>
-                    <strong>Mainnet token trading is disabled</strong>
-                    <p>This release only allows the WELP partner wallet to initialize the shared Blitz and Titan PoolConfig accounts. Token creation, trading-pool creation, buys, sells, and fee claims are not enabled.</p>
-                    {connected ? <span className="wl-connected-label">Mainnet wallet connected: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
-                    <div className="wl-trade-controls" aria-disabled="true">
-                      <div className="wl-trade-side">
-                        <button type="button" disabled>Buy</button>
-                        <button type="button" disabled>Sell</button>
-                      </div>
-                      <label>Trading unavailable
-                        <input value="Disabled on Mainnet" readOnly disabled />
-                      </label>
-                      <button type="button" className="wl-trade-submit" disabled>Mainnet trading disabled</button>
-                    </div>
-                    <small className="wl-trading-disclaimer">Mainnet configuration setup only · no token or trading transactions.</small>
-                  </>
-                )}
-                <Link href="/safety">Review wallet and transaction safety <ExternalLink size={13} /></Link>
-              </div>
-            </aside>
+               <div className="wl-war-panel-head"><div><span>WELP TRADING TERMINAL</span><h2>Trade this coin</h2></div><Wallet size={17} /></div>
+               <div className="wl-trading-status">
+                 {migrated ? (
+                   <>
+                     <strong>This coin has graduated to DAMM v2</strong>
+                     <p>DBC trading has ended for this coin. DBC swaps stop after graduation. The DAMM v2 transaction path and any Jupiter fallback must pass separate quote, simulation, signing and accounting checks before trading is enabled.</p>
+                   </>
+                 ) : (
+                   <>
+                     <strong>Open the WELP buy / sell desk</strong>
+                     <p>Use WELP&apos;s verified market list to inspect this coin and choose Buy or Sell. Mainnet orders are not yet enabled.</p>
+                   </>
+                 )}
+                 {connected ? <span className="wl-connected-label">Connected wallet: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
+                 <Link className="wl-trading-cta" href={'/trade?mint=' + encodeURIComponent(mint)}>Open WELP trade desk <ExternalLink size={13} /></Link>
+                 <small className="wl-trading-disclaimer">Mainnet token trading is disabled. Interface preview only · no quote, signature or transaction will be created.</small>
+               </div>
+             </aside>
           </section>
 
           {!migrated && pool.antiSniperActive ? <section className="wl-anti-sniper-banner"><Clock3 size={16} /><div><strong>Anti-sniper fee window active</strong><span>Current scheduled fee: {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods remain ({Math.ceil(pool.antiSniperSecondsRemaining)} seconds on the timestamp-based schedule).</span></div></section> : null}

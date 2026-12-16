@@ -32,6 +32,23 @@ Browser transaction controls are restricted to Devnet and are never enabled on M
 
 The passed certification archive now records the complete funded Blitz and Titan Devnet lifecycles. These operator-run test receipts do not enable Mainnet wallet signing. Browser/device validation and DAMM v2 migration/position-escrow verification remain separate release gates.
 
+## Added: WELP trading terminal interface
+
+- [x] Add a dedicated `/trade` route using the same terminal shell as the launchpad.
+- [x] Populate the market only from the verified WELP `/api/pools` feed; do not accept arbitrary mint addresses as listings.
+- [x] Provide searchable launch rows, Buy/Sell direction tabs, an amount input, wallet status and an honest disabled order panel.
+- [x] Show real parsed candles and recent on-chain swaps from the selected WELP token-detail API, with a truthful empty state when no trades exist.
+- [x] Link each token detail page and wallet holding into the trade desk.
+- [x] Keep Git-triggered Vercel builds disabled while the bundle is developed and reviewed through GitHub.
+- [ ] Add a production quote endpoint with strict pool/config validation, input-size limits, rate limits, stale-quote expiry and exact minimum-output display.
+- [ ] Enable pre-graduation Mainnet DBC swap only after exact-message simulation, wallet signing, receipt reconciliation and adversarial tests pass.
+- [ ] Build and separately certify DAMM v2 swap handling for graduated pools.
+- [ ] Evaluate Jupiter Swap API v2 as a route fallback only for a verified WELP mint when a real executable route is returned. Do not assume every graduated token has a Jupiter route.
+- [ ] Add trade history, wallet-owned sellable balance, token-account rent warnings, per-transaction fee disclosure and recoverable pending-transaction status.
+- [ ] Run mobile-wallet tests on real iOS and Android devices before enabling order submission.
+
+The current `/trade` page is a staged interface. Buy/Sell tabs are selectable for layout preview but no quote, signing, or transaction submission is available on Mainnet.
+
 ## Next: transaction bridge certification
 
 1. Complete the production dependency/security review for the pinned Meteora SDK versions.

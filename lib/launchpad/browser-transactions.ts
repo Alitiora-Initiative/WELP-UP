@@ -4,12 +4,13 @@ import {
   CollectFeeMode,
   DynamicBondingCurveClient,
   deriveDbcPoolAddress,
+  deriveDbcTokenVaultAddress,
   getCurrentPoint,
   MigrationFeeOption,
   MigrationOption,
   SwapMode,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { getMint, NATIVE_MINT, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { ACCOUNT_SIZE, getAssociatedTokenAddressSync, getMint, NATIVE_MINT, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import {
   ComputeBudgetProgram,
   Connection,
@@ -18,9 +19,12 @@ import {
   Transaction,
 } from '@solana/web3.js';
 import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import { formatRawUnits } from '@/lib/launchpad-economics';
 import {
   getMeteoraWalletCapability,
+  getMeteoraWalletSignCapability,
   signAndSendMeteoraTransaction,
+  signMeteoraLegacyTransaction,
   type MeteoraWallet,
   type MeteoraWalletAccount,
 } from '@/lib/meteora-wallet';
@@ -29,7 +33,12 @@ import {
   getPublicRpcUrl,
   METEORA_DBC_PROGRAM_ID,
   PARTNER_FEE_CLAIMER,
+  MAINNET_CREATOR_LAUNCHES_ENABLED,
 } from '@/src/config/launchpad';
+import {
+  quoteSolanaTransactionCosts,
+  type SolanaTransactionCostQuote,
+} from '@/lib/launchpad/transaction-cost-quote';
 
 export type WelpWalletSession = {
   wallet: MeteoraWallet;
@@ -49,6 +58,7 @@ export type CreateWelpPoolInput = CreateWelpConfigInput & {
   name: string;
   symbol: string;
   metadataUri: string;
+  firstBuySol: string;
 };
 
 export type WelpTransactionReceipt = {
@@ -57,12 +67,28 @@ export type WelpTransactionReceipt = {
   confirmed: true;
 };
 
-export type WelpConfigReceipt = WelpTransactionReceipt & {
+export type WelpConfigReceipt = {
+  signature: string | null;
+  explorerUrl: string | null;
+  confirmed: true;
   configAddress: string;
   tier: WelpLaunchTier;
   totalTokenSupply: number;
   tokenDecimals: number;
-  rentEstimateSol: '0.008185';
+  costQuote: SolanaTransactionCostQuote | null;
+  reusedExisting: boolean;
+};
+
+export type WelpFirstBuyPreview = {
+  configAddress: string;
+  firstBuySol: string;
+  firstBuyLamports: string;
+  minimumAmountOutRaw: string;
+  minimumTokenAmount: string;
+  tokenDecimals: WelpTokenDecimals;
+  actualEndingFeeBps: number;
+  slippageBps: 500;
+  feeTreatment: 'meteora-minimum-fee-first-swap';
 };
 
 export type WelpPoolReceipt = WelpTransactionReceipt & {
@@ -74,7 +100,55 @@ export type WelpPoolReceipt = WelpTransactionReceipt & {
   configAddress: string;
   mintAuthorityRevoked: boolean;
   freezeAuthorityRevoked: boolean;
+  firstBuySol: string;
+  firstBuyMinimumTokenAmountRaw: string;
+  costQuote: SolanaTransactionCostQuote;
 };
+
+export type WelpConfigDraft = {
+  configAddress: string;
+  tier: WelpLaunchTier;
+  totalTokenSupply: number;
+  tokenDecimals: number;
+  costQuote: SolanaTransactionCostQuote | null;
+  expiresAtBlockHeight: number | null;
+  reusedExisting: boolean;
+};
+
+export type WelpPoolDraft = {
+  mint: string;
+  pool: string;
+  configAddress: string;
+  firstBuyPreview: WelpFirstBuyPreview;
+  costQuote: SolanaTransactionCostQuote;
+  expiresAtBlockHeight: number;
+};
+
+type InternalPreparedTransaction = {
+  connection: Connection;
+  transaction: Transaction;
+  payer: PublicKey;
+  blockhash: string;
+  lastValidBlockHeight: number;
+  extraSigners: Keypair[];
+};
+
+type InternalConfigDraft = InternalPreparedTransaction & {
+  configKeypair: Keypair;
+  client: DynamicBondingCurveClient;
+  input: CreateWelpConfigInput;
+};
+
+type InternalPoolDraft = InternalPreparedTransaction & {
+  mintKeypair: Keypair;
+  poolAddress: PublicKey;
+  client: DynamicBondingCurveClient;
+  input: CreateWelpPoolInput;
+  firstBuyQuote: ReturnType<DynamicBondingCurveClient['pool']['getQuoteFromInputAmount']>;
+};
+
+const pendingConfigDrafts = new WeakMap<WelpConfigDraft, InternalConfigDraft>();
+const pendingPoolDrafts = new WeakMap<WelpPoolDraft, InternalPoolDraft>();
 
 export type WelpTradeInput = {
   poolAddress: string;
@@ -109,8 +183,159 @@ function connectionForDevnet(): Connection {
   return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
 }
 
+function activeChain(): string {
+  return ACTIVE_CLUSTER === 'devnet' ? 'solana:devnet' : 'solana:mainnet';
+}
+
+function connectionForActiveCluster(): Connection {
+  return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
+}
+
+function assertCreatorWallet(session: WelpWalletSession): PublicKey {
+  if (session.chain !== activeChain()) {
+    throw new Error('Connect a wallet on ' + (ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet') + ' before preparing this launch.');
+  }
+  // Quoting and read-only config discovery do not require wallet signing
+  // support. Signing capability is checked immediately before the actual
+  // wallet request in submitPreparedTransaction().
+  try {
+    return new PublicKey(session.account.address);
+  } catch {
+    throw new Error('The connected wallet did not provide a valid Solana public address.');
+  }
+}
+
+async function preparePricedTransaction(params: {
+  connection: Connection;
+  payer: PublicKey;
+  transaction: Transaction;
+  extraSigners?: Keypair[];
+  computeUnits: number;
+  accountHints?: Parameters<typeof quoteSolanaTransactionCosts>[0]['accountHints'];
+  additionalCharges?: Parameters<typeof quoteSolanaTransactionCosts>[0]['additionalCharges'];
+}): Promise<InternalPreparedTransaction & { costQuote: SolanaTransactionCostQuote }> {
+  const latest = await params.connection.getLatestBlockhash('confirmed');
+  params.transaction.instructions.unshift(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: params.computeUnits }),
+  );
+  params.transaction.feePayer = params.payer;
+  params.transaction.recentBlockhash = latest.blockhash;
+  const extraSigners = params.extraSigners ?? [];
+  if (extraSigners.length) params.transaction.partialSign(...extraSigners);
+
+  const costQuote = await quoteSolanaTransactionCosts({
+    network: ACTIVE_CLUSTER,
+    connection: params.connection,
+    payer: params.payer,
+    transaction: params.transaction,
+    commitment: 'confirmed',
+    accountHints: params.accountHints,
+    additionalCharges: params.additionalCharges,
+  });
+  return {
+    connection: params.connection,
+    transaction: params.transaction,
+    payer: params.payer,
+    blockhash: latest.blockhash,
+    lastValidBlockHeight: latest.lastValidBlockHeight,
+    extraSigners,
+    costQuote,
+  };
+}
+
+function assertSameMessage(expected: Uint8Array, actual: Uint8Array): void {
+  if (
+    expected.length !== actual.length
+    || expected.some((byte, index) => byte !== actual[index])
+  ) {
+    throw new Error('The wallet changed the reviewed transaction message. Nothing was broadcast.');
+  }
+}
+
+async function submitPreparedTransaction(
+  session: WelpWalletSession,
+  internal: InternalPreparedTransaction,
+): Promise<WelpTransactionReceipt> {
+  if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) {
+    throw new Error('Mainnet creator launch signing remains locked until the Trust Wallet real-device signing and confirmation test is recorded. The transaction was prepared and priced, but no wallet request was opened.');
+  }
+  if (session.chain !== activeChain() || !session.account.address) {
+    throw new Error('The connected wallet or Solana network changed after the cost quote. Refresh the quote before approving.');
+  }
+  if (!new PublicKey(session.account.address).equals(internal.payer)) {
+    throw new Error('The connected creator wallet changed after the cost quote. Refresh the quote before approving.');
+  }
+  const currentHeight = await internal.connection.getBlockHeight('confirmed');
+  if (currentHeight > internal.lastValidBlockHeight) {
+    throw new Error('The prepared transaction blockhash expired. Refresh the live cost quote before approving.');
+  }
+
+  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
+  if (!capability.supported || !capability.method) throw new Error(capability.reason);
+  const expectedMessage = internal.transaction.serializeMessage();
+  const serialized = internal.transaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  });
+
+  let signature: string;
+  if (capability.method === 'sign') {
+    const signedBytes = await signMeteoraLegacyTransaction({
+      wallet: session.wallet,
+      account: session.account,
+      chain: session.chain,
+      transaction: new Uint8Array(serialized),
+    });
+    const signedTransaction = Transaction.from(signedBytes);
+    assertSameMessage(expectedMessage, signedTransaction.serializeMessage());
+    if (!signedTransaction.verifySignatures(true)) {
+      throw new Error('The wallet returned a transaction with a missing or invalid signature. Nothing was broadcast.');
+    }
+    signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
+      preflightCommitment: 'confirmed',
+      skipPreflight: false,
+      maxRetries: 3,
+    });
+  } else {
+    const submitted = await signAndSendMeteoraTransaction({
+      wallet: session.wallet,
+      account: session.account,
+      chain: session.chain,
+      transaction: new Uint8Array(serialized),
+    });
+    signature = submitted.signature;
+  }
+
+  const confirmation = await internal.connection.confirmTransaction({
+    signature,
+    blockhash: internal.blockhash,
+    lastValidBlockHeight: internal.lastValidBlockHeight,
+  }, 'confirmed');
+  if (confirmation.value.err) {
+    throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err) + '. Transaction signature: ' + signature);
+  }
+
+  if (capability.method === 'sign-and-send') {
+    const landed = await internal.connection.getTransaction(signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0,
+    });
+    if (!landed) {
+      throw new Error('The wallet submitted the transaction, but WELP cannot yet read back its confirmed message. Do not retry until the signature is inspected: ' + signature);
+    }
+    assertSameMessage(expectedMessage, landed.transaction.message.serialize());
+  }
+
+  return {
+    signature,
+    explorerUrl: 'https://explorer.solana.com/tx/' + encodeURIComponent(signature)
+      + (ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : ''),
+    confirmed: true,
+  };
+}
+
 function safeExplorerUrl(signature: string): string {
-  return 'https://explorer.solana.com/tx/' + encodeURIComponent(signature) + '?cluster=devnet';
+  return 'https://explorer.solana.com/tx/' + encodeURIComponent(signature) + (ACTIVE_CLUSTER === 'devnet' ? '?cluster=devnet' : '');
 }
 
 function simulationError(simulation: Awaited<ReturnType<Connection['simulateTransaction']>>): string | null {
@@ -195,6 +420,7 @@ export function assertConfigMatchesSelection(
   if (!config.leftoverReceiver.equals(creator)) {
     throw new Error('This PoolConfig was created for a different creator wallet. Create a new per-launch config rather than reusing it.');
   }
+  if (config.enableFirstSwapWithMinFee !== 1) throw new Error('The selected PoolConfig must enable the minimum-fee first swap for the creator’s bundled launch buy.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The selected PoolConfig does not collect SOL/WSOL quote fees.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The selected PoolConfig does not graduate to Meteora DAMM v2.');
   if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The selected PoolConfig does not use the 1.00% DAMM v2 fee tier.');
@@ -245,17 +471,67 @@ export function assertConfigMatchesSelection(
   }
 }
 
-export async function createWelpLaunchConfig(
+/** Build, simulate and quote a creator-owned immutable PoolConfig without opening the wallet. */
+export async function prepareWelpLaunchConfig(
   session: WelpWalletSession,
   input: CreateWelpConfigInput,
-): Promise<WelpConfigReceipt> {
-  const payer = assertDevnetWallet(session);
+): Promise<WelpConfigDraft> {
+  const payer = assertCreatorWallet(session);
   const creator = payer;
-  const connection = connectionForDevnet();
+  const connection = connectionForActiveCluster();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const built = buildWelpCurveConfig(input);
-  const configKeypair = Keypair.generate();
 
+  // Discover only WELP-verified configs whose leftover receiver is this
+  // creator. Re-read and compare every immutable field locally before reuse.
+  const lookup = await fetch('/api/launchpad/configs/' + encodeURIComponent(creator.toBase58()), {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  if (!lookup.ok) {
+    throw new Error('WELP could not verify your existing creator-owned PoolConfigs (HTTP ' + lookup.status + '). No duplicate config will be created until discovery succeeds.');
+  }
+  const discovered = await lookup.json() as {
+    state?: string;
+    creator?: string;
+    configs?: Array<{ address?: string; tier?: WelpLaunchTier }>;
+    error?: string;
+  };
+  if (discovered.state !== 'verified' || discovered.creator !== creator.toBase58() || !Array.isArray(discovered.configs)) {
+    throw new Error(discovered.error ?? 'Creator PoolConfig discovery did not return a verified response. No duplicate config will be created.');
+  }
+
+  for (const candidate of discovered.configs) {
+    if (candidate.tier !== input.tier || typeof candidate.address !== 'string') continue;
+    let address: PublicKey;
+    try {
+      address = new PublicKey(candidate.address);
+    } catch {
+      continue;
+    }
+    const existingConfig = await client.state.getPoolConfig(address);
+    if (!existingConfig) {
+      throw new Error('A WELP directory candidate could not be read back from Meteora. Refresh discovery before preparing another config.');
+    }
+    try {
+      assertConfigMatchesSelection(existingConfig, input, creator);
+      return {
+        configAddress: address.toBase58(),
+        tier: input.tier,
+        totalTokenSupply: input.totalTokenSupply,
+        tokenDecimals: input.tokenDecimals,
+        costQuote: null,
+        expiresAtBlockHeight: null,
+        reusedExisting: true,
+      };
+    } catch {
+      // A creator can own several profiles. Continue until every immutable
+      // field matches the exact tier, supply, decimal and anti-sniper choices.
+    }
+  }
+
+  const configKeypair = Keypair.generate();
+  let kept = false;
   try {
     const transaction = await client.partner.createConfig2({
       config: configKeypair.publicKey,
@@ -265,36 +541,82 @@ export async function createWelpLaunchConfig(
       payer,
       ...built.config,
     });
-    const receipt = await submitReviewedTransaction({
+    const prepared = await preparePricedTransaction({
       connection,
-      session,
       payer,
       transaction,
       extraSigners: [configKeypair],
       computeUnits: 1_000_000,
+      accountHints: [{ address: configKeypair.publicKey, label: 'Creator-owned Meteora PoolConfig' }],
     });
-
-    const onChain = await client.state.getPoolConfig(configKeypair.publicKey);
-    assertConfigMatchesSelection(onChain, input, creator);
-    return {
-      ...receipt,
+    const draft: WelpConfigDraft = {
       configAddress: configKeypair.publicKey.toBase58(),
       tier: input.tier,
       totalTokenSupply: input.totalTokenSupply,
       tokenDecimals: input.tokenDecimals,
-      rentEstimateSol: '0.008185',
+      costQuote: prepared.costQuote,
+      expiresAtBlockHeight: prepared.lastValidBlockHeight,
+      reusedExisting: false,
+    };
+    pendingConfigDrafts.set(draft, { ...prepared, configKeypair, client, input });
+    kept = true;
+    return draft;
+  } finally {
+    if (!kept) configKeypair.secretKey.fill(0);
+  }
+}
+export function discardWelpLaunchConfigDraft(draft: WelpConfigDraft): void {
+  const internal = pendingConfigDrafts.get(draft);
+  if (!internal) return;
+  pendingConfigDrafts.delete(draft);
+  internal.configKeypair.secretKey.fill(0);
+}
+
+export async function submitWelpLaunchConfig(
+  session: WelpWalletSession,
+  draft: WelpConfigDraft,
+): Promise<WelpConfigReceipt> {
+  if (draft.reusedExisting) {
+    return {
+      signature: null,
+      explorerUrl: null,
+      confirmed: true,
+      configAddress: draft.configAddress,
+      tier: draft.tier,
+      totalTokenSupply: draft.totalTokenSupply,
+      tokenDecimals: draft.tokenDecimals,
+      costQuote: null,
+      reusedExisting: true,
+    };
+  }
+
+  const internal = pendingConfigDrafts.get(draft);
+  if (!internal) throw new Error('The prepared creator PoolConfig quote expired or was discarded. Prepare a fresh quote.');
+  pendingConfigDrafts.delete(draft);
+  try {
+    const receipt = await submitPreparedTransaction(session, internal);
+    const onChain = await internal.client.state.getPoolConfig(internal.configKeypair.publicKey);
+    assertConfigMatchesSelection(onChain, internal.input, internal.payer);
+    return {
+      ...receipt,
+      configAddress: draft.configAddress,
+      tier: draft.tier,
+      totalTokenSupply: draft.totalTokenSupply,
+      tokenDecimals: draft.tokenDecimals,
+      costQuote: draft.costQuote,
+      reusedExisting: false,
     };
   } finally {
-    configKeypair.secretKey.fill(0);
+    internal.configKeypair.secretKey.fill(0);
   }
 }
 
-export async function createWelpLaunchPool(
+/** Build and simulate the atomic DBC pool + first-buy transaction and quote every newly funded account. */
+export async function prepareWelpLaunchPool(
   session: WelpWalletSession,
   input: CreateWelpPoolInput,
-): Promise<WelpPoolReceipt> {
-  const payer = assertDevnetWallet(session);
-  const creator = payer;
+): Promise<WelpPoolDraft> {
+  const creator = assertCreatorWallet(session);
   if (!input.name.trim() || input.name.trim().length > 32) throw new Error('Token name must contain 1–32 characters.');
   if (!/^[A-Z0-9]{1,10}$/.test(input.symbol)) throw new Error('Token symbol must contain 1–10 uppercase letters or numbers.');
   let metadataUrl: URL;
@@ -307,64 +629,217 @@ export async function createWelpLaunchPool(
     throw new Error('The token metadata must use a public HTTPS IPFS gateway.');
   }
 
-  const connection = connectionForDevnet();
+  const connection = connectionForActiveCluster();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const configAddress = new PublicKey(input.configAddress);
   const onChainConfig = await client.state.getPoolConfig(configAddress);
   assertConfigMatchesSelection(onChainConfig, input, creator);
 
+  const firstBuyAmount = toRawAmount(input.firstBuySol, 9);
+  const currentPoint = await getCurrentPoint(connection, onChainConfig.activationType);
+  const firstBuyQuote = client.pool.getQuoteFromInputAmount({
+    config: onChainConfig,
+    swapBaseForQuote: false,
+    amountIn: firstBuyAmount,
+    swapMode: SwapMode.ExactIn,
+    slippageBps: 500,
+    currentPoint,
+    eligibleForFirstSwapWithMinFee: onChainConfig.enableFirstSwapWithMinFee === 1,
+  });
+  if (!firstBuyQuote.minimumAmountOut || firstBuyQuote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora returned no positive minimum token output for the initial buy. No wallet request was opened.');
+  }
+
   const mintKeypair = Keypair.generate();
   const poolAddress = deriveDbcPoolAddress(NATIVE_MINT, mintKeypair.publicKey, configAddress);
+  let kept = false;
   try {
-    const transaction = await client.creator.createPool({
-      name: input.name.trim(),
-      symbol: input.symbol,
-      uri: input.metadataUri,
-      payer: creator,
-      poolCreator: creator,
-      config: configAddress,
-      baseMint: mintKeypair.publicKey,
+    const transaction = await client.creator.createPoolWithFirstBuy({
+      createPoolParam: {
+        name: input.name.trim(),
+        symbol: input.symbol,
+        uri: input.metadataUri,
+        payer: creator,
+        poolCreator: creator,
+        config: configAddress,
+        baseMint: mintKeypair.publicKey,
+      },
+      firstBuyParam: {
+        buyer: creator,
+        buyAmount: firstBuyAmount,
+        minimumAmountOut: firstBuyQuote.minimumAmountOut,
+        referralTokenAccount: null,
+      },
     });
-    const receipt = await submitReviewedTransaction({
+    const firstBuyLamports = Number(firstBuyAmount.toString());
+    if (!Number.isSafeInteger(firstBuyLamports)) {
+      throw new Error('The initial buy amount is too large to be represented safely in a wallet cost breakdown.');
+    }
+    const wrappedSolAta = getAssociatedTokenAddressSync(NATIVE_MINT, creator, true, TOKEN_PROGRAM_ID);
+    const prepared = await preparePricedTransaction({
       connection,
-      session,
-      payer,
+      payer: creator,
       transaction,
       extraSigners: [mintKeypair],
       computeUnits: 1_000_000,
+      accountHints: [
+        { address: mintKeypair.publicKey, label: 'New SPL token mint' },
+        { address: poolAddress, label: 'Meteora DBC virtual pool' },
+        { address: deriveDbcTokenVaultAddress(poolAddress, mintKeypair.publicKey), label: 'New base-token vault' },
+        { address: deriveDbcTokenVaultAddress(poolAddress, NATIVE_MINT), label: 'New SOL quote vault' },
+        { address: getAssociatedTokenAddressSync(mintKeypair.publicKey, creator, false, TOKEN_PROGRAM_ID), label: 'Creator token account' },
+        { address: wrappedSolAta, label: 'Temporary wrapped-SOL account', temporaryRentSpaceBytes: ACCOUNT_SIZE, expectClosed: true },
+      ],
+      additionalCharges: [
+        { label: 'WELP pool-creation fee (0.009 SOL partner share / 0.001 SOL Meteora share)', lamports: 10_000_000 },
+        { label: 'Creator initial buy', lamports: firstBuyLamports },
+      ],
     });
 
-    const [pool, mint] = await Promise.all([
-      client.state.getPool(poolAddress),
-      getMint(connection, mintKeypair.publicKey, 'confirmed', TOKEN_PROGRAM_ID),
-    ]);
-    if (!pool || !pool.poolState.config.equals(configAddress) || !pool.poolState.creator.equals(creator)) {
-      throw new Error('Pool creation was confirmed but the resulting DBC pool could not yet be verified. Confirmed signature: ' + receipt.signature);
-    }
-    const expectedSupply = BigInt(input.totalTokenSupply) * (10n ** BigInt(input.tokenDecimals));
-    if (mint.supply !== expectedSupply || mint.decimals !== input.tokenDecimals) {
-      throw new Error('Pool creation was confirmed, but the mint supply or decimal count did not match the requested token profile. Confirmed signature: ' + receipt.signature);
-    }
-    if (mint.mintAuthority !== null) {
-      throw new Error('The newly created token still has a mint authority; the pool will not be described as immutable. Confirmed signature: ' + receipt.signature);
-    }
-    if (mint.freezeAuthority !== null) {
-      throw new Error('The newly created token still has a freeze authority; the pool will not be described as fully immutable. Confirmed signature: ' + receipt.signature);
-    }
-
-    return {
-      ...receipt,
+    const firstBuyPreview: WelpFirstBuyPreview = {
+      configAddress: configAddress.toBase58(),
+      firstBuySol: input.firstBuySol,
+      firstBuyLamports: firstBuyAmount.toString(),
+      minimumAmountOutRaw: firstBuyQuote.minimumAmountOut.toString(),
+      minimumTokenAmount: formatRawUnits(BigInt(firstBuyQuote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
+      tokenDecimals: input.tokenDecimals,
+      actualEndingFeeBps: buildWelpCurveConfig(input).antiSniper.actualEndingFeeBps,
+      slippageBps: 500,
+      feeTreatment: 'meteora-minimum-fee-first-swap',
+    };
+    const draft: WelpPoolDraft = {
       mint: mintKeypair.publicKey.toBase58(),
       pool: poolAddress.toBase58(),
-      tier: input.tier,
-      totalTokenSupply: input.totalTokenSupply,
-      tokenDecimals: input.tokenDecimals,
       configAddress: configAddress.toBase58(),
+      firstBuyPreview,
+      costQuote: prepared.costQuote,
+      expiresAtBlockHeight: prepared.lastValidBlockHeight,
+    };
+    pendingPoolDrafts.set(draft, { ...prepared, mintKeypair, poolAddress, client, input, firstBuyQuote });
+    kept = true;
+    return draft;
+  } finally {
+    if (!kept) mintKeypair.secretKey.fill(0);
+  }
+}
+
+export function discardWelpLaunchPoolDraft(draft: WelpPoolDraft): void {
+  const internal = pendingPoolDrafts.get(draft);
+  if (!internal) return;
+  pendingPoolDrafts.delete(draft);
+  internal.mintKeypair.secretKey.fill(0);
+}
+
+export async function submitWelpLaunchPool(
+  session: WelpWalletSession,
+  draft: WelpPoolDraft,
+): Promise<WelpPoolReceipt> {
+  const internal = pendingPoolDrafts.get(draft);
+  if (!internal) throw new Error('The prepared launch transaction expired or was discarded. Refresh the live cost quote before signing.');
+  pendingPoolDrafts.delete(draft);
+  try {
+    const receipt = await submitPreparedTransaction(session, internal);
+    const [pool, mint] = await Promise.all([
+      internal.client.state.getPool(internal.poolAddress),
+      getMint(internal.connection, internal.mintKeypair.publicKey, 'confirmed', TOKEN_PROGRAM_ID),
+    ]);
+    if (!pool || !pool.poolState.config.equals(new PublicKey(draft.configAddress)) || !pool.poolState.creator.equals(internal.payer)) {
+      throw new Error('Pool creation was confirmed but the resulting DBC pool could not yet be verified. Confirmed signature: ' + receipt.signature);
+    }
+    const expectedSupply = BigInt(internal.input.totalTokenSupply) * (10n ** BigInt(internal.input.tokenDecimals));
+    if (mint.supply !== expectedSupply || mint.decimals !== internal.input.tokenDecimals) {
+      throw new Error('Pool creation was confirmed, but the mint supply or decimal count did not match the requested profile. Confirmed signature: ' + receipt.signature);
+    }
+    if (mint.mintAuthority !== null || mint.freezeAuthority !== null) {
+      throw new Error('The newly created token still has an active mint or freeze authority. Confirmed signature: ' + receipt.signature);
+    }
+    const confirmedMinimumAmountOut = internal.firstBuyQuote.minimumAmountOut;
+    if (!confirmedMinimumAmountOut || confirmedMinimumAmountOut.isZero()) {
+      throw new Error('The prepared first-buy quote is no longer valid. Refresh it before launching.');
+    }
+    return {
+      ...receipt,
+      mint: draft.mint,
+      pool: draft.pool,
+      tier: internal.input.tier,
+      totalTokenSupply: internal.input.totalTokenSupply,
+      tokenDecimals: internal.input.tokenDecimals,
+      configAddress: draft.configAddress,
       mintAuthorityRevoked: true,
       freezeAuthorityRevoked: true,
+      firstBuySol: internal.input.firstBuySol,
+      firstBuyMinimumTokenAmountRaw: confirmedMinimumAmountOut.toString(),
+      costQuote: draft.costQuote,
     };
   } finally {
-    mintKeypair.secretKey.fill(0);
+    internal.mintKeypair.secretKey.fill(0);
+  }
+}
+
+export async function createWelpLaunchConfig(
+  session: WelpWalletSession,
+  input: CreateWelpConfigInput,
+): Promise<WelpConfigReceipt> {
+  const draft = await prepareWelpLaunchConfig(session, input);
+  try {
+    return await submitWelpLaunchConfig(session, draft);
+  } catch (error) {
+    discardWelpLaunchConfigDraft(draft);
+    throw error;
+  }
+}
+
+export async function previewWelpFirstBuy(
+  session: WelpWalletSession,
+  input: CreateWelpPoolInput,
+): Promise<WelpFirstBuyPreview> {
+  const payer = assertDevnetWallet(session);
+  const connection = connectionForDevnet();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const configAddress = new PublicKey(input.configAddress);
+  const config = await client.state.getPoolConfig(configAddress);
+  assertConfigMatchesSelection(config, input, payer);
+
+  const firstBuyAmount = toRawAmount(input.firstBuySol, 9);
+  const currentPoint = await getCurrentPoint(connection, config.activationType);
+  const quote = client.pool.getQuoteFromInputAmount({
+    config,
+    swapBaseForQuote: false,
+    amountIn: firstBuyAmount,
+    swapMode: SwapMode.ExactIn,
+    slippageBps: 500,
+    currentPoint,
+    eligibleForFirstSwapWithMinFee: config.enableFirstSwapWithMinFee === 1,
+  });
+  if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora returned no positive minimum token output for the initial buy.');
+  }
+
+  const expectedSchedule = buildWelpCurveConfig(input).antiSniper;
+
+  return {
+    configAddress: configAddress.toBase58(),
+    firstBuySol: input.firstBuySol,
+    firstBuyLamports: firstBuyAmount.toString(),
+    minimumAmountOutRaw: quote.minimumAmountOut.toString(),
+    minimumTokenAmount: formatRawUnits(BigInt(quote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
+    tokenDecimals: input.tokenDecimals,
+    actualEndingFeeBps: expectedSchedule.actualEndingFeeBps,
+    slippageBps: 500,
+    feeTreatment: 'meteora-minimum-fee-first-swap',
+  };
+}
+
+export async function createWelpLaunchPool(
+  session: WelpWalletSession,
+  input: CreateWelpPoolInput,
+): Promise<WelpPoolReceipt> {
+  const draft = await prepareWelpLaunchPool(session, input);
+  try {
+    return await submitWelpLaunchPool(session, draft);
+  } catch (error) {
+    discardWelpLaunchPoolDraft(draft);
+    throw error;
   }
 }
 

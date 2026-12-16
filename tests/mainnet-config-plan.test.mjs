@@ -55,6 +55,9 @@ test('Mainnet read-only planner uses custom Blitz supply and creator-selected an
   assert.match(cli, /anti-sniper-decay/);
   assert.match(cli, /anti-sniper-ending-fee/);
   assert.match(cli, /actualSdkEndingFeePercent/);
+  assert.match(cli, /endingFeePercent > 5/);
+  assert.match(cli, /between 1% and 5%/);
+  assert.match(launchpadConfig, /maxEndingFeeBps: 500/);
   assert.match(docs, /Blitz supply is custom-selected by the creator/);
   assert.match(docs, /Creator-selected: 1–1,000,000,000 whole tokens/);
 });

@@ -23,6 +23,17 @@ WELP UP is a non-custodial interface for discovering and inspecting Meteora Dyna
 - **DEX Screener:** keyless SOL/USD reference from a valid WSOL pair.
 - **Pinata:** public IPFS image and metadata storage. `PINATA_JWT` stays server-side.
 
+## Trading terminal
+
+The `/trade` interface reads only the verified pool directory returned by `/api/pools`; it is not a general token swap form. A pool must be associated with a decoded WELP PoolConfig and the configured WELP partner fee-claimer before it is listed.
+
+The future venue selection is state-dependent:
+- An active, non-migrated VirtualPool uses the Meteora DBC SDK quote and swap path.
+- A migrated pool uses a separately verified Meteora DAMM v2 quote and swap path.
+- Jupiter Swap API v2 may be considered as a routing fallback only when it returns an executable route for the exact WELP mint and the selected pool/mint is still in the WELP allowlist.
+
+The Mainnet trade page currently renders only the interface. It does not quote, sign, send, or claim that a trade is available. The existing `executeWelpSwap` helper is explicitly Devnet-gated and is not a Mainnet authorization. Each venue needs independent transaction review, simulation, wallet compatibility testing, slippage and fee presentation, post-confirmation state reconciliation and rollback-safe error handling.
+
 ## Trust boundaries
 
 - Wallet public address is user-controlled and read-only in the current portfolio flow.

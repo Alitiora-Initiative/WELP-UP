@@ -1,6 +1,6 @@
 # WELP UP — Vercel deployment runbook
 
-**Updated:** 14 December 2026.
+**Updated:** 16 December 2026.
 
 ## Project
 
@@ -10,16 +10,23 @@
 - Production domain: https://welpup.fun
 - Production branch: `main`
 
-The project is linked through Vercel Git integration. Do not create a second Vercel project or competing deployment pipeline unless Git integration is deliberately retired.
+The existing Vercel project remains connected for historical deployment records and runtime hosting. Do not create a second project or a competing deployment pipeline.
 
-## Deployment policy
+## Deployment policy — Git deployments disabled
 
-1. Git integration creates Preview deployments for pull requests and non-production branches.
-2. Merges to `main` are the production release path.
-3. The ignored-build script skips changes confined to documentation, tests and CI workflow files.
-4. Application pages, components, libraries, public assets, package/lockfile and build configuration changes trigger a web build.
-5. If Git SHAs are missing or a diff cannot be read, the script fails open and builds; it never skips on uncertain input.
-6. Do not add Vercel tokens to source, PR bodies or untrusted workflows. Git integration does not require a Vercel token in application code.
+WELP-UP uses a **bundle first, deploy later** release policy.
+
+1. All work is committed to a feature/release branch and reviewed in GitHub pull requests.
+2. `vercel.json` sets `git.deploymentEnabled: false`, which disables automatic Git deployments for all branches. The Ignored Build Step also returns exit code 0 as a second defence if an event reaches the build stage.
+3. GitHub Actions remains responsible for lint, type checking, regression tests, dependency audit, secret scanning and Next.js build validation.
+4. A GitHub merge is a source-code merge only. It is not permission to deploy. GitHub Git triggers are disabled; only a later manually initiated CLI release can be considered.
+5. A manual Vercel deployment may be considered only when the user explicitly declares the bundle ready, the production quota is available, and the release checklist passes.
+6. Never trigger repeated Vercel deployments to test a daily quota. Do not upgrade the plan solely to test a route.
+7. If the ignore command cannot read Git metadata or the diff is empty, it still skips Git deployment. This project deliberately fails closed against accidental deployments.
+8. Do not add Vercel tokens to source, PR bodies or untrusted workflows.
+9. On the current Hobby team, the Vercel API rejected project-level deployment-source policy with `pro_plan_required`; do not upgrade just for this. The committed `git.deploymentEnabled: false` file policy is the available automatic-Git safeguard.
+
+**Important:** the ignore command controls Git-connected deployments. A later manual CLI/API deployment is a separate operator action and must not be run automatically by CI, scripts or an assistant without the user's explicit release instruction.
 
 ## Environment configuration
 
@@ -29,29 +36,32 @@ Set secrets as Sensitive server-only Vercel variables. Never use `NEXT_PUBLIC_` 
 - `PINATA_JWT`: server-only public IPFS pinning used by the creator metadata studio.
 - `DEVNET_TEST_KEYPAIR`: optional GitHub Actions secret used only by the manually dispatched Devnet lifecycle certification workflow. It is not a Vercel application variable.
 
-The active cluster and public PoolConfig addresses are set in `src/config/launchpad.ts`. The application is currently pinned to Devnet. Do not add wallet private keys, seed phrases or partner private keys to Vercel.
+The active cluster and public PoolConfig addresses are set in `src/config/launchpad.ts`. Do not add wallet private keys, seed phrases or partner private keys to Vercel.
 
-## Release procedure
+## Manual release checklist
 
-1. Confirm the pull request is reviewed and all required GitHub checks pass at the latest head SHA.
-2. Confirm the exact PR head is the merge candidate; avoid merging stale CI results.
-3. Merge to `main` using the repository's reviewed merge method.
-4. Wait for Git integration's Production deployment.
-5. In Vercel, check the deployment Git SHA against GitHub `main`.
-6. Confirm the target is Production and the state is READY.
-7. Confirm the `welpup.fun` alias points to that READY deployment.
-8. Smoke-test `/`, `/coins`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
-9. Confirm `/api/pools`, `/api/pools/<mint>`, `/api/portfolio/<owner>`, `/api/upload-metadata` and `/api/status` return live data or explicit configuration errors.
-10. Confirm transaction actions remain disabled unless their separate protocol and security release gates have passed.
+A deliberate deployment must not happen until all of these gates pass:
+
+1. The relevant pull request is reviewed and all required checks pass at its exact latest head SHA.
+2. The PR is merged or the exact reviewed SHA is selected as the release candidate.
+3. The exact Git SHA and dependency lockfile are recorded.
+4. Production Helius/Pinata variables are verified without exposing their values.
+5. The user explicitly approves a manual deployment.
+6. Confirm the available deployment quota before the single planned release.
+7. Run one manual Production build/deployment; do not use stale previews as a substitute for a production build.
+8. Verify the Production target, READY status and `welpup.fun` alias.
+9. Smoke-test `/`, `/trade`, `/coins`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
+10. Confirm API routes return sourced live data or honest unavailable/configuration states.
+11. Keep token launch, swaps, claims and migration disabled until their own on-chain release gates pass.
+12. Record the new deployment ID/SHA and the previous known-good rollback target.
 
 ## Failure handling
 
-- If no deployment appears after a merge, inspect Git integration, project production branch, ignored-build output and build logs.
-- If a deployment quota is exhausted, stop repeated deployment attempts and inspect Vercel usage/quota before retrying.
-- If deployment fails, fix the build/test issue and produce a new reviewed commit. Do not promote a stale preview.
-- If the ignored-build script cannot read the previous commit or calculate changed paths, it intentionally builds rather than skipping.
-- Do not repeatedly call deployment APIs to work around a quota or failed Git integration.
+- If a manual deployment is not available, stop. Continue source, test and documentation work without retrying Vercel.
+- If a manual deployment fails, inspect its build/runtime logs and fix forward through GitHub and CI.
+- Do not promote an old preview or a preview built without Production secrets.
+- Preserve the previous Production deployment as rollback target. Verify compatibility with current DBC configuration and API model before rollback.
 
 ## Rollback
 
-Use Vercel's deployment history to promote the last known READY Production deployment only after verifying its Git SHA and compatibility with the current DBC configuration and API data model. Record the rolled-back commit and reason, then fix forward through GitHub and CI.
+Rollback is also a deliberate manual operator action. Verify the old deployment's SHA, environment compatibility and current PoolConfig data model before promoting it. Record the reason and fix forward through a reviewed GitHub commit.

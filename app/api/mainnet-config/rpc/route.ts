@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
-import { PublicKey, Transaction } from '@solana/web3.js';
 import { NextRequest, NextResponse } from 'next/server';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+import { validateMainnetConfigRpcRequest } from '@/lib/server/mainnet-config-rpc-policy';
 import {
   ACTIVE_CLUSTER,
   METEORA_DBC_PROGRAM_ID,
@@ -12,15 +12,21 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_REQUEST_BODY_BYTES = 24_576;
-const MAX_TRANSACTION_BYTES = 1_232;
 const REQUEST_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 120;
 
+// This is deliberately a small read allowlist for the partner-only config
+// initializer. The write surface remains simulate/send of one exact create_config2.
 const ALLOWED_RPC_METHODS = new Set([
   'getGenesisHash',
   'getProgramAccounts',
   'getAccountInfo',
+  'getMultipleAccounts',
   'getLatestBlockhash',
+  'getSlot',
+  'getEpochInfo',
+  'getBlockTime',
+  'getVersion',
   'simulateTransaction',
   'getMinimumBalanceForRentExemption',
   'getFeeForMessage',
@@ -79,60 +85,6 @@ function checkRateLimit(request: NextRequest): boolean {
   return current.count <= MAX_REQUESTS_PER_WINDOW;
 }
 
-function validateConfigTransaction(method: string, params: unknown[]): string | null {
-  if (method === 'getBalance' && params[0] !== PARTNER_FEE_CLAIMER) {
-    return 'This RPC route only serves the configured WELP partner wallet balance.';
-  }
-
-  if (method === 'getProgramAccounts') {
-    const filters = (params[1] as { filters?: unknown[] } | undefined)?.filters;
-    const hasPartnerFeeClaimerFilter = Array.isArray(filters) && filters.some((filter) => {
-      if (!filter || typeof filter !== 'object') return false;
-      const memcmp = (filter as { memcmp?: { offset?: unknown; bytes?: unknown } }).memcmp;
-      return memcmp?.offset === 40 && memcmp.bytes === PARTNER_FEE_CLAIMER;
-    });
-    if (params[0] !== METEORA_DBC_PROGRAM_ID || !hasPartnerFeeClaimerFilter) {
-      return 'Program-account reads are restricted to WELP partner-owned Meteora PoolConfigs.';
-    }
-  }
-
-  if (method === 'simulateTransaction' || method === 'sendTransaction') {
-    const encoded = params[0];
-    if (
-      typeof encoded !== 'string'
-      || encoded.length > 2_000
-      || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
-    ) {
-      return 'Only a bounded base64 Meteora PoolConfig transaction is accepted.';
-    }
-
-    try {
-      const bytes = Buffer.from(encoded, 'base64');
-      if (bytes.length === 0 || bytes.length > MAX_TRANSACTION_BYTES || bytes.toString('base64') !== encoded) {
-        return 'The serialized Solana transaction has an invalid size or encoding.';
-      }
-      const transaction = Transaction.from(bytes);
-      if (transaction.feePayer?.toBase58() !== PARTNER_FEE_CLAIMER) {
-        return 'The transaction fee payer must be the configured WELP partner wallet.';
-      }
-      if (!transaction.instructions.some((instruction) =>
-        instruction.programId.equals(new PublicKey(METEORA_DBC_PROGRAM_ID)),
-      )) {
-        return 'Only transactions containing the Meteora DBC instruction are accepted.';
-      }
-      if (method === 'sendTransaction' && !transaction.verifySignatures(true)) {
-        return 'The signed transaction failed local signature verification; nothing was broadcast.';
-      }
-    } catch (error) {
-      return error instanceof Error
-        ? 'The PoolConfig transaction could not be decoded: ' + error.message
-        : 'The PoolConfig transaction could not be decoded.';
-    }
-  }
-
-  return null;
-}
-
 export async function POST(request: NextRequest) {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') {
     return jsonRpcError(null, -32000, 'The Mainnet config RPC proxy is disabled outside Solana Mainnet.', 503);
@@ -164,11 +116,21 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(id, -32600, 'A valid JSON-RPC 2.0 request is required.', 400);
   }
   if (!ALLOWED_RPC_METHODS.has(body.method)) {
-    return jsonRpcError(id, -32601, 'This RPC method is not available through the WELP Admin proxy.', 403);
+    return jsonRpcError(
+      id,
+      -32601,
+      'RPC method "' + body.method + '" is not enabled by the WELP Admin proxy. No transaction was submitted.',
+      403,
+    );
   }
 
   const params = (body.params ?? []) as unknown[];
-  const validationError = validateConfigTransaction(body.method, params);
+  const validationError = validateMainnetConfigRpcRequest(
+    body.method,
+    params,
+    PARTNER_FEE_CLAIMER,
+    METEORA_DBC_PROGRAM_ID,
+  );
   if (validationError) return jsonRpcError(id, -32001, validationError, 403);
 
   try {

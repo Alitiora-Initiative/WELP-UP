@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: TruffleHog OSS secret scan
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@b08108be73371bbc4b6c9edd9b5ce943298579ec
         with:
           extra_args: --only-verified
 
@@ -53,11 +53,14 @@ jobs:
       - run: npm run test:launchpad-contract
       - run: npm run test:mainnet-config
       - run: npm run test:mainnet-config-wallet
+      - run: npm run test:mainnet-rpc-policy
+      - run: npm run test:transaction-cost-quote
       - run: npm run test:launchpad-directory
       - run: npm run test:sol-usd
       - run: npm run test:meteora-wallet
       - run: npm run test:homepage-contract
       - run: npm run test:product-contract
+      - run: npm run test:trade-terminal
       - run: npm run test:vercel-deploy-gate
       - run: npm run build
       - name: Report dependency audit findings

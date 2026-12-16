@@ -264,3 +264,5 @@
 @media (prefers-reduced-transparency: reduce) {
   .wl-war-hero { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+.wl-trading-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 4px;padding:12px 14px;border:1px solid #8dbb51;border-radius:10px;background:#1e2d1b;color:#d5efb0;font-size:12px;font-weight:800;text-decoration:none;transition:background .18s ease,border-color .18s ease}.wl-trading-cta:hover{background:#2a3c23;border-color:#b2df79}

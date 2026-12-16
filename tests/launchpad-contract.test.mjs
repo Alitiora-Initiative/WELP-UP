@@ -59,7 +59,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /activationType: 'TIMESTAMP'/);
   assert.match(config, /initialFeeBps: 9900/);
   assert.match(config, /minEndingFeeBps: 100/);
-  assert.match(config, /maxEndingFeeBps: 1500/);
+  assert.match(config, /maxEndingFeeBps: 500/);
   assert.match(config, /minDurationSeconds: 60/);
   assert.match(config, /maxDurationSeconds: 300/);
   assert.doesNotMatch(config, /exponentialFeeSlots|exponentialReductionFactor|feeSchedulerMode: 'EXPONENTIAL'/);
@@ -150,22 +150,33 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('Mainnet application allows only the separate PoolConfig initializer', () => {
+test('Mainnet creator launch requires a quoted transaction and the real-device release gate', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const transactions = read('lib/launchpad/browser-transactions.ts');
+  const quotes = read('lib/launchpad/transaction-cost-quote.ts');
+  const launchConfig = read('src/config/launchpad.ts');
   const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
   assert.match(config, /launchTransactionsEnabled: false/);
-  assert.match(launchStudio, /createWelpLaunchConfig/);
-  assert.match(launchStudio, /createWelpLaunchPool/);
-  assert.match(launchStudio, /0\.033189 SOL/);
-  assert.match(launchStudio, /no automatic first buy/i);
-  assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
-  assert.match(transactions, /simulateTransaction/);
+  assert.match(launchStudio, /prepareWelpLaunchConfig/);
+  assert.match(launchStudio, /prepareWelpLaunchPool/);
+  assert.match(launchStudio, /LiveCostBreakdown/);
+  assert.doesNotMatch(launchStudio, /0\.008185|0\.015004|0\.033189|estimatedLaunchSubtotalSol/);
+  assert.match(launchStudio, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = false/);
+  assert.match(transactions, /quoteSolanaTransactionCosts/);
+  assert.match(quotes, /connection\.getFeeForMessage/);
+  assert.match(quotes, /getMinimumBalanceForRentExemption/);
+  assert.match(quotes, /getFeeForMessage/);
+  assert.match(quotes, /simulateTransaction/);
+  assert.match(quotes, /preBalances/);
+  assert.match(quotes, /postBalances/);
+  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy/);
+  assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(transactions, /signMeteoraLegacyTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
-  assert.match(transactions, /client\.creator\.createPool\(/);
   assert.match(transactions, /claimPartnerTradingFee/);
   assert.match(transactions, /claimCreatorTradingFee/);
   assert.match(transactions, /mint\.mintAuthority !== null/);
@@ -173,7 +184,6 @@ test('Mainnet application allows only the separate PoolConfig initializer', () =
   assert.match(warRoom, /Mainnet token trading is disabled/);
   assert.doesNotMatch(warRoom, /executeWelpSwap/);
   assert.match(warRoom, /claimWelpPoolFee/);
-  assert.match(warRoom, /DBC trading has ended for this coin/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
   assert.match(rewards, /ACTIVE_CLUSTER !== 'devnet'/);

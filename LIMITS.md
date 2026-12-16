@@ -14,14 +14,17 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
 - Read connected-wallet SOL and configured DBC token holdings.
+- Open the WELP trading terminal preview, which lists only pools discovered from verified WELP DBC configurations and links back to token detail pages.
 - Inspect the health/configuration checks on the system-status page.
 
 ## Not enabled
 
 - Mainnet token creation, trading-pool creation, swaps or creator/partner fee claims. Only the shared PoolConfig initializer is enabled.
+- Live order quotes, buy/sell signing and transaction broadcasting from `/trade`. The Buy/Sell tabs are interface controls only; no order is submitted.
 - Atomic create-and-buy in the public Creator Studio; PoolConfig creation and DBC pool creation are separate wallet-approved steps.
 - DAMM v2 migration submission from the current workflow.
 - A claim that migrated liquidity is permanently locked without independently decoded position/escrow proof.
+- DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.
 
 ## Data and safety limits
 

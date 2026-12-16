@@ -1,79 +1,120 @@
 # WELP UP launchpad release gates
 
-**Updated:** 14 December 2026. A page, draft or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 15 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
-- npm clean install, ESLint with zero warnings, TypeScript strict check, relevant regression tests and Next.js production build.
-- Production dependency audit and Snyk review without unresolved blocking findings.
-- Secret scanning; no keys in source, client chunks, logs or public config.
-- Responsive route checks; README, roadmap, architecture, limits and integration docs updated in the same PR.
+- Clean npm install, ESLint with zero warnings, TypeScript strict check, full Node test suite and Next.js production build.
+- Production dependency audit and secret scanning with no unresolved blocking findings.
+- Responsive route and Trust Wallet mobile-handoff checks; update README, roadmap, architecture, limits and integration docs when product scope changes.
+- Verify the exact Git commit deployed to Production and record a rollback target.
+
+## Current cluster and release boundary
+
+- Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
+- Mainnet read-only telemetry is separate from the partner-only Mainnet PoolConfig initializer.
+- The initializer may create only one immutable Meteora `create_config2` PoolConfig for the exact configured partner wallet. It is not a launch or pool-creation action.
+- Mainnet token creation, trading-pool creation, swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled.
+- Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## RPC and configuration
 
-- Helius endpoint is HTTPS and uses the existing `HELIUS_RPC_URL` / `HELIUS_API_KEY` names.
-- PoolConfig account exists on the intended cluster, is owned by Meteora DBC program, and matches the published discriminator/layout.
-- Meteora's inline `PoolFeesConfig.dynamicFee` struct is checked through `initialized`; `0` means disabled. Object non-nullness is not evidence that a separate dynamic/volatility fee is active.
-- PoolConfig public address and the RPC endpoint target the same cluster.
-- Every requested config parameter is independently decoded: quote mint, token standard, decimals, fixed supply, authorities, migration option and quote/base thresholds, zero migration fee, start/migration Q64.64 prices and ascending curve liquidity points, fee scheduler and activation type, quote collection, pool-creation fee, creator/partner trading split, permanent-lock and vesting allocations.
+- Server RPC uses HTTPS and targets Mainnet. Helius credentials remain server-only; never expose them through `NEXT_PUBLIC_` variables or browser bundles.
+- The browser uses the same-origin `/api/mainnet-config/rpc` route for the partner admin flow, not the public browser RPC endpoint.
+- The proxy must require a valid same-origin `Origin`, bounded JSON bodies, an explicit JSON-RPC method allowlist and a request rate limit.
+- `getBalance` is restricted to the configured partner wallet. `getProgramAccounts` is restricted to the Meteora DBC program and exactly one of two read shapes: account size 1,048 bytes plus the configured WELP fee claimer at byte offset 40 (partner Admin lookup), or those same filters plus WSOL quote mint at byte offset 8 (creator-config discovery). Arbitrary program scans, altered offsets, other fee claimers, other quote mints and partial-data slices are rejected.
+- Transaction simulation and broadcast must accept only the exact SDK-built transaction shape: fixed compute-unit limit followed by exactly one Meteora DBC `create_config2` instruction; exact partner payer/fee-claimer/leftover receiver; WSOL quote mint; expected System Program, event-authority PDA and DBC program accounts; only partner and ephemeral config signers; valid signatures before broadcast; preflight enabled; no priority-fee or extra instructions.
+- The endpoint must reject pool initialization, swaps, fee claims, migrations, arbitrary CPI and any unrelated instruction.
+- A deployment smoke check must call `getGenesisHash` through the same-origin proxy and match the official Solana Mainnet genesis hash. A 404 HTML response is a hard stop, not a successful RPC response.
 
-## Metadata upload
+## Mainnet PoolConfig preparation
 
-- Server-side signature/size validation confirms PNG/JPEG/WEBP/GIF and size no more than 5 MB before creating a signed URL restricted to that MIME and size.
-- Browser uploads the image directly to Pinata with the short-lived signed URL; no Pinata JWT is returned to the client.
-- Server pins the Metaplex-style JSON with the existing `PINATA_JWT`; metadata fields and social URLs are revalidated.
-- Returned CIDs are valid and metadata URI is within Metaplex token-metadata length limits.
-- Pinning a URI is not described as mint or pool creation.
+- The partner fee-claimer wallet must exactly match `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr` and use `solana:mainnet`.
+- Before prompting the partner wallet, check for an exact existing partner-owned PoolConfig, build from the pinned Meteora SDK, simulate, quote its exact rent and `getFeeForMessage` fee, read wallet balance and show any funding gap. For creator launches, search verified WELP creator-owned configs, independently re-read candidates on-chain and reuse only an exact immutable match. If none matches, simulate the creator config message and the atomic pool-plus-first-buy message separately, enumerate every newly funded account, fetch current rent by actual account size, reconcile pre/post payer balances against network fee, WELP launch fee, first-buy capital and refunds, and display the full debit before any wallet request.
+- The ephemeral config-account keypair may exist in browser memory only. The partner wallet is the payer, fee claimer and leftover receiver.
+- The user must inspect the transaction in Trust Wallet and explicitly approve it. WELP must verify the resulting signature and decode the created config. An uncertain submission must not be retried until the signature is inspected.
+- The separate 0.01 SOL per-pool creation fee is not charged during PoolConfig initialization.
 
-## Pool and trade data
+## Tier profile invariants
 
-- Pool accounts pass owner/discriminator/config validation.
-- Reserve, price and FDV arithmetic is tested with integer fixtures.
-- Trades require a successful parsed transaction and actual vault token-balance deltas.
-- Zero-trade pools show an empty history state. No fake candles or fills.
-- The DBC migration flag is not used as proof of DAMM v2 LP locking.
+- Blitz: initial FDV target 18 SOL; graduation FDV target 35 SOL; creator-selected positive whole-token supply up to 1,000,000,000; 6–9 base decimals; current quote-reserve threshold 14.617236932 SOL.
+- Titan: initial FDV target 28 SOL; graduation FDV target 85 SOL; fixed 1,000,000,000 whole tokens; 6–9 base decimals; current quote-reserve threshold 30.995538807 SOL.
+- DBC quote-reserve thresholds are not FDV targets. Never use the archived 35 SOL quote-reserve threshold as the current Blitz or Titan threshold.
+- Anti-sniper starts at 99%, uses a creator-selected 1–5 minute timestamp schedule, and allows linear or exponential decay. The actual SDK-derived ending fee must be at least 1% and never exceed the creator-selected 1%–5% cap.
+- The DBC config encodes a 50% creator / 50% partner allocation of the post-protocol trading-fee share. With Meteora's 20% protocol share, the documented gross split is 40% creator / 40% partner / 20% protocol.
+- The 0.01 SOL pool-creation fee is split 0.009 SOL partner / 0.001 SOL Meteora.
+- The intended post-migration DAMM v2 LP allocation is 50% partner-locked / 50% creator-locked. This remains a target until real position and escrow accounts prove the deposited amounts and unlock conditions.
 
-## Transaction enablement
+## WELP trading terminal release gates
 
-Before enabling these actions on Mainnet (the public wallet bridge in this milestone is restricted to Devnet):
-1. The current DBC SDK dependency graph passes audit and Snyk.
-2. SDK calls are mapped to the current Solana Kit Wallet Standard bridge.
-3. Any mint/position signer is generated in browser memory only.
-4. The exact serialized transaction is simulated on the intended cluster before wallet approval.
-5. **Complete on 14 December 2026:** the isolated Stage 1 workflow reused the existing passed Blitz evidence and completed the Titan-only funded lifecycle: Titan config verification, test pool creation with atomic first buy, follow-up buy/sell, creator/partner fee claims, both-tier pool/detail/candles APIs, and a constructed-but-not-submitted DAMM v2 migration transaction. The certification archive records both tiers and the workflow must not repeat their swaps/claims.
-6. A separate approved Devnet migration test must then verify the resulting DAMM v2 position/escrow and prove creator and partner lock amounts and unlock conditions before migration can be exposed to users.
-7. Independent security review, mobile wallet handoff tests, explicit production operator approval and an auditable Mainnet rollback target are recorded.
+The `/trade` page is an interface preview only. It consumes the verified WELP `/api/pools` directory and must not list arbitrary mint addresses or historical Devnet-only assets. No Mainnet order quote, signing or broadcast is enabled by the interface release.
 
+Before a DBC Mainnet trade is enabled:
+- Verify the WELP PoolConfig and VirtualPool owner, config association, base mint, quote mint, decimals, vaults, fee scheduler and active non-migrated state.
+- Build the exact quote and swap transaction using the pinned Meteora DBC SDK; check amount-in bounds and minimum output.
+- Display source slot, quote age, minimum output, slippage, price impact, DBC fee, network fee, rent if an account is created and the complete venue/instruction summary.
+- Simulate the exact transaction immediately before the wallet prompt; compare the signed and confirmed message with the reviewed message.
+- Test buy, partial sell and full sell on Devnet, plus failed slippage, expired blockhash, insufficient balance, missing ATA, duplicate submit, wallet rejection, RPC timeout and uncertain submission.
 
-## Interrupted Stage 1 run recovery
+After graduation, the DBC swap path must be rejected. A separate DAMM v2 pool lookup, quote, swap, fee and migrated-position verification is required. Jupiter Swap API v2 may be used only as an optional route for the same verified WELP mint when a fresh executable quote is returned and all route instructions pass review. No route means no trade; never present a stale quote or assume every migrated token is routable.
 
-- A rerun first validates a configured `DEVNET_DBC_CONFIG` address, when present.
-- If the address is blank, the runner scans recent confirmed transactions for the persistent Devnet signer and looks for an account owned by the Meteora DBC program with the PoolConfig discriminator.
-- Candidate accounts are decoded and checked against the expected fee claimer, WSOL quote mint, DAMM v2 migration option, fee scheduler, disabled dynamic-fee initialized byte, 0.01 SOL creation fee, the matching SDK-derived quote-reserve threshold (14.617236932 SOL for Blitz or 30.995538807 SOL for Titan) and QuoteToken fee collection. The archived legacy 35 SOL threshold is not accepted as either current tier config.
-- A matching account is reused. A candidate that cannot be decoded or fails validation causes a fail-closed stop; the runner must not create a duplicate in that situation.
-- A new PoolConfig is created only when no matching recent on-chain config is found. Any create-config transaction spends Devnet SOL, so reruns must not blindly create another config.
-- Before creating a pool, the runner scans recent confirmed payer transactions for DBC pool accounts matching the verified config and payer as creator. It also derives pool PDAs from confirmed DBC transaction token-balance metadata if account indexing lags. It reuses exactly one decoded, non-migrated pool with positive base and quote reserves; if transaction evidence indicates a pool exists but its PDA is unavailable/invalid, or multiple pools match, it fails closed rather than creating a duplicate.
-- A newly confirmed atomic pool/first-buy transaction is logged before read-back; the runner retries the pool read and reports its transaction signature, expected PDA/mint and last RPC diagnostic if still unavailable.
-- After the full lifecycle, API, lint, TypeScript, Node test suite and production build all pass, the workflow commits a public non-secret Devnet certification record with the actual mint, pool and transaction signatures. The `/devnet-evidence` page displays it as `DEVNET · TEST ONLY` with Devnet explorer links, separately from live token discovery. Failed/partial runs must never be marked passed; Mainnet promotion does not erase the Devnet proof archive.
-- The workflow preserves all remote branches. Branch cleanup is a separate, explicitly reviewed maintenance operation.
+The trade UI must remain disabled until both the venue adapter and real device wallet approval flow pass. A price display or working Buy/Sell tab is not evidence of an executable order.
+
+## Bundle-only deployment policy
+
+The Vercel project must have Git automatic deployments disabled for all branches through `git.deploymentEnabled: false` in `vercel.json`. The Ignored Build Step remains a second defence, not the primary control. Do not treat a successful Vercel status check as proof of a Production deployment.
+
+- All Git-triggered Vercel Preview and Production deployments are disabled by the repository Ignored Build Step.
+- The ignore command exits 0 regardless of changed files or missing Git SHAs, so code commits do not exhaust the deployment quota.
+- GitHub Actions continues to perform a clean install, lint, typecheck, tests, dependency audit, secret scan and Next.js build.
+- A source merge does not authorize deployment. Manual deployment requires an explicitly approved release, verified quota and one controlled production build.
+- Never create a Vercel deployment to test whether quota has reset.
+
+## On-chain verification gates
+
+- PoolConfig accounts must be owned by the Meteora DBC program and match the pinned SDK's account discriminator and full decoded profile.
+- Verify quote mint, decimals, supply, authority settings, migration option, migration fee, quote threshold, fee scheduler, activation type, quote collection and pool-creation fee independently.
+- The actual Mainnet Blitz and Titan configs must be read back independently. An empty config constant is not evidence of initialization.
+- For every newly supported Blitz supply/decimal/anti-sniper selection, verify a separate immutable profile. A changed selection must not reuse an incompatible config.
+- Before Mainnet token creation can be enabled, separately audit its transaction path, prove mint/freeze authorities are revoked, and inspect pool state after confirmation.
+- Before fee claims can be enabled, verify live DBC fee metrics and enforce the recorded creator/partner authority. Claims during DBC curve trading are independent of graduation; after migration, DAMM v2 fees require a separate LP-position/escrow claim path.
+- Before migration or liquidity-lock claims can be enabled, inspect the actual DAMM v2 position and escrow accounts, LP amounts, owner and lock/unlock conditions. A DBC migration flag alone is not proof of a permanent lock.
+
+## Completed revised Devnet lifecycle (historical evidence)
+
+- The operator confirms that the revised Blitz and Titan Devnet lifecycle tests have passed using the 99% opening anti-sniper schedule, a creator-selected 1%–5% ending cap, 1–5 minute linear/exponential decay and Meteora's `enableFirstSwapWithMinFee` exception for the bundled atomic `createPoolWithFirstBuy` first swap.
+- Do not schedule another Devnet lifecycle run as a Mainnet blocker. The completed revised run is separate from Mainnet readiness and must remain identified as Devnet evidence only.
+- The checked-in `public/launchpad/devnet-certifications.json` still contains earlier 14 December receipts; it is not the signature archive for the newer revised-profile run. Do not attribute those old signatures to the revised profile. The newer receipts may be added to the archive when they are available, without rerunning the lifecycle.
+- The older Devnet recovery runner and Titan-only workflow are preserved for historical recovery/regression purposes; they are not a pending release task unless a future regression is observed.
 
 ## Mainnet dual-tier promotion (Blitz / Titan)
 
-Before creating or enabling either Mainnet PoolConfig:
+The current Mainnet source supports the separate partner-owned PoolConfig initializer only. Blitz and Titan must be initialized and decoded independently. The source profile targets are 18/35 SOL initial/graduation FDV for Blitz and 28/85 SOL for Titan; the quote-reserve thresholds remain 14.617236932 SOL and 30.995538807 SOL respectively. Blitz supply is creator-selected up to one billion; Titan remains fixed at one billion. Each changed supply, decimal or anti-sniper selection is a distinct immutable configuration.
 
-- The product tier targets must match [LAUNCH_TIERS.md](LAUNCH_TIERS.md): Blitz targets 35 SOL graduation FDV with a creator-selected positive supply up to one billion; Titan targets 85 SOL graduation FDV with a fixed one-billion supply.
-- Code and API field names must distinguish token supply, FDV/market cap, live quote reserve and `migration_quote_threshold`. A DBC quote-reserve threshold must never be described as an FDV target.
-- The one-billion-token, six-decimal Blitz PoolConfig and its 35 SOL graduation FDV / 14.617236932 SOL quote-reserve threshold have been SDK-derived and verified on Devnet. Before enabling creator-selected variants, test minimum, middle and maximum positive whole-token supplies for every supported decimal value with separate immutable PoolConfigs; reject zero supply and values above one billion.
-- Titan's one-billion-token, six-decimal PoolConfig, 28 SOL initial FDV, 85 SOL graduation FDV, generated migration price, curve points and 30.995538807 SOL quote-reserve threshold have been independently checked against SDK output and on-chain Devnet state. Its own token/pool buy-sell/API lifecycle remains a separate release gate.
-- Each supported configuration must use the reviewed 0.01 SOL creation fee, fee collection/split and the creator-approved 99% timestamp anti-sniper schedule. Validate 1, 2, 3, 4 and 5 minute durations; linear and exponential modes; 1%, 1.5%, 2% and custom ending-fee caps up to 15%. Compare the SDK-derived effective terminal rate and reject any schedule whose actual ending rate exceeds the creator-selected cap or falls below 1%. Keep the immutable authority option, DAMM v2 migration and intended 1.00% (100 bps) migrated-pool fee separate. Do not reuse the Stage 1 harness's migrated-pool fee option without review.
-- The 50/50 creator/partner DAMM v2 LP allocation must be verified from the actual migrated position/escrow accounts and lock conditions. Config targets alone are insufficient.
-- Blitz and Titan Mainnet PoolConfig accounts must be created and read back independently; the UI must show a tier as available only when its own network-specific config passes every check. Any additional per-supply profile must be represented honestly in launch selection and discovery.
-- Public coin discovery and token pages must read the tier from the verified on-chain config, retain Devnet proof history as clearly labelled test records, and never merge Devnet and Mainnet records into one unqualified feed.
-- Mainnet activation requires CI, security/dependency review, production preview checks, explicit operator approval and a recorded rollback target. Until approval, `ACTIVE_CLUSTER` remains `devnet` and Mainnet config addresses remain empty.
+The historical Devnet proof does not authorize Mainnet token creation, pool creation, swaps, claims or migration. Those actions remain gated until their own transaction paths and on-chain postconditions are independently tested and reviewed.
 
-## Production promotion
+## Production promotion gates
 
-- CI green at the exact merge commit; secret and dependency scans pass.
-- Existing Helius/Pinata secrets are configured in the production/preview environments in which the feature is being tested.
-- Preview route checks pass; Vercel daily deployment quota permits the build.
-- Verify the exact main SHA behind `welpup.fun`, record rollback target and list remaining disabled transaction surfaces.
+- CI and source security checks must pass at the exact reviewed commit.
+- Production Helius/Pinata secrets must be present in the intended environment without being exposed to the client.
+- The Vercel daily deployment quota must permit a production deployment; do not work around plan limits or ask the operator to upgrade just to test a route.
+- `welpup.fun` must serve the reviewed commit SHA. Confirm `/api/status`, the same-origin Mainnet RPC route, RPC genesis hash, partner-filtered PoolConfig lookup and simulation before requesting wallet approval.
+- If the deployed SHA is behind the reviewed source, or the Mainnet RPC route returns HTML/404, stop. Do not initialize a config or ask the wallet to sign.
+- Preserve the previous known-good Production deployment as rollback target.
+
+## Audit scope note
+
+Application and integration checks do not constitute an independent audit of Meteora's deployed on-chain programs, a formal penetration test or a guarantee of protocol behavior. Unknown chain state must remain labelled unknown until decoded and verified.
+
+
+## Mainnet creator-launch final release gate
+
+The Mainnet creator path can now prepare and display live cost quotes, discover exact creator-owned WELP PoolConfigs, and build/simulate the atomic pool-creation-plus-first-buy transaction. It remains non-broadcasting while `MAINNET_CREATOR_LAUNCHES_ENABLED = false`.
+
+Before flipping that gate:
+- Verify `/api/launchpad/configs/[creator]` against Mainnet: only configs whose fee claimer is WELP and whose leftover receiver is the requested creator are returned; candidate configs are re-read and all immutable fields are compared in the browser.
+- Verify `GET /api/pools`, `GET /api/pools/[mint]` and `GET /api/portfolio/[owner]` with a creator-owned Mainnet config and real Mainnet pool. No arbitrary Meteora config or pool may be advertised; the pool creator must equal the verified config's leftover receiver.
+- Verify the Admin same-origin RPC proxy on Production with the official Mainnet genesis hash, its allowlisted `getProgramAccounts` call and the strict `create_config2` transaction policy. A 403 method error or policy rejection is a hard stop.
+- Perform a real-device Trust Wallet test on the intended phone/browser. Confirm the Wallet Standard feature is resolved for the connected Mainnet account, review and approve the prepared transaction, confirm the signature on Mainnet, and read back the exact submitted transaction message and resulting account state. Also test rejection, timeout and uncertain submission. Do not retry an uncertain signature.
+- Repeat the approved signing path with at least one other supported mobile wallet (Phantom or Solflare) before describing mobile signing as broadly supported.
+- Only after the above evidence is recorded may a separate reviewed code change flip `MAINNET_CREATOR_LAUNCHES_ENABLED` to true. This gate does not authorize Mainnet swaps, fee claims or DAMM v2 migration; each has its own release gate.

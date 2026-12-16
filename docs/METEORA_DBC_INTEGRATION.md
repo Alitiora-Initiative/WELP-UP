@@ -66,11 +66,11 @@ The SDK migration-supply shares are approximately 41.7635340942% for Blitz and 3
 
 
 
-Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts creator-selected positive whole-token supply up to one billion; Titan is fixed at one billion. Meteora DBC supports base decimals 6, 7, 8 or 9; SOL/WSOL quote decimals remain 9. Every different supply/decimal selection requires its own config and a fresh rent estimate.
+Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts creator-selected positive whole-token supply up to one billion; Titan is fixed at one billion. Meteora DBC supports base decimals 6, 7, 8 or 9; SOL/WSOL quote decimals remain 9. Every different supply/decimal/anti-sniper selection requires its own immutable creator config unless the same creator already owns an exact match. The creator flow simulates each config transaction and retrieves live rent and network-fee quotes before requesting wallet approval.
 
 
 
-Stage 1 has verified both default Devnet tier configs. Blitz's full create/buy/sell/claim/API lifecycle has already passed. The next manual run is Titan-only: it reuses the published Blitz certification and must create/recover a Titan pool, execute buy/sell, claim both fee shares and verify both tiers' pool/detail/candles APIs. It must not repeat Blitz swaps or claims.
+Stage 1's earlier archived record contains the default Blitz and Titan Devnet pool lifecycle receipts. The operator has since confirmed that the revised Blitz and Titan lifecycle tests using the 5% ending cap and the minimum-fee first-swap exception have both passed. The prior Titan-only workflow text below is historical and is not an outstanding task; do not rerun Devnet as part of the current Mainnet readiness work. The checked-in JSON archive still contains the older 14 December signatures, not the newer revised-profile signatures.
 
 
 
@@ -88,16 +88,17 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-Mainnet end-user/browser signing remains disabled. Browser transaction functions are restricted to Devnet:
+Mainnet creator transactions can now be prepared and simulated for live cost review, but Mainnet wallet signing and broadcast remain disabled by `MAINNET_CREATOR_LAUNCHES_ENABLED = false` until the Trust Wallet real-device approval/confirmation gate is passed. The browser flow supports live quote preparation on Mainnet but actual transaction submission remains gated. The currently executable transaction paths are:
 
 - Devnet Creator Studio PoolConfig creation and DBC pool/mint signer submission.
-- Public UI atomic first-buy.
+- Mainnet Creator Studio PoolConfig and atomic pool-plus-first-buy preparation only; no signature or broadcast is opened while the release gate is false.
+- Public UI atomic first-buy on Devnet.
 - Devnet DBC buy/sell swaps.
 - Devnet creator/partner DBC fee claims for the on-chain creator/fee-claimer only.
 - Public UI manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The isolated Titan-only GitHub Actions run requires at least 50,000,000 lamports (0.05 Devnet SOL). It reuses the prior passed Blitz mint/pool/signatures without submitting new Blitz transactions. It creates/reuses a Titan test pool, uses an atomic 0.005 SOL first buy, a 0.005 SOL follow-up `swap2` buy, a `swap2` sell, both fee-claim methods, and live pool/detail/candles API checks for both tokens. It constructs but does not submit either DAMM v2 migration. Titan remains uncertified until that manual workflow passes. Other Blitz supply/decimal combinations, DAMM v2 migration/position inspection and production approvals remain release gates. `ACTIVE_CLUSTER` stays `devnet`; both Mainnet config constants stay empty.
+Historical Titan-only workflow description: this was the earlier certification design and is superseded by the operator-reported successful revised two-tier run. It is retained solely to explain the historical archive and must not be treated as a pending step or triggered again without a specific failing regression. The production application remains pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`, and both Mainnet partner PoolConfig constants remain empty until their separate wallet-approved initialization transactions confirm.
 
 ## Operator scripts
 

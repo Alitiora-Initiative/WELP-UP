@@ -13,6 +13,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   const architecture = read('docs/ARCHITECTURE.md');
   const releaseGates = read('docs/RELEASE_GATES.md');
   const launchTiers = read('docs/LAUNCH_TIERS.md');
+  const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
@@ -24,11 +25,16 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(limits, /Mainnet token creation, trading-pool creation, swaps or creator\/partner fee claims/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
-  assert.match(releaseGates, /Interrupted Stage 1 run recovery/);
+  assert.match(releaseGates, /Completed revised Devnet lifecycle/);
+  assert.match(releaseGates, /Do not schedule another Devnet lifecycle run/);
   assert.match(releaseGates, /Mainnet dual-tier promotion \(Blitz \/ Titan\)/);
   assert.match(releaseGates, /production promotion/i);
   assert.match(launchTiers, /Blitz[\s\S]*35 SOL FDV/);
   assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
+  assert.match(productAudit, /WELP trading terminal/i);
+  assert.match(productAudit, /Flywheel/i);
+  assert.match(productAudit, /45\.612775739 SOL/);
+  assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(launchTiers, /live application is Mainnet-only for wallet connection and shared PoolConfig initialization/i);
   assert.match(launchTiers, /Mainnet PoolConfigs are initialized and decoded/);
@@ -57,6 +63,7 @@ test('the public route map is limited to launchpad, legal and information pages'
   const sitemap = read('app/sitemap.ts');
   const shell = read('components/TerminalShell.tsx');
   assert.match(sitemap, /'\/coins'/);
+  assert.match(sitemap, /'\/trade'/);
   assert.match(sitemap, /'\/launch'/);
   assert.match(sitemap, /'\/rewards'/);
   assert.match(sitemap, /'\/portfolio'/);
@@ -67,6 +74,7 @@ test('the public route map is limited to launchpad, legal and information pages'
   assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/swap'|'\/vault'|'\/agent'/);
   assert.match(shell, /href: '\/'/);
   assert.match(shell, /href: '\/coins'/);
+  assert.match(shell, /href: '\/trade'/);
   assert.match(shell, /href: '\/launch'/);
   assert.doesNotMatch(shell, /href: '\/markets'|href: '\/signals'|href: '\/swap'|href: '\/vault'|href: '\/agent'/);
 });
@@ -141,17 +149,30 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('Mainnet wallet is active while token and pool transactions remain disabled', () => {
+test('Mainnet creator launch prepares exact live quotes and remains gated pending device signing', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
   const transactions = read('lib/launchpad/browser-transactions.ts');
+  const quotes = read('lib/launchpad/transaction-cost-quote.ts');
   const config = read('src/config/launchpad.ts');
-  assert.match(creator, /createWelpLaunchConfig/);
-  assert.match(creator, /createWelpLaunchPool/);
-  assert.match(creator, /no automatic first buy/i);
-  assert.doesNotMatch(creator, /initialBuy|First-buy preference/);
+  assert.match(creator, /prepareWelpLaunchConfig/);
+  assert.match(creator, /prepareWelpLaunchPool/);
+  assert.match(creator, /LiveCostBreakdown/);
+  assert.match(creator, /Prepare pool \+ first-buy live cost quote/);
+  assert.match(creator, /initial buy amount/i);
+  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
+  assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
+  assert.match(quotes, /getMinimumBalanceForRentExemption/);
+  assert.match(quotes, /getFeeForMessage/);
+  assert.match(quotes, /simulateTransaction/);
+  assert.match(quotes, /preBalances/);
+  assert.match(quotes, /postBalances/);
+  assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
+  assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = false/);
   assert.match(token, /Mainnet token trading is disabled/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
