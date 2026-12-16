@@ -151,3 +151,20 @@ test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the bro
   assert.match(policy, /preflight enabled/);
   assert.match(proxy, /Too many WELP Admin RPC requests/);
 });
+
+test('a submitted Mainnet PoolConfig is recovered from historical finalized signature status after blockhash expiry', () => {
+  assert.match(transactions, /confirmSubmittedMainnetConfigTransaction/);
+  assert.match(transactions, /getSignatureStatuses\(\[signature\], \{ searchTransactionHistory: true \}\)/);
+  assert.match(transactions, /commitment: 'finalized'/);
+  assert.match(transactions, /Do not retry or approve another request/);
+  assert.match(transactions, /historicalStatusConfirmed/);
+  assert.match(transactions, /expectedMessage/);
+  assert.match(transactions, /getPoolConfig\(configAddress\)/);
+});
+
+test('Meteora status chooses a verified discovered tier config ahead of an empty env placeholder', () => {
+  const statusRoute = read('app/api/meteora-dbc/status/route.ts');
+  assert.match(statusRoute, /item\.tier === 'blitz' && item\.ok/);
+  assert.match(statusRoute, /item\.tier === 'titan' && item\.ok/);
+  assert.match(statusRoute, /primaryTitan/);
+});
