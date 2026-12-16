@@ -13,6 +13,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   const architecture = read('docs/ARCHITECTURE.md');
   const releaseGates = read('docs/RELEASE_GATES.md');
   const launchTiers = read('docs/LAUNCH_TIERS.md');
+  const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
@@ -29,6 +30,10 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(releaseGates, /production promotion/i);
   assert.match(launchTiers, /Blitz[\s\S]*35 SOL FDV/);
   assert.match(launchTiers, /Titan[\s\S]*85 SOL FDV/);
+  assert.match(productAudit, /WELP trading terminal/i);
+  assert.match(productAudit, /Flywheel/i);
+  assert.match(productAudit, /45\.612775739 SOL/);
+  assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(launchTiers, /live application is Mainnet-only for wallet connection and shared PoolConfig initialization/i);
   assert.match(launchTiers, /Mainnet PoolConfigs are initialized and decoded/);
