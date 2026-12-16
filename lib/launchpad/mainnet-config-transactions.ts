@@ -342,6 +342,109 @@ export function discardWelpMainnetConfigDraft(draft: MainnetConfigDraft): void {
 }
 
 /**
+ * A wallet may broadcast successfully even when the local blockhash-based
+ * confirmation waiter reaches its expiry boundary before seeing the landed
+ * signature. After a confirmation error, consult historical signature status
+ * and the finalized transaction before reporting an unknown outcome. Never
+ * tell the operator to retry while the transaction outcome is ambiguous.
+ */
+async function confirmSubmittedMainnetConfigTransaction(params: {
+  connection: Connection;
+  signature: string;
+  blockhash: string;
+  lastValidBlockHeight: number;
+  expectedMessage: Uint8Array;
+}): Promise<void> {
+  const { connection, signature, blockhash, lastValidBlockHeight, expectedMessage } = params;
+  let confirmedByBlockhash = false;
+  let historicalStatus: Awaited<ReturnType<Connection['getSignatureStatuses']>>['value'][number] | null = null;
+  let historicalTransaction: Awaited<ReturnType<Connection['getTransaction']>> | null = null;
+
+  try {
+    const confirmation = await connection.confirmTransaction({
+      signature,
+      blockhash,
+      lastValidBlockHeight,
+    }, 'confirmed');
+    if (confirmation.value.err) {
+      throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err));
+    }
+    confirmedByBlockhash = true;
+  } catch (error) {
+    // Blockhash expiry does not prove that a wallet-broadcast transaction
+    // failed. The signature can already be finalized in the ledger.
+    const [statusResult, transactionResult] = await Promise.allSettled([
+      connection.getSignatureStatuses([signature], { searchTransactionHistory: true }),
+      connection.getTransaction(signature, {
+        commitment: 'finalized',
+        maxSupportedTransactionVersion: 0,
+      }),
+    ]);
+    if (statusResult.status === 'fulfilled') {
+      historicalStatus = statusResult.value.value[0] ?? null;
+    }
+    if (transactionResult.status === 'fulfilled') {
+      historicalTransaction = transactionResult.value;
+    }
+
+    if (historicalStatus?.err) {
+      throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(historicalStatus.err));
+    }
+    if (historicalTransaction?.meta?.err) {
+      throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(historicalTransaction.meta.err));
+    }
+
+    const historicalStatusConfirmed = historicalStatus?.err === null
+      && (historicalStatus.confirmationStatus === 'confirmed'
+        || historicalStatus.confirmationStatus === 'finalized');
+    if (!historicalStatusConfirmed && !historicalTransaction) {
+      const detail = error instanceof Error ? error.message : 'The blockhash-based confirmation wait did not complete.';
+      throw new Error(
+        'The wallet returned signature ' + signature
+        + ', but RPC history has not yet verified its outcome. Do not retry or approve another request; '
+        + 'inspect this signature first. ' + detail,
+      );
+    }
+  }
+
+  if (!historicalTransaction) {
+    try {
+      historicalTransaction = await connection.getTransaction(signature, {
+        commitment: 'confirmed',
+        maxSupportedTransactionVersion: 0,
+      });
+    } catch {
+      // A confirmed historical signature status plus the exact account read-back
+      // below is still enough to recover when the RPC transaction index lags.
+    }
+  }
+
+  if (historicalTransaction) {
+    if (historicalTransaction.meta?.err) {
+      throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(historicalTransaction.meta.err));
+    }
+    const confirmedMessage = historicalTransaction.transaction.message.serialize();
+    if (
+      confirmedMessage.length !== expectedMessage.length
+      || confirmedMessage.some((byte, index) => byte !== expectedMessage[index])
+    ) {
+      throw new Error('The wallet-submitted transaction message differs from the reviewed PoolConfig transaction. Do not retry; inspect the confirmed transaction.');
+    }
+    return;
+  }
+
+  const historicalStatusConfirmed = historicalStatus?.err === null
+    && (historicalStatus.confirmationStatus === 'confirmed'
+      || historicalStatus.confirmationStatus === 'finalized');
+  if (confirmedByBlockhash || historicalStatusConfirmed) return;
+
+  throw new Error(
+    'The wallet returned signature ' + signature
+    + ', but Solana has not supplied a confirmed transaction or historical status. Do not retry yet.',
+  );
+}
+
+/**
  * Invoke only from the explicit user click handler after the cost quote is shown.
  * The connected wallet signs as payer; the ephemeral config keypair is already
  * partially signed in memory. No user private key is loaded by WELP-UP.
@@ -456,31 +559,13 @@ export async function submitWelpMainnetConfig(
       signature = submitted.signature;
     }
 
-    const confirmation = await internal.connection.confirmTransaction({
+    await confirmSubmittedMainnetConfigTransaction({
+      connection: internal.connection,
       signature,
       blockhash: internal.blockhash,
       lastValidBlockHeight: internal.lastValidBlockHeight,
-    }, 'confirmed');
-    if (confirmation.value.err) {
-      throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err));
-    }
-
-    if (getMeteoraWalletSignCapability(session.wallet, session.account, session.chain).method === 'sign-and-send') {
-      const onChainTransaction = await internal.connection.getTransaction(signature, {
-        commitment: 'confirmed',
-        maxSupportedTransactionVersion: 0,
-      });
-      if (!onChainTransaction) {
-        throw new Error('The wallet submitted the transaction, but its confirmed message is not readable yet.');
-      }
-      const confirmedMessage = onChainTransaction.transaction.message.serialize();
-      if (
-        confirmedMessage.length !== expectedMessage.length
-        || confirmedMessage.some((byte, index) => byte !== expectedMessage[index])
-      ) {
-        throw new Error('The wallet-submitted transaction message differs from the reviewed PoolConfig transaction. Do not retry; inspect the confirmed transaction.');
-      }
-    }
+      expectedMessage,
+    });
 
     const configAddress = internal.configKeypair.publicKey;
     const verifiedConfig = await internal.client.state.getPoolConfig(configAddress);

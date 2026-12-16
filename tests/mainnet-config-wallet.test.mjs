@@ -70,8 +70,9 @@ test('wallet prompt happens only after live cost quote and successful transactio
   const walletCall = signAndSendBranch.indexOf('await signAndSendMeteoraTransaction');
   assert.ok(walletCall >= 0, 'the sign-and-send branch must invoke the Wallet Standard feature');
   assert.doesNotMatch(signAndSendBranch.slice(0, walletCall), /await\\s+internal\\.connection\\./, 'the wallet request must be invoked before any awaited RPC request can consume the click activation');
-  assert.match(transactions, /method === 'sign-and-send'/);
-  assert.match(transactions, /onChainTransaction\.transaction\.message\.serialize/);
+  assert.match(transactions, /confirmSubmittedMainnetConfigTransaction/);
+  assert.match(transactions, /historicalStatusConfirmed/);
+  assert.match(transactions, /expectedMessage/);
   assert.match(component, /solana:signAndSendTransaction/);
   assert.match(transactions, /verifySignatures\(true\)/);
   assert.match(transactions, /sendRawTransaction/);
@@ -150,4 +151,21 @@ test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the bro
   assert.match(policy, /keys\.length !== 8/);
   assert.match(policy, /preflight enabled/);
   assert.match(proxy, /Too many WELP Admin RPC requests/);
+});
+
+test('a submitted Mainnet PoolConfig is recovered from historical finalized signature status after blockhash expiry', () => {
+  assert.match(transactions, /confirmSubmittedMainnetConfigTransaction/);
+  assert.match(transactions, /getSignatureStatuses\(\[signature\], \{ searchTransactionHistory: true \}\)/);
+  assert.match(transactions, /commitment: 'finalized'/);
+  assert.match(transactions, /Do not retry or approve another request/);
+  assert.match(transactions, /historicalStatusConfirmed/);
+  assert.match(transactions, /expectedMessage/);
+  assert.match(transactions, /getPoolConfig\(configAddress\)/);
+});
+
+test('Meteora status chooses a verified discovered tier config ahead of an empty env placeholder', () => {
+  const statusRoute = read('app/api/meteora-dbc/status/route.ts');
+  assert.match(statusRoute, /item\.tier === 'blitz' && item\.ok/);
+  assert.match(statusRoute, /item\.tier === 'titan' && item\.ok/);
+  assert.match(statusRoute, /primaryTitan/);
 });
