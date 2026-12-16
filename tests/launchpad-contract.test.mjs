@@ -150,7 +150,7 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
-test('Mainnet creator launch requires a quoted transaction and the real-device release gate', () => {
+test('Mainnet creator launch is enabled with exact quotes and explicit wallet approval', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const transactions = read('lib/launchpad/browser-transactions.ts');
@@ -163,9 +163,11 @@ test('Mainnet creator launch requires a quoted transaction and the real-device r
   assert.match(launchStudio, /prepareWelpLaunchConfig/);
   assert.match(launchStudio, /prepareWelpLaunchPool/);
   assert.match(launchStudio, /LiveCostBreakdown/);
+  assert.match(launchStudio, /Launch a token/);
+  assert.match(launchStudio, /Launch token \+ first buy/);
   assert.doesNotMatch(launchStudio, /0\.008185|0\.015004|0\.033189|estimatedLaunchSubtotalSol/);
   assert.match(launchStudio, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
-  assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = false/);
+  assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(transactions, /quoteSolanaTransactionCosts/);
   assert.match(quotes, /connection\.getFeeForMessage/);
   assert.match(quotes, /getMinimumBalanceForRentExemption/);
