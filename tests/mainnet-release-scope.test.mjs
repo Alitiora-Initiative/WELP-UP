@@ -39,6 +39,8 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   const workflow = read('.github/workflows/sync-vercel-production-secrets.yml');
   const trigger = workflow.match(/^on:\n([\s\S]*?)^jobs:/m)?.[1] ?? '';
   assert.match(trigger, /workflow_dispatch:/);
+  assert.match(workflow, /confirm_production_deploy/);
+  assert.match(workflow, /CONFIRM_PRODUCTION_DEPLOY/);
   assert.doesNotMatch(trigger, /push:/);
   assert.match(workflow, /creatorLaunchesEnabled !== true/);
   assert.match(workflow, /creatorLaunchesEndToEndVerified !== false/);
