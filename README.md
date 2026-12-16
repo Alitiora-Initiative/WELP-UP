@@ -15,6 +15,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 |---|---|
 | `/` | Launchpad discovery: new pools, active curves approaching graduation and migrated pools. |
 | `/coins` | Searchable on-chain pool directory with filters, sorting and copyable mint addresses. |
+| `/trade` | WELP-only buy/sell terminal preview; lists only verified WELP launches. Mainnet order quotes, signing and broadcasting remain disabled. |
 | `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
 | `/launch` | Creator metadata workspace; Mainnet token and pool transactions are disabled in this release. |
@@ -30,6 +31,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 - **Wallet:** Solana Kit and Wallet Standard for injected/browser wallet discovery. On mobile, the wallet picker also offers official in-app-browser handoffs for Trust Wallet, Phantom and Solflare. The browser client selects the same cluster as `ACTIVE_CLUSTER`. The 500+ wallet WalletConnect-style aggregator is not yet connected; it requires a Reown AppKit project ID and a tested bridge into WELP's transaction-signing client. WELP never asks for a seed phrase or private key.
 - **RPC:** server-side Helius JSON-RPC using the existing `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` environment values. The public browser wallet client uses the public RPC for the active cluster; Helius credentials stay server-side.
 - **Pool discovery:** validates both default tier configs and scans for additional creator-owned configs whose fee claimer is the WELP partner wallet; all discovered configs must match the Meteora SDK before their pools are listed.
+- **Trading terminal:** `/trade` reuses the verified WELP pool feed. The staged interface separates pre-graduation Meteora DBC pools from graduated DAMM v2 pools. DBC Mainnet swaps, DAMM v2 swaps and Jupiter fallback are not enabled until each path passes its own release gates.
 - **Token details:** recent swaps are parsed from transactions and reconciled against pool-vault token-balance changes. Candles are derived only from parsed swaps; a pool with no trades shows an empty state.
 - **Prices:** DBC spot price is decoded from the on-chain Q64.64 square-root price using integer arithmetic. USD reference values use a public DEX Screener WSOL pair. Missing or invalid prices remain unavailable.
 - **Metadata:** the browser uploads an image directly to Pinata using a short-lived signed URL; the server pins the metadata JSON using `PINATA_JWT`.
