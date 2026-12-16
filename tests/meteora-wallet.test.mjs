@@ -146,6 +146,7 @@ test('sign-only transaction passes original bytes to the wallet without broadcas
   let received;
   const signWallet = {
     chains: [chain],
+    standardAccount: account,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -174,6 +175,7 @@ test('sign-only transaction rejects a wallet account mismatch before signing', a
   let called = false;
   const signWallet = {
     chains: [chain],
+    standardAccount: account,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -201,6 +203,7 @@ test('sign-only transaction rejects a wallet account mismatch before signing', a
 test('sign-only transaction rejects wallets returning no signed transaction bytes', async () => {
   const signWallet = {
     chains: [chain],
+    standardAccount: account,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
