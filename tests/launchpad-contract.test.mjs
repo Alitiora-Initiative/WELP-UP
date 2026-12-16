@@ -150,6 +150,13 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
   assert.doesNotMatch(route, /\.\.\.snapshot\.config/);
 });
 
+test('partner Admin copy distinguishes shared config setup from creator token launches', () => {
+  const admin = read('components/MainnetConfigApproval.tsx');
+  assert.match(admin, /Creator token launches are handled separately through Launch a token/);
+  assert.match(admin, /Creator token launches are available separately in Launch a token/);
+  assert.doesNotMatch(admin, /Mainnet creator launches remain disabled/);
+});
+
 test('Mainnet creator launch is enabled with exact quotes and explicit wallet approval', () => {
   const config = read('lib/server/launchpad-config.ts');
   const launchStudio = read('components/LaunchpadCreateCoin.tsx');
@@ -169,6 +176,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(launchStudio, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(transactions, /quoteSolanaTransactionCosts/);
+  assert.match(transactions, /sigVerify: false/);
   assert.match(quotes, /connection\.getFeeForMessage/);
   assert.match(quotes, /getMinimumBalanceForRentExemption/);
   assert.match(quotes, /getFeeForMessage/);
