@@ -138,7 +138,7 @@ function isLegacyCertifiedDevnetConfig(address: string): boolean {
     && (address === DEVNET_DBC_CONFIG || address === DEVNET_TITAN_DBC_CONFIG);
 }
 
-function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSniperSettings | null {
+export function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSniperSettings | null {
   if (config.activationType !== 1) return null;
   const mode = config.baseFee.mode === 0
     ? 'linear'
@@ -479,6 +479,28 @@ export async function getLaunchpadConfigSnapshot(
 }
 
 /**
+ * Classify a partner-owned account by the tier's economic anchors even if
+ * another immutable field (for example its fee scheduler) is unsupported.
+ * This is intentionally broader than the exact SDK match: Titan initialization
+ * must stop and disclose an existing candidate rather than silently create a
+ * second account because its profile failed an exact-match check.
+ */
+function identifyPartnerTierCandidate(config: MeteoraDbcPoolConfig): WelpLaunchTier | null {
+  const marketCaps = calculateConfiguredCurveMarketCaps(config);
+  for (const tier of ['blitz', 'titan'] as const) {
+    const profile = WELP_LAUNCH_TIERS[tier];
+    if (
+      config.migrationQuoteThresholdRaw === BigInt(profile.migrationQuoteThresholdLamports)
+      && matchesSolTarget(marketCaps.initialVirtualMarketCapSol, profile.initialMarketCapSol)
+      && matchesSolTarget(marketCaps.graduationMarketCapSol, profile.migrationMarketCapSol)
+    ) {
+      return tier;
+    }
+  }
+  return null;
+}
+
+/**
  * Discover compatible creator-owned WELP configs. Supply and decimals are
  * immutable in Meteora DBC; each creator-selected Blitz profile has its own
  * PoolConfig and must be decoded before its pools may be indexed.
@@ -527,11 +549,17 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     if (supply === null) continue;
     const blitzMatch = getSdkConfigMismatches(decoded, 'blitz', entry.pubkey).length === 0;
     const titanMatch = !blitzMatch && getSdkConfigMismatches(decoded, 'titan', entry.pubkey).length === 0;
-    const tier: WelpLaunchTier | null = blitzMatch ? 'blitz' : titanMatch ? 'titan' : null;
+    const tier: WelpLaunchTier | null = blitzMatch
+      ? 'blitz'
+      : titanMatch
+        ? 'titan'
+        : identifyPartnerTierCandidate(decoded);
     if (!tier) continue;
 
     const snapshot = await getLaunchpadConfigSnapshotAtAddress(tier, entry.pubkey);
-    if (snapshot.ok) {
+    // Keep unsupported-but-recognizable partner accounts in discovery. The
+    // Admin must see them and fail closed instead of treating them as absent.
+    if (snapshot.ok || snapshot.state === 'unsupported_config') {
       dynamic.push(snapshot);
       known.add(entry.pubkey);
     }

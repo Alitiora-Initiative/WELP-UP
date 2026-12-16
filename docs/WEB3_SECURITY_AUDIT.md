@@ -97,7 +97,7 @@ Both profiles use a 99% opening timestamp anti-sniper fee, creator-selected 1–
 
 The separate 0.01 SOL pool-creation fee is split 0.009 SOL to the partner and 0.001 SOL to Meteora. It is not part of PoolConfig initialization rent or transaction fees.
 
-These settings are source/configuration review results, not proof that a Mainnet PoolConfig exists. Both Mainnet config constants are empty in the reviewed source. Actual account existence, owner, discriminator and all decoded fields must be verified after initialization.
+These settings are source/configuration review results, not proof that every shared tier exists. The partner-owned Blitz PoolConfig is now independently verified on Mainnet at `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; Titan remains pending. Both fixed Mainnet config constants intentionally remain empty because runtime discovery locates and validates partner-owned accounts by fee-claimer and quote mint. Actual account owner, discriminator and decoded fields must still be verified on-chain.
 
 ## Wallet and transaction review
 
@@ -142,4 +142,4 @@ The following are future release gates, not passed controls:
 
 **Mainnet PoolConfig initialization: BLOCKED until the strict RPC allowlist is deployed and verified.**
 
-After the hardened deployment, verify the deployed commit SHA and `/api/status`, then exercise same-origin `getGenesisHash`, the exact partner-filtered PoolConfig query, rent/fee quote and simulation. Confirm that the relay rejects arbitrary DBC instructions, extra instructions, changed accounts and unsafe send options. Only then should the partner wallet owner consider reviewing a Blitz transaction. Titan is a separate config and a separate wallet approval.
+After the hardened deployment, verify the deployed commit SHA and `/api/status`, then exercise same-origin `getGenesisHash`, the exact partner-filtered PoolConfig query, rent/fee quote and simulation. Confirm that the relay rejects arbitrary DBC instructions, extra instructions, changed accounts and unsafe send options. The Blitz wallet transaction is already finalized and read back; do not ask the partner to sign it again. Titan is a separate config and requires a separate discovery, live quote and wallet approval.

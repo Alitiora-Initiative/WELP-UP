@@ -362,7 +362,7 @@ export function LaunchpadCreateCoin() {
                   <span>CONFIG 1</span><strong>BLITZ</strong><small>18 → 35 SOL · Custom supply up to 1B</small>
                 </button>
                 <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
-                  <span>CONFIG 3</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
+                  <span>CONFIG 2</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
                 </button>
               </div>
               <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
@@ -382,7 +382,8 @@ export function LaunchpadCreateCoin() {
               <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
               <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
               <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
-              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The creator setup now prepares an exact transaction quote by simulating the actual SDK-built transaction, enumerating newly funded accounts, and querying current rent minima by account size. Mainnet creator signatures remain locked until the Trust Wallet real-device signing and confirmation check is completed. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
+              <div><span>WELP partner shared-config setup</span><b>Platform-funded · not charged to creators</b></div>
+              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The creator setup prepares exact transaction quotes by simulating the SDK-built transactions, enumerating newly funded accounts and querying current rent minima by account size. Creator-owned configs remain separate from WELP&apos;s partner-owned shared configs: WELP&apos;s already-paid Blitz setup rent and fee are platform expenses, not a creator charge, and do not replace a creator-owned PoolConfig. A successful partner config transaction does not count as proof that every creator wallet has passed its own end-to-end launch test. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
             </div>
           </section>
 

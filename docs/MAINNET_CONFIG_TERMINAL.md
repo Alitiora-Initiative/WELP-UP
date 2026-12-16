@@ -1,6 +1,6 @@
 # Mainnet configuration terminal and browser initializer
 
-**Status:** the CLI status/plan commands are read-only. The separate browser admin flow can initialize the partner-owned Blitz or Titan PoolConfig after the reviewed production build is deployed.
+**Live initialization record (16 December 2026):** the shared partner-owned Blitz PoolConfig is already initialized and finalized on Solana Mainnet. Account: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`. Transaction: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Confirmed at `19:46:56 UTC` (`22:46:56 EAT`). Actual partner debit: `0.0030382 SOL` = `0.0030282 SOL` PoolConfig rent + `0.0000100 SOL` network fee. Admin must display Blitz as initialized, with no repeat-creation action. Titan remains pending and must be independently discovered, quoted and approved.
 
 ## Purpose
 
@@ -50,9 +50,9 @@ The full 5,000+ word financial and configuration report is maintained at [`WELP_
 - PoolConfig account size is read from the pinned Meteora SDK account client.
 - Rent is fetched at runtime using Solana `getMinimumBalanceForRentExemption`; the exact rent is shown in lamports and SOL.
 - Network transaction fee is fetched with `getFeeForMessage` for the exact built message, including required signers and the fixed compute-unit-limit instruction.
-- The quote displays rent, transaction fee, total debit, current payer balance and funding gap separately. The historic planning figure of about 0.0030382 SOL per partner-owned tier (0.0060764 SOL for both) is not a current quote and must not be approved without refreshing it.
+- For Blitz, the confirmed historical receipt is the actual debit, not a forecast: 0.0030282 SOL rent + 0.0000100 SOL fee = 0.0030382 SOL total. Do not quote or charge Blitz again. Titan still requires a fresh live rent, exact-message fee, balance and funding-gap quote before any wallet request.
 - Priority fee is zero in this stage. The current strict RPC allowlist rejects extra priority-fee instructions.
-- The 0.01 SOL Meteora pool-creation fee is separate from config rent and partner PoolConfig initialization: it is WELP's creator-paid launch fee and is charged only when a creator creates a new pool. it is WELP's creator-paid launch fee and is charged once per new creator pool, not when Blitz or Titan partner configs are initialised. Each creator pays it once per new pool in the pool-creation transaction. Of the same 0.01 SOL, 0.009 SOL (90%) accrues to WELP's partner pool-creation-fee claim balance and 0.001 SOL (10%) is allocated to Meteora. The partner share is claimed separately and must not be counted as an additional creator fee.
+- The 0.01 SOL Meteora pool-creation fee is separate from config rent and partner PoolConfig initialization. It is WELP's creator-paid launch fee and is charged once per new creator pool in the pool-creation transaction, not when the partner-owned Blitz or Titan configs are initialized. Of the same 0.01 SOL, 0.009 SOL (90%) accrues to WELP's partner pool-creation-fee claim balance and 0.001 SOL (10%) is allocated to Meteora. The partner share is claimed separately and must not be counted as an additional creator fee.
 - Creator account rent and transaction fees are no longer represented by fixed UI estimates. The exact config message and atomic pool-plus-first-buy message are simulated separately; newly funded accounts are enumerated from simulated post-state, rent minima are quoted by account size and the payer's pre/post balance is reconciled with the fee, 0.01 SOL launch charge and first-buy capital. The flow fails closed when the RPC omits required account states or the arithmetic does not reconcile.
 - DBC trading fees are a different flow: 20% of gross trading fees goes to Meteora protocol, 40% to the partner fee-claimer and 40% to the token creator. Creator and partner trading-fee claims accrue during curve trading; they do not depend on graduation. After migration, DAMM v2 LP fees require a separate position/escrow claim flow.
 - No USD or KES conversion is used for wallet approval. SOL lamports are the exact source of truth.
@@ -62,17 +62,17 @@ The full 5,000+ word financial and configuration report is maintained at [`WELP_
 1. Open the partner-only `/admin` page on the reviewed Production build.
 2. Connect the Trust Wallet that owns the configured partner fee-claimer address on Solana Mainnet.
 3. WELP checks the exact address and rejects any other connected wallet.
-4. Choose Blitz or Titan separately. WELP checks for an existing matching PoolConfig, builds the Meteora SDK transaction, fetches live rent and message fees, checks balance and simulates the transaction.
+4. Blitz is already initialized: inspect its finalized account and expense disclosure only; there is no Blitz create/prepare button. For Titan only, WELP first performs a fresh on-chain discovery. If a matching Titan config already exists, it marks it initialized and stops without preparing a transaction. Otherwise it builds the Titan SDK transaction, fetches live rent and message fees, checks balance and simulates the exact request.
 5. Review the selected supply, decimals, anti-sniper schedule, rent, network fee, total debit and available balance in WELP.
 6. Click the approval button. Trust Wallet displays the transaction; inspect it and confirm there.
 7. WELP verifies the confirmed signature and reads the created PoolConfig back from Meteora.
 
 The browser transaction relay must accept only the reviewed Meteora `create_config2` instruction plus the fixed compute-limit instruction. Swaps, claims, pool creation, migration, additional instructions and priority fees must be rejected.
 
-## Current production deployment note (15 December 2026)
+## Controlled production release note (16 December 2026)
 
-The GitHub `main` commit `c24fbeeaf08042a75913ee53c9ed603b3515919d` contains the same-origin `/api/mainnet-config/rpc` route required by the browser initializer. The Vercel Production deployment observed on `welpup.fun` was still on `a8d448928c213abc4d0b04f1c2ac12dc66fc1da3`; the provided production probe returned a 404 HTML page for the RPC route. Do not try to initialize Blitz or Titan against that old deployment. The deploy workflow was blocked by the Vercel Hobby daily deployment cap, not by the SOL wallet or the Helius credential.
+The live application is pinned to Solana Mainnet. The production release already includes the secure partner-only Mainnet RPC relay and blockhash-expiry recovery. The Blitz receipt above is finalized; Titan is the only remaining shared partner initialization. The current feature branch adds the Blitz-closed Admin UI, itemized actual expense record, Titan preflight discovery guard and corrected one-row-per-tier status reporting. Merge/CI success alone does not publish these UI changes. They require the protected manual Vercel Production workflow. After deployment, verify the production `releaseSha`, `/api/status`, `/api/meteora-dbc/status`, and the partner-filtered config discovery endpoint before asking for a Titan wallet approval.
 
-`ACTIVE_CLUSTER` in current source is `mainnet-beta`. The CLI remains read-only; the partner-only browser initializer is the sole Mainnet transaction flow currently enabled. Mainnet token launch, pool creation, swaps, fee claims and migration submission remain disabled.
+`ACTIVE_CLUSTER` is `mainnet-beta`. The CLI remains read-only. Admin can initialize only the shared partner-owned Titan profile; Blitz is already finalized and must never be offered for a second initialization. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
 Never paste a seed phrase or private key into PowerShell, a command argument, a repository secret or ChatGPT.

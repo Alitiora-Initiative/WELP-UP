@@ -152,8 +152,12 @@ test('compatibility DBC status route never serializes raw BigInt PoolConfig fiel
 
 test('partner Admin copy distinguishes shared config setup from creator token launches', () => {
   const admin = read('components/MainnetConfigApproval.tsx');
-  assert.match(admin, /Creator token launches are handled separately through Launch a token/);
-  assert.match(admin, /Creator token launches are available separately in Launch a token/);
+  assert.match(admin, /These partner-owned configs do not launch tokens/);
+  assert.match(admin, /Creator-owned configs use a separate flow/);
+  assert.match(admin, /BLITZ INITIALIZED · SETUP CLOSED/);
+  assert.match(admin, /View itemized Blitz initialization expenses/);
+  assert.doesNotMatch(admin, /Check existing config & prepare Blitz/);
+  assert.match(admin, /Check existing config & prepare Titan/);
   assert.doesNotMatch(admin, /Mainnet creator launches remain disabled/);
 });
 
@@ -467,7 +471,7 @@ test('creator studio exposes the two immutable launch configs and configurable s
   const identityIndex = studio.indexOf('02 / TOKEN IDENTITY');
   assert.ok(configIndex >= 0 && identityIndex > configIndex, 'configuration selector must appear before token metadata');
   assert.ok(studio.includes('CONFIG 1') && studio.includes('BLITZ'));
-  assert.ok(studio.includes('CONFIG 3') && studio.includes('TITAN'));
+  assert.ok(studio.includes('CONFIG 2') && studio.includes('TITAN'));
   assert.ok(studio.includes('Base-token decimals'));
   assert.ok(studio.includes('Whole-token supply'));
   assert.ok(studio.includes('Titan always uses exactly 1,000,000,000 tokens.'));

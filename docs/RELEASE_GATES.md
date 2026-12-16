@@ -75,7 +75,7 @@ The Vercel project must have Git automatic deployments disabled for all branches
 
 - PoolConfig accounts must be owned by the Meteora DBC program and match the pinned SDK's account discriminator and full decoded profile.
 - Verify quote mint, decimals, supply, authority settings, migration option, migration fee, quote threshold, fee scheduler, activation type, quote collection and pool-creation fee independently.
-- The actual Mainnet Blitz and Titan configs must be read back independently. An empty config constant is not evidence of initialization.
+- The shared partner-owned Mainnet Blitz PoolConfig has already been finalized and read back independently; do not submit a second Blitz initialization. Titan must still be read back independently after an existing-config discovery or its own approved initialization. Empty config constants are intentional when runtime discovery verifies partner-owned accounts.
 - For every newly supported Blitz supply/decimal/anti-sniper selection, verify a separate immutable profile. A changed selection must not reuse an incompatible config.
 - For each creator Mainnet launch, simulate and quote the exact transaction, verify the approved message, prove mint/freeze authorities are revoked, and inspect the resulting pool and mint state after confirmation.
 - Before fee claims can be enabled, verify live DBC fee metrics and enforce the recorded creator/partner authority. Claims during DBC curve trading are independent of graduation; after migration, DAMM v2 fees require a separate LP-position/escrow claim path.
@@ -90,7 +90,7 @@ The Vercel project must have Git automatic deployments disabled for all branches
 
 ## Mainnet dual-tier promotion (Blitz / Titan)
 
-The current Mainnet source supports the separate partner-owned PoolConfig initializer only. Blitz and Titan must be initialized and decoded independently. The source profile targets are 18/35 SOL initial/graduation FDV for Blitz and 28/85 SOL for Titan; the quote-reserve thresholds remain 14.617236932 SOL and 30.995538807 SOL respectively. Blitz supply is creator-selected up to one billion; Titan remains fixed at one billion. Each changed supply, decimal or anti-sniper selection is a distinct immutable configuration.
+The current Mainnet source supports the separate partner-owned PoolConfig initializer only. Blitz is already initialized and decoded; Titan remains the only pending shared profile. The source profile targets are 18/35 SOL initial/graduation FDV for Blitz and 28/85 SOL for Titan; the quote-reserve thresholds remain 14.617236932 SOL and 30.995538807 SOL respectively. Blitz supply is creator-selected up to one billion; Titan remains fixed at one billion. Each changed supply, decimal or anti-sniper selection is a distinct immutable configuration.
 
 The historical Devnet proof does not authorize Mainnet token creation, pool creation, swaps, claims or migration. Those actions remain gated until their own transaction paths and on-chain postconditions are independently tested and reviewed.
 

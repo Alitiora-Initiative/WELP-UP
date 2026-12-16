@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigs, type LaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
@@ -13,6 +13,14 @@ export async function GET() {
     getSolUsd(),
   ]);
   const ready = snapshots.filter((snapshot) => snapshot.ok);
+  // One public status row per shared tier: a discovered, SDK-verified account
+  // wins over the intentionally empty environment placeholder.
+  const tierSnapshots = (['blitz', 'titan'] as const)
+    .map((tier) => snapshots.find((snapshot) => snapshot.tier === tier && snapshot.ok)
+      ?? snapshots.find((snapshot) => snapshot.tier === tier && Boolean(snapshot.address))
+      ?? snapshots.find((snapshot) => snapshot.tier === tier))
+    .filter((snapshot): snapshot is LaunchpadConfigSnapshot => snapshot !== undefined);
+  const verifiedSharedTierCount = tierSnapshots.filter((snapshot) => snapshot.ok).length;
   const isMainnet = ACTIVE_CLUSTER === 'mainnet-beta';
   // Prefer Vercel's deployment-scoped commit SHA. A stale public build
   // variable must never mask the commit actually serving this request.
@@ -38,7 +46,7 @@ export async function GET() {
         ? 'A server-side Helius credential is present for server-side discovery and the Admin RPC relay. Creator browser launch transactions currently use the official public Solana Mainnet RPC; this Helius status does not guarantee browser-RPC throughput. The credential value is never returned.'
         : 'Basic Mainnet reads use the official Solana public RPC. Add HELIUS_API_KEY or HELIUS_RPC_URL for higher production throughput.',
     },
-    ...snapshots.map((snapshot) => ({
+    ...tierSnapshots.map((snapshot) => ({
       name: 'Meteora DBC ' + snapshot.tier.toUpperCase() + ' PoolConfig',
       state: snapshot.ok ? 'Verified' : snapshot.state === 'not_configured' ? 'Not configured' : 'Unavailable',
       detail: snapshot.ok
@@ -86,11 +94,9 @@ export async function GET() {
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? ready.length > 0
-          ? 'Mainnet infrastructure checks complete; creator token launches are enabled; swaps, fee claims and DAMM v2 migration remain disabled'
-          : 'Mainnet RPC and service checks complete; creator token launches are enabled, but no shared Blitz/Titan partner PoolConfig is configured or verified; swaps, fee claims and DAMM v2 migration remain disabled'
+        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are verified; creator token launches are enabled; swaps, fee claims and DAMM v2 migration remain disabled'
         : 'Devnet launchpad configuration checks complete',
-    tiers: snapshots.map((snapshot) => snapshot.ok
+    tiers: tierSnapshots.map((snapshot) => snapshot.ok
       ? {
           tier: snapshot.tier,
           state: snapshot.state,
@@ -109,6 +115,10 @@ export async function GET() {
           error: snapshot.error,
         }),
     verifiedConfigCount: ready.length,
+    sharedPartnerConfigCount: verifiedSharedTierCount,
+    sharedPartnerConfigs: tierSnapshots.map((snapshot) => snapshot.ok
+      ? { tier: snapshot.tier, state: 'initialized', address: snapshot.address, feeClaimer: snapshot.partnerFeeClaimer }
+      : { tier: snapshot.tier, state: snapshot.state, address: snapshot.address, error: snapshot.error }),
     checks,
     updatedAt: new Date().toISOString(),
   }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=45' } });

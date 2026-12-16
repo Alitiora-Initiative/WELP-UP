@@ -38,7 +38,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(launchTiers, /creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled/i);
-  assert.match(launchTiers, /Mainnet PoolConfigs are initialized and decoded/);
+  assert.match(launchTiers, /partner-owned Mainnet Blitz PoolConfig has been finalized and independently discovered/);
+  assert.match(launchTiers, /Titan remains uninitialized/);
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
 

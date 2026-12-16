@@ -98,3 +98,18 @@
 .wl-mainnet-profile small { color:#91a08f; font-size:9px; line-height:1.45; }
 .wl-mainnet-complete>span { color:#b5c4b0; font-size:10px; line-height:1.5; }
 @media(max-width:420px) { .wl-mainnet-profile { grid-template-columns:1fr; } .wl-mainnet-profile label:first-child,.wl-mainnet-profile label:last-child { grid-column:auto; } }
+
+
+/* Initialized partner config record and auditable one-time expense breakdown. */
+.wl-mainnet-initialized-panel { padding:12px; border:1px solid #3b5738; border-radius:7px; background:#101a12; }
+.wl-mainnet-initialized-panel>strong { color:#a9d88b; }
+.wl-mainnet-initialized-button,.wl-mainnet-initialized-button:disabled { opacity:1!important; border-color:#466344!important; background:#1b2b1b!important; color:#c9e6b8!important; cursor:not-allowed!important; }
+.wl-mainnet-expense-details { margin-top:5px; border:1px solid #354234; border-radius:6px; background:#0b120d; }
+.wl-mainnet-expense-details summary { padding:10px 11px; color:#d5e6cc; cursor:pointer; font-size:11px; font-weight:600; }
+.wl-mainnet-expense-rows { display:grid; gap:8px; padding:0 11px 11px; }
+.wl-mainnet-expense-rows>div { display:flex; justify-content:space-between; gap:12px; padding-top:8px; border-top:1px solid #253126; font-size:10px; }
+.wl-mainnet-expense-rows>div span { color:#93a38f; }
+.wl-mainnet-expense-rows>div strong { color:#e2f0dc; font-family:var(--terminal-mono,monospace); text-align:right; }
+.wl-mainnet-expense-rows>.wl-mainnet-expense-total strong { color:#c7eaa9; }
+.wl-mainnet-expense-rows p { margin:2px 0 0; color:#91a08f; font-size:9px; line-height:1.6; }
+@media(max-width:420px) { .wl-mainnet-expense-rows>div { align-items:flex-start; flex-direction:column; gap:4px; } .wl-mainnet-expense-rows>div strong { text-align:left; } }
