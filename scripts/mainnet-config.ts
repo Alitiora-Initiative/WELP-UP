@@ -66,8 +66,8 @@ function parseConfigInput(tier: WelpLaunchTier) {
   }
 
   const endingFeePercent = Number(getArgument('--anti-sniper-ending-fee') ?? '1');
-  if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
-    throw new Error('Anti-sniper ending fee cap must be between 1% and 15%.');
+  if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 5) {
+    throw new Error('Anti-sniper ending fee cap must be between 1% and 5%.');
   }
 
   return {
