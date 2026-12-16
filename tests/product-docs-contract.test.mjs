@@ -25,7 +25,8 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(limits, /Mainnet token creation, trading-pool creation, swaps or creator\/partner fee claims/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
-  assert.match(releaseGates, /Interrupted Stage 1 run recovery/);
+  assert.match(releaseGates, /Completed revised Devnet lifecycle/);
+  assert.match(releaseGates, /Do not schedule another Devnet lifecycle run/);
   assert.match(releaseGates, /Mainnet dual-tier promotion \(Blitz \/ Titan\)/);
   assert.match(releaseGates, /production promotion/i);
   assert.match(launchTiers, /Blitz[\s\S]*35 SOL FDV/);
