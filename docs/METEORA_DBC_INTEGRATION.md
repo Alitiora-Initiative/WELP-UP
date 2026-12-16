@@ -1,6 +1,6 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Application status:** the live application wallet and RPC are Mainnet-only. Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path through live quotes, simulation, exact wallet-message/signature checks, explicit wallet approval and on-chain read-back. The partner-only Admin flow separately initializes shared Blitz/Titan partner-owned PoolConfigs; it does not launch tokens. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. Creator launch execution has not yet passed a successful real-device Mainnet end-to-end test, so code enablement must not be represented as proven production reliability. Historical Devnet lifecycle receipts remain test evidence only.
+**Application status:** the live application wallet and RPC are Mainnet-only. Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path through live quotes, simulation, exact wallet-message/signature checks, explicit wallet approval and on-chain read-back. The partner-only Admin flow displays the finalized Blitz record and expense breakdown without a repeat-create control; Titan remains the only shared partner profile available for initialization. Admin does not launch tokens. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. Creator launch execution has not yet passed a successful real-device Mainnet end-to-end test, so code enablement must not be represented as proven production reliability. Historical Devnet lifecycle receipts remain test evidence only.
 
 ## Public configuration
 
@@ -13,7 +13,7 @@ The public launchpad configuration is in `src/config/launchpad.ts`:
 - `DBC_CONFIG_ADDRESS`: backwards-compatible alias for the active cluster's PoolConfig address.
 - `LAUNCHPAD_TARGETS`: requested launch profile and economics, not proof of a deployed config.
 
-The Devnet Blitz config `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84` and Titan config `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC` remain historical test evidence only and are never selected by the Mainnet runtime. `MAINNET_DBC_CONFIG` and `MAINNET_TITAN_DBC_CONFIG` remain empty until the corresponding Mainnet creation transactions are approved and the resulting accounts are verified. `PARTNER_FEE_CLAIMER` is the required Mainnet public payer/fee-claimer address. If an active config is blank or fails validation, discovery returns an empty state; no DBC pool is fabricated.
+The Devnet Blitz config `B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84` and Titan config `FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC` remain historical test evidence only. On Mainnet, the partner-owned Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized on 16 December 2026 at 19:46:56 UTC and independently discovered. Its partner setup debit was 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee). Titan remains uninitialized. `MAINNET_DBC_CONFIG` and `MAINNET_TITAN_DBC_CONFIG` stay empty intentionally; the Mainnet runtime discovers partner configs by exact fee-claimer/quote-mint filters and validates every candidate. `PARTNER_FEE_CLAIMER` is the required Mainnet public payer/fee-claimer address. Missing default addresses must not conceal a verified dynamically discovered account.
 
 ## Existing runtime credentials
 
@@ -78,7 +78,7 @@ The DAMM v2 fixed-fee setting uses `MigrationFeeOption.FixedBps100` (1.00%). DBC
 
 
 
-No Mainnet tier config is deployed or enabled. Do not change `ACTIVE_CLUSTER`, add Mainnet config addresses or enable browser signing as part of Devnet certification.
+Blitz is deployed, finalized and dynamically verified on Mainnet; Titan is still pending separate partner-wallet initialization. Do not change `ACTIVE_CLUSTER`, add fixed Mainnet config addresses or enable Mainnet actions as part of Devnet certification.
 
 ## On-chain history and migration
 
