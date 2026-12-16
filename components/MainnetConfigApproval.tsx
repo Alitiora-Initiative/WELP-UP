@@ -615,7 +615,7 @@ export function MainnetConfigApproval() {
       <div className="wl-mainnet-admin-heading">
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
-          <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
+          <h2 id="wl-mainnet-admin-title">Admin: Mainnet Partner Configurations</h2>
           <p>Both shared partner-owned PoolConfigs, Blitz and Titan, are already finalized on Solana Mainnet and permanently closed to repeat setup. This page is a read-only initialization record; no further partner PoolConfig transaction or wallet approval is required. Creator-owned token launches use the separate Launch a token flow. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
@@ -708,7 +708,6 @@ export function MainnetConfigApproval() {
             {TIERS.filter((item) => item.tier === 'titan').map((item) => {
               const draft = walletMatches ? drafts[item.tier] : undefined;
               const result = completed[item.tier];
-              const isBusy = busy === item.tier;
               return (
                 <article className="wl-mainnet-tier" key={item.tier}>
                   <div className="wl-mainnet-tier-title">
@@ -788,9 +787,7 @@ export function MainnetConfigApproval() {
                       }} disabled={Boolean(busy)}>Cancel prepared transaction</button>
                     </div>
                   ) : (
-                    <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare(item.tier)} disabled={Boolean(busy) || Boolean(uncertainSubmission?.tier === 'titan')}>
-                      {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare Titan'}
-                    </button>
+                    <button className="wl-mainnet-prepare wl-mainnet-initialized-button" type="button" onClick={() => void prepare(item.tier)} disabled aria-disabled="true">Titan initialized</button>
                   )}
                 </article>
               );
