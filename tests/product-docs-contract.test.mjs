@@ -87,7 +87,8 @@ test('partner Mainnet configuration controls have a dedicated noindex route', ()
   assert.match(admin, /index: false/);
   assert.match(rewards, /walletAddress === PARTNER_FEE_CLAIMER/);
   assert.doesNotMatch(rewards, /<MainnetConfigApproval/);
-  assert.doesNotMatch(shell, /href: '\/admin'/);
+  assert.match(shell, /connected\?\.account\.address === PARTNER_FEE_CLAIMER/);
+  assert.match(shell, /const visibleNavGroups: NavGroup\[\] = isPartnerAdmin/);
 });
 
 test('legacy product routes and backends are removed and redirected', () => {
