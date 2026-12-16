@@ -50,7 +50,7 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
     getMultipleAccountsInfo: async () => before,
     getFeeForMessage: async () => ({ context: { slot: 500 }, value: 5_000 }),
     getMinimumBalanceForRentExemption: async (space) => space === 100 ? 1_500_000 : 0,
-    simulateTransaction: async (_transaction, _signers, include) => ({
+    simulateTransaction: async (_transaction, _signers, _include) => ({
       context: { slot: 500 },
       value: {
         err: null,
