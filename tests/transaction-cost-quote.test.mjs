@@ -30,7 +30,6 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
   transaction.partialSign(created);
 
   const messageKeys = transaction.compileMessage().accountKeys;
-  const payerIndex = messageKeys.findIndex((key) => key.equals(payer.publicKey));
   const before = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(10_000_000)
     : key.equals(created.publicKey) ? null : account(1, new Uint8Array(), true));
@@ -63,7 +62,7 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
     }),
   };
 
-  return { payer, created, transaction, connection, payerIndex, accountIndex };
+  return { payer, created, transaction, connection };
 }
 
 test('live quote enumerates created accounts and reconciles rent, fee and launch charges', async () => {
