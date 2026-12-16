@@ -185,16 +185,16 @@ The phrase "creator-specific config" does not necessarily mean that a creator mu
 
 That reuse should be explicitly implemented and tested. The current code's strict validation can determine whether a config matches, but the UI and product flow must make the reuse status visible and must not silently reuse a different config. A new creator wallet cannot inherit another creator's leftover receiver. A new supply, decimal count or anti-sniper schedule must not be treated as the same immutable profile.
 
-### 6.2 Public-market discovery is a separate dependency
+### 6.2 Public-market discovery is implemented as scoped dynamic verification
 
-A creator-specific config can be valid on-chain and a pool can be created successfully, yet the public WELP pool directory may still fail to list it if discovery only recognises the fixed partner-owned Blitz and Titan config addresses. The current repository documentation describes the market directory as tied to verified PoolConfig addresses. Before enabling Mainnet creator launch, engineers must prove that the public directory can recognise and validate the creator-specific config accounts safely.
+The initial audit identified a conditional risk that creator-specific configs might be missed if the public directory only recognised fixed partner-owned Blitz/Titan addresses. The current source has since implemented scoped dynamic discovery:
 
-There are several acceptable design directions, but they require a deliberate decision:
-- a registry or allowlist of verified creator PoolConfig addresses;
-- a deterministic validation-and-discovery process that scans relevant DBC config accounts and validates their WELP parameters before listing pools;
-- or a clearly defined shared-config architecture whose ownership fields are genuinely compatible with creators.
+- discoverWelpLaunchpadConfigs() scans Meteora DBC PoolConfig accounts using the WELP partner fee-claimer, published PoolConfig size and WSOL quote-mint filters.
+- Each decoded candidate is classified against the Blitz/Titan economic anchors and validated field-by-field against the pinned SDK before it is treated as a verified config.
+- The public /api/pools route scans virtual-pool accounts by each verified config address and keeps a pool only when its on-chain creator equals that config's leftoverReceiver.
+- Unsupported or unreadable partner candidates are not silently accepted as verified. Titan initialization fails closed when a candidate exists but cannot be fully read back; an RPC outage also blocks new preparation.
 
-Do not solve this by accepting every PoolConfig or every DBC pool. An arbitrary pool should not appear as a WELP launch simply because it uses Meteora. The WELP fee claimer, DBC program, quote mint, fee schedule, migration option, threshold, anti-sniper settings and creator ownership must be checked. If a creator config is not recognised by the market directory, the UI should explain why the coin is not yet listed and the release must not claim full public-launch functionality.
+This is not an allow-everything directory. An arbitrary DBC config or pool must not appear as a WELP launch merely because it uses Meteora. The runtime still depends on successful Mainnet RPC discovery and the creator must still own the relevant config/leftover receiver. A successful real-device creator Mainnet launch has not yet been recorded, so this dynamic directory implementation should not be confused with a complete real-world launch acceptance test.
 
 ### 6.3 What the public launch screen should explain
 
