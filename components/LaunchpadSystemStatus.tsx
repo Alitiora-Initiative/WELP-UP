@@ -11,7 +11,10 @@ type Status = {
   updatedAt?: string;
   overall?: string;
   checks?: Check[];
-  launchTransactionsEnabled?: boolean;
+  creatorLaunchesEnabled?: boolean;
+  creatorLaunchesEndToEndVerified?: boolean;
+  tradingEnabled?: boolean;
+  mainnetConfigInitializationEnabled?: boolean;
   error?: string;
 };
 
@@ -90,8 +93,10 @@ export function LaunchpadSystemStatus() {
       <section className="wl-status-boundary">
         <CheckCircle2 size={18} />
         <div>
-          <strong>Read-only release boundary</strong>
-          <p>Pool creation, first buy, DBC swaps, creator/partner claims and DAMM v2 migration submission remain disabled. This status page does not test or authorize a wallet transaction.</p>
+          <strong>{status?.creatorLaunchesEnabled ? 'Creator launch code enabled · live verification pending' : 'Transaction scope'}</strong>
+          <p>{status?.creatorLaunchesEnabled
+            ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code and require a live quote, simulation and explicit wallet approval. A successful real-device Mainnet launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. This status page does not authorize a wallet transaction.'
+            : 'This status page is read-only. Check the current API response for the enabled transaction scope; no wallet transaction is authorized here.'}</p>
         </div>
       </section>
       <nav className="wl-status-resource-links" aria-label="Related system pages">
