@@ -57,6 +57,7 @@ test('the public route map is limited to launchpad, legal and information pages'
   const sitemap = read('app/sitemap.ts');
   const shell = read('components/TerminalShell.tsx');
   assert.match(sitemap, /'\/coins'/);
+  assert.match(sitemap, /'\/trade'/);
   assert.match(sitemap, /'\/launch'/);
   assert.match(sitemap, /'\/rewards'/);
   assert.match(sitemap, /'\/portfolio'/);
@@ -67,6 +68,7 @@ test('the public route map is limited to launchpad, legal and information pages'
   assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/swap'|'\/vault'|'\/agent'/);
   assert.match(shell, /href: '\/'/);
   assert.match(shell, /href: '\/coins'/);
+  assert.match(shell, /href: '\/trade'/);
   assert.match(shell, /href: '\/launch'/);
   assert.doesNotMatch(shell, /href: '\/markets'|href: '\/signals'|href: '\/swap'|href: '\/vault'|href: '\/agent'/);
 });
