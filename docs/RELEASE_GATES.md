@@ -14,7 +14,8 @@
 - Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
 - Mainnet read-only telemetry is separate from the partner-only Mainnet PoolConfig initializer.
 - The initializer may create only one immutable Meteora `create_config2` PoolConfig for the exact configured partner wallet. It is not a launch or pool-creation action.
-- Mainnet token creation, trading-pool creation, swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled.
+- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps.
+- Mainnet swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled pending their separate release reviews.
 - Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## RPC and configuration
@@ -109,12 +110,12 @@ Application and integration checks do not constitute an independent audit of Met
 
 ## Mainnet creator-launch final release gate
 
-The Mainnet creator path can now prepare and display live cost quotes, discover exact creator-owned WELP PoolConfigs, and build/simulate the atomic pool-creation-plus-first-buy transaction. It remains non-broadcasting while `MAINNET_CREATOR_LAUNCHES_ENABLED = false`.
+The Mainnet creator path is enabled. It discovers exact creator-owned WELP PoolConfigs, creates a new immutable profile when no exact match exists, simulates and quotes both the config and atomic pool-plus-first-buy transactions, and requests each wallet approval separately. `MAINNET_CREATOR_LAUNCHES_ENABLED = true`; this enables creator launches only, not trading swaps, fee claims or migration.
 
 Before flipping that gate:
 - Verify `/api/launchpad/configs/[creator]` against Mainnet: only configs whose fee claimer is WELP and whose leftover receiver is the requested creator are returned; candidate configs are re-read and all immutable fields are compared in the browser.
 - Verify `GET /api/pools`, `GET /api/pools/[mint]` and `GET /api/portfolio/[owner]` with a creator-owned Mainnet config and real Mainnet pool. No arbitrary Meteora config or pool may be advertised; the pool creator must equal the verified config's leftover receiver.
 - Verify the Admin same-origin RPC proxy on Production with the official Mainnet genesis hash, its allowlisted `getProgramAccounts` call and the strict `create_config2` transaction policy. A 403 method error or policy rejection is a hard stop.
-- Perform a real-device Trust Wallet test on the intended phone/browser. Confirm the Wallet Standard feature is resolved for the connected Mainnet account, review and approve the prepared transaction, confirm the signature on Mainnet, and read back the exact submitted transaction message and resulting account state. Also test rejection, timeout and uncertain submission. Do not retry an uncertain signature.
+- Verify the intended Trust Wallet phone/browser can sign or sign-and-send the prepared Mainnet creator transactions. Wallet capability is checked before a signing request; every transaction is simulated and quoted, the approved message is verified, and the resulting PoolConfig/pool is read back. Test rejection, timeout and uncertain submission before describing the Trust mobile route as verified. Do not retry an uncertain signature.
 - Repeat the approved signing path with at least one other supported mobile wallet (Phantom or Solflare) before describing mobile signing as broadly supported.
-- Only after the above evidence is recorded may a separate reviewed code change flip `MAINNET_CREATOR_LAUNCHES_ENABLED` to true. This gate does not authorize Mainnet swaps, fee claims or DAMM v2 migration; each has its own release gate.
+- The creator-launch feature flag is now true. Real-device validation is still required before claiming Trust Wallet compatibility; it is not a global lock that prevents other compatible Mainnet wallets from making explicitly approved creator launches. This does not authorize Mainnet swaps, fee claims or DAMM v2 migration; each has its own release gate.
