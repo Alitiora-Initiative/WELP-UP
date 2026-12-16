@@ -79,9 +79,11 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(component, /separate 0\.01 SOL token-pool creation fee is not charged/);
 });
 
-test('Mainnet config initialization is not a launch or a Mainnet cluster activation', () => {
-  assert.match(component, /does not launch a token/);
-  assert.match(component, /does not launch a token or enable Mainnet launches, swaps, or fee claims/);
+test('Mainnet config initialization is not a token launch or a Mainnet cluster activation', () => {
+  assert.match(component, /does not mint or launch a token itself/);
+  assert.match(component, /Creator token launches are handled separately through Launch a token/);
+  assert.match(component, /Mainnet swaps and creator\/partner fee claims remain disabled/);
+  assert.doesNotMatch(component, /Mainnet creator launches remain disabled/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
   assert.match(cli, /sendTransaction: false/);

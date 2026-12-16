@@ -281,11 +281,10 @@ function validateConfigCreationTransaction(
       return 'The transaction must require only the configured partner wallet and the temporary PoolConfig account to sign.';
     }
 
-    if (!hasValidPoolConfigSignature(transaction, configAccount)) {
-      return 'The temporary PoolConfig signature is missing or invalid; nothing was submitted.';
-    }
-
     if (method === 'sendTransaction') {
+      if (!hasValidPoolConfigSignature(transaction, configAccount)) {
+        return 'The temporary PoolConfig signature is missing or invalid; nothing was submitted.';
+      }
       if (!transaction.verifySignatures(true)) {
         return 'The signed PoolConfig transaction failed local signature verification; nothing was broadcast.';
       }

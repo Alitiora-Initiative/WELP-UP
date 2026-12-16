@@ -79,7 +79,7 @@ test('only a fully signed exact create_config2 transaction can be submitted', ()
   }]), null);
 });
 
-test('simulation verifies the temporary PoolConfig signature without requiring a partner-wallet signature', () => {
+test('simulation does not depend on signatures that are checked before broadcast', () => {
   const transaction = makeTransaction();
   const partnerSignature = transaction.signatures.find(
     (entry) => entry.publicKey.equals(PARTNER.publicKey),
@@ -96,22 +96,34 @@ test('simulation verifies the temporary PoolConfig signature without requiring a
   }]) ?? '', /signed PoolConfig transaction failed local signature verification/);
 });
 
-test('transaction relay rejects a missing or corrupted temporary PoolConfig signature', () => {
-  const missing = makeTransaction();
+test('broadcast rejects a missing or corrupted temporary PoolConfig signature', () => {
+  const missing = makeTransaction({ signedByPartner: true });
   const missingEntry = missing.signatures.find(
     (entry) => entry.publicKey.equals(CONFIG.publicKey),
   );
   assert.ok(missingEntry);
   missingEntry.signature = null;
-  assert.match(validate('simulateTransaction', [encode(missing)]), /temporary PoolConfig signature is missing or invalid/);
+  assert.equal(validate('simulateTransaction', [encode(missing)]), null);
+  assert.match(validate('sendTransaction', [encode(missing), {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  }]) ?? '', /temporary PoolConfig signature is missing or invalid/);
 
-  const corrupted = makeTransaction();
+  const corrupted = makeTransaction({ signedByPartner: true });
   const corruptedEntry = corrupted.signatures.find(
     (entry) => entry.publicKey.equals(CONFIG.publicKey),
   );
   assert.ok(corruptedEntry);
   corruptedEntry.signature = Buffer.alloc(64, 0x11);
-  assert.match(validate('simulateTransaction', [encode(corrupted)]), /temporary PoolConfig signature is missing or invalid/);
+  assert.equal(validate('simulateTransaction', [encode(corrupted)]), null);
+  assert.match(validate('sendTransaction', [encode(corrupted), {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  }]) ?? '', /temporary PoolConfig signature is missing or invalid/);
 });
 
 test('transaction relay rejects DBC swaps, claims, migrations and unrelated instructions', () => {
