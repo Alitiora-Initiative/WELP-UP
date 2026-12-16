@@ -45,9 +45,10 @@ test('creator config discovery only exposes independently verified configs owned
   assert.match(discovery, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
   assert.match(discovery, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
   assert.match(discovery, /getSdkConfigMismatches\(decoded, 'blitz', entry\.pubkey\)/);
-  assert.match(browser, /findReusableWelpCreatorConfig/);
-  assert.match(browser, /assertConfigMatchesSelection\(config, input, creator\)/);
-  assert.match(studio, /findReusableWelpCreatorConfig/);
+  assert.match(browser, /const existingConfig = await client\.state\.getPoolConfig\(address\)/);
+  assert.match(browser, /assertConfigMatchesSelection\(existingConfig, input, creator\)/);
+  assert.match(browser, /reusedExisting: true/);
+  assert.match(studio, /prepareWelpLaunchConfig/);
   assert.match(studio, /existing creator-owned WELP PoolConfigs/);
 });
 
