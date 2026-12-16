@@ -471,8 +471,8 @@ export function LaunchpadCreateCoin() {
                     <tr><th>First-buy quote</th><td>{firstBuyPreview ? 'Minimum ' + firstBuyPreview.minimumTokenAmount + ' tokens at ' + (firstBuyPreview.slippageBps / 100).toFixed(2) + '% maximum slippage' : 'Refresh quote before launch'}</td></tr>
                     <tr><th>DBC trading-fee split</th><td>20% Meteora · 40% WELP partner · 40% creator</td></tr>
                     <tr><th>Post-migration LP target</th><td>50% partner-locked · 50% creator-locked (on-chain lock must be verified after migration)</td></tr>
-                    <tr><th>Creator PoolConfig rent</th><td>{reusedConfigAddress ? '0.000000000 (existing config reused)' : configDraft?.costQuote.permanentAccountRentSol ?? configReceipt?.costQuote.permanentAccountRentSol ?? 'Live quote not prepared'} SOL</td></tr>
-                    <tr><th>Creator config network fee</th><td>{reusedConfigAddress ? '0.000000000 (no config transaction)' : configDraft?.costQuote.transactionFeeSol ?? configReceipt?.costQuote.transactionFeeSol ?? 'Live quote not prepared'} SOL</td></tr>
+                    <tr><th>Creator PoolConfig rent</th><td>{reusedConfigAddress ? '0.000000000 (existing config reused)' : configDraft?.costQuote?.permanentAccountRentSol ?? configReceipt?.costQuote?.permanentAccountRentSol ?? 'Live quote not prepared'} SOL</td></tr>
+                    <tr><th>Creator config network fee</th><td>{reusedConfigAddress ? '0.000000000 (no config transaction)' : configDraft?.costQuote?.transactionFeeSol ?? configReceipt?.costQuote?.transactionFeeSol ?? 'Live quote not prepared'} SOL</td></tr>
                     <tr><th>Pool, mint, vault and metadata rent</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccountRentSol + ' SOL across ' + (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccounts.length + ' newly funded accounts' : 'Live quote not prepared'}</td></tr>
                     <tr><th>WELP pool-creation fee</th><td>0.010000 SOL · included once in the pool-creation transaction (0.009 WELP / 0.001 Meteora)</td></tr>
                     <tr><th>Initial buy capital</th><td>{firstBuySol || '—'} SOL · separate from rent and network fee</td></tr>
@@ -492,7 +492,7 @@ export function LaunchpadCreateCoin() {
                   <CheckCircle2 size={18} />
                   <strong>Creator PoolConfig confirmed</strong>
                   <small>Config address</small><code>{configReceipt.configAddress}</code>
-                  {configReceipt.explorerUrl ? <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a> : <small>Existing config reused; no new transaction was sent.</small>}
+                  {configReceipt.explorerUrl ? {configReceipt.explorerUrl ? <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a> : <small>Existing config reused; no new transaction was sent.</small>} : <small>Existing config reused; no new transaction was sent.</small>}
                 </div>
               ) : null}
               {poolReceipt ? (
