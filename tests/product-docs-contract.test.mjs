@@ -18,7 +18,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /WELP is pinned to Solana Mainnet/i);
-  assert.match(readme, /Creator-owned PoolConfig setup and atomic token-pool creation with a first buy are enabled on Mainnet/i);
+  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy/i);
   assert.match(readme, /Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
