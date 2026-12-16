@@ -133,7 +133,7 @@ test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the bro
   const policy = read('lib/server/mainnet-config-rpc-policy.ts');
   assert.match(transactions, /new URL\('\/api\/mainnet-config\/rpc', window\.location\.origin\)/);
   assert.doesNotMatch(transactions, /getPublicRpcUrl\('mainnet-beta'\)/);
-  assert.match(proxy, /launchpadRpc<unknown>\(body\.method, params, 20_000\)/);
+  assert.match(proxy, /launchpadRpc<unknown>\(body\.method, upstreamParams, 20_000\)/);
   assert.match(proxy, /ALLOWED_RPC_METHODS/);
   assert.match(proxy, /request\.headers\.get\('origin'\)/);
   assert.match(proxy, /MAX_REQUEST_BODY_BYTES/);
