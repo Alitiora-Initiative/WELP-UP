@@ -29,7 +29,7 @@ The payer is locked to the configured partner fee-claimer address: `Dj3VK38zpxx1
 | Blitz | 18 SOL | 35 SOL | Creator-selected: 1–1,000,000,000 whole tokens | 6, 7, 8 or 9 | 14.617236932 SOL |
 | Titan | 28 SOL | 85 SOL | Fixed: 1,000,000,000 tokens | 6, 7, 8 or 9 | 30.995538807 SOL |
 
-Blitz supply is custom-selected by the creator; it is not fixed at one billion. Titan supply remains fixed at one billion. Both tiers allow 6–9 base decimals. The creator also selects the anti-sniper duration (1–5 minutes), linear or exponential decay, and an ending-fee cap from 1% to 15%. Each distinct supply, decimal or anti-sniper selection is an immutable PoolConfig and requires a separate config account. SOL quote decimals remain 9.
+Blitz supply is custom-selected by the creator; it is not fixed at one billion. Titan supply remains fixed at one billion. Both tiers allow 6–9 base decimals. The creator also selects the anti-sniper duration (1–5 minutes), linear or exponential decay, and an ending-fee cap from 1% to 5%. Each distinct supply, decimal or anti-sniper selection is an immutable PoolConfig and requires a separate config account. SOL quote decimals remain 9.
 
 The read-only planner accepts `--supply` for Blitz, `--decimals`, `--anti-sniper-duration`, `--anti-sniper-decay`, and `--anti-sniper-ending-fee`. For Titan, supply is always one billion.
 
@@ -39,7 +39,7 @@ The creator builder uses the connected creator as payer and `leftoverReceiver`, 
 
 A creator-owned config may be reused for another pool only when the same creator wallet owns it and every immutable profile field matches exactly. A different creator wallet or different supply, decimal or anti-sniper selection requires a separate matching config. The creator pays that creator-specific config's rent and config-transaction network fee. The creator also pays the mint/vault account rent, the 0.01 SOL WELP launch fee per new pool and the pool-creation network fee. Those creator costs do not belong in the partner admin setup budget.
 
-The creator flow currently remains Devnet-gated. Its UI's ~0.008185 SOL PoolConfig rent and ~0.015004 SOL combined mint/vault rent figures are illustrative estimates, not live Mainnet quotes. Before enabling Mainnet creator launches, quote the exact rent for every newly created account and the exact transaction fee for both the config and pool messages. The public pool directory must also recognise verified creator-specific config accounts safely; it must not accept arbitrary Meteora configs or pools.
+The creator flow currently remains Devnet-gated. New configs enable Meteora's minimum-fee first-swap exception, which is used only by the creator's atomic pool-creation-plus-first-buy transaction without a referral account; later trades follow the 99% time-based decay schedule. Its UI's ~0.008185 SOL PoolConfig rent and ~0.015004 SOL combined mint/vault rent figures are illustrative estimates, not live Mainnet quotes. Before enabling Mainnet creator launches, quote the exact rent for every newly created account and the exact transaction fee for both the config and pool messages. The public pool directory must also recognise verified creator-specific config accounts safely; it must not accept arbitrary Meteora configs or pools.
 
 ## Full cost breakdown
 
