@@ -9,6 +9,17 @@
 
 > **Follow-up status (16 December 2026):** This report's original assessment below is an earlier audit baseline. PR #105 subsequently reached Production and enabled creator-owned Mainnet PoolConfig setup plus atomic DBC pool-and-first-buy launches in code. Mainnet swaps, DBC claims and DAMM v2 migration remain disabled. The Admin broadcast signature error is still unresolved in Production; follow-up PR #106 contains the signature-verifier, status, metadata-abuse and manual-deployment fixes. Use `docs/WEB3_SECURITY_AUDIT.md` for the latest verified status.
 
+## Current follow-up status — 16 December 2026
+
+This report preserves its original audit findings as historical context. The following Mainnet events supersede any earlier statement below that both shared partner configs were absent or that the Admin Trust Wallet RPC submission was untested:
+
+- **Blitz is initialized and finalized.** PoolConfig: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`. Signature: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Time: 16 December 2026, 19:46:56 UTC (22:46:56 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee).
+- The live partner-filtered config endpoint independently decodes the Blitz account and matches the 18 SOL initial FDV, 35 SOL graduation FDV, 14.617236932 SOL quote-reserve threshold, one-billion supply, six decimals and 99%/three-minute exponential fee schedule.
+- Titan remains uninitialized. Admin must re-discover Titan immediately before preparing its separate transaction and must stop if an exact matching partner-owned account already exists.
+- The RPC confirmation fix now checks historical signature status and the finalized transaction after blockhash confirmation expiry. It does not treat an expired confirmation waiter as proof that a submitted transaction failed.
+- The current feature branch closes Blitz against a second create action, displays the exact initialization date/time, and exposes the actual rent/network-fee breakdown to Admin visitors. It also corrects status endpoints to prefer verified dynamic config discovery over blank env placeholders.
+- Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. Creator-owned configs remain distinct from partner-owned shared profiles.
+
 ## How to read this report
 
 This is a product, source-code, architecture, transaction-boundary and budget review. It is not an independent penetration test, a formal audit of Meteora's deployed programs, a legal opinion, or a guarantee that a future trade will execute. It distinguishes verified repository facts from design recommendations and estimates. A number labelled “estimate” is not a live quote. A number labelled “on-chain quote required” must be fetched from Solana and the exact SDK-built transaction before a wallet approval.
