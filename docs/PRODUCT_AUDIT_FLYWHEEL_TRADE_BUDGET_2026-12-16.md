@@ -76,7 +76,7 @@ The production security follow-up has an important correction: GET /api/mainnet-
 
 The public pages should continue using plain status language. “Wallet connected” must not imply “wallet authorized a trade.” “PoolConfig initialized” must not imply “a token has been launched.” “Migration threshold reached” must not imply “LP is locked.” “Trade interface available” must not imply “a valid executable quote exists.” This separation protects both users and the credibility of WELP.
 
-## 4. The Jupiter-like user experience WELP should build
+## 4. WELP trading terminal: Jupiter-like user experience
 
 The interface should feel like a modern token market while remaining a WELP launchpad. The desktop version can use a three-part layout: a WELP market list, a central price/chart and recent-trades area, and a Buy/Sell order panel. On mobile, the layout should collapse into a vertically stacked market selector, compact asset summary, chart tabs and an order panel that remains readable on a 375-pixel device.
 
