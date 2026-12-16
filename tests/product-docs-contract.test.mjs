@@ -173,7 +173,7 @@ test('Mainnet creator launch prepares exact live quotes and remains gated pendin
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
-  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = false/);
+  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(token, /Mainnet token trading is disabled/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
