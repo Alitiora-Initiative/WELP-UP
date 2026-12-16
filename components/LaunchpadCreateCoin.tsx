@@ -150,7 +150,6 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
       if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
-      if (!firstBuyPreview || firstBuyPreview.configAddress !== configReceipt.configAddress || firstBuyPreview.firstBuySol !== firstBuySol.trim()) throw new Error('Refresh the first-buy quote before launching.');
       if (!firstBuyPreview || firstBuyPreview.configAddress !== configReceipt.configAddress || firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
         throw new Error('Refresh the first-buy quote before launching.');
       }
