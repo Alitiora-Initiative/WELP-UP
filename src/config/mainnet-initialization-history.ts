@@ -2,9 +2,9 @@
  * Operator-verified Mainnet partner PoolConfig initialization receipts.
  *
  * This is an audit/display record only. Solana remains authoritative for
- * account existence and profile verification; the Admin UI cross-checks the
- * Blitz address against live on-chain discovery before showing its verified
- * status. Never use this record as a substitute for a live RPC check.
+ * account existence and profile verification; the Admin UI cross-checks both
+ * exact config addresses against live on-chain discovery before showing their
+ * verified status. Never use this record as a substitute for a live RPC check.
  */
 export const MAINNET_PARTNER_INITIALIZATION_HISTORY = {
   blitz: {
@@ -33,6 +33,7 @@ export const MAINNET_PARTNER_INITIALIZATION_HISTORY = {
       graduationFdvSol: '35',
       migrationQuoteThresholdSol: '14.617236932',
     },
+  },
   titan: {
     tier: 'titan',
     configAddress: '4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn',
