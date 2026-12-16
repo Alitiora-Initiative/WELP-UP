@@ -41,6 +41,9 @@ test('Mainnet transaction preparation requires the exact Trust Wallet address an
   assert.match(transactions, /expectedWalletAddress: PARTNER_FEE_CLAIMER/);
   assert.match(wallet, /expectedWalletAddress\?: string/);
   assert.match(wallet, /params\.account\.address !== params\.expectedWalletAddress/);
+  assert.match(wallet, /getWalletAccountForUiWalletAccount/);
+  assert.match(wallet, /account: standardAccount/);
+  assert.match(wallet, /standardAccount\?: MeteoraWalletAccount/);
   assert.match(component, /walletAddress === PARTNER_FEE_CLAIMER/);
 });
 
@@ -62,6 +65,8 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /getGenesisHash\(\)/);
   assert.match(transactions, /signMeteoraLegacyTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
+  const submission = transactions.slice(transactions.indexOf('export async function submitWelpMainnetConfig'));
+  assert.ok(submission.indexOf('await signAndSendMeteoraTransaction') < submission.indexOf('await internal.connection.getBlockHeight'), 'the wallet request must be invoked before any awaited RPC request can consume the click activation');
   assert.match(transactions, /method === 'sign-and-send'/);
   assert.match(transactions, /onChainTransaction\.transaction\.message\.serialize/);
   assert.match(component, /solana:signAndSendTransaction/);
@@ -70,6 +75,8 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /confirmTransaction/);
   assert.match(transactions, /getPoolConfig\(configAddress\)/);
   assert.match(component, /Review & confirm in wallet/);
+  assert.match(component, /isWelpMainnetConfigDraftPending/);
+  assert.match(component, /Keep the reviewed quote available only when the wallet explicitly/);
   assert.match(component, /solana:signTransaction/);
   assert.match(component, /link\.trustwallet\.com\/open_url/);
   assert.match(component, /openInMobileWallet/);
