@@ -287,6 +287,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
   const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
+  const [directoryPage, setDirectoryPage] = useState(1);
+  const directoryPageSize = 24;
 
   const refresh = useCallback(async () => {
     if (Date.now() < nextRefreshAllowedAt) return;
@@ -378,6 +380,16 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     () => sortLaunchpadDirectory(filterLaunchpadDirectory(allPools, query, directoryFilter), directorySort),
     [allPools, query, directoryFilter, directorySort],
   );
+  const directoryPageCount = Math.max(1, Math.ceil(directoryPools.length / directoryPageSize));
+  const visibleDirectoryPools = directoryPools.slice((directoryPage - 1) * directoryPageSize, directoryPage * directoryPageSize);
+
+  useEffect(() => {
+    setDirectoryPage(1);
+  }, [query, directoryFilter, directorySort]);
+
+  useEffect(() => {
+    if (directoryPage > directoryPageCount) setDirectoryPage(directoryPageCount);
+  }, [directoryPage, directoryPageCount]);
 
   const leader = useMemo(() => {
     const candidates = allPools.filter((pool) =>
@@ -505,7 +517,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
             fee accrual and migration state are read directly from Solana RPC.
           </p>
           <div className="wl-hero-actions">
-            <Link href="/launch" className="wl-hero-primary">Prepare token metadata <ArrowUpRight size={15} /></Link>
+            <Link href="/launch" className="wl-hero-primary">Launch a token <ArrowUpRight size={15} /></Link>
             <Link href="/coins" className="wl-hero-secondary">Explore all coins <ArrowUpRight size={14} /></Link>
             <Link href="/pool-stages" className="wl-hero-secondary">Pool stages <ArrowUpRight size={14} /></Link>
             <Link href="/rewards" className="wl-hero-secondary">Creator &amp; partner fees <ArrowUpRight size={14} /></Link>
@@ -624,11 +636,9 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
         <div className="wl-config-notice">
           <ShieldCheck size={18} />
           <div>
-            <strong>Launchpad discovery is waiting for its partner PoolConfig</strong>
+            <strong>Live pool discovery is unavailable</strong>
             <p>
-              Live feeds are intentionally empty until the configured address is verified against the Meteora program owner,
-              discriminator, quote mint, fixed supply and migration settings. This build does not invent a demo token or
-              pretend the protocol has been initialized.
+              WELP could not verify a usable on-chain PoolConfig through the current RPC request. Refresh after the RPC service recovers; no sample coins are shown.
             </p>
           </div>
         </div>
@@ -636,18 +646,28 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
 
       {directory ? (
         <section className="wl-directory-results" aria-label="Launched coins">
-          {directoryPools.length ? directoryPools.map((pool) => (
+          {visibleDirectoryPools.length ? visibleDirectoryPools.map((pool) => (
             <PoolCard key={pool.baseMint} pool={pool} />
           )) : (
             <div className="wl-empty-pools wl-directory-empty">
               <Activity size={20} />
               <strong>{loading ? 'Loading on-chain pools…' : 'No coins match this view'}</strong>
               <span>{feed?.state === 'not_configured'
-                ? 'The directory will populate once a verified DBC PoolConfig is configured and RPC discovery is available.'
+                ? 'The directory will populate when RPC can verify the initialized PoolConfigs and their live pools.'
                 : 'Try another search or filter. This directory does not insert demo coins.'}</span>
             </div>
           )}
         </section>
+      ) : null}
+      {directory && directoryPools.length > directoryPageSize ? (
+        <nav className="wl-directory-pagination" aria-label="Coin directory pages">
+          <span>Showing {(directoryPage - 1) * directoryPageSize + 1}–{Math.min(directoryPage * directoryPageSize, directoryPools.length)} of {directoryPools.length} matching coins</span>
+          <div>
+            <button type="button" onClick={() => setDirectoryPage((page) => Math.max(1, page - 1))} disabled={directoryPage === 1}>Previous</button>
+            <strong>Page {directoryPage} of {directoryPageCount}</strong>
+            <button type="button" onClick={() => setDirectoryPage((page) => Math.min(directoryPageCount, page + 1))} disabled={directoryPage === directoryPageCount}>Next</button>
+          </div>
+        </nav>
       ) : null}
 
       {stages ? (
@@ -682,18 +702,15 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       </section>
       ) : null}
 
-      {feed?.truncated ? (
-        <div className="wl-error">Pool discovery is capped at 250 accounts per response. Fee and pool totals may be partial.</div>
-      ) : null}
 
       <section className="wl-release-strip" aria-label="Wallet and launch safety notes">
         <div className="wl-release-card wl-release-wallet"><span className="wl-release-icon"><ShieldCheck size={18} aria-hidden="true" /></span><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
         <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns follow the verified PoolConfig activation schedule. Remaining periods and seconds are derived from current on-chain time or slot data.</span></div>
-        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Only the separate Blitz/Titan Mainnet PoolConfig setup is enabled. Token creation, trading-pool creation, swaps and fee claims remain disabled until their own release checks pass.</span></div>
+        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Creator-owned Mainnet token launches use live quotes, simulation, explicit wallet approval and on-chain read-back. Swaps, fee claims and DAMM v2 migration remain separately disabled.</span></div>
       </section>
 
       <footer className="wl-footer">
-        <span>{feed?.total ?? 0} verified pools · updated {refreshedAt || '—'} · {feed?.truncated ? 'display capped at 250 pools' : 'direct RPC state'}</span>
+        <span>{feed?.total ?? 0} verified pools · updated {refreshedAt || '—'} · cursor-paginated Helius RPC · full verified result set</span>
         <button type="button" onClick={() => void refresh()} disabled={loading}>
           <RefreshCw size={13} className={loading ? 'wl-spin' : ''} /> Refresh
         </button>
