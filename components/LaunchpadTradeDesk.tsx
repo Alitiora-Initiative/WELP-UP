@@ -122,15 +122,6 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   const selected = pools.find((pool) => pool.baseMint === selectedMint) ?? null;
   const walletAddress = connected?.account.address ?? '';
 
-  useEffect(() => {
-    if (!feed) return;
-    if (initialMint && pools.some((pool) => pool.baseMint === initialMint)) {
-      setSelectedMint(initialMint);
-    } else if (selectedMint && !pools.some((pool) => pool.baseMint === selectedMint)) {
-      setSelectedMint('');
-    }
-  }, [feed, initialMint, pools, selectedMint]);
-
   function selectPool(mint: string) {
     setSelectedMint(mint);
   }
