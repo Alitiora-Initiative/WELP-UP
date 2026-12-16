@@ -388,6 +388,12 @@ export function LaunchpadCreateCoin() {
                 <table className="wl-launch-review-table">
                   <tbody>
                     <tr><th>Token</th><td>{name || 'Not entered'} ({symbol || '—'})</td></tr>
+                    <tr><th>Description</th><td>{description || '—'}</td></tr>
+                    <tr><th>Token image</th><td>{pinned?.imageUri || 'Not pinned'}</td></tr>
+                    <tr><th>Metadata URI</th><td>{pinned?.metadataUri || 'Not pinned'}</td></tr>
+                    <tr><th>X / Twitter</th><td>{twitter || '—'}</td></tr>
+                    <tr><th>Telegram</th><td>{telegram || '—'}</td></tr>
+                    <tr><th>Website</th><td>{website || '—'}</td></tr>
                     <tr><th>Metadata</th><td>{pinned?.metadataUri ? 'Pinned to public IPFS' : 'Not pinned'}</td></tr>
                     <tr><th>Launch tier</th><td>{tier === 'blitz' ? 'Blitz · 18 → 35 SOL FDV' : 'Titan · 28 → 85 SOL FDV'}</td></tr>
                     <tr><th>Whole-token supply</th><td>{Number(tokenSupply).toLocaleString('en-US')} {tier === 'titan' ? '(fixed)' : '(creator-selected)'}</td></tr>
@@ -395,6 +401,7 @@ export function LaunchpadCreateCoin() {
                     <tr><th>Bonding curve / graduation</th><td>Meteora DBC → DAMM v2 · 1.00% migrated-pool fee tier</td></tr>
                     <tr><th>Graduation quote reserve</th><td>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</td></tr>
                     <tr><th>Anti-sniper schedule</th><td>99% opening → {endingFeePreset === 'custom' ? customEndingFeePercent : endingFeePreset}% maximum ending · {Number(antiSniperDurationSeconds) / 60} min · {antiSniperDecayMode}</td></tr>
+                    <tr><th>SDK-derived ending rate</th><td>{firstBuyPreview ? (firstBuyPreview.actualEndingFeeBps / 100).toFixed(2) + '% actual (must not exceed selected cap)' : 'Verified after config quote'}</td></tr>
                     <tr><th>Bundled first-swap fee</th><td>Minimum-fee exception enabled; no 99% opening fee on the creator’s atomic first buy</td></tr>
                     <tr><th>First-buy quote</th><td>{firstBuyPreview ? 'Minimum ' + firstBuyPreview.minimumTokenAmount + ' tokens at ' + (firstBuyPreview.slippageBps / 100).toFixed(2) + '% maximum slippage' : 'Refresh quote before launch'}</td></tr>
                     <tr><th>DBC trading-fee split</th><td>20% Meteora · 40% WELP partner · 40% creator</td></tr>
