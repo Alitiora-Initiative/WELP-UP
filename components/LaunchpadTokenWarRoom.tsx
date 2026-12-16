@@ -268,7 +268,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                  {migrated ? (
                    <>
                      <strong>This coin has graduated to DAMM v2</strong>
-                     <p>DBC swaps stop after graduation. The DAMM v2 transaction path and any Jupiter fallback must pass separate quote, simulation, signing and accounting checks before trading is enabled.</p>
+                     <p>DBC trading has ended for this coin. DBC swaps stop after graduation. The DAMM v2 transaction path and any Jupiter fallback must pass separate quote, simulation, signing and accounting checks before trading is enabled.</p>
                    </>
                  ) : (
                    <>
