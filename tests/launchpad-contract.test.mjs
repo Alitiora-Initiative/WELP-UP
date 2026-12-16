@@ -534,6 +534,7 @@ test('Mainnet pool and config discovery use Helius cursor pagination without a h
   assert.match(configDiscovery, /paginationKey/);
   assert.match(configDiscovery, /usedCursors\.has\(next\)/);
   assert.match(poolRoute, /getProgramAccountsV2/);
+  assert.match(poolRoute, /isHeliusCredentialConfigured\(\)/);
   assert.match(poolRoute, /do \{/);
   assert.match(poolRoute, /while \(paginationKey !== null\)/);
   assert.match(poolRoute, /usedCursors\.has\(next\)/);
