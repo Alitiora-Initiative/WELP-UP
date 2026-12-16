@@ -59,7 +59,7 @@ The full 5,000+ word financial and configuration report is maintained at [`WELP_
 
 ## Browser wallet approval and execution
 
-1. Open the Rewards page on the reviewed production build.
+1. Open the partner-only `/admin` page on the reviewed Production build.
 2. Connect the Trust Wallet that owns the configured partner fee-claimer address on Solana Mainnet.
 3. WELP checks the exact address and rejects any other connected wallet.
 4. Choose Blitz or Titan separately. WELP checks for an existing matching PoolConfig, builds the Meteora SDK transaction, fetches live rent and message fees, checks balance and simulates the transaction.
