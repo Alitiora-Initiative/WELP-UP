@@ -62,6 +62,8 @@ The trade UI must remain disabled until both the venue adapter and real device w
 
 ## Bundle-only deployment policy
 
+The Vercel project must have Git automatic deployments disabled for all branches through `git.deploymentEnabled: false` in `vercel.json`. The Ignored Build Step remains a second defence, not the primary control. Do not treat a successful Vercel status check as proof of a Production deployment.
+
 - All Git-triggered Vercel Preview and Production deployments are disabled by the repository Ignored Build Step.
 - The ignore command exits 0 regardless of changed files or missing Git SHAs, so code commits do not exhaust the deployment quota.
 - GitHub Actions continues to perform a clean install, lint, typecheck, tests, dependency audit, secret scan and Next.js build.
