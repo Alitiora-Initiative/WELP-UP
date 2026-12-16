@@ -51,7 +51,7 @@ Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 
 The passed Stage 1 Devnet certification now covers both one-billion-token/six-decimal tiers. Blitz and Titan each have a verified Meteora PoolConfig, test token and pool; each lifecycle completed pool creation with first buy, a follow-up buy, a sell, creator and partner fee claims, and live pool/detail/candles API checks. The workflow constructed—but did not submit—the DAMM v2 migration transaction. These are Devnet test tokens and are not Mainnet launches. The remaining migration release gate is a separate approved Devnet migration test that verifies the resulting DAMM v2 position and escrow lock state.
 
-The creator launch profile has since been tightened to a maximum 5% anti-sniper ending fee and enables Meteora's minimum-fee exception only for the bundled first buy in `createPoolWithFirstBuy`. The archived Stage 1 receipts predate this profile change; fresh Devnet PoolConfigs and lifecycle evidence are required for the revised configuration before Mainnet creator launches can be enabled.
+The creator launch profile is tightened to a maximum 5% anti-sniper ending fee and enables Meteora's minimum-fee exception only for the bundled first buy in `createPoolWithFirstBuy`. The operator reports that the revised Blitz and Titan Devnet lifecycle checks have now passed; no further Devnet run is part of the remaining Mainnet work. The public JSON archive still shows the earlier 14 December receipts, so it must not be presented as the signature archive for the revised run until those newer receipts are published.
 
 Do not add a wallet private key, seed phrase or Helius credential to browser-visible environment variables.
 
