@@ -1,6 +1,6 @@
 # Meteora Dynamic Bonding Curve integration
 
-**Application status:** the live application wallet and RPC are Mainnet-only. The enabled Mainnet transaction path initializes the shared Blitz and Titan Meteora PoolConfig accounts through explicit wallet approval. Token creation, trading-pool creation, swaps, and fee claims remain disabled. The previously dispatched Devnet lifecycle and `DEVNET_TEST_KEYPAIR` workflow are retained only as historical test evidence; they do not participate in live Mainnet selection.
+**Application status:** the live application wallet and RPC are Mainnet-only. Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path through live quotes, simulation, exact wallet-message/signature checks, explicit wallet approval and on-chain read-back. The partner-only Admin flow separately initializes shared Blitz/Titan partner-owned PoolConfigs; it does not launch tokens. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. Creator launch execution has not yet passed a successful real-device Mainnet end-to-end test, so code enablement must not be represented as proven production reliability. Historical Devnet lifecycle receipts remain test evidence only.
 
 ## Public configuration
 
@@ -88,10 +88,7 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-Mainnet creator transactions can now be prepared and simulated for live cost review, but Mainnet wallet signing and broadcast remain disabled by `MAINNET_CREATOR_LAUNCHES_ENABLED = false` until the Trust Wallet real-device approval/confirmation gate is passed. The browser flow supports live quote preparation on Mainnet but actual transaction submission remains gated. The currently executable transaction paths are:
-
-- Devnet Creator Studio PoolConfig creation and DBC pool/mint signer submission.
-- Mainnet Creator Studio PoolConfig and atomic pool-plus-first-buy preparation only; no signature or broadcast is opened while the release gate is false.
+`MAINNET_CREATOR_LAUNCHES_ENABLED` is true in the current source. The creator flow can prepare, simulate, quote, request wallet approval and submit creator-owned PoolConfig and atomic DBC pool-plus-first-buy transactions on Mainnet. This is a code-path enablement statement, not evidence that a real Trust Wallet transaction has succeeded. Keep the first live launch behind manual operator review and verify the confirmed transaction, pool, mint supply, decimals and revoked mint/freeze authorities before calling the flow production-proven. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 - Public UI atomic first-buy on Devnet.
 - Devnet DBC buy/sell swaps.
 - Devnet creator/partner DBC fee claims for the on-chain creator/fee-claimer only.
