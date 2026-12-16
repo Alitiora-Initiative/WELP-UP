@@ -114,6 +114,8 @@ A displayed DBC migration flag is not proof that the resulting DAMM v2 position 
 
 See [the 16 December 2026 product audit, WELP trading terminal plan, Flywheel design and budget](docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md).
 
+For the full **11,000+ word Blitz/Titan and creator launch cost breakdown**, see [WELP two-tier configuration and creator launch costs](docs/WELP_TWO_TIER_CONFIG_AND_CREATOR_LAUNCH_COST_BREAKDOWN_2026-12-16.md). It separates WELP partner-owned config rent and network fees from creator-owned PoolConfig rent, mint/vault rent, the 0.01 SOL per-pool launch fee, and Mainnet quote/release requirements.
+
 Start with [ROADMAP.md](ROADMAP.md), [LIMITS.md](LIMITS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/METEORA_DBC_INTEGRATION.md](docs/METEORA_DBC_INTEGRATION.md) and [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md). The current production and Web3 audit is recorded in [docs/WEB3_SECURITY_AUDIT.md](docs/WEB3_SECURITY_AUDIT.md).
 
 WELP UP is an early-stage software interface for interacting with public blockchain data. Token launches and digital assets are high-risk. This repository is not an investment offer, independent security audit or guarantee of protocol outcomes.
