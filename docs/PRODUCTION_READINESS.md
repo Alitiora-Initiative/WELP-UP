@@ -4,24 +4,29 @@
 
 ## Current release state
 
-The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The latest Production deployment verified during this audit is `dpl_5L8R6HX17ZUSXuyF78sQKn7PqskV`, commit `09764101e6a9d5c2a13cd5a8603c683319b2da77` (`READY`), with `welpup.fun` attached as a Production alias.
+The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). The last observed Production deployment is Vercel deployment dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX, state READY, with welpup.fun assigned as a Production alias. Its deployed commit is 8b84ddf7104fe092ceed08b26719147572de58c3.
 
-The live `/api/status` endpoint returned HTTP 200 on 16 December 2026 and reported:
-- `cluster: mainnet-beta`, `mainnetEnabled: false`, and `mainnetConfigInitializationEnabled: true`;
-- the previously recorded `releaseSha` value was `990cd49ed3d103293e64976941e0ff929c332e70`, which did not match the latest Vercel deployment metadata commit `09764101e6a9d5c2a13cd5a8603c683319b2da77`; the audit branch makes `VERCEL_GIT_COMMIT_SHA` authoritative over the public build-variable fallback;
-- Blitz and Titan both `not_configured`, with empty addresses and `verifiedConfigCount: 0`;
-- Production Helius and Pinata credentials detected server-side;
-- creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launch code enabled; a successful real-device Mainnet launch is not yet verified;
-- Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled;
-- DAMM v2 migration and LP lock not submitted or verified.
+The current GitHub main source is ahead of that Production deployment. It contains the finalized Blitz receipt and permanently disabled Blitz setup control, the corrected shared-tier status response, historical signature reconciliation after blockhash expiry, and fail-closed Titan candidate discovery. The merge CI for the current source passed on 16 December 2026; these newer Admin UI and Titan-discovery changes still require the repository's protected manual Production workflow before they are live at welpup.fun.
 
-A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. PR #105 deployed the strict `create_config2`-only validator. The remaining Admin blocker is the reported send-stage temporary PoolConfig signature rejection; the audit follow-up changes the signature verifier and adds precise diagnostics.
+The live Production checks last returned:
+- GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
+- verifiedConfigCount: 1; GET /api/launchpad/configs/Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr returns one state: verified partner-owned Blitz config at HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs;
+- the decoded Blitz profile is 18 SOL initial FDV, 35 SOL graduation FDV, 14.617236932 SOL quote-reserve threshold, 1,000,000,000 tokens and six base decimals;
+- Titan has no verified partner-owned Mainnet PoolConfig yet;
+- Helius and Pinata are configured server-side;
+- creator-owned Mainnet launch code is enabled, but a successful creator real-device Mainnet launch has not been verified;
+- Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
 
-**Blitz is already initialized and must not be initialized again.** Its finalized PoolConfig account is `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; the actual 0.0030382 SOL debit is recorded in the partner Admin expense disclosure. Titan is the only shared partner config still pending. Before Titan approval, verify the release SHA, on-chain discovery, exact instruction allowlist, live rent/fee quote, partner-wallet match and post-confirmation read-back. Candidate previews do not contain Production-only Helius or Pinata credentials and must not be promoted as substitutes for a Production build.
+**Blitz is initialized, finalized and closed to repeat setup.** Its transaction is CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm, finalized on 16 December 2026 at 19:46:56 UTC (22:46:56 EAT). The confirmed debit was 0.0030382 SOL: 0.0030282 SOL rent plus 0.0000100 SOL network fee. Do not request another Blitz signature or include a second Blitz amount in any budget.
 
-Vercel Hobby has a daily Production deployment allowance. Do not probe the quota by repeatedly deploying. The Production release workflow is manual-only and requires the explicit `confirm_production_deploy` input; run it once, after CI, release-SHA review, secret checks, a quota check and explicit operator approval are complete. A `READY` deployment proves the build and alias assignment, not successful wallet signing or on-chain transaction execution.
+The initial Admin status endpoint response on the current Production deployment still includes empty environment-address placeholders alongside the dynamically discovered Blitz entry. The latest source fixes the summary shape so verified dynamic Blitz/Titan accounts take precedence and are exposed individually as blitz, titan and sharedPartnerConfigs. The latest Admin UI also renders the public Blitz receipt before wallet connection, disables the Blitz button, and leaves only Titan in the wallet-gated setup area.
 
-The release is ready for a controlled Production deployment only after the latest PR head has green CI, the Vercel daily allowance is available, the deployed SHA matches the reviewed source, and the same-origin RPC route passes POST smoke checks. A real-device retry must then confirm that both temporary config and partner signatures survive the Trust Wallet approval path.
+**Titan is the only pending shared partner setup.** Before any Titan transaction draft is built, the latest source performs fresh partner-filtered on-chain discovery. A matching Titan is reused without a new debit. A recognized but unsupported or temporarily unreadable Titan candidate blocks creation instead of being mistaken for an absent account. If discovery is unavailable, Titan preparation stays disabled. The transaction is separately simulated and quoted for exact rent, fee, total debit and payer balance before wallet approval.
+
+The first successful partner transaction exposed a client-side confirmation bug: the blockhash confirmation waiter expired after Trust Wallet had broadcast the transaction. The returned signature was subsequently found as finalized and the PoolConfig was independently read back. The merged historical-signature recovery fix checks Solana transaction history after blockhash expiry before reporting an unknown outcome; the current Production deployment contains that recovery code. No additional transaction is part of the fix.
+
+The GitHub Production workflow is manual-only and requires confirm_production_deploy=true. After the documentation follow-up is merged and CI passes, run that workflow once from main to publish the newer Admin UI and Titan candidate guard. Do not use a separate ad-hoc deployment, and do not retry a wallet transaction just because an earlier UI message was uncertain.
+
 ## Deployment policy
 
 WELP-UP is developed and reviewed as a GitHub release bundle. The repository's Vercel Ignored Build Step skips all Git-triggered Preview and Production deployments by returning exit code 0. GitHub Actions still performs the production build and release checks. A merge does not trigger an automatic Production deployment under this policy. The GitHub production workflow must be manually dispatched after explicit operator approval and must verify the exact reviewed SHA. The release process must not retry deployments to test quota availability.
