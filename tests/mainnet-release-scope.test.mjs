@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Mainnet creator launches are explicitly separated from disabled trading and claims', () => {
+  const config = read('src/config/launchpad.ts');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const status = read('app/api/status/route.ts');
+  const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
+
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
+  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
+  assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(status, /creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(status, /creatorLaunchesEndToEndVerified: false/);
+  assert.match(status, /tradingEnabled: false/);
+  assert.match(status, /Creator launches \+ partner config/);
+  assert.match(status, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
+  assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
+  assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
+  assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
+});
+
+test('Production deployment is manual-only to protect the Vercel daily allowance', () => {
+  const workflow = read('.github/workflows/sync-vercel-production-secrets.yml');
+  const trigger = workflow.match(/^on:\n([\s\S]*?)^jobs:/m)?.[1] ?? '';
+  assert.match(trigger, /workflow_dispatch:/);
+  assert.doesNotMatch(trigger, /push:/);
+  assert.match(workflow, /creatorLaunchesEnabled !== true/);
+  assert.match(workflow, /creatorLaunchesEndToEndVerified !== false/);
+  assert.match(workflow, /tradingEnabled !== false/);
+  assert.match(workflow, /Creator launches \+ partner config/);
+});
+
+test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
+  const integration = read('docs/METEORA_DBC_INTEGRATION.md');
+  const terminal = read('docs/MAINNET_CONFIG_TERMINAL.md');
+  const readiness = read('docs/PRODUCTION_READINESS.md');
+  assert.match(integration, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path/);
+  assert.match(integration, /has not yet passed a successful real-device Mainnet end-to-end test/);
+  assert.match(terminal, /enabled for Mainnet signing and broadcast in source/);
+  assert.match(terminal, /has not yet passed a successful real-device Mainnet launch test/);
+  assert.match(readiness, /daily Production deployment allowance/);
+  assert.match(readiness, /manual-only/);
+});
