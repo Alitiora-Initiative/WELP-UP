@@ -74,6 +74,7 @@ export type WelpFirstBuyPreview = {
   minimumAmountOutRaw: string;
   minimumTokenAmount: string;
   tokenDecimals: WelpTokenDecimals;
+  actualEndingFeeBps: number;
   slippageBps: 500;
   feeTreatment: 'meteora-minimum-fee-first-swap';
 };
@@ -331,6 +332,8 @@ export async function previewWelpFirstBuy(
     throw new Error('Meteora returned no positive minimum token output for the initial buy.');
   }
 
+  const expectedSchedule = buildWelpCurveConfig(input).antiSniper;
+
   return {
     configAddress: configAddress.toBase58(),
     firstBuySol: input.firstBuySol,
@@ -338,6 +341,7 @@ export async function previewWelpFirstBuy(
     minimumAmountOutRaw: quote.minimumAmountOut.toString(),
     minimumTokenAmount: formatRawUnits(BigInt(quote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
     tokenDecimals: input.tokenDecimals,
+    actualEndingFeeBps: expectedSchedule.actualEndingFeeBps,
     slippageBps: 500,
     feeTreatment: 'meteora-minimum-fee-first-swap',
   };
