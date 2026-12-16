@@ -31,3 +31,31 @@ test('the existing passed Devnet lifecycle archive remains test-only evidence', 
   assert.doesNotMatch(read('src/config/launchpad.ts'), /export const ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
 
 });
+
+test('creator config discovery only exposes independently verified configs owned by the requested creator', () => {
+  const route = read('app/api/launchpad/configs/[creator]/route.ts');
+  const discovery = read('lib/server/launchpad-config.ts');
+  const browser = read('lib/launchpad/browser-transactions.ts');
+  const studio = read('components/LaunchpadCreateCoin.tsx');
+
+  assert.match(route, /discoverWelpLaunchpadConfigs/);
+  assert.match(route, /snapshot\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
+  assert.match(route, /snapshot\.config\.leftoverReceiver === creator/);
+  assert.match(route, /Cache-Control.*no-store/);
+  assert.match(discovery, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
+  assert.match(discovery, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
+  assert.match(discovery, /getSdkConfigMismatches\(decoded, 'blitz', entry\.pubkey\)/);
+  assert.match(browser, /findReusableWelpCreatorConfig/);
+  assert.match(browser, /assertConfigMatchesSelection\(config, input, creator\)/);
+  assert.match(studio, /findReusableWelpCreatorConfig/);
+  assert.match(studio, /existing creator-owned WELP PoolConfigs/);
+});
+
+test('verified public pool directory ties each listed pool to the verified config creator address', () => {
+  const pools = read('app/api/pools/route.ts');
+  const detail = read('app/api/pools/[mint]/route.ts');
+  const portfolio = read('app/api/portfolio/[owner]/route.ts');
+  assert.match(pools, /pool\.creator !== scan\.snapshot\.config\.leftoverReceiver/);
+  assert.match(detail, /pool\.creator !== snapshot\.config\.leftoverReceiver/);
+  assert.match(portfolio, /pool\.creator === scan\.snapshot\.config\.leftoverReceiver/);
+});
