@@ -194,21 +194,17 @@ function validateConfigCreationTransaction(
         return 'The signed PoolConfig transaction failed local signature verification; nothing was broadcast.';
       }
       const options = params[1];
-      if (options !== undefined && !isObject(options)) {
-        return 'The sendTransaction options must be a JSON object.';
+      if (!isObject(options)) {
+        return 'PoolConfig submission must include explicit safe send options.';
       }
       if (
-        isObject(options)
-        && (
-          options.skipPreflight === true
-          || (options.encoding !== undefined && options.encoding !== 'base64')
-          || (options.maxRetries !== undefined
-            && (!Number.isSafeInteger(options.maxRetries)
-              || Number(options.maxRetries) < 0
-              || Number(options.maxRetries) > 3))
-        )
+        options.skipPreflight !== false
+        || options.encoding !== 'base64'
+        || !Number.isSafeInteger(options.maxRetries)
+        || Number(options.maxRetries) < 0
+        || Number(options.maxRetries) > 3
       ) {
-        return 'PoolConfig submission must keep preflight enabled, use base64 encoding and no more than three retries.';
+        return 'PoolConfig submission must explicitly keep preflight enabled, use base64 encoding and set no more than three retries.';
       }
     }
   } catch {
