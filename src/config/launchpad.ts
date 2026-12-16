@@ -104,7 +104,7 @@ export const LAUNCHPAD_TARGETS = Object.freeze({
   activationType: 'TIMESTAMP',
   initialFeeBps: 9900,
   minEndingFeeBps: 100,
-  maxEndingFeeBps: 1500,
+  maxEndingFeeBps: 500,
   minDurationSeconds: 60,
   defaultDurationSeconds: 180,
   maxDurationSeconds: 300,
