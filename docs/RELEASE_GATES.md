@@ -45,6 +45,29 @@
 - The 0.01 SOL pool-creation fee is split 0.009 SOL partner / 0.001 SOL Meteora.
 - The intended post-migration DAMM v2 LP allocation is 50% partner-locked / 50% creator-locked. This remains a target until real position and escrow accounts prove the deposited amounts and unlock conditions.
 
+## WELP trading terminal release gates
+
+The `/trade` page is an interface preview only. It consumes the verified WELP `/api/pools` directory and must not list arbitrary mint addresses or historical Devnet-only assets. No Mainnet order quote, signing or broadcast is enabled by the interface release.
+
+Before a DBC Mainnet trade is enabled:
+- Verify the WELP PoolConfig and VirtualPool owner, config association, base mint, quote mint, decimals, vaults, fee scheduler and active non-migrated state.
+- Build the exact quote and swap transaction using the pinned Meteora DBC SDK; check amount-in bounds and minimum output.
+- Display source slot, quote age, minimum output, slippage, price impact, DBC fee, network fee, rent if an account is created and the complete venue/instruction summary.
+- Simulate the exact transaction immediately before the wallet prompt; compare the signed and confirmed message with the reviewed message.
+- Test buy, partial sell and full sell on Devnet, plus failed slippage, expired blockhash, insufficient balance, missing ATA, duplicate submit, wallet rejection, RPC timeout and uncertain submission.
+
+After graduation, the DBC swap path must be rejected. A separate DAMM v2 pool lookup, quote, swap, fee and migrated-position verification is required. Jupiter Swap API v2 may be used only as an optional route for the same verified WELP mint when a fresh executable quote is returned and all route instructions pass review. No route means no trade; never present a stale quote or assume every migrated token is routable.
+
+The trade UI must remain disabled until both the venue adapter and real device wallet approval flow pass. A price display or working Buy/Sell tab is not evidence of an executable order.
+
+## Bundle-only deployment policy
+
+- All Git-triggered Vercel Preview and Production deployments are disabled by the repository Ignored Build Step.
+- The ignore command exits 0 regardless of changed files or missing Git SHAs, so code commits do not exhaust the deployment quota.
+- GitHub Actions continues to perform a clean install, lint, typecheck, tests, dependency audit, secret scan and Next.js build.
+- A source merge does not authorize deployment. Manual deployment requires an explicitly approved release, verified quota and one controlled production build.
+- Never create a Vercel deployment to test whether quota has reset.
+
 ## On-chain verification gates
 
 - PoolConfig accounts must be owned by the Meteora DBC program and match the pinned SDK's account discriminator and full decoded profile.
