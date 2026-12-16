@@ -1,6 +1,6 @@
 # WELP UP launchpad release gates
 
-**Updated:** 15 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 16 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
@@ -77,7 +77,7 @@ The Vercel project must have Git automatic deployments disabled for all branches
 - Verify quote mint, decimals, supply, authority settings, migration option, migration fee, quote threshold, fee scheduler, activation type, quote collection and pool-creation fee independently.
 - The actual Mainnet Blitz and Titan configs must be read back independently. An empty config constant is not evidence of initialization.
 - For every newly supported Blitz supply/decimal/anti-sniper selection, verify a separate immutable profile. A changed selection must not reuse an incompatible config.
-- Before Mainnet token creation can be enabled, separately audit its transaction path, prove mint/freeze authorities are revoked, and inspect pool state after confirmation.
+- For each creator Mainnet launch, simulate and quote the exact transaction, verify the approved message, prove mint/freeze authorities are revoked, and inspect the resulting pool and mint state after confirmation.
 - Before fee claims can be enabled, verify live DBC fee metrics and enforce the recorded creator/partner authority. Claims during DBC curve trading are independent of graduation; after migration, DAMM v2 fees require a separate LP-position/escrow claim path.
 - Before migration or liquidity-lock claims can be enabled, inspect the actual DAMM v2 position and escrow accounts, LP amounts, owner and lock/unlock conditions. A DBC migration flag alone is not proof of a permanent lock.
 
@@ -108,14 +108,14 @@ The historical Devnet proof does not authorize Mainnet token creation, pool crea
 Application and integration checks do not constitute an independent audit of Meteora's deployed on-chain programs, a formal penetration test or a guarantee of protocol behavior. Unknown chain state must remain labelled unknown until decoded and verified.
 
 
-## Mainnet creator-launch final release gate
+## Mainnet creator-launch verification
 
 The Mainnet creator path is enabled. It discovers exact creator-owned WELP PoolConfigs, creates a new immutable profile when no exact match exists, simulates and quotes both the config and atomic pool-plus-first-buy transactions, and requests each wallet approval separately. `MAINNET_CREATOR_LAUNCHES_ENABLED = true`; this enables creator launches only, not trading swaps, fee claims or migration.
 
-Before flipping that gate:
+After release, continue to verify:
 - Verify `/api/launchpad/configs/[creator]` against Mainnet: only configs whose fee claimer is WELP and whose leftover receiver is the requested creator are returned; candidate configs are re-read and all immutable fields are compared in the browser.
 - Verify `GET /api/pools`, `GET /api/pools/[mint]` and `GET /api/portfolio/[owner]` with a creator-owned Mainnet config and real Mainnet pool. No arbitrary Meteora config or pool may be advertised; the pool creator must equal the verified config's leftover receiver.
 - Verify the Admin same-origin RPC proxy on Production with the official Mainnet genesis hash, its allowlisted `getProgramAccounts` call and the strict `create_config2` transaction policy. A 403 method error or policy rejection is a hard stop.
 - Verify the intended Trust Wallet phone/browser can sign or sign-and-send the prepared Mainnet creator transactions. Wallet capability is checked before a signing request; every transaction is simulated and quoted, the approved message is verified, and the resulting PoolConfig/pool is read back. Test rejection, timeout and uncertain submission before describing the Trust mobile route as verified. Do not retry an uncertain signature.
 - Repeat the approved signing path with at least one other supported mobile wallet (Phantom or Solflare) before describing mobile signing as broadly supported.
-- The creator-launch feature flag is now true. Real-device validation is still required before claiming Trust Wallet compatibility; it is not a global lock that prevents other compatible Mainnet wallets from making explicitly approved creator launches. This does not authorize Mainnet swaps, fee claims or DAMM v2 migration; each has its own release gate.
+- `MAINNET_CREATOR_LAUNCHES_ENABLED` is true. Real-device validation is still required before claiming Trust Wallet compatibility; compatible Mainnet wallets can perform explicitly approved creator launches. This does not authorize Mainnet swaps, fee claims or DAMM v2 migration; each has its own release gate.
