@@ -163,12 +163,13 @@ export function getMeteoraWalletSignCapability(
     return unsupported('WELP could not map the connected UI account to the original Wallet Standard account. Reconnect the wallet before signing.');
   }
 
+  const accountFeatures = account.features ?? standardAccount.features;
   const signFeature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
   if (
     signFeature
     && typeof signFeature.signTransaction === 'function'
     && signFeature.supportedTransactionVersions?.includes('legacy')
-    && (!standardAccount.features || standardAccount.features.includes(SIGN_TRANSACTION_FEATURE))
+    && (!accountFeatures || accountFeatures.includes(SIGN_TRANSACTION_FEATURE))
   ) {
     return {
       ...base,
@@ -186,7 +187,7 @@ export function getMeteoraWalletSignCapability(
     sendFeature
     && typeof sendFeature.signAndSendTransaction === 'function'
     && sendFeature.supportedTransactionVersions?.includes('legacy')
-    && (!standardAccount.features || standardAccount.features.includes(SIGN_AND_SEND_FEATURE))
+    && (!accountFeatures || accountFeatures.includes(SIGN_AND_SEND_FEATURE))
   ) {
     return {
       ...base,
@@ -243,10 +244,6 @@ export function getMeteoraWalletCapability(
   if (!wallet.chains.includes(chain) || (account.chains && !account.chains.includes(chain))) {
     return { ...base, supported: false, reason: `The connected wallet account does not support ${chain}.` };
   }
-  if (!wallet.standardAccount || wallet.standardAccount.address !== account.address) {
-    return { ...base, supported: false, reason: 'WELP could not map the connected UI account to its original Wallet Standard account. Reconnect the wallet before signing.' };
-  }
-
   const feature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
   if (!feature || typeof feature.signAndSendTransaction !== 'function') {
     const reason = wallet.featureResolutionErrors?.includes(SIGN_AND_SEND_FEATURE)
@@ -261,7 +258,8 @@ export function getMeteoraWalletCapability(
   if (!standardAccount || standardAccount.address !== account.address) {
     return { ...base, supported: false, reason: 'WELP could not map the connected UI account to the original Wallet Standard account. Reconnect the wallet before signing.' };
   }
-  if (standardAccount.features && !standardAccount.features.includes(SIGN_AND_SEND_FEATURE)) {
+  const accountFeatures = account.features ?? standardAccount.features;
+  if (accountFeatures && !accountFeatures.includes(SIGN_AND_SEND_FEATURE)) {
     return { ...base, supported: false, reason: 'The selected wallet account does not permit sign-and-send transactions.' };
   }
 
