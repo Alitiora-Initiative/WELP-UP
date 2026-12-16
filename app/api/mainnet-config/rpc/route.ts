@@ -15,11 +15,18 @@ const MAX_REQUEST_BODY_BYTES = 24_576;
 const REQUEST_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 120;
 
+// This is deliberately a small read allowlist for the partner-only config
+// initializer. The write surface remains simulate/send of one exact create_config2.
 const ALLOWED_RPC_METHODS = new Set([
   'getGenesisHash',
   'getProgramAccounts',
   'getAccountInfo',
+  'getMultipleAccounts',
   'getLatestBlockhash',
+  'getSlot',
+  'getEpochInfo',
+  'getBlockTime',
+  'getVersion',
   'simulateTransaction',
   'getMinimumBalanceForRentExemption',
   'getFeeForMessage',
@@ -109,7 +116,12 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(id, -32600, 'A valid JSON-RPC 2.0 request is required.', 400);
   }
   if (!ALLOWED_RPC_METHODS.has(body.method)) {
-    return jsonRpcError(id, -32601, 'This RPC method is not available through the WELP Admin proxy.', 403);
+    return jsonRpcError(
+      id,
+      -32601,
+      'RPC method "' + body.method + '" is not enabled by the WELP Admin proxy. No transaction was submitted.',
+      403,
+    );
   }
 
   const params = (body.params ?? []) as unknown[];
