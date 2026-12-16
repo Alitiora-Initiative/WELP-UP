@@ -123,9 +123,10 @@ test('sign-and-send refuses a connected account that does not match the required
 
 
 test('sign-only Wallet Standard capability accepts legacy signing', () => {
+  const signAccount = { ...account, features: ['solana:signTransaction'] };
   const signWallet = {
     chains: [chain],
-    standardAccount: account,
+    standardAccount: signAccount,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -134,19 +135,17 @@ test('sign-only Wallet Standard capability accepts legacy signing', () => {
       },
     },
   };
-  const capability = getMeteoraWalletSignCapability(signWallet, {
-    ...account,
-    features: ['solana:signTransaction'],
-  }, chain);
+  const capability = getMeteoraWalletSignCapability(signWallet, signAccount, chain);
   assert.equal(capability.supported, true);
 });
 
 test('sign-only transaction passes original bytes to the wallet without broadcasting', async () => {
+  const signAccount = { ...account, features: ['solana:signTransaction'] };
   const transaction = Uint8Array.of(9, 8, 7);
   let received;
   const signWallet = {
     chains: [chain],
-    standardAccount: account,
+    standardAccount: signAccount,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -160,7 +159,7 @@ test('sign-only transaction passes original bytes to the wallet without broadcas
   };
   const result = await signMeteoraLegacyTransaction({
     wallet: signWallet,
-    account: { ...account, features: ['solana:signTransaction'] },
+    account: signAccount,
     chain,
     transaction,
     expectedWalletAddress: account.address,
@@ -201,9 +200,10 @@ test('sign-only transaction rejects a wallet account mismatch before signing', a
 });
 
 test('sign-only transaction rejects wallets returning no signed transaction bytes', async () => {
+  const signAccount = { ...account, features: ['solana:signTransaction'] };
   const signWallet = {
     chains: [chain],
-    standardAccount: account,
+    standardAccount: signAccount,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -215,7 +215,7 @@ test('sign-only transaction rejects wallets returning no signed transaction byte
   await assert.rejects(
     () => signMeteoraLegacyTransaction({
       wallet: signWallet,
-      account: { ...account, features: ['solana:signTransaction'] },
+      account: signAccount,
       chain,
       transaction: Uint8Array.of(1),
     }),
