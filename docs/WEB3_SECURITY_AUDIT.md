@@ -94,6 +94,21 @@ The reviewed code:
 
 The sign-and-send wallet path can broadcast inside the wallet after the user approves; WELP then compares the confirmed on-chain transaction message against the reviewed message. A submitted transaction that cannot be fully verified must be inspected by signature and must not be blindly retried.
 
+## Trading terminal review — staged interface
+
+The new `/trade` route reads only the verified `/api/pools` response, merges the new/graduating/graduated arrays by base mint, and requires a pool and config address before a row can be selected. A preselected mint from the URL is accepted only if it appears in that verified feed. The route does not call a quote API, transaction signer, `sendRawTransaction`, or Jupiter swap endpoint. Its Buy/Sell controls only change the displayed order direction; the Mainnet submit button remains disabled.
+
+Token detail and portfolio rows link to the trade desk. The interface distinguishes active DBC pools from graduated DAMM v2 pools, but this is not yet a DAMM v2 swap implementation. The existing DBC swap helper still asserts Devnet and uses the Devnet connection; it must not be repointed at Mainnet without a dedicated security review, live simulation and wallet tests.
+
+The following are future release gates, not passed controls:
+- a fresh DBC quote and direct DBC Mainnet buy/sell transaction path;
+- an independent DAMM v2 swap adapter for graduated pools;
+- optional Jupiter route fallback with exact mint, route, fees, minimum output and quote expiry checks;
+- wallet-owned token balance and sell percentage validation;
+- slippage, impact and account-rent disclosure;
+- real Trust Wallet, Phantom, Solflare, MetaMask and Backpack device tests;
+- transaction signature reconciliation, retry controls and monitoring.
+
 ## What is still not verified
 
 - The strict create_config2-only RPC validator is not yet on the observed Production deployment.
