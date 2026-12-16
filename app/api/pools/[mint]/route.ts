@@ -196,7 +196,7 @@ export async function GET(
           snapshot.config.migrationQuoteThresholdRaw,
           snapshot.config.tokenDecimals,
         );
-        if (!pool || pool.baseMint !== mint) {
+        if (!pool || pool.baseMint !== mint || pool.creator !== snapshot.config.leftoverReceiver) {
           searches.push({
             snapshot,
             pool: null,
