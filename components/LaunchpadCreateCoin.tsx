@@ -37,6 +37,7 @@ export function LaunchpadCreateCoin() {
   const [antiSniperDecayMode, setAntiSniperDecayMode] = useState<WelpAntiSniperDecayMode>('exponential');
   const [endingFeePreset, setEndingFeePreset] = useState('1');
   const [customEndingFeePercent, setCustomEndingFeePercent] = useState('5');
+  const [firstBuySol, setFirstBuySol] = useState('0.005');
   const [uploading, setUploading] = useState(false);
   const [uploadStage, setUploadStage] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -47,6 +48,10 @@ export function LaunchpadCreateCoin() {
   const [launching, setLaunching] = useState(false);
   const [launchStage, setLaunchStage] = useState('');
   const [launchError, setLaunchError] = useState('');
+  const firstBuyNumber = Number(firstBuySol);
+  const estimatedLaunchSubtotalSol = Number.isFinite(firstBuyNumber) && firstBuyNumber > 0
+    ? (0.008185 + 0.015004 + 0.01 + firstBuyNumber).toFixed(6)
+    : '—';
 
   function clearLaunchState() {
     setConfigReceipt(null);
@@ -60,12 +65,12 @@ export function LaunchpadCreateCoin() {
       throw new Error('Enter a whole-token supply from 1 to 1,000,000,000.');
     }
     const endingFeePercent = endingFeePreset === 'custom' ? Number(customEndingFeePercent) : Number(endingFeePreset);
-    if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
-      throw new Error('Choose an anti-sniper ending fee from 1% to 15%.');
+    if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 5) {
+      throw new Error('Choose an anti-sniper ending fee from 1% to 5%.');
     }
     const endingFeeBps = Math.round(endingFeePercent * 100);
-    if (endingFeeBps < 100 || endingFeeBps > 1_500) {
-      throw new Error('The anti-sniper ending fee must be between 100 and 1,500 basis points.');
+    if (endingFeeBps < 100 || endingFeeBps > 500) {
+      throw new Error('The anti-sniper ending fee must be between 100 and 500 basis points.');
     }
     return {
       tier,
@@ -111,11 +116,15 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
       if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
+      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
+        throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
+      }
       const input = launchInput();
       setLaunchStage('Building and simulating the Meteora DBC pool transaction…');
       const receipt = await createWelpLaunchPool(walletSession(), {
         ...input,
         configAddress: configReceipt.configAddress,
+        firstBuySol: firstBuySol.trim(),
         name,
         symbol,
         metadataUri: pinned.metadataUri,
@@ -256,8 +265,8 @@ export function LaunchpadCreateCoin() {
               <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
               <label><span>Anti-sniper duration</span><select value={antiSniperDurationSeconds} onChange={(event) => { setAntiSniperDurationSeconds(event.target.value); clearLaunchState(); }}><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option></select><small>Fee decay uses real elapsed time, not trading volume.</small></label>
               <label><span>Fee decay method</span><select value={antiSniperDecayMode} onChange={(event) => { setAntiSniperDecayMode(event.target.value as WelpAntiSniperDecayMode); clearLaunchState(); }}><option value="exponential">Exponential</option><option value="linear">Linear</option></select><small>Choose how the fee falls from 99% to your ending fee.</small></label>
-              <label><span>Ending anti-sniper fee</span><select value={endingFeePreset} onChange={(event) => { setEndingFeePreset(event.target.value); clearLaunchState(); }}><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option><option value="custom">Custom (1%–15%)</option></select></label>
-              {endingFeePreset === 'custom' ? <label><span>Custom ending fee (%)</span><input type="number" inputMode="decimal" min="1" max="15" step="0.01" value={customEndingFeePercent} onChange={(event) => { setCustomEndingFeePercent(event.target.value); clearLaunchState(); }} /><small>Maximum custom ending fee: 15%.</small></label> : null}
+              <label><span>Ending anti-sniper fee</span><select value={endingFeePreset} onChange={(event) => { setEndingFeePreset(event.target.value); clearLaunchState(); }}><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option><option value="custom">Custom (1%–5%)</option></select></label>
+              {endingFeePreset === 'custom' ? <label><span>Custom ending fee (%)</span><input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={customEndingFeePercent} onChange={(event) => { setCustomEndingFeePercent(event.target.value); clearLaunchState(); }} /><small>Maximum custom ending fee: 5%.</small></label> : null}
             </div>
             <div className="wl-cost-summary">
               <div><span>Anti-sniper starting DBC fee</span><b>99%</b></div>
@@ -317,18 +326,40 @@ export function LaunchpadCreateCoin() {
           </button>
           {pinned ? (
             <section className="wl-studio-panel wl-studio-launch-panel">
-              <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · DEVNET</span><h2>Create your Meteora coin</h2></div><LockKeyhole size={18} /></div>
-              <div className="wl-cost-summary">
-                <div><span>Illustrative creator-specific PoolConfig rent</span><b>~0.008185 SOL</b></div>
-                <div><span>WELP launch fee per new pool</span><b>0.010000 SOL</b></div>
-                <div><span>Of that fee: WELP partner allocation (90%)</span><b>0.009000 SOL</b></div>
-                <div><span>Of that fee: Meteora allocation (10%)</span><b>0.001000 SOL</b></div>
-                <div><span>Illustrative combined mint / vault rent</span><b>~0.015004 SOL</b></div>
-                <div><span>Illustrative subtotal before network fees</span><b>~0.033189 SOL</b></div>
-                <p>The config and pool are separate wallet-approved transactions. These figures are estimates from the current creator screen, not a live Mainnet quote. The 0.008185 SOL config rent and 0.015004 SOL combined mint/vault rent have not yet been re-quoted account by account on Mainnet. Config-creation and pool-creation network fees are not included in the subtotal and must be quoted from each exact transaction before Mainnet approval. The 0.01 SOL WELP launch fee is charged once per new pool; its 0.009 SOL partner share and 0.001 SOL Meteora share are allocations of that same 0.01 SOL, not extra charges. The partner share accrues to a separate claim balance and must be claimed by the authorised WELP wallet. There is no automatic first buy. This launch path is currently Devnet-only; Mainnet remains disabled.</p>
-              </div>
+              <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · DEVNET</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>
+              <section className="wl-launch-review" aria-labelledby="wl-launch-review-title">
+                <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
+                <label className="wl-first-buy-field">
+                  <span>Initial buy amount (SOL)</span>
+                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); setPoolReceipt(null); setLaunchError(''); }} />
+                  <small>This buy is placed atomically with pool creation. The first swap uses Meteora’s minimum-fee exception; later trades follow the 99% anti-sniper schedule.</small>
+                </label>
+                <table className="wl-launch-review-table">
+                  <tbody>
+                    <tr><th>Token</th><td>{name || 'Not entered'} ({symbol || '—'})</td></tr>
+                    <tr><th>Metadata</th><td>{pinned?.metadataUri ? 'Pinned to public IPFS' : 'Not pinned'}</td></tr>
+                    <tr><th>Launch tier</th><td>{tier === 'blitz' ? 'Blitz · 18 → 35 SOL FDV' : 'Titan · 28 → 85 SOL FDV'}</td></tr>
+                    <tr><th>Whole-token supply</th><td>{Number(tokenSupply).toLocaleString('en-US')} {tier === 'titan' ? '(fixed)' : '(creator-selected)'}</td></tr>
+                    <tr><th>Base-token decimals</th><td>{tokenDecimals} · SOL quote decimals: 9</td></tr>
+                    <tr><th>Bonding curve / graduation</th><td>Meteora DBC → DAMM v2 · 1.00% migrated-pool fee tier</td></tr>
+                    <tr><th>Graduation quote reserve</th><td>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</td></tr>
+                    <tr><th>Anti-sniper schedule</th><td>99% opening → {endingFeePreset === 'custom' ? customEndingFeePercent : endingFeePreset}% maximum ending · {Number(antiSniperDurationSeconds) / 60} min · {antiSniperDecayMode}</td></tr>
+                    <tr><th>Bundled first-swap fee</th><td>Minimum-fee exception enabled; no 99% opening fee on the creator’s atomic first buy</td></tr>
+                    <tr><th>DBC trading-fee split</th><td>20% Meteora · 40% WELP partner · 40% creator</td></tr>
+                    <tr><th>Post-migration LP target</th><td>50% partner-locked · 50% creator-locked (on-chain lock must be verified after migration)</td></tr>
+                    <tr><th>Creator PoolConfig rent</th><td>~0.008185 SOL estimate · paid in the setup step if a new matching config is required</td></tr>
+                    <tr><th>Creator config network fee</th><td>Separate network fee; shown by the connected wallet when approving setup</td></tr>
+                    <tr><th>Mint / pool account rent</th><td>~0.015004 SOL combined estimate · not yet an account-by-account Mainnet quote</td></tr>
+                    <tr><th>WELP pool-creation fee</th><td>0.010000 SOL · included once in the pool-creation transaction (0.009 WELP / 0.001 Meteora)</td></tr>
+                    <tr><th>Initial buy capital</th><td>{firstBuySol || '—'} SOL · separate from fees and rent</td></tr>
+                    <tr><th>Pool-creation network fee</th><td>Separate network fee; the wallet displays it before signature</td></tr>
+                    <tr><th>Planning subtotal</th><td>~{estimatedLaunchSubtotalSol} SOL including estimates, WELP fee and first buy; excludes network fees and any unlisted account rent</td></tr>
+                  </tbody>
+                </table>
+                <p className="wl-launch-review-note">The 0.01 SOL WELP fee is not a separate transfer on top of the pool transaction. It is charged once by the configured Meteora PoolConfig when the new pool is created; 0.009 SOL accrues to WELP’s partner claim balance and 0.001 SOL goes to Meteora. The first buy is included in that same atomic pool-creation transaction. The rent figures above are estimates, not live Mainnet quotes. Mainnet creator launches remain disabled until account-by-account rent and exact transaction-fee quotes, transaction allow-listing, directory verification and device-wallet tests are complete.</p>
+              </section>
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect a Solana Devnet wallet</strong><span>No seed phrase or private key is requested by WELP. Your wallet shows and approves each transaction.</span></div></div> : (
-                <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Transactions are currently limited to Solana Devnet. Mainnet stays off until the separate Mainnet release milestone.</span></div></div>
+                <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>The launch transaction is Devnet-only in this release. Mainnet stays disabled until creator-launch security and cost-quote gates pass.</span></div></div>
               )}
               {configReceipt ? (
                 <div className="wl-pinned-result">
@@ -345,6 +376,7 @@ export function LaunchpadCreateCoin() {
                   <small>Token mint</small><code>{poolReceipt.mint}</code>
                   <small>DBC pool</small><code>{poolReceipt.pool}</code>
                   <small>Mint and freeze authorities verified revoked.</small>
+                  <small>Atomic initial buy: {poolReceipt.firstBuySol} SOL.</small>
                   <a href={poolReceipt.explorerUrl} target="_blank" rel="noreferrer">View pool transaction</a>
                   <Link href={'/token/' + poolReceipt.mint}>Open token page <ArrowUpRight size={13} /></Link>
                 </div>
@@ -353,8 +385,8 @@ export function LaunchpadCreateCoin() {
                   <button className="wl-pin-button" type="button" disabled={launching || !connected || Boolean(configReceipt)} onClick={() => void initializeLaunchConfig()}>
                     {launching && !configReceipt ? (launchStage || 'Preparing config…') : configReceipt ? '1. PoolConfig already confirmed' : '1. Create my immutable PoolConfig'} <LockKeyhole size={15} />
                   </button>
-                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt} onClick={() => void createCoinPool()}>
-                    {launching && configReceipt ? (launchStage || 'Creating pool…') : '2. Create coin on Meteora DBC'} <ArrowUpRight size={15} />
+                  <button className="wl-pin-button" type="button" disabled={launching || !connected || !configReceipt || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0} onClick={() => void createCoinPool()}>
+                    {launching && configReceipt ? (launchStage || 'Creating pool…') : '2. Launch coin + initial buy'} <ArrowUpRight size={15} />
                   </button>
                 </>
               )}
@@ -378,7 +410,7 @@ export function LaunchpadCreateCoin() {
               <div><dt>Selected ending fee</dt><dd>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
-            <p>The selected schedule is timestamp-based and decays once per second from 99% to the chosen 1%–15% ending fee. Meteora applies its on-chain fee cap; the DBC anti-sniper fee is separate from the 1.00% DAMM v2 graduated-pool fee. The chosen schedule is part of the immutable PoolConfig and is checked against the on-chain account before a pool can be created.</p>
+            <p>The selected schedule is timestamp-based and decays once per second from 99% to the creator-selected 1%–5% ending fee. The launch’s bundled first buy uses Meteora’s minimum-fee first-swap exception; subsequent DBC trades follow the 99% decay schedule. The DBC anti-sniper fee is separate from the 1.00% DAMM v2 graduated-pool fee. These settings are immutable in the PoolConfig.</p>
           </section>
 
           <section className="wl-studio-panel wl-studio-result">
