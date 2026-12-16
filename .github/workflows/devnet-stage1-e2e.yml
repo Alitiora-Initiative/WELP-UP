@@ -164,7 +164,13 @@ jobs:
           assert.equal(Number(list.migrationQuoteThresholdSol), 14.617236932, 'Blitz must report its exact quote-reserve threshold');
           assert.equal(Number(list.initialVirtualMarketCapSol), 18, 'Blitz initial FDV must be 18 SOL');
           assert.equal(Number(list.graduationMarketCapSol), 35, 'Blitz graduation FDV must be 35 SOL');
-          assert.equal(String(list.feeSchedule.reductionFactor), '246', 'the API must expose Meteora SDK factor 246');
+          assert.equal(list.feeSchedule.activationType, 'timestamp', 'anti-sniper schedule must be timestamp-activated');
+          assert.equal(Number(list.feeSchedule.periods), 180, 'the revised E2E profile must use a 3-minute schedule');
+          assert.equal(String(list.feeSchedule.periodFrequencySeconds), '1', 'the revised E2E schedule must advance once per second');
+          assert.equal(String(list.feeSchedule.cliffFeeNumerator), '990000000', 'the anti-sniper opening fee must be exactly 99%');
+          assert.ok(Number(list.feeSchedule.endingFeeBps) >= 100 && Number(list.feeSchedule.endingFeeBps) <= 500,
+            'the SDK-derived anti-sniper ending fee must be within the selected 1%–5% cap');
+          assert.ok(Number(list.feeSchedule.reductionFactor) > 0, 'the Meteora SDK reduction factor must be present');
           assert.ok(list.tiers.some((tier) => tier.tier === 'blitz'), 'the API must include Blitz tier summary');
           assert.ok(list.tiers.some((tier) => tier.tier === 'titan'), 'the API must include Titan tier summary');
 
