@@ -352,9 +352,11 @@ export async function submitWelpMainnetConfig(
 ): Promise<MainnetConfigReceipt> {
   const internal = pendingDrafts.get(draft);
   if (!internal) throw new Error('This prepared transaction has expired or was already used. Prepare a new quote.');
-  pendingDrafts.delete(draft);
 
   let signature = '';
+  let walletRequestStarted = false;
+  let consumeDraft = false;
+  let preserveDraftForRetry = false;
   try {
     const payer = assertMainnetPartnerWallet(session);
     if (!payer.equals(internal.payer) || draft.payer !== PARTNER_FEE_CLAIMER) {
@@ -389,13 +391,24 @@ export async function submitWelpMainnetConfig(
     }
 
     if (signingCapability.method === 'sign') {
-      const signedBytes = await signMeteoraLegacyTransaction({
+      walletRequestStarted = true;
+      let signedBytes: Uint8Array;
+      try {
+        signedBytes = await signMeteoraLegacyTransaction({
         wallet: session.wallet,
         account: session.account,
         chain: session.chain,
         transaction: new Uint8Array(serialized),
-        expectedWalletAddress: PARTNER_FEE_CLAIMER,
-      });
+          expectedWalletAddress: PARTNER_FEE_CLAIMER,
+        });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'The wallet did not return a signed transaction.';
+        preserveDraftForRetry = /invalid account|invalid feature|invalid chain|signature declined|user rejected|user cancelled|user canceled|request rejected|request declined/i.test(detail);
+        if (!preserveDraftForRetry) consumeDraft = true;
+        throw error;
+      }
+      // Once the wallet returns a signed transaction, do not reuse this quote.
+      consumeDraft = true;
       const signedTransaction = Transaction.from(signedBytes);
       const signedMessage = signedTransaction.serializeMessage();
       if (
@@ -421,16 +434,25 @@ export async function submitWelpMainnetConfig(
         maxRetries: 3,
       });
     } else {
-      // A sign-and-send-only provider broadcasts from inside the wallet after
-      // the user approves. Verify its confirmed transaction message against the
-      // exact locally prepared message before marking initialization complete.
-      const submitted = await signAndSendMeteoraTransaction({
-        wallet: session.wallet,
-        account: session.account,
-        chain: session.chain,
-        transaction: new Uint8Array(serialized),
-        expectedWalletAddress: PARTNER_FEE_CLAIMER,
-      });
+      // Call the provider directly from the click path. The wallet itself signs
+      // and broadcasts after the user approves; no RPC await may precede it.
+      walletRequestStarted = true;
+      let submitted: { signature: string };
+      try {
+        submitted = await signAndSendMeteoraTransaction({
+          wallet: session.wallet,
+          account: session.account,
+          chain: session.chain,
+          transaction: new Uint8Array(serialized),
+          expectedWalletAddress: PARTNER_FEE_CLAIMER,
+        });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'The wallet did not return a transaction signature.';
+        preserveDraftForRetry = /invalid account|invalid feature|invalid chain|signature declined|user rejected|user cancelled|user canceled|request rejected|request declined/i.test(detail);
+        if (!preserveDraftForRetry) consumeDraft = true;
+        throw error;
+      }
+      consumeDraft = true;
       signature = submitted.signature;
     }
 
@@ -488,6 +510,14 @@ export async function submitWelpMainnetConfig(
     }
     throw error;
   } finally {
-    internal.configKeypair.secretKey.fill(0);
+    if (signature || consumeDraft || (walletRequestStarted && !preserveDraftForRetry)) {
+      pendingDrafts.delete(draft);
+      internal.configKeypair.secretKey.fill(0);
+    }
   }
+}
+
+/** Whether a prepared quote remains safe to retry after an explicit wallet rejection. */
+export function isWelpMainnetConfigDraftPending(draft: MainnetConfigDraft): boolean {
+  return pendingDrafts.has(draft);
 }
