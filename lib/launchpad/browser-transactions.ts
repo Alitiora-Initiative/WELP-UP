@@ -18,6 +18,7 @@ import {
   Transaction,
 } from '@solana/web3.js';
 import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import { formatRawUnits } from '@/lib/launchpad-economics';
 import {
   getMeteoraWalletCapability,
   signAndSendMeteoraTransaction,
@@ -64,6 +65,17 @@ export type WelpConfigReceipt = WelpTransactionReceipt & {
   totalTokenSupply: number;
   tokenDecimals: number;
   rentEstimateSol: '0.008185';
+};
+
+export type WelpFirstBuyPreview = {
+  configAddress: string;
+  firstBuySol: string;
+  firstBuyLamports: string;
+  minimumAmountOutRaw: string;
+  minimumTokenAmount: string;
+  tokenDecimals: WelpTokenDecimals;
+  slippageBps: 500;
+  feeTreatment: 'meteora-minimum-fee-first-swap';
 };
 
 export type WelpPoolReceipt = WelpTransactionReceipt & {
@@ -291,6 +303,44 @@ export async function createWelpLaunchConfig(
   } finally {
     configKeypair.secretKey.fill(0);
   }
+}
+
+export async function previewWelpFirstBuy(
+  session: WelpWalletSession,
+  input: CreateWelpPoolInput,
+): Promise<WelpFirstBuyPreview> {
+  const payer = assertDevnetWallet(session);
+  const connection = connectionForDevnet();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const configAddress = new PublicKey(input.configAddress);
+  const config = await client.state.getPoolConfig(configAddress);
+  assertConfigMatchesSelection(config, input, payer);
+
+  const firstBuyAmount = toRawAmount(input.firstBuySol, 9);
+  const currentPoint = await getCurrentPoint(connection, config.activationType);
+  const quote = client.pool.getQuoteFromInputAmount({
+    config,
+    swapBaseForQuote: false,
+    amountIn: firstBuyAmount,
+    swapMode: SwapMode.ExactIn,
+    slippageBps: 500,
+    currentPoint,
+    eligibleForFirstSwapWithMinFee: config.enableFirstSwapWithMinFee === 1,
+  });
+  if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora returned no positive minimum token output for the initial buy.');
+  }
+
+  return {
+    configAddress: configAddress.toBase58(),
+    firstBuySol: input.firstBuySol,
+    firstBuyLamports: firstBuyAmount.toString(),
+    minimumAmountOutRaw: quote.minimumAmountOut.toString(),
+    minimumTokenAmount: formatRawUnits(BigInt(quote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
+    tokenDecimals: input.tokenDecimals,
+    slippageBps: 500,
+    feeTreatment: 'meteora-minimum-fee-first-swap',
+  };
 }
 
 export async function createWelpLaunchPool(
