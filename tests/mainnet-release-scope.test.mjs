@@ -37,6 +37,12 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(whitepaper, /successful real-device Mainnet launch has not yet been recorded/);
 });
 
+test('security scanner remains pinned to an immutable action commit', () => {
+  const workflow = read('.github/workflows/ci.yml');
+  assert.match(workflow, /trufflesecurity\/trufflehog@[0-9a-f]{40}/);
+  assert.doesNotMatch(workflow, /trufflesecurity\/trufflehog@main/);
+});
+
 test('Production deployment is manual-only to protect the Vercel daily allowance', () => {
   const workflow = read('.github/workflows/sync-vercel-production-secrets.yml');
   const trigger = workflow.match(/^on:\n([\s\S]*?)^jobs:/m)?.[1] ?? '';
