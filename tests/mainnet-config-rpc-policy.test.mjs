@@ -149,6 +149,21 @@ test('transaction relay rejects priority fees, altered compute limits and unsafe
   const encoded = encode(transaction);
   assert.match(validate('sendTransaction', [encoded, { skipPreflight: true }]), /preflight enabled/);
   assert.match(validate('sendTransaction', [encoded, { maxRetries: 9 }]), /three retries/);
+  assert.match(validate('sendTransaction', [encoded]), /explicit safe send options/);
+  assert.match(validate('sendTransaction', [encoded, {
+    encoding: 'base64',
+    skipPreflight: false,
+  }]), /explicitly keep preflight enabled/);
+  assert.match(validate('sendTransaction', [encoded, {
+    encoding: 'base58',
+    skipPreflight: false,
+    maxRetries: 3,
+  }]), /explicitly keep preflight enabled/);
+  assert.match(validate('sendTransaction', [encoded, {
+    encoding: 'base64',
+    skipPreflight: false,
+    maxRetries: 4,
+  }]), /explicitly keep preflight enabled/);
 });
 
 test('the read proxy restricts partner balance and the exact two PoolConfig filters', () => {
