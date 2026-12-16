@@ -12,6 +12,8 @@ import {
   createWelpLaunchPool,
   type WelpConfigReceipt,
   type WelpPoolReceipt,
+  previewWelpFirstBuy,
+  type WelpFirstBuyPreview,
 } from '@/lib/launchpad/browser-transactions';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
@@ -48,6 +50,9 @@ export function LaunchpadCreateCoin() {
   const [launching, setLaunching] = useState(false);
   const [launchStage, setLaunchStage] = useState('');
   const [launchError, setLaunchError] = useState('');
+  const [firstBuyPreview, setFirstBuyPreview] = useState<WelpFirstBuyPreview | null>(null);
+  const [previewingBuy, setPreviewingBuy] = useState(false);
+  const [previewError, setPreviewError] = useState('');
   const firstBuyNumber = Number(firstBuySol);
   const estimatedLaunchSubtotalSol = Number.isFinite(firstBuyNumber) && firstBuyNumber > 0
     ? (0.008185 + 0.015004 + 0.01 + firstBuyNumber).toFixed(6)
@@ -57,6 +62,8 @@ export function LaunchpadCreateCoin() {
     setConfigReceipt(null);
     setPoolReceipt(null);
     setLaunchError('');
+    setFirstBuyPreview(null);
+    setPreviewError('');
   }
 
   function launchInput() {
@@ -110,12 +117,42 @@ export function LaunchpadCreateCoin() {
     }
   }
 
+  async function previewInitialBuy() {
+    setPreviewError('');
+    setFirstBuyPreview(null);
+    setPreviewingBuy(true);
+    try {
+      if (!pinned?.metadataUri) throw new Error('Pin the token metadata before previewing the launch.');
+      if (!configReceipt) throw new Error('Create and verify the creator-owned PoolConfig first.');
+      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\d*)(?:\.\d{1,9})?$/.test(firstBuySol.trim())) {
+        throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
+      }
+      const input = launchInput();
+      const preview = await previewWelpFirstBuy(walletSession(), {
+        ...input,
+        configAddress: configReceipt.configAddress,
+        firstBuySol: firstBuySol.trim(),
+        name,
+        symbol,
+        metadataUri: pinned.metadataUri,
+      });
+      setFirstBuyPreview(preview);
+    } catch (caught) {
+      setPreviewError(caught instanceof Error ? caught.message : 'The first-buy quote could not be prepared.');
+    } finally {
+      setPreviewingBuy(false);
+    }
+  }
+
   async function createCoinPool() {
     setLaunchError('');
     setLaunching(true);
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
       if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
+      if (!firstBuyPreview || firstBuyPreview.configAddress !== configReceipt.configAddress || firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
+        throw new Error('Refresh the first-buy quote before launching.');
+      }
       if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\d*)(?:\.\d{1,9})?$/.test(firstBuySol.trim())) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
