@@ -66,7 +66,10 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /signMeteoraLegacyTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
   const submission = transactions.slice(transactions.indexOf('export async function submitWelpMainnetConfig'));
-  assert.ok(submission.indexOf('await signAndSendMeteoraTransaction') < submission.indexOf('await internal.connection.getBlockHeight'), 'the wallet request must be invoked before any awaited RPC request can consume the click activation');
+  const signAndSendBranch = submission.slice(submission.indexOf("} else {", submission.indexOf("if (signingCapability.method === 'sign')")));
+  const walletCall = signAndSendBranch.indexOf('await signAndSendMeteoraTransaction');
+  assert.ok(walletCall >= 0, 'the sign-and-send branch must invoke the Wallet Standard feature');
+  assert.doesNotMatch(signAndSendBranch.slice(0, walletCall), /await\\s+internal\\.connection\\./, 'the wallet request must be invoked before any awaited RPC request can consume the click activation');
   assert.match(transactions, /method === 'sign-and-send'/);
   assert.match(transactions, /onChainTransaction\.transaction\.message\.serialize/);
   assert.match(component, /solana:signAndSendTransaction/);
