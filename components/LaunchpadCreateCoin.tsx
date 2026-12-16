@@ -8,18 +8,46 @@ import './launchpad-studio.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import {
-  createWelpLaunchConfig,
-  createWelpLaunchPool,
+  discardWelpLaunchConfigDraft,
+  discardWelpLaunchPoolDraft,
+  prepareWelpLaunchConfig,
+  prepareWelpLaunchPool,
+  submitWelpLaunchConfig,
+  submitWelpLaunchPool,
+  type WelpConfigDraft,
   type WelpConfigReceipt,
+  type WelpPoolDraft,
   type WelpPoolReceipt,
-  previewWelpFirstBuy,
   type WelpFirstBuyPreview,
 } from '@/lib/launchpad/browser-transactions';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
-import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
+import type { SolanaTransactionCostQuote } from '@/lib/launchpad/transaction-cost-quote';
 import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds } from '@/lib/launchpad/meteora-config';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
+
+function LiveCostBreakdown({ quote, title }: { quote: SolanaTransactionCostQuote; title: string }) {
+  const netLabel = quote.netWalletDebitLamports < 0 ? 'Simulated net wallet credit' : 'Simulated net wallet debit';
+  return (
+    <div className="wl-first-buy-quote" role="status">
+      <strong>{title} · {quote.network === 'mainnet-beta' ? 'Solana Mainnet' : 'Solana Devnet'}</strong>
+      <span>Network fee: {quote.transactionFeeSol} SOL</span>
+      <span>Account rent deposited: {quote.permanentAccountRentSol} SOL</span>
+      {quote.permanentAccounts.map((account) => (
+        <span key={account.address}>{account.label}: {account.rentSol} SOL · {account.dataSizeBytes} bytes</span>
+      ))}
+      {quote.temporaryRentLamports > 0 ? <span>Temporary account rent (returned in this transaction): {quote.temporaryRentSol} SOL</span> : null}
+      {quote.additionalCharges.map((charge) => <span key={charge.label}>{charge.label}: {charge.sol} SOL</span>)}
+      {quote.accountRefunds.map((refund) => <span key={refund.label}>{refund.label}: {refund.sol} SOL returned</span>)}
+      <span>{netLabel}: {Math.abs(quote.netWalletDebitLamports / 1_000_000_000).toFixed(9)} SOL</span>
+      <span>Wallet balance at quote: {quote.payerBalanceSol} SOL</span>
+      <span>Minimum funding needed to execute: {quote.minimumWalletBalanceForExecutionSol} SOL</span>
+      <span>Additional funding required: {quote.fundingGapSol} SOL</span>
+      <small>Live account sizes, current rent minima and exact message fee from simulation at slot {quote.simulationSlot}. No wallet signature has been requested yet; the transaction quote expires with its blockhash.</small>
+    </div>
+  );
+}
 
 export function LaunchpadCreateCoin() {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -46,6 +74,8 @@ export function LaunchpadCreateCoin() {
   const [error, setError] = useState('');
   const [pinned, setPinned] = useState<UploadResult | null>(null);
   const [configReceipt, setConfigReceipt] = useState<WelpConfigReceipt | null>(null);
+  const [configDraft, setConfigDraft] = useState<WelpConfigDraft | null>(null);
+  const [poolDraft, setPoolDraft] = useState<WelpPoolDraft | null>(null);
   const [poolReceipt, setPoolReceipt] = useState<WelpPoolReceipt | null>(null);
   const [launching, setLaunching] = useState(false);
   const [launchStage, setLaunchStage] = useState('');
@@ -54,16 +84,21 @@ export function LaunchpadCreateCoin() {
   const [previewingBuy, setPreviewingBuy] = useState(false);
   const [previewError, setPreviewError] = useState('');
   const firstBuyNumber = Number(firstBuySol);
-  const estimatedLaunchSubtotalSol = Number.isFinite(firstBuyNumber) && firstBuyNumber > 0
-    ? (0.008185 + 0.015004 + 0.01 + firstBuyNumber).toFixed(6)
-    : '—';
 
-  function clearLaunchState() {
-    setConfigReceipt(null);
+  function clearPoolLaunchState() {
+    if (poolDraft) discardWelpLaunchPoolDraft(poolDraft);
+    setPoolDraft(null);
     setPoolReceipt(null);
-    setLaunchError('');
     setFirstBuyPreview(null);
     setPreviewError('');
+  }
+
+  function clearLaunchState() {
+    if (configDraft) discardWelpLaunchConfigDraft(configDraft);
+    setConfigDraft(null);
+    clearPoolLaunchState();
+    setConfigReceipt(null);
+    setLaunchError('');
   }
 
   function launchInput() {
@@ -92,7 +127,7 @@ export function LaunchpadCreateCoin() {
   }
 
   function walletSession() {
-    if (!connected) throw new Error('Connect your Solana Devnet wallet before creating a PoolConfig or DBC pool.');
+    if (!connected) throw new Error('Connect a Solana wallet before preparing your creator-owned PoolConfig or DBC pool.');
     return createMeteoraWalletSession(
       connected.wallet,
       connected.account,
@@ -105,30 +140,55 @@ export function LaunchpadCreateCoin() {
     setLaunching(true);
     try {
       const input = launchInput();
-      setLaunchStage('Building the exact Meteora config…');
-      const receipt = await createWelpLaunchConfig(walletSession(), input);
-      setConfigReceipt(receipt);
+      setLaunchStage('Building and simulating the immutable creator PoolConfig…');
+      if (configDraft) discardWelpLaunchConfigDraft(configDraft);
+      const draft = await prepareWelpLaunchConfig(walletSession(), input);
+      setConfigDraft(draft);
       setLaunchStage('');
     } catch (caught) {
-      setLaunchError(caught instanceof Error ? caught.message : 'The Meteora PoolConfig could not be created.');
+      setLaunchError(caught instanceof Error ? caught.message : 'The Meteora PoolConfig could not be prepared.');
     } finally {
       setLaunching(false);
       setLaunchStage('');
     }
   }
 
+  async function approveLaunchConfig() {
+    if (!configDraft) {
+      setLaunchError('Prepare a live PoolConfig cost quote before opening the wallet.');
+      return;
+    }
+    setLaunchError('');
+    setLaunching(true);
+    try {
+      setLaunchStage('Requesting wallet approval for the quoted PoolConfig setup…');
+      const receipt = await submitWelpLaunchConfig(walletSession(), configDraft);
+      setConfigReceipt(receipt);
+      setConfigDraft(null);
+      clearPoolLaunchState();
+      setLaunchStage('');
+    } catch (caught) {
+      setLaunchError(caught instanceof Error ? caught.message : 'The creator PoolConfig was not confirmed.');
+    } finally {
+      setLaunching(false);
+      setLaunchStage('');
+    }
+  }
+
+
   async function previewInitialBuy() {
     setPreviewError('');
     setFirstBuyPreview(null);
     setPreviewingBuy(true);
     try {
-      if (!pinned?.metadataUri) throw new Error('Pin the token metadata before previewing the launch.');
+      if (!pinned?.metadataUri) throw new Error('Pin the token metadata before preparing the launch transaction.');
       if (!configReceipt) throw new Error('Create and verify the creator-owned PoolConfig first.');
-      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\d*)(?:\.\d{1,9})?$/.test(firstBuySol.trim())) {
+      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
+      if (poolDraft) discardWelpLaunchPoolDraft(poolDraft);
       const input = launchInput();
-      const preview = await previewWelpFirstBuy(walletSession(), {
+      const draft = await prepareWelpLaunchPool(walletSession(), {
         ...input,
         configAddress: configReceipt.configAddress,
         firstBuySol: firstBuySol.trim(),
@@ -136,9 +196,10 @@ export function LaunchpadCreateCoin() {
         symbol,
         metadataUri: pinned.metadataUri,
       });
-      setFirstBuyPreview(preview);
+      setPoolDraft(draft);
+      setFirstBuyPreview(draft.firstBuyPreview);
     } catch (caught) {
-      setPreviewError(caught instanceof Error ? caught.message : 'The first-buy quote could not be prepared.');
+      setPreviewError(caught instanceof Error ? caught.message : 'The first-buy and live transaction-cost quote could not be prepared.');
     } finally {
       setPreviewingBuy(false);
     }
@@ -150,23 +211,14 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before creating its DBC pool.');
       if (!configReceipt) throw new Error('Create and verify this creator-funded PoolConfig first.');
-      if (!firstBuyPreview || firstBuyPreview.configAddress !== configReceipt.configAddress || firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
-        throw new Error('Refresh the first-buy quote before launching.');
+      if (!poolDraft || poolDraft.configAddress !== configReceipt.configAddress
+        || poolDraft.firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
+        throw new Error('Prepare a fresh pool and first-buy cost quote before launch.');
       }
-      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\d*)(?:\.\d{1,9})?$/.test(firstBuySol.trim())) {
-        throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
-      }
-      const input = launchInput();
-      setLaunchStage('Building and simulating the Meteora DBC pool transaction…');
-      const receipt = await createWelpLaunchPool(walletSession(), {
-        ...input,
-        configAddress: configReceipt.configAddress,
-        firstBuySol: firstBuySol.trim(),
-        name,
-        symbol,
-        metadataUri: pinned.metadataUri,
-      });
+      setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
+      const receipt = await submitWelpLaunchPool(walletSession(), poolDraft);
       setPoolReceipt(receipt);
+      setPoolDraft(null);
       setLaunchStage('');
     } catch (caught) {
       setLaunchError(caught instanceof Error ? caught.message : 'The DBC pool could not be created.');
@@ -175,6 +227,7 @@ export function LaunchpadCreateCoin() {
       setLaunchStage('');
     }
   }
+
 
   function chooseFile(selected: File | null) {
     setError('');
