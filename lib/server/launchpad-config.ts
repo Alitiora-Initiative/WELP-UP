@@ -545,7 +545,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
   const usedCursors = new Set<string>();
   let paginationKey: string | null = null;
   do {
-    const page = await launchpadRpc<ConfigPage>('getProgramAccountsV2', [
+    const page: ConfigPage = await launchpadRpc<ConfigPage>('getProgramAccountsV2', [
       METEORA_DBC_PROGRAM_ID,
       {
         commitment: 'confirmed',
@@ -563,7 +563,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
       throw new LaunchpadRpcError('Helius paginated PoolConfig discovery returned an invalid account page.', 502);
     }
     accounts.push(...page.accounts);
-    const next = page.paginationKey ?? null;
+    const next: string | null = page.paginationKey ?? null;
     if (next && usedCursors.has(next)) {
       throw new LaunchpadRpcError('Helius PoolConfig discovery returned a repeated pagination cursor.', 502);
     }
