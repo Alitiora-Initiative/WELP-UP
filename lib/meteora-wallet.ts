@@ -1,4 +1,5 @@
 import { getWalletAccountFeature } from '@wallet-standard/ui-features';
+import { getWalletAccountForUiWalletAccount } from '@wallet-standard/ui-registry';
 
 export type MeteoraWalletAccount = {
   address: string;
@@ -97,17 +98,32 @@ export function createMeteoraWalletSession(
       uiAccount as Parameters<typeof getWalletAccountFeature>[0],
       featureName as Parameters<typeof getWalletAccountFeature>[1],
     ),
+  resolveStandardAccount: (uiAccount: MeteoraWalletAccount) => MeteoraWalletAccount =
+    (uiAccount) => getWalletAccountForUiWalletAccount(
+      uiAccount as Parameters<typeof getWalletAccountForUiWalletAccount>[0],
+    ) as MeteoraWalletAccount,
 ): MeteoraWalletSession {
   const features: Record<string, unknown> = {};
   const featureResolutionErrors: string[] = [];
+  let standardAccount: MeteoraWalletAccount | undefined;
+
+  try {
+    // Kit's useConnectedWallet exposes a UI account wrapper. Wallet Standard
+    // signing methods require the original WalletAccount object registered by
+    // the wallet. Resolve it through the official UI-registry bridge.
+    standardAccount = resolveStandardAccount(account);
+    if (!standardAccount || standardAccount.address !== account.address) {
+      throw new Error('The resolved Wallet Standard account does not match the connected address.');
+    }
+  } catch {
+    featureResolutionErrors.push('wallet-account-identity');
+  }
 
   for (const featureName of [SIGN_TRANSACTION_FEATURE, SIGN_AND_SEND_FEATURE]) {
     if (!account.features?.includes(featureName)) continue;
     try {
       features[featureName] = resolveFeature(account, featureName);
     } catch {
-      // Fail closed, but keep a diagnostic distinction between an unsupported
-      // feature and a Wallet Standard feature that could not be resolved.
       featureResolutionErrors.push(featureName);
     }
   }
@@ -116,13 +132,13 @@ export function createMeteoraWalletSession(
     wallet: {
       chains: wallet.chains,
       features,
+      standardAccount,
       featureResolutionErrors,
     },
     account,
     chain,
   };
 }
-
 export function getMeteoraWalletSignCapability(
   wallet: MeteoraWallet | null | undefined,
   account: MeteoraWalletAccount | null | undefined,
@@ -139,12 +155,17 @@ export function getMeteoraWalletSignCapability(
     return unsupported(`The connected wallet account does not support ${chain}.`);
   }
 
+  const standardAccount = wallet.standardAccount;
+  if (!standardAccount || standardAccount.address !== account.address) {
+    return unsupported('WELP could not map the connected UI account to the original Wallet Standard account. Reconnect the wallet before signing.');
+  }
+
   const signFeature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
   if (
     signFeature
     && typeof signFeature.signTransaction === 'function'
     && signFeature.supportedTransactionVersions?.includes('legacy')
-    && (!account.features || account.features.includes(SIGN_TRANSACTION_FEATURE))
+    && (!standardAccount.features || standardAccount.features.includes(SIGN_TRANSACTION_FEATURE))
   ) {
     return {
       ...base,
@@ -162,7 +183,7 @@ export function getMeteoraWalletSignCapability(
     sendFeature
     && typeof sendFeature.signAndSendTransaction === 'function'
     && sendFeature.supportedTransactionVersions?.includes('legacy')
-    && (!account.features || account.features.includes(SIGN_AND_SEND_FEATURE))
+    && (!standardAccount.features || standardAccount.features.includes(SIGN_AND_SEND_FEATURE))
   ) {
     return {
       ...base,
@@ -230,7 +251,11 @@ export function getMeteoraWalletCapability(
   if (!feature.supportedTransactionVersions?.includes('legacy')) {
     return { ...base, supported: false, reason: 'This wallet does not advertise legacy transaction support required by the Meteora DBC SDK.' };
   }
-  if (account.features && !account.features.includes(SIGN_AND_SEND_FEATURE)) {
+  const standardAccount = wallet.standardAccount;
+  if (!standardAccount || standardAccount.address !== account.address) {
+    return { ...base, supported: false, reason: 'WELP could not map the connected UI account to the original Wallet Standard account. Reconnect the wallet before signing.' };
+  }
+  if (standardAccount.features && !standardAccount.features.includes(SIGN_AND_SEND_FEATURE)) {
     return { ...base, supported: false, reason: 'The selected wallet account does not permit sign-and-send transactions.' };
   }
 
@@ -263,13 +288,23 @@ export async function signAndSendMeteoraTransaction(params: {
   const capability = getMeteoraWalletCapability(params.wallet, params.account, params.chain);
   if (!capability.supported) throw new Error(capability.reason);
 
+  const standardAccount = params.wallet.standardAccount;
+  if (!standardAccount || standardAccount.address !== params.account.address) {
+    throw new Error('WELP could not resolve the original Wallet Standard account for signing. Reconnect the wallet; no transaction was submitted.');
+  }
   const feature = params.wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature;
-  const outputs = await feature.signAndSendTransaction({
+  let outputs: MeteoraSignAndSendResult[];
+  try {
+    outputs = await feature.signAndSendTransaction({
     transaction: params.transaction,
-    account: params.account,
+    account: standardAccount,
     chain: params.chain,
     options: { preflightCommitment: 'confirmed', skipPreflight: false, maxRetries: 3 },
-  });
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown wallet error.';
+    throw new Error('The wallet rejected the sign-and-send request before WELP received a transaction signature: ' + message);
+  }
 
   const signature = outputs[0]?.signature;
   if (!(signature instanceof Uint8Array) || signature.length !== 64) {
@@ -300,12 +335,22 @@ export async function signMeteoraLegacyTransaction(params: {
   const capability = getMeteoraWalletSignCapability(params.wallet, params.account, params.chain);
   if (!capability.supported) throw new Error(capability.reason);
 
+  const standardAccount = params.wallet.standardAccount;
+  if (!standardAccount || standardAccount.address !== params.account.address) {
+    throw new Error('WELP could not resolve the original Wallet Standard account for signing. Reconnect the wallet; no transaction was submitted.');
+  }
   const feature = params.wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature;
-  const outputs = await feature.signTransaction({
+  let outputs: MeteoraSignTransactionResult[];
+  try {
+    outputs = await feature.signTransaction({
     transaction: params.transaction,
-    account: params.account,
+    account: standardAccount,
     chain: params.chain,
-  });
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown wallet error.';
+    throw new Error('The wallet rejected the transaction-signing request before returning a signed transaction: ' + message);
+  }
   const signedTransaction = outputs[0]?.signedTransaction;
   if (!(signedTransaction instanceof Uint8Array) || signedTransaction.length === 0) {
     throw new Error('The connected wallet did not return a signed Solana transaction.');
