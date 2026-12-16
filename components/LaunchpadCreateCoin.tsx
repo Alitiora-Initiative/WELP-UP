@@ -368,7 +368,7 @@ export function LaunchpadCreateCoin() {
               <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
               <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
               <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
-              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. A new creator config currently has an illustrative rent estimate of about 0.008185 SOL; this is not a live Mainnet quote. Mainnet creator launches remain disabled until the flow can quote the exact config rent and network fee before wallet approval. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
+              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The creator setup now prepares an exact transaction quote by simulating the actual SDK-built transaction, enumerating newly funded accounts, and querying current rent minima by account size. Mainnet creator signatures remain locked until the Trust Wallet real-device signing and confirmation check is completed. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
             </div>
           </section>
 
@@ -437,7 +437,7 @@ export function LaunchpadCreateCoin() {
                     <small>Minimum-fee treatment applies only to this atomic pool-creation + first-buy transaction. Later trades follow the selected anti-sniper decay.</small>
                   </div>
                 ) : null}
-                {poolDraft ? <LiveCostBreakdown quote={poolDraft.costQuote} title="Pool creation + initial buy cost quote" /> : null}
+                {poolDraft ? <LiveCostBreakdown quote={poolDraft.costQuote} title="Pool creation + initial buy cost quote" /> : poolReceipt ? <LiveCostBreakdown quote={poolReceipt.costQuote} title="Confirmed pool creation + initial buy cost" /> : null}
                 {previewError ? <div className="wl-studio-error" role="alert">{previewError}</div> : null}
                 <table className="wl-launch-review-table">
                   <tbody>
@@ -462,12 +462,12 @@ export function LaunchpadCreateCoin() {
                     <tr><th>Post-migration LP target</th><td>50% partner-locked · 50% creator-locked (on-chain lock must be verified after migration)</td></tr>
                     <tr><th>Creator PoolConfig rent</th><td>{configDraft?.costQuote.permanentAccountRentSol ?? configReceipt?.costQuote.permanentAccountRentSol ?? 'Live quote not prepared'} SOL</td></tr>
                     <tr><th>Creator config network fee</th><td>{configDraft?.costQuote.transactionFeeSol ?? configReceipt?.costQuote.transactionFeeSol ?? 'Live quote not prepared'} SOL</td></tr>
-                    <tr><th>Pool, mint, vault and metadata rent</th><td>{poolDraft ? poolDraft.costQuote.permanentAccountRentSol + ' SOL across ' + poolDraft.costQuote.permanentAccounts.length + ' newly funded accounts' : 'Live quote not prepared'}</td></tr>
+                    <tr><th>Pool, mint, vault and metadata rent</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccountRentSol + ' SOL across ' + (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccounts.length + ' newly funded accounts' : 'Live quote not prepared'}</td></tr>
                     <tr><th>WELP pool-creation fee</th><td>0.010000 SOL · included once in the pool-creation transaction (0.009 WELP / 0.001 Meteora)</td></tr>
                     <tr><th>Initial buy capital</th><td>{firstBuySol || '—'} SOL · separate from rent and network fee</td></tr>
-                    <tr><th>Pool-creation network fee</th><td>{poolDraft?.costQuote.transactionFeeSol ? poolDraft.costQuote.transactionFeeSol + ' SOL · exact message fee' : 'Live quote not prepared'}</td></tr>
-                    <tr><th>Simulated net pool-transaction debit</th><td>{poolDraft?.costQuote.netWalletDebitSol ? poolDraft.costQuote.netWalletDebitSol + ' SOL' : 'Live quote not prepared'}</td></tr>
-                    <tr><th>Total across setup + launch</th><td>{configReceipt && poolDraft ? ((configReceipt.costQuote.netWalletDebitLamports + poolDraft.costQuote.netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
+                    <tr><th>Pool-creation network fee</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).transactionFeeSol + ' SOL · exact message fee' : 'Live quote not prepared'}</td></tr>
+                    <tr><th>Simulated net pool-transaction debit</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitSol + ' SOL' : 'Live quote not prepared'}</td></tr>
+                    <tr><th>Total across setup + launch</th><td>{configReceipt && (poolDraft || poolReceipt) ? ((configReceipt.costQuote.netWalletDebitLamports + (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
                   </tbody>
                 </table>
                 <p className="wl-launch-review-note">The 0.01 SOL WELP fee is included exactly once in the atomic pool-creation transaction; 0.009 SOL accrues to WELP’s partner claim balance and 0.001 SOL goes to Meteora. The live quote enumerates newly funded accounts from the exact simulation, obtains current rent minima by account size, and reconciles the exact transaction fee and simulated wallet debit. Temporary wrapped-SOL account rent is shown separately because it is returned in the same transaction.</p>
@@ -475,7 +475,7 @@ export function LaunchpadCreateCoin() {
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect your Solana wallet</strong><span>WELP never requests a seed phrase or private key.</span></div></div> : (
                 <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Connected network: {ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet'}. {ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Mainnet creator signing is locked pending the real-device Trust Wallet signing and confirmation test. You can inspect live quotes; no wallet request will be sent.' : 'Review each live quote before wallet approval.'}</span></div></div>
               )}
-              {configDraft ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : null}
+              {configDraft ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : null}
               {configReceipt ? (
                 <div className="wl-pinned-result">
                   <CheckCircle2 size={18} />
