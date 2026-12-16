@@ -513,3 +513,42 @@
 .wl-first-buy-quote strong { color:#bce486; font-size:12px; }
 .wl-first-buy-quote span { color:#e0ebdc; font-family:var(--terminal-mono,monospace); }
 .wl-first-buy-quote small { margin-top:4px; color:#a7b8a1; font-size:10px; line-height:1.65; }
+
+
+/* Primary creator entry point, inspired by concise launch-first product journeys. */
+.wl-studio-head-actions {
+  display:flex;
+  flex-shrink:0;
+  align-items:center;
+  gap:14px;
+}
+.wl-launch-token-cta {
+  display:inline-flex;
+  min-height:48px;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:0 19px;
+  border:1px solid #ff9a57;
+  border-radius:9px;
+  background:#ff8a3d;
+  color:#11180f;
+  font-size:13px;
+  font-weight:800;
+  text-decoration:none;
+  box-shadow:0 8px 22px #ff8a3d20;
+  transition:transform .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.wl-launch-token-cta:hover {
+  transform:translateY(-1px);
+  background:#ffa15f;
+  box-shadow:0 10px 26px #ff8a3d30;
+}
+.wl-launch-token-cta:focus-visible {
+  outline:2px solid #ff8a3d;
+  outline-offset:3px;
+}
+@media(max-width:560px) {
+  .wl-studio-head-actions { width:100%; flex-wrap:wrap; gap:11px; }
+  .wl-launch-token-cta { flex:1 1 100%; }
+}
