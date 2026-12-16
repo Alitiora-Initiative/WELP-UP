@@ -6,7 +6,7 @@
 
 The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). The last observed Production deployment is Vercel deployment dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX, state READY, with welpup.fun assigned as a Production alias. Its deployed commit is 8b84ddf7104fe092ceed08b26719147572de58c3.
 
-The merged GitHub `main` source is ahead of that Production deployment. This follow-up branch adds the operator-supplied finalized Titan receipt, a permanent Titan setup lock, and a reconciled partner-cost ledger alongside the existing Blitz receipt. This follow-up has not yet been merged or deployed. The protected manual Production workflow remains required before the updated Admin page is live at welpup.fun.
+The GitHub `main` source at merge commit `d899d6909476ae11519e9dac4ba02a6c7ee1c183` includes the operator-supplied finalized Titan receipt, a permanent two-tier setup lock and the reconciled partner-cost ledger alongside the Blitz receipt. CI passed on the merged PR. The protected manual Production workflow remains required before the updated Admin page is live at welpup.fun.
 
 The last recorded Production API checks came from an earlier snapshot and must not be treated as a current Titan status check. At that time the observed deployment had release SHA `8b84ddf7104fe092ceed08b26719147572de58c3`; the Titan initialization transaction below was finalized later. Current source must live-verify both exact PoolConfig accounts before marking their RPC verification states as passed.
 
@@ -29,7 +29,7 @@ Both fixed Mainnet config environment constants intentionally remain empty becau
 
 The first successful partner transaction exposed a client-side confirmation bug: the blockhash confirmation waiter expired after Trust Wallet had broadcast the transaction. The returned signature was subsequently found as finalized and the PoolConfig was independently read back. The merged historical-signature recovery fix checks Solana transaction history after blockhash expiry before reporting an unknown outcome; the current Production deployment contains that recovery code. No additional transaction is part of the fix.
 
-The GitHub Production workflow is manual-only and requires `confirm_production_deploy=true`. After this follow-up PR is merged and CI passes, the operator must run the protected workflow once from `main` to publish both receipts and the permanent two-tier lock. Do not trigger an ad-hoc deployment or approve another partner initialization.
+The GitHub Production workflow is manual-only and requires `confirm_production_deploy=true`. With PR #113 merged and CI passed, the operator must run the protected workflow once from `main` to publish both receipts and the permanent two-tier lock. Do not trigger an ad-hoc deployment or approve another partner initialization.
 
 ## Deployment policy
 
