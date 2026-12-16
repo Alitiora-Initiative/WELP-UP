@@ -61,5 +61,4 @@ export const MAINNET_PARTNER_INITIALIZATION_HISTORY = {
       migrationQuoteThresholdSol: '30.995538807',
     },
   },
-  },
 } as const;
