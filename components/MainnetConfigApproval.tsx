@@ -142,6 +142,25 @@ function clearWalletConnectIntent(url: URL) {
   window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
 }
 
+async function readVerifiedPartnerConfigs(): Promise<VerifiedTierSnapshot[]> {
+  const response = await fetch('/api/meteora-dbc/status?admin-refresh=' + Date.now(), {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error('Live Mainnet PoolConfig discovery returned HTTP ' + response.status + '. No new configuration transaction will be prepared.');
+  }
+  const payload = await response.json() as DiscoveryResponse;
+  if (!Array.isArray(payload.tiers)) {
+    throw new Error('Live Mainnet PoolConfig discovery returned an incomplete response. No new configuration transaction will be prepared.');
+  }
+  return payload.tiers.filter((item) =>
+    item.ok === true
+    && item.partnerFeeClaimer === PARTNER_FEE_CLAIMER
+    && item.address,
+  );
+}
+
 export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
   // Wallet Standard permits either signTransaction or signAndSendTransaction.
@@ -225,25 +244,6 @@ export function MainnetConfigApproval() {
         endingFeeBps: Math.round(endingFeePercent * 100),
       },
     };
-  }
-
-  async function readVerifiedPartnerConfigs(): Promise<VerifiedTierSnapshot[]> {
-    const response = await fetch('/api/meteora-dbc/status?admin-refresh=' + Date.now(), {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) {
-      throw new Error('Live Mainnet PoolConfig discovery returned HTTP ' + response.status + '. No new configuration transaction will be prepared.');
-    }
-    const payload = await response.json() as DiscoveryResponse;
-    if (!Array.isArray(payload.tiers)) {
-      throw new Error('Live Mainnet PoolConfig discovery returned an incomplete response. No new configuration transaction will be prepared.');
-    }
-    return payload.tiers.filter((item) =>
-      item.ok === true
-      && item.partnerFeeClaimer === PARTNER_FEE_CLAIMER
-      && item.address,
-    );
   }
 
   async function refreshVerifiedPartnerConfigs(): Promise<{ blitzVerified: boolean; titan: CompletedTier | null }> {
