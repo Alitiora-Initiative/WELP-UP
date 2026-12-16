@@ -116,7 +116,7 @@ export async function GET(
           scan.snapshot.config.migrationQuoteThresholdRaw,
           scan.snapshot.config.tokenDecimals,
         );
-        if (pool && !poolByMint.has(pool.baseMint)) {
+        if (pool && pool.creator === scan.snapshot.config.leftoverReceiver && !poolByMint.has(pool.baseMint)) {
           poolByMint.set(pool.baseMint, {
             priceSol: pool.migrated ? null : pool.spotPriceQuotePerToken,
             migrated: pool.migrated,
