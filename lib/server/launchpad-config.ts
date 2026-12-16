@@ -30,7 +30,8 @@ import {
   PARTNER_FEE_CLAIMER,
   type WelpLaunchTier,
 } from '@/src/config/launchpad';
-import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+import { launchpadRpc, LaunchpadRpcError, isHeliusCredentialConfigured } from '@/lib/server/launchpad-rpc';
+import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '@/src/config/mainnet-initialization-history';
 
 type RpcAccountInfo = {
   owner: string;
@@ -510,34 +511,65 @@ function identifyPartnerTierCandidate(config: MeteoraDbcPoolConfig): WelpLaunchT
  * PoolConfig and must be decoded before its pools may be indexed.
  */
 export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSnapshot[]> {
-  const defaults = await Promise.all([
-    getLaunchpadConfigSnapshot('blitz'),
-    getLaunchpadConfigSnapshot('titan'),
-  ]);
-  // Mainnet discovery is pinned to WELP's Trust fee-claimer. Devnet
-  // certification configs deliberately use the persistent Devnet test signer;
-  // derive that address from an already verified tier config rather than
-  // accidentally searching Devnet for the Mainnet Trust address.
+  // The finalized partner receipts are the canonical address references for
+  // the two shared Mainnet configs. Empty legacy environment constants must
+  // never make an initialized account appear absent.
+  const defaults = ACTIVE_CLUSTER === 'mainnet-beta'
+    ? await Promise.all([
+        getLaunchpadConfigSnapshotAtAddress('blitz', MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.configAddress),
+        getLaunchpadConfigSnapshotAtAddress('titan', MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.configAddress),
+      ])
+    : await Promise.all([
+        getLaunchpadConfigSnapshot('blitz'),
+        getLaunchpadConfigSnapshot('titan'),
+      ]);
+
+  // Dynamic creator-owned configs share the partner fee claimer but each
+  // creator owns its immutable PoolConfig. Use Helius' cursor-paginated V2 RPC
+  // when it is available; never silently truncate the account set.
   const discoveryFeeClaimer = ACTIVE_CLUSTER === 'devnet'
     ? defaults.find((snapshot): snapshot is Extract<LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok)?.config.feeClaimer ?? ''
     : PARTNER_FEE_CLAIMER;
-  if (!discoveryFeeClaimer) return defaults;
+  if (!discoveryFeeClaimer || !isHeliusCredentialConfigured()) return defaults;
 
-  const accounts = await launchpadRpc<Array<{
+  type ConfigAccount = {
     pubkey: string;
     account: { owner: string; executable: boolean; data: [string, string] };
-  }>>('getProgramAccounts', [
-    METEORA_DBC_PROGRAM_ID,
-    {
-      commitment: 'confirmed',
-      encoding: 'base64',
-      filters: [
-        { dataSize: METEORA_DBC_POOL_CONFIG_DATA_SIZE },
-        { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: discoveryFeeClaimer } },
-        { memcmp: { offset: METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET, bytes: METEORA_DBC_WSOL_MINT } },
-      ],
-    },
-  ], 20_000);
+  };
+  type ConfigPage = {
+    accounts?: ConfigAccount[];
+    paginationKey?: string | null;
+    totalResults?: number;
+  };
+  const accounts: ConfigAccount[] = [];
+  const usedCursors = new Set<string>();
+  let paginationKey: string | null = null;
+  do {
+    const page = await launchpadRpc<ConfigPage>('getProgramAccountsV2', [
+      METEORA_DBC_PROGRAM_ID,
+      {
+        commitment: 'confirmed',
+        encoding: 'base64',
+        limit: 1000,
+        paginationKey,
+        filters: [
+          { dataSize: METEORA_DBC_POOL_CONFIG_DATA_SIZE },
+          { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: discoveryFeeClaimer } },
+          { memcmp: { offset: METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET, bytes: METEORA_DBC_WSOL_MINT } },
+        ],
+      },
+    ], 20_000);
+    if (!Array.isArray(page.accounts)) {
+      throw new LaunchpadRpcError('Helius paginated PoolConfig discovery returned an invalid account page.', 502);
+    }
+    accounts.push(...page.accounts);
+    const next = page.paginationKey ?? null;
+    if (next && usedCursors.has(next)) {
+      throw new LaunchpadRpcError('Helius PoolConfig discovery returned a repeated pagination cursor.', 502);
+    }
+    if (next) usedCursors.add(next);
+    paginationKey = next;
+  } while (paginationKey !== null);
 
   const known = new Set(defaults.map((snapshot) => snapshot.address).filter(Boolean));
   const dynamic: LaunchpadConfigSnapshot[] = [];
@@ -561,9 +593,6 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     if (!tier) continue;
 
     const snapshot = await getLaunchpadConfigSnapshotAtAddress(tier, entry.pubkey);
-    // Once the partner account has been decoded and classified by its tier's
-    // economic anchors, always retain it in discovery. Even a transient second
-    // RPC read failure must not make an existing account look absent to Admin.
     dynamic.push(snapshot);
     known.add(entry.pubkey);
   }
