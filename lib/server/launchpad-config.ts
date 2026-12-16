@@ -488,7 +488,14 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     getLaunchpadConfigSnapshot('blitz'),
     getLaunchpadConfigSnapshot('titan'),
   ]);
-  if (!PARTNER_FEE_CLAIMER) return defaults;
+  // Mainnet discovery is pinned to WELP's Trust fee-claimer. Devnet
+  // certification configs deliberately use the persistent Devnet test signer;
+  // derive that address from an already verified tier config rather than
+  // accidentally searching Devnet for the Mainnet Trust address.
+  const discoveryFeeClaimer = ACTIVE_CLUSTER === 'devnet'
+    ? defaults.find((snapshot): snapshot is Extract<LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok)?.config.feeClaimer ?? ''
+    : PARTNER_FEE_CLAIMER;
+  if (!discoveryFeeClaimer) return defaults;
 
   const accounts = await launchpadRpc<Array<{
     pubkey: string;
@@ -500,7 +507,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
       encoding: 'base64',
       filters: [
         { dataSize: METEORA_DBC_POOL_CONFIG_DATA_SIZE },
-        { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: PARTNER_FEE_CLAIMER } },
+        { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: discoveryFeeClaimer } },
         { memcmp: { offset: METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET, bytes: METEORA_DBC_WSOL_MINT } },
       ],
     },
@@ -514,7 +521,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
       entry.account.owner,
       new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
     );
-    if (!decoded || decoded.feeClaimer !== PARTNER_FEE_CLAIMER) continue;
+    if (!decoded || decoded.feeClaimer !== discoveryFeeClaimer) continue;
 
     const supply = getConfiguredWholeTokenSupply(decoded);
     if (supply === null) continue;
