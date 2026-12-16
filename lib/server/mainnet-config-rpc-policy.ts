@@ -314,7 +314,6 @@ export function normalizeValidatedMainnetConfigRpcParams(
   if (method !== 'sendTransaction') return params;
   const options = isObject(params[1]) ? params[1] : {};
   return [params[0], {
-    ...options,
     encoding: 'base64',
     skipPreflight: false,
     preflightCommitment: options.preflightCommitment ?? 'confirmed',
