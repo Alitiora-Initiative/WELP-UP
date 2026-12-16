@@ -8,7 +8,10 @@ import {
   Transaction,
   TransactionInstruction,
 } from '@solana/web3.js';
-import { validateMainnetConfigRpcRequest } from '../lib/server/mainnet-config-rpc-policy.ts';
+import {
+  normalizeValidatedMainnetConfigRpcParams,
+  validateMainnetConfigRpcRequest,
+} from '../lib/server/mainnet-config-rpc-policy.ts';
 
 const PARTNER = Keypair.generate();
 const CONFIG = Keypair.generate();
@@ -77,6 +80,28 @@ test('only a fully signed exact create_config2 transaction can be submitted', ()
     preflightCommitment: 'confirmed',
     maxRetries: 3,
   }]), null);
+});
+
+test('Wallet Standard send options without an encoding field are safely pinned to base64 by the relay', () => {
+  const transaction = makeTransaction({ signedByPartner: true });
+  const params = [encode(transaction), {
+    preflightCommitment: 'confirmed',
+    skipPreflight: false,
+    maxRetries: 3,
+  }];
+
+  // Wallet Standard has no JSON-RPC encoding option in its feature request.
+  assert.equal(validate('sendTransaction', params), null);
+  assert.equal(params[1].encoding, undefined);
+
+  const upstream = normalizeValidatedMainnetConfigRpcParams('sendTransaction', params);
+  assert.deepEqual(upstream[1], {
+    preflightCommitment: 'confirmed',
+    skipPreflight: false,
+    maxRetries: 3,
+    encoding: 'base64',
+  });
+  assert.equal(normalizeValidatedMainnetConfigRpcParams('getBalance', [['unused']]), normalizeValidatedMainnetConfigRpcParams('getBalance', [['unused']]));
 });
 
 test('simulation does not depend on signatures that are checked before broadcast', () => {
