@@ -59,7 +59,7 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /activationType: 'TIMESTAMP'/);
   assert.match(config, /initialFeeBps: 9900/);
   assert.match(config, /minEndingFeeBps: 100/);
-  assert.match(config, /maxEndingFeeBps: 1500/);
+  assert.match(config, /maxEndingFeeBps: 500/);
   assert.match(config, /minDurationSeconds: 60/);
   assert.match(config, /maxDurationSeconds: 300/);
   assert.doesNotMatch(config, /exponentialFeeSlots|exponentialReductionFactor|feeSchedulerMode: 'EXPONENTIAL'/);
