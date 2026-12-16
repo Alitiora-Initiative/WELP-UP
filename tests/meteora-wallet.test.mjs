@@ -251,7 +251,7 @@ test('Kit wallet adapter resolves account-scoped Wallet Standard feature impleme
     supportedTransactionVersions: ['legacy'],
     signTransaction: async () => [{ signedTransaction: Uint8Array.of(1, 2, 3) }],
   };
-  const standardAccount = { ...account, publicKey: new Uint8Array(32).fill(4) };
+  const standardAccount = { ...account, features: ['solana:signTransaction'], publicKey: new Uint8Array(32).fill(4) };
   const uiWallet = { chains: [chain], features: ['solana:signTransaction'] };
 
   const session = createMeteoraWalletSession(
