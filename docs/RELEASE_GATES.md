@@ -88,6 +88,7 @@ The following controls preserve the already completed Stage 1 Devnet evidence ar
 - Candidate Devnet configs are decoded and checked against the expected fee claimer, WSOL quote mint, DAMM v2 migration option, fee scheduler, disabled dynamic-fee initialized byte, 0.01 SOL creation fee, the matching SDK-derived tier quote-reserve threshold and QuoteToken fee collection. A candidate that cannot be decoded or fails validation causes a fail-closed stop.
 - Before pool creation, the Devnet runner checks confirmed payer transactions and derived pool PDAs to reuse an existing matching pool. Ambiguous or incomplete evidence stops the rerun rather than creating a duplicate.
 - The completed historical archive contains both Blitz and Titan Devnet test-pool lifecycle receipts, including pool creation/first buy, follow-up buy/sell, creator/partner fee claims and read API checks. The archive remains labelled Devnet test evidence and must never be represented as Mainnet activity.
+- Recreate Blitz and Titan Devnet PoolConfigs using the updated 99% opening schedule, creator-selected 1%–5% ending cap, 1–5 minute linear/exponential decay and `enableFirstSwapWithMinFee`. Verify the first buy receives the minimum-fee exception only in the atomic `createPoolWithFirstBuy` transaction; verify subsequent buys and sells use the 99% decay schedule. Archived receipts from the previous config do not satisfy this updated gate.
 - The Devnet workflow preserves remote branches and does not mark failed or partial runs as passed.
 
 ## Mainnet dual-tier promotion (Blitz / Titan)
