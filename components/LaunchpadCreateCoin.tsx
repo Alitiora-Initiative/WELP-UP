@@ -362,7 +362,7 @@ export function LaunchpadCreateCoin() {
                   <span>CONFIG 1</span><strong>BLITZ</strong><small>18 → 35 SOL · Custom supply up to 1B</small>
                 </button>
                 <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
-                  <span>CONFIG 3</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
+                  <span>CONFIG 2</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
                 </button>
               </div>
               <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
