@@ -38,8 +38,9 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
   assert.match(launchTiers, /creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled/i);
-  assert.match(launchTiers, /partner-owned Mainnet Blitz PoolConfig has been finalized and independently discovered/);
-  assert.match(launchTiers, /Titan remains uninitialized/);
+  assert.match(launchTiers, /partner-owned Mainnet Blitz PoolConfig is finalized/);
+  assert.match(launchTiers, /Titan is finalized at/);
+  assert.match(launchTiers, /both are locked against repeat setup/);
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
 
@@ -192,7 +193,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
 });
 
-test('current production-readiness docs distinguish the finalized Blitz debit from the pending Titan release', () => {
+test('current production-readiness docs distinguish the finalized Blitz and Titan receipts', () => {
   const readiness = read('docs/PRODUCTION_READINESS.md');
   const security = read('docs/WEB3_SECURITY_AUDIT.md');
   const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
@@ -200,12 +201,14 @@ test('current production-readiness docs distinguish the finalized Blitz debit fr
   assert.match(readiness, /releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3/);
   assert.match(readiness, /verifiedConfigCount: 1/);
   assert.match(readiness, /Blitz is initialized, finalized and closed to repeat setup/);
-  assert.match(readiness, /Titan is the only pending shared partner setup/);
+  assert.match(readiness, /Titan is also initialized, finalized and closed to repeat setup/);
+  assert.match(readiness, /Combined partner setup debit: 0\.0060764 SOL/);
   assert.match(readiness, /confirm_production_deploy=true/);
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
-  assert.match(security, /Current follow-up status — 16 December 2026/);
+  assert.match(security, /Current follow-up status — 17 December 2026/);
   assert.match(security, /Blitz is initialized and finalized/);
-  assert.match(security, /Titan's shared partner-owned Mainnet PoolConfig has not been initialized/);
+  assert.match(security, /Titan is initialized and finalized/);
+  assert.match(security, /Titan partner initialization: COMPLETE/);
   assert.doesNotMatch(security, /Broadcast signature rejection remains unresolved in Production/);
   assert.match(productAudit, /Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer/);
   assert.match(costs, /Public-market discovery is implemented as scoped dynamic verification/);
