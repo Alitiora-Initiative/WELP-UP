@@ -70,7 +70,7 @@ Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts
 
 
 
-Stage 1 has verified both default Devnet tier configs. Blitz's full create/buy/sell/claim/API lifecycle has already passed. The next manual run is Titan-only: it reuses the published Blitz certification and must create/recover a Titan pool, execute buy/sell, claim both fee shares and verify both tiers' pool/detail/candles APIs. It must not repeat Blitz swaps or claims.
+Stage 1's earlier archived record contains the default Blitz and Titan Devnet pool lifecycle receipts. The operator has since confirmed that the revised Blitz and Titan lifecycle tests using the 5% ending cap and the minimum-fee first-swap exception have both passed. The prior Titan-only workflow text below is historical and is not an outstanding task; do not rerun Devnet as part of the current Mainnet readiness work. The checked-in JSON archive still contains the older 14 December signatures, not the newer revised-profile signatures.
 
 
 
@@ -97,7 +97,7 @@ Mainnet end-user/browser signing remains disabled. Browser transaction functions
 - Public UI manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-The isolated Titan-only GitHub Actions run requires at least 50,000,000 lamports (0.05 Devnet SOL). It reuses the prior passed Blitz mint/pool/signatures without submitting new Blitz transactions. It creates/reuses a Titan test pool, uses an atomic 0.005 SOL first buy, a 0.005 SOL follow-up `swap2` buy, a `swap2` sell, both fee-claim methods, and live pool/detail/candles API checks for both tokens. It constructs but does not submit either DAMM v2 migration. Titan remains uncertified until that manual workflow passes. Other Blitz supply/decimal combinations, DAMM v2 migration/position inspection and production approvals remain release gates. `ACTIVE_CLUSTER` stays `devnet`; both Mainnet config constants stay empty.
+Historical Titan-only workflow description: this was the earlier certification design and is superseded by the operator-reported successful revised two-tier run. It is retained solely to explain the historical archive and must not be treated as a pending step or triggered again without a specific failing regression. The production application remains pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`, and both Mainnet partner PoolConfig constants remain empty until their separate wallet-approved initialization transactions confirm.
 
 ## Operator scripts
 
