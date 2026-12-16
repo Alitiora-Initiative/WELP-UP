@@ -140,7 +140,7 @@ test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the bro
   assert.match(proxy, /PARTNER_FEE_CLAIMER/);
   assert.match(proxy, /METEORA_DBC_PROGRAM_ID/);
   assert.match(proxy, /validateMainnetConfigRpcRequest/);
-  assert.match(proxy, /normalizeValidatedMainnetConfigRpcParams\\(body\\.method, params\\)/);
+  assert.ok(proxy.includes('normalizeValidatedMainnetConfigRpcParams(body.method, params)'));
   assert.match(policy, /normalizeValidatedMainnetConfigRpcParams/);
   assert.match(policy, /options.encoding !== undefined && options.encoding !== 'base64'/);
   assert.match(policy, /CREATE_CONFIG2_DISCRIMINATOR/);
