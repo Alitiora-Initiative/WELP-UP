@@ -7,6 +7,8 @@ const transactions = read('lib/launchpad/mainnet-config-transactions.ts');
 const wallet = read('lib/meteora-wallet.ts');
 const providers = read('components/Providers.tsx');
 const component = read('components/MainnetConfigApproval.tsx');
+const creatorLaunch = read('components/LaunchpadCreateCoin.tsx');
+const initializationHistory = read('src/config/mainnet-initialization-history.ts');
 const rewards = read('components/LaunchpadRewards.tsx');
 const adminPage = read('app/admin/page.tsx');
 const config = read('src/config/launchpad.ts');
@@ -91,9 +93,9 @@ test('wallet prompt happens only after live cost quote and successful transactio
 });
 
 test('Mainnet config initialization is not a token launch or a Mainnet cluster activation', () => {
-  assert.match(component, /does not mint or launch a token itself/);
-  assert.match(component, /Creator token launches are handled separately through Launch a token/);
-  assert.match(component, /Mainnet swaps and creator\/partner fee claims remain disabled/);
+  assert.match(component, /These partner-owned configs do not launch tokens/);
+  assert.match(component, /Creator-owned configs are created separately through Launch a token/);
+  assert.match(component, /Mainnet swaps, fee claims and DAMM v2 migration remain disabled/);
   assert.doesNotMatch(component, /Mainnet creator launches remain disabled/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
@@ -114,19 +116,42 @@ test('mobile wallet deep links return to the admin approval route and request co
   assert.match(component, /openInMobileWallet\('solflare'\)/);
 });
 
-test('Mainnet initializer respects creator-selected Blitz supply and anti-sniper settings', () => {
-  assert.match(component, /Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens/);
-  assert.match(component, /tier === 'titan' \? 1_000_000_000 : Number\(selection\.tokenSupply\)/);
-  assert.match(component, /tokenDecimals: tokenDecimals as WelpTokenDecimals/);
-  assert.match(component, /durationSeconds: durationSeconds as WelpAntiSniperDurationSeconds/);
-  assert.match(component, /decayMode: selection\.decayMode/);
-  assert.match(component, /endingFeeBps: Math\.round\(endingFeePercent \* 100\)/);
-  assert.match(component, /prepareWelpMainnetConfig\(session, input\)/);
+test('creator launch keeps configurable Blitz supply and anti-sniper profile choices', () => {
+  assert.match(creatorLaunch, /Blitz accepts a positive whole-token supply up to 1,000,000,000/);
+  assert.match(creatorLaunch, /durationSeconds: Number\(antiSniperDurationSeconds\)/);
+  assert.match(creatorLaunch, /decayMode: antiSniperDecayMode/);
+  assert.match(creatorLaunch, /endingFeeBps/);
   assert.match(transactions, /prepareWelpMainnetConfig\([\s\S]*input: CreateWelpConfigInput/);
   assert.match(transactions, /profile: MainnetConfigProfile/);
   assert.match(transactions, /same supply\/decimal pair can have a different immutable anti-sniper/);
-  assert.match(component, /Every selected profile is an immutable PoolConfig/);
-  assert.match(component, /Titan supply remains fixed at 1,000,000,000/);
+  assert.match(component, /Titan is fixed at 1,000,000,000/);
+  assert.match(component, /Check existing config & prepare Titan/);
+});
+
+test('finalized Blitz is permanently closed in Admin and its exact one-time costs are disclosed', () => {
+  assert.match(initializationHistory, /HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs/);
+  assert.match(initializationHistory, /CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm/);
+  assert.match(initializationHistory, /2026-12-16T19:46:56Z/);
+  assert.match(initializationHistory, /poolConfigRentSol: '0.0030282'/);
+  assert.match(initializationHistory, /networkFeeSol: '0.0000100'/);
+  assert.match(initializationHistory, /totalSol: '0.0030382'/);
+  assert.match(component, /Blitz is already initialized/);
+  assert.match(component, /if \(tier === 'blitz'\)/);
+  assert.match(component, /disabled aria-disabled="true">Blitz initialized/);
+  assert.match(component, /View itemized Blitz initialization expenses/);
+  assert.match(component, /Total actually paid/);
+  assert.match(component, /The separate 0\.01 SOL creator pool-creation fee was not charged/);
+  assert.doesNotMatch(component, /Check existing config & prepare Blitz/);
+});
+
+test('Titan re-discovers existing partner configs and fails closed before creating another account', () => {
+  assert.match(component, /readVerifiedPartnerConfigs/);
+  assert.match(component, /refreshVerifiedPartnerConfigs/);
+  assert.match(component, /const onChain = await refreshVerifiedPartnerConfigs\(\)/);
+  assert.match(component, /if \(onChain\.titan\)/);
+  assert.match(component, /discoveryState !== 'ready'/);
+  assert.match(component, /No new transaction was prepared and no SOL was spent/);
+  assert.match(transactions, /getSignatureStatuses\(\[signature\], \{ searchTransactionHistory: true \}\)/);
 });
 
 test('Mainnet PoolConfig preparation uses the same-origin RPC proxy, not the browser public RPC', () => {
