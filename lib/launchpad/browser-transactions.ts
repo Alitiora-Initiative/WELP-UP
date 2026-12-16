@@ -471,55 +471,6 @@ export function assertConfigMatchesSelection(
   }
 }
 
-/** Find and independently re-read an exact creator-owned WELP config before preparing a duplicate. */
-export async function findReusableWelpCreatorConfig(
-  session: WelpWalletSession,
-  input: CreateWelpConfigInput,
-): Promise<string | null> {
-  const creator = assertCreatorWallet(session);
-  if (typeof window === 'undefined') {
-    throw new Error('Creator config discovery requires the WELP same-origin API route.');
-  }
-
-  const endpoint = new URL(
-    '/api/launchpad/configs/' + encodeURIComponent(creator.toBase58()),
-    window.location.origin,
-  );
-  const response = await fetch(endpoint, {
-    method: 'GET',
-    cache: 'no-store',
-    headers: { Accept: 'application/json' },
-  });
-  const payload = await response.json().catch(() => null) as {
-    state?: string;
-    configs?: Array<{ address?: string; tier?: WelpLaunchTier }>;
-    error?: string;
-  } | null;
-  if (!response.ok || payload?.state !== 'verified' || !Array.isArray(payload.configs)) {
-    throw new Error(payload?.error || 'WELP could not verify your existing creator PoolConfigs. Retry discovery before creating another config.');
-  }
-
-  const client = new DynamicBondingCurveClient(connectionForActiveCluster(), 'confirmed');
-  for (const candidate of payload.configs) {
-    if (candidate.tier !== input.tier || typeof candidate.address !== 'string') continue;
-    let address: PublicKey;
-    try {
-      address = new PublicKey(candidate.address);
-    } catch {
-      continue;
-    }
-    const config = await client.state.getPoolConfig(address);
-    try {
-      assertConfigMatchesSelection(config, input, creator);
-      return address.toBase58();
-    } catch {
-      // Every on-chain immutable field is checked again in the browser.
-      // A similar but non-identical config is never reused.
-    }
-  }
-  return null;
-}
-
 /** Build, simulate and quote a creator-owned immutable PoolConfig without opening the wallet. */
 export async function prepareWelpLaunchConfig(
   session: WelpWalletSession,
