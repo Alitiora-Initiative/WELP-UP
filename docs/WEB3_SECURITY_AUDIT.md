@@ -62,6 +62,11 @@ The user reports that the partner Admin flow still returns `-32001: The temporar
 
 The creator metadata endpoint can issue short-lived Pinata upload URLs and pin metadata JSON using the server-only PINATA_JWT. Before this audit branch, it had no per-IP request limit, same-origin check or declared request-body cap. This created an avoidable risk of third parties consuming the project's Pinata quota. The audit branch adds same-origin enforcement, a request-size cap and a bounded per-instance request limiter (20 requests per ten minutes). This limiter is not globally coordinated across Vercel instances; Vercel Firewall/WAF limits remain the stronger production control.
 
+
+### Medium — Creator launch transactions use the public browser RPC, not the server Helius credential
+
+The Admin initializer uses the same-origin server RPC relay, which can use the existing server-side Helius credential. The creator launch helpers instead construct a browser `Connection` from `getPublicRpcUrl(ACTIVE_CLUSTER)`, so creator config/pool quotes, simulations and broadcasts currently use the official public Mainnet RPC. The `/api/status` Helius check therefore describes server-side capacity, not the browser launch transaction path. The audit branch clarifies this in status output and documentation. For the first controlled launch, make one deliberate attempt only after checking the public RPC and wallet; do not retry repeated quote/simulation calls if it is throttled. A dedicated creator transaction relay would require a separate narrow instruction allowlist and security review before implementation.
+
 ### Medium — Production deployment workflow could consume quota on every main push
 
 The production secret-sync workflow previously ran on push to main as well as manual dispatch and then invoked vercel deploy --prod. That could consume the Hobby daily deployment allowance after ordinary merges. The audit branch makes the workflow manual-only and adds release checks that distinguish creator launch code enablement from end-to-end verification and from disabled trading/claim/migration capabilities.
