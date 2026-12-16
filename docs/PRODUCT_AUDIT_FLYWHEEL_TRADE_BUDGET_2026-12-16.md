@@ -36,7 +36,7 @@ WELP already has a meaningful foundation. It is built around Meteora Dynamic Bon
 
 That foundation should be preserved. Replacing it with a generic swap widget would throw away some of the most valuable work: the ability to validate which pools actually belong to WELP, interpret the DBC state, show the anti-sniper period, calculate migration progress and distinguish an active curve from a graduated pool.
 
-The creator-owned Mainnet launch path is now enabled in code: it prepares immutable creator PoolConfigs and an atomic DBC pool-plus-first-buy transaction with separate live quotes and wallet approvals. This has not yet passed a successful real-device Mainnet end-to-end launch, and both shared Blitz/Titan partner PoolConfig constants remain empty until separately initialized and verified. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. The trading page is still a staged interface, not a functioning exchange.
+The creator-owned Mainnet launch path is enabled in code: it prepares immutable creator PoolConfigs and an atomic DBC pool-plus-first-buy transaction with separate live quotes and wallet approvals. A successful real-device creator Mainnet end-to-end launch has not yet been recorded. The shared partner-owned Blitz PoolConfig is now finalized and independently discovered; Titan remains pending. The fixed environment constants remain empty intentionally because runtime discovery validates partner-owned accounts dynamically. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. The trading page is still a staged interface, not a functioning exchange.
 
 PR #105 subsequently deployed the strict Admin RPC validator, but the operator still observed a send-stage temporary PoolConfig signature rejection. Follow-up PR #106 addresses the second signature-verification layer and adds precise diagnostics. Do not initialize shared Mainnet configs until that follow-up is merged, deployed once under the manual quota-controlled workflow, and the real-device wallet transaction succeeds. A successful local test or READY deployment is not proof that the wallet transaction works.
 
@@ -231,7 +231,7 @@ WELP's own partner setup and a creator's token launch are different transactions
 
 ### 11.1 WELP partner-owned Blitz and Titan configurations
 
-The partner admin initializer uses the configured WELP partner wallet as payer, fee claimer and leftover receiver. It creates one partner-owned PoolConfig per tier. The previous planner output was approximately 0.0030382 SOL per tier, or 0.0060764 SOL for both. This is a historical planning estimate, not a live approval amount. The exact rent-exempt minimum and exact compiled-message network fee must be fetched again for Blitz and Titan separately immediately before approval.
+The partner admin initializer uses the configured WELP partner wallet as payer, fee claimer and leftover receiver. **Blitz is already finalized** at `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; actual debit 0.0030382 SOL (0.0030282 SOL rent + 0.0000100 SOL network fee), confirmed at 19:46:56 UTC on 16 December 2026. Do not prepare or charge Blitz again. Titan remains pending and needs its own live rent and exact compiled-message fee quote immediately before approval.
 
 The Mainnet planner exposes rentLamports/rentSol and transactionFeeLamports/transactionFeeSol separately, as well as total debit, balance and funding gap. The historical total should not be divided into guessed rent and fee components: the old report did not preserve those individual values. Do not invent the split.
 
@@ -243,7 +243,7 @@ The creator path uses the creator as payer and leftover receiver, while the WELP
 
 The 0.01 SOL launch fee splits into 0.009 SOL allocated to WELP's partner fee-claimer claim balance and 0.001 SOL allocated to Meteora. The creator pays 0.01 SOL once; do not add the 0.009 and 0.001 again. The partner share accrues and must be claimed separately. It is not an instant wallet transfer or WELP's config setup expense.
 
-If one creator launches both a new Blitz and a new Titan pool, using two new creator-specific configs, the current illustrative subtotal is 0.066378 SOL before network fees. That example is separate from WELP's historical 0.0060764 SOL partner setup estimate. Different creators cannot reuse each other's creator-owned config. The same creator may only reuse an existing config after all owner and immutable profile fields have been verified; if it is reused, no second config rent should be charged for that reuse.
+If one creator launches both a new Blitz and a new Titan pool, using two new creator-specific configs, the current illustrative subtotal is 0.066378 SOL before network fees. That example is separate from WELP's confirmed 0.0030382 SOL Blitz expense and Titan's future live partner quote. Different creators cannot reuse each other's creator-owned config. The same creator may only reuse an existing config after all owner and immutable profile fields have been verified; if it is reused, no second config rent should be charged for that reuse.
 
 ### 11.3 Ownership is a launch blocker, not just copy
 
@@ -277,7 +277,7 @@ For a minimal operating model, a reasonable planning assumption is US$0 per mont
 
 This is the recommended starting point. It assumes the current application and domain remain in place, Helius and Pinata credentials are already configured, GitHub Actions passes, WELP uses the existing Meteora programs, no new custom Rust program is written, no paid wallet aggregation plan is purchased, and all transaction quotes are fetched live.
 
-Use 0.0060764 SOL only as the previous planning estimate for both partner-owned configs (about 0.0030382 SOL each). Requote account rent and exact transaction fees separately for each tier. This platform setup budget excludes creator PoolConfig rent, mint/vault rent, the creator-paid 0.01 SOL launch fee and any first-buy capital. Each creator pays those amounts for their own launch. The 0.01 SOL fee allocates 0.009 SOL to WELP's partner claim balance and 0.001 SOL to Meteora; the split must not be counted again as additional creator spend or WELP setup expense.
+Blitz has already cost 0.0030382 SOL and requires no further setup payment. Titan remains pending and must be quoted separately from live rent and exact-message fee data. The platform setup budget excludes creator PoolConfig rent, mint/vault rent, the creator-paid 0.01 SOL launch fee and any first-buy capital. Each creator pays those amounts for their own launch. The 0.01 SOL fee allocates 0.009 SOL to WELP's partner claim balance and 0.001 SOL to Meteora; the split must not be counted again as additional creator spend or WELP setup expense.
 
 This scenario does not include liquidity capital. It does not include paid developer labour if the owner continues to build the product with the current repository workflow. It does not include a professional independent audit. It does not include paid RPC/metadata upgrades unless usage requires them. It does not include a Flywheel program.
 
@@ -307,7 +307,7 @@ The reference conversion used in this report is approximately US$55.24 per SOL o
 
 Illustrative conversions:
 
-- 0.0060764 SOL is about US$0.34 or KSh44 (the earlier two-config initialization estimate for WELP).
+- 0.0030382 SOL is the confirmed Blitz setup debit (0.0030282 SOL rent + 0.0000100 SOL network fee); Titan is still pending. Do not use the old 0.0060764 SOL combined estimate as an amount due.
 - 0.01 SOL is about US$0.55 or KSh72 (the amount paid by each creator per pool launch, not a WELP setup expense).
 - 0.009 SOL is about KSh65 (the WELP partner's gross claim allocation per creator launch).
 - 0.001 SOL is about KSh7 (the Meteora protocol allocation per creator launch).
@@ -391,9 +391,9 @@ The project test suite must include the new trade terminal contract tests and en
 
 ## 20. Final budget recommendation
 
-WELP must maintain two separate cost ledgers. For its own partner-owned Blitz and Titan PoolConfigs, the historical planning figure is 0.0060764 SOL total, approximately 0.0030382 SOL per tier. That is not a live approval figure. Re-run the Mainnet planner and record the rent and exact transaction-fee values separately for each tier. The partner wallet is the payer for those partner-owned config accounts.
+WELP must maintain two separate cost ledgers. The partner-owned Blitz PoolConfig is finalized with an actual expense of 0.0030382 SOL (0.0030282 SOL rent plus 0.0000100 SOL network fee). There is no second Blitz charge. Titan is still pending and its own account rent and exact transaction fee must be quoted separately before approval. The partner wallet is payer, fee claimer and leftover receiver for both partner-owned profiles.
 
-For a creator launch, the current UI estimates approximately 0.008185 SOL of creator-specific PoolConfig rent and approximately 0.015004 SOL of combined mint/vault rent. The creator also pays 0.01 SOL per pool creation to WELP's configured launch-fee mechanism. The prior 0.033189 SOL subtotal excluded first-buy capital. The updated screen defaults the atomic first buy to 0.005 SOL, so the illustrative subtotal is 0.038189 SOL before network fees when that default is selected; exact account rents and message fees still require live quotes. This is a planning subtotal, not a live Mainnet total. The creator transaction path remains Devnet-gated in the reviewed source. The launch UI now exposes a creator-selected atomic first buy and a full review table, but the displayed rent figures remain estimates and a future Mainnet path must quote every new account's rent and each exact compiled-message fee before wallet approval.
+For a creator launch, the current UI estimates approximately 0.008185 SOL of creator-specific PoolConfig rent and approximately 0.015004 SOL of combined mint/vault rent. The creator also pays 0.01 SOL per pool creation to WELP's configured launch-fee mechanism. The prior 0.033189 SOL subtotal excluded first-buy capital. The updated screen defaults the atomic first buy to 0.005 SOL, so the illustrative subtotal is 0.038189 SOL before network fees when that default is selected; exact account rents and message fees still require live quotes. This is a planning subtotal, not a live Mainnet total. The creator transaction path is Mainnet-enabled in source and uses exact simulation-backed quotes for new account rent and compiled-message fees. A real-device creator launch still needs independent end-to-end verification before WELP claims that creator launches are production-proven.
 
 A creator who creates both a new Blitz and a new Titan pool would therefore see an illustrative subtotal of 0.066378 SOL before network fees, assuming two new creator-specific config accounts and two new pools. The 0.01 SOL fee on each pool allocates 0.009 SOL to WELP's partner claim balance and 0.001 SOL to Meteora. The 0.018 SOL partner allocation for two launches is a share of the 0.02 SOL creators paid; it is not an additional creator payment and it is not a WELP setup expense.
 
