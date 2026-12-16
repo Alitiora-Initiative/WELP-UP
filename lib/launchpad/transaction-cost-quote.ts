@@ -82,8 +82,14 @@ function dataSpace(account: SimulatedAccount): number {
     const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
     return Math.max(0, Math.floor(encoded.length * 3 / 4) - padding);
   }
-  if (data && typeof data === 'object' && Number.isSafeInteger(data.space)) {
-    return Number(data.space);
+  if (
+    data
+    && typeof data === 'object'
+    && !Array.isArray(data)
+    && !(data instanceof Uint8Array)
+    && Number.isSafeInteger((data as { space?: number }).space)
+  ) {
+    return Number((data as { space: number }).space);
   }
   throw new Error('The RPC returned a created account without a measurable data size. No wallet approval was requested.');
 }
@@ -124,12 +130,10 @@ export async function quoteSolanaTransactionCosts(
   }
 
   const addresses = keys.map((key) => key.toBase58());
-  const simulation = await options.connection.simulateTransaction(transaction, {
-    commitment,
-    sigVerify: false,
-    replaceRecentBlockhash: false,
-    accounts: { encoding: 'base64', addresses },
-  });
+  // The legacy Transaction overload accepts the requested post-simulation
+  // account set as its third argument. The versioned-transaction config-object
+  // overload is not compatible with this Meteora SDK's legacy transactions.
+  const simulation = await options.connection.simulateTransaction(transaction, [], keys);
   if (simulation.value.err) {
     const logs = simulation.value.logs?.filter(Boolean).slice(-10).join('\n');
     throw new Error(
@@ -147,16 +151,10 @@ export async function quoteSolanaTransactionCosts(
   }
 
   const payerIndex = keys.findIndex((key) => key.equals(payer));
-  const preBalances = simulation.value.preBalances;
-  const postBalances = simulation.value.postBalances;
-  if (
-    payerIndex < 0
-    || !preBalances
-    || !postBalances
-    || preBalances[payerIndex] === undefined
-    || postBalances[payerIndex] === undefined
-  ) {
-    throw new Error('The transaction simulation did not return the payer balance change needed for an exact debit quote.');
+  const payerBefore = payerIndex >= 0 ? before[payerIndex] : null;
+  const payerAfter = payerIndex >= 0 ? after[payerIndex] : null;
+  if (!payerBefore || !payerAfter) {
+    throw new Error('The transaction simulation did not return the payer account before and after execution, so WELP cannot verify the exact debit.');
   }
 
   const hints = new Map((options.accountHints ?? []).map((hint) => [
@@ -252,7 +250,9 @@ export async function quoteSolanaTransactionCosts(
   });
   const additionalChargeLamports = additionalCharges.reduce((sum, item) => sum + item.lamports, 0);
   const transactionFeeLamports = feeResponse.value;
-  const netWalletDebitLamports = Number(preBalances[payerIndex]) - Number(postBalances[payerIndex]);
+  const payerBalanceLamports = Number(payerBefore.lamports);
+  const postWalletBalanceLamports = Number(payerAfter.lamports ?? 0);
+  const netWalletDebitLamports = payerBalanceLamports - postWalletBalanceLamports;
   if (!Number.isSafeInteger(netWalletDebitLamports)) {
     throw new Error('The simulated wallet debit is outside the safe lamport range.');
   }
@@ -273,7 +273,6 @@ export async function quoteSolanaTransactionCosts(
     0,
     netWalletDebitLamports + accountRefundLamports + temporaryRentLamports,
   );
-  const payerBalanceLamports = Number(preBalances[payerIndex]);
   const fundingGapLamports = Math.max(0, minimumWalletBalanceForExecutionLamports - payerBalanceLamports);
 
   return {
