@@ -47,14 +47,17 @@ export async function GET() {
         ok: false,
         state: snapshot.state,
         address: snapshot.address,
+        partnerFeeClaimer: snapshot.partnerFeeClaimer,
         error: snapshot.error,
       });
   // Prefer a discovered, verified on-chain config over the empty environment
   // placeholder. Dynamic creator-selected Blitz configs are intentionally not
   // stored as one fixed MAINNET_DBC_CONFIG address.
   const primaryBlitz = tiers.find((item) => item.tier === 'blitz' && item.ok)
+    ?? tiers.find((item) => item.tier === 'blitz' && Boolean(item.address))
     ?? tiers.find((item) => item.tier === 'blitz');
   const primaryTitan = tiers.find((item) => item.tier === 'titan' && item.ok)
+    ?? tiers.find((item) => item.tier === 'titan' && Boolean(item.address))
     ?? tiers.find((item) => item.tier === 'titan');
   return NextResponse.json({
     provider: 'Meteora Dynamic Bonding Curve',
