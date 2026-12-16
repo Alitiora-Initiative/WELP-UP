@@ -268,12 +268,10 @@ export async function prepareWelpMainnetConfig(
     transaction.recentBlockhash = latest.blockhash;
     transaction.partialSign(configKeypair);
 
-    const simulation = await connection.simulateTransaction(transaction, {
-      // Simulation is a read-only estimate. The partner has not signed yet;
-      // full ephemeral-config + partner signature verification is mandatory
-      // in the sendTransaction relay immediately before broadcast.
-      sigVerify: false,
-    });
+    // Legacy Transaction simulation uses Solana RPC's default sigVerify=false.
+    // The relay checks only the exact partner create_config2 shape here; it
+    // verifies the temporary config and partner signatures before sendTransaction.
+    const simulation = await connection.simulateTransaction(transaction);
     const simulationFailure = getSimulationError(simulation);
     if (simulationFailure) throw new Error(simulationFailure);
 
