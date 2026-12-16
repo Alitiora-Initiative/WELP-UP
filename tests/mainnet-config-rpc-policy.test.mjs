@@ -109,7 +109,7 @@ test('broadcast rejects a missing or corrupted temporary PoolConfig signature', 
     skipPreflight: false,
     preflightCommitment: 'confirmed',
     maxRetries: 3,
-  }]) ?? '', /temporary PoolConfig signature is missing or invalid/);
+  }]) ?? '', /signed PoolConfig transaction failed local signature verification/);
 
   const corrupted = makeTransaction({ signedByPartner: true });
   const corruptedEntry = corrupted.signatures.find(
@@ -123,7 +123,7 @@ test('broadcast rejects a missing or corrupted temporary PoolConfig signature', 
     skipPreflight: false,
     preflightCommitment: 'confirmed',
     maxRetries: 3,
-  }]) ?? '', /temporary PoolConfig signature is missing or invalid/);
+  }]) ?? '', /signed PoolConfig transaction failed local signature verification/);
 });
 
 test('transaction relay rejects DBC swaps, claims, migrations and unrelated instructions', () => {
