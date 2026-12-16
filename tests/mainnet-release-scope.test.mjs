@@ -16,6 +16,10 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(transactions, /confirmation could not be established/);
+  assert.match(transactions, /Do not retry yet; inspect this signature first/);
+  assert.match(transactions, /Creator PoolConfig transaction was confirmed with signature/);
+  assert.match(transactions, /Creator pool transaction was confirmed with signature/);
   assert.match(status, /creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(status, /creatorLaunchesEndToEndVerified: false/);
   assert.match(status, /tradingEnabled: false/);
