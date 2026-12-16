@@ -33,17 +33,25 @@ Blitz supply is custom-selected by the creator; it is not fixed at one billion. 
 
 The read-only planner accepts `--supply` for Blitz, `--decimals`, `--anti-sniper-duration`, `--anti-sniper-decay`, and `--anti-sniper-ending-fee`. For Titan, supply is always one billion.
 
-**Ownership limit:** the current admin Mainnet initializer uses the configured WELP partner wallet as payer, fee claimer and `leftoverReceiver`. Its PoolConfig is partner-owned and is not a universal config for unrelated creator wallets. A different creator wallet needs its own PoolConfig. Mainnet creator launches remain disabled.
+**Ownership limit — partner config only:** the current admin Mainnet initializer uses the configured WELP partner wallet as payer, fee claimer and `leftoverReceiver`. The resulting Blitz or Titan PoolConfig is partner-owned. It is not a universal configuration for unrelated creator wallets.
+
+The creator builder uses the connected creator as payer and `leftoverReceiver`, while the configured WELP partner wallet remains the fee claimer. The creator launch validator checks that the config's leftover receiver equals that creator and validates the exact supply, decimals, anti-sniper schedule, quote mint, migration settings and fee configuration. Therefore a partner-owned config whose leftover receiver is WELP cannot be reused by another creator under the current rules.
+
+A creator-owned config may be reused for another pool only when the same creator wallet owns it and every immutable profile field matches exactly. A different creator wallet or different supply, decimal or anti-sniper selection requires a separate matching config. The creator pays that creator-specific config's rent and config-transaction network fee. The creator also pays the mint/vault account rent, the 0.01 SOL WELP launch fee per new pool and the pool-creation network fee. Those creator costs do not belong in the partner admin setup budget.
+
+The creator flow currently remains Devnet-gated. Its UI's ~0.008185 SOL PoolConfig rent and ~0.015004 SOL combined mint/vault rent figures are illustrative estimates, not live Mainnet quotes. Before enabling Mainnet creator launches, quote the exact rent for every newly created account and the exact transaction fee for both the config and pool messages. The public pool directory must also recognise verified creator-specific config accounts safely; it must not accept arbitrary Meteora configs or pools.
 
 ## Cost calculation
 
-- PoolConfig size is read from the pinned Meteora SDK account client.
-- Rent is fetched at runtime using Solana `getMinimumBalanceForRentExemption`.
-- Transaction fee is fetched with `getFeeForMessage` for the exact built message, including required signers and the fixed compute-unit limit instruction.
-- Priority fee is zero in this stage.
-- The 0.01 SOL WELP creator-paid launch fee is separate. It is not charged by PoolConfig initialization. Each creator pays it in the pool-creation transaction; 0.009 SOL (90%) accrues to the configured WELP partner fee-claimer's separate claim balance and 0.001 SOL (10%) is allocated to Meteora.
+- PoolConfig account size is read from the pinned Meteora SDK account client.
+- Rent is fetched at runtime using Solana `getMinimumBalanceForRentExemption`; the exact rent is shown in lamports and SOL.
+- Network transaction fee is fetched with `getFeeForMessage` for the exact built message, including required signers and the fixed compute-unit-limit instruction.
+- The quote displays rent, transaction fee, total debit, current payer balance and funding gap separately. The historic planning figure of about 0.0030382 SOL per partner-owned tier (0.0060764 SOL for both) is not a current quote and must not be approved without refreshing it.
+- Priority fee is zero in this stage. The current strict RPC allowlist rejects extra priority-fee instructions.
+- The 0.01 SOL WELP creator-paid launch fee is not charged during partner PoolConfig initialization. Each creator pays it once per new pool in the pool-creation transaction. Of the same 0.01 SOL, 0.009 SOL (90%) accrues to WELP's partner pool-creation-fee claim balance and 0.001 SOL (10%) is allocated to Meteora. The partner share is claimed separately and must not be counted as an additional creator fee.
+- The creator's illustrative config rent (~0.008185 SOL) and combined mint/vault rent (~0.015004 SOL) are estimates from the current creator screen, not live Mainnet quotes. Config and pool transaction network fees are also separate and must be quoted from their exact messages before Mainnet creator launch.
 - DBC trading fees are a different flow: 20% of gross trading fees goes to Meteora protocol, 40% to the partner fee-claimer and 40% to the token creator. Creator and partner trading-fee claims accrue during curve trading; they do not depend on graduation. After migration, DAMM v2 LP fees require a separate position/escrow claim flow.
-- No USD conversion is used for approval. SOL lamports are the exact source of truth.
+- No USD or KES conversion is used for wallet approval. SOL lamports are the exact source of truth.
 
 ## Browser wallet approval and execution
 
