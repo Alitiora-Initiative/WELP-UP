@@ -381,15 +381,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     [allPools, query, directoryFilter, directorySort],
   );
   const directoryPageCount = Math.max(1, Math.ceil(directoryPools.length / directoryPageSize));
-  const visibleDirectoryPools = directoryPools.slice((directoryPage - 1) * directoryPageSize, directoryPage * directoryPageSize);
-
-  useEffect(() => {
-    setDirectoryPage(1);
-  }, [query, directoryFilter, directorySort]);
-
-  useEffect(() => {
-    if (directoryPage > directoryPageCount) setDirectoryPage(directoryPageCount);
-  }, [directoryPage, directoryPageCount]);
+  const safeDirectoryPage = Math.min(directoryPage, directoryPageCount);
+  const visibleDirectoryPools = directoryPools.slice(
+    (safeDirectoryPage - 1) * directoryPageSize,
+    safeDirectoryPage * directoryPageSize,
+  );
 
   const leader = useMemo(() => {
     const candidates = allPools.filter((pool) =>
@@ -598,7 +594,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           <input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setDirectoryPage(1); }}
             aria-label="Search by token name, ticker, token address, creator or pool"
             autoComplete="off"
             placeholder={directory ? 'Name, ticker, token address or creator' : 'Name, ticker, token address, creator or pool'}
@@ -617,12 +613,12 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
             ] as const).map(([value, label]) => (
               <button key={value} type="button" aria-pressed={directoryFilter === value}
                 className={directoryFilter === value ? 'active' : ''}
-                onClick={() => setDirectoryFilter(value)}>{label}</button>
+                onClick={() => { setDirectoryFilter(value); setDirectoryPage(1); }}>{label}</button>
             ))}
           </div>
           <label className="wl-directory-sort">
             <span>Sort</span>
-            <select value={directorySort} onChange={(event) => setDirectorySort(event.target.value as LaunchpadDirectorySort)}>
+            <select value={directorySort} onChange={(event) => { setDirectorySort(event.target.value as LaunchpadDirectorySort); setDirectoryPage(1); }}>
               <option value="newest">Newest first</option>
               <option value="market-cap">Highest market cap (FDV)</option>
               <option value="graduation">Closest to graduation</option>
@@ -661,11 +657,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       ) : null}
       {directory && directoryPools.length > directoryPageSize ? (
         <nav className="wl-directory-pagination" aria-label="Coin directory pages">
-          <span>Showing {(directoryPage - 1) * directoryPageSize + 1}–{Math.min(directoryPage * directoryPageSize, directoryPools.length)} of {directoryPools.length} matching coins</span>
+          <span>Showing {(safeDirectoryPage - 1) * directoryPageSize + 1}–{Math.min(safeDirectoryPage * directoryPageSize, directoryPools.length)} of {directoryPools.length} matching coins</span>
           <div>
-            <button type="button" onClick={() => setDirectoryPage((page) => Math.max(1, page - 1))} disabled={directoryPage === 1}>Previous</button>
-            <strong>Page {directoryPage} of {directoryPageCount}</strong>
-            <button type="button" onClick={() => setDirectoryPage((page) => Math.min(directoryPageCount, page + 1))} disabled={directoryPage === directoryPageCount}>Next</button>
+            <button type="button" onClick={() => setDirectoryPage(Math.max(1, safeDirectoryPage - 1))} disabled={safeDirectoryPage === 1}>Previous</button>
+            <strong>Page {safeDirectoryPage} of {directoryPageCount}</strong>
+            <button type="button" onClick={() => setDirectoryPage(Math.min(directoryPageCount, safeDirectoryPage + 1))} disabled={safeDirectoryPage === directoryPageCount}>Next</button>
           </div>
         </nav>
       ) : null}
