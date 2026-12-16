@@ -5,7 +5,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP's live read services and wallet are pinned to Solana Mainnet. The partner-only Blitz/Titan PoolConfig initializer is present, but neither Mainnet config has been initialized. Token creation, trading-pool creation, swaps and fee claims remain disabled. Do not approve a PoolConfig transaction until the strict Mainnet RPC allowlist in PR #101 has been merged, deployed and verified on the production domain.
+> **Current release:** WELP's live wallet and RPC are pinned to Solana Mainnet. The partner-only Blitz/Titan PoolConfig initializer is deployed, but the strict `create_config2`-only RPC allowlist is still under review in PR #101; neither Mainnet config has been initialized. Token creation, trading-pool creation, swaps, and fee claims remain disabled. Do not approve a PoolConfig transaction until the strict allowlist has been merged, deployed and verified on the production domain.
 
 > **Production verification (16 December 2026):** `https://welpup.fun/api/status` reports release `990cd49ed3d103293e64976941e0ff929c332e70`, `mainnet-beta`, Mainnet config initialization enabled, and both Blitz/Titan configs still `not_configured`. A GET to `/api/mainnet-config/rpc` returns `405 Method Not Allowed` with the expected route match, confirming that the route exists; this does not validate its POST transaction policy. The deployed `990cd49` route still uses a broader DBC-instruction check. PR #101 adds the strict `create_config2`-only allowlist. Do not initialize either tier until that allowlist is merged, deployed, and its production POST smoke tests pass. The earlier 404 observation on 15 December was from an older deployment and is superseded.
 
@@ -86,7 +86,7 @@ Read the relevant script and release requirements before running an operator com
 
 ## Mainnet launch tiers
 
-The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/rewards` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
+The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/admin` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
 
 | Tier | Intended graduation FDV | Supply target | Initial FDV target |
 |---|---:|---|---:|
