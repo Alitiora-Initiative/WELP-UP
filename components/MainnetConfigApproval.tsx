@@ -142,8 +142,8 @@ export function MainnetConfigApproval() {
     if (![60, 120, 180, 240, 300].includes(durationSeconds)) {
       throw new Error('Choose an anti-sniper duration from 1 to 5 minutes.');
     }
-    if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
-      throw new Error('Choose an anti-sniper ending fee from 1% to 15%.');
+    if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 5) {
+      throw new Error('Choose an anti-sniper ending fee from 1% to 5%.');
     }
     return {
       tier,
@@ -325,7 +325,7 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>This admin-only transaction creates one immutable Meteora PoolConfig for the connected partner wallet; it does not launch a token or enable Mainnet launches, swaps, or fee claims. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens. Titan supply is fixed at 1,000,000,000. Both tiers support 6–9 base decimals and creator-selected 1–5 minute linear or exponential anti-sniper decay with a 1%–15% ending-fee cap. Each distinct selection requires its own PoolConfig.</p>
+          <p>This admin-only transaction creates one immutable Meteora PoolConfig for the connected partner wallet; it does not launch a token or enable Mainnet launches, swaps, or fee claims. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens. Titan supply is fixed at 1,000,000,000. Both tiers support 6–9 base decimals and creator-selected 1–5 minute linear or exponential anti-sniper decay with a 1%–5% ending-fee cap. Each distinct selection requires its own PoolConfig.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
@@ -411,7 +411,7 @@ export function MainnetConfigApproval() {
                     </label>
                     <label>
                       <span>Ending anti-sniper fee cap (%)</span>
-                      <input type="number" inputMode="decimal" min="1" max="15" step="0.01" value={selections[item.tier].endingFeePercent} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'endingFeePercent', event.target.value)} />
+                      <input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={selections[item.tier].endingFeePercent} disabled={Boolean(busy)} onChange={(event) => updateSelection(item.tier, 'endingFeePercent', event.target.value)} />
                       <small>The starting fee remains 99%; the actual SDK ending fee is checked against this cap.</small>
                     </label>
                   </div>
