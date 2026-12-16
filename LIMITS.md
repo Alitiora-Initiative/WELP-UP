@@ -9,7 +9,8 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Inspect pool reserves, on-chain spot price, quote-reserve progress and migration state.
 - Inspect parsed swap history, mint/freeze authority state and largest token accounts where returned by RPC.
 - Prepare creator metadata and upload public image/JSON files to IPFS through Pinata.
-- Initialize only the shared Blitz and Titan Mainnet PoolConfig accounts from the separate partner-admin workflow, after exact-wallet matching, live cost quote, simulation, explicit approval and on-chain read-back. Each tier is a separate transaction.
+- Initialize the shared Blitz and Titan Mainnet PoolConfig accounts from `/admin`, after exact-wallet matching, live cost quote, simulation, explicit approval and on-chain read-back. Each tier is a separate transaction.
+- Create or exactly reuse a creator-owned immutable PoolConfig, then create a Meteora DBC pool with an atomic first buy from `/launch`; both transactions have separate live cost quotes and explicit wallet approvals.
 - Use the historical Devnet DBC buy/sell and fee-claim receipts as test evidence; those transaction actions are not enabled in the current Mainnet release.
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
@@ -19,9 +20,9 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 ## Not enabled
 
-- Mainnet token creation, trading-pool creation, swaps or creator/partner fee claims. Only the shared PoolConfig initializer is enabled.
+- Mainnet DBC swaps, creator/partner trading-fee claims and DAMM v2 migration. These remain separate disabled features.
 - Live order quotes, buy/sell signing and transaction broadcasting from `/trade`. The Buy/Sell tabs are interface controls only; no order is submitted.
-- Atomic create-and-buy in the public Creator Studio; PoolConfig creation and DBC pool creation are separate wallet-approved steps.
+- The creator's PoolConfig setup and DBC pool-plus-first-buy are separate wallet-approved steps; the pool creation and first buy are one atomic Meteora transaction.
 - DAMM v2 migration submission from the current workflow.
 - A claim that migrated liquidity is permanently locked without independently decoded position/escrow proof.
 - DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.
