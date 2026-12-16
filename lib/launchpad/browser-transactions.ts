@@ -306,11 +306,21 @@ async function submitPreparedTransaction(
     signature = submitted.signature;
   }
 
-  const confirmation = await internal.connection.confirmTransaction({
-    signature,
-    blockhash: internal.blockhash,
-    lastValidBlockHeight: internal.lastValidBlockHeight,
-  }, 'confirmed');
+  let confirmation: Awaited<ReturnType<Connection['confirmTransaction']>>;
+  try {
+    confirmation = await internal.connection.confirmTransaction({
+      signature,
+      blockhash: internal.blockhash,
+      lastValidBlockHeight: internal.lastValidBlockHeight,
+    }, 'confirmed');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'The RPC did not return a confirmation result.';
+    throw new Error(
+      'Transaction was submitted with signature ' + signature
+      + ', but confirmation could not be established. Do not retry yet; inspect this signature first. '
+      + detail,
+    );
+  }
   if (confirmation.value.err) {
     throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err) + '. Transaction signature: ' + signature);
   }
@@ -595,8 +605,17 @@ export async function submitWelpLaunchConfig(
   pendingConfigDrafts.delete(draft);
   try {
     const receipt = await submitPreparedTransaction(session, internal);
-    const onChain = await internal.client.state.getPoolConfig(internal.configKeypair.publicKey);
-    assertConfigMatchesSelection(onChain, internal.input, internal.payer);
+    try {
+      const onChain = await internal.client.state.getPoolConfig(internal.configKeypair.publicKey);
+      assertConfigMatchesSelection(onChain, internal.input, internal.payer);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'PoolConfig read-back failed.';
+      throw new Error(
+        'Creator PoolConfig transaction was confirmed with signature ' + receipt.signature
+        + ', but its on-chain read-back could not be verified. Do not retry config creation until this signature and address are inspected. '
+        + detail,
+      );
+    }
     return {
       ...receipt,
       configAddress: draft.configAddress,
@@ -739,10 +758,21 @@ export async function submitWelpLaunchPool(
   pendingPoolDrafts.delete(draft);
   try {
     const receipt = await submitPreparedTransaction(session, internal);
-    const [pool, mint] = await Promise.all([
-      internal.client.state.getPool(internal.poolAddress),
-      getMint(internal.connection, internal.mintKeypair.publicKey, 'confirmed', TOKEN_PROGRAM_ID),
-    ]);
+    let pool: Awaited<ReturnType<typeof internal.client.state.getPool>>;
+    let mint: Awaited<ReturnType<typeof getMint>>;
+    try {
+      [pool, mint] = await Promise.all([
+        internal.client.state.getPool(internal.poolAddress),
+        getMint(internal.connection, internal.mintKeypair.publicKey, 'confirmed', TOKEN_PROGRAM_ID),
+      ]);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Pool or mint read-back failed.';
+      throw new Error(
+        'Creator pool transaction was confirmed with signature ' + receipt.signature
+        + ', but the pool/mint read-back is incomplete. Do not retry pool creation until this signature is inspected. '
+        + detail,
+      );
+    }
     if (!pool || !pool.poolState.config.equals(new PublicKey(draft.configAddress)) || !pool.poolState.creator.equals(internal.payer)) {
       throw new Error('Pool creation was confirmed but the resulting DBC pool could not yet be verified. Confirmed signature: ' + receipt.signature);
     }
