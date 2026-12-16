@@ -305,7 +305,7 @@ export async function GET() {
           scan.snapshot.config.migrationQuoteThresholdRaw,
           scan.snapshot.config.tokenDecimals,
         );
-        if (!pool || seenPools.has(pool.poolAddress)) continue;
+        if (!pool || pool.creator !== scan.snapshot.config.leftoverReceiver || seenPools.has(pool.poolAddress)) continue;
         seenPools.add(pool.poolAddress);
         discovered.push({ pool, snapshot: scan.snapshot });
       }
