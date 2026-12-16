@@ -163,6 +163,9 @@ test('Mainnet application allows only the separate PoolConfig initializer', () =
   assert.match(launchStudio, /createWelpLaunchPool/);
   assert.match(launchStudio, /Review every setting and payment/);
   assert.match(launchStudio, /firstBuySol/);
+  assert.match(launchStudio, /previewWelpFirstBuy/);
+  assert.match(launchStudio, /Preview first buy and refresh quote/);
+  assert.match(launchStudio, /Refresh the first-buy quote before launching/);
   assert.match(launchStudio, /0\.010000 SOL/);
   assert.match(launchStudio, /Planning subtotal/);
   assert.match(launchStudio, /Mainnet creator launches remain disabled/);
@@ -170,6 +173,8 @@ test('Mainnet application allows only the separate PoolConfig initializer', () =
   assert.match(transactions, /simulateTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
   assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
+  assert.match(transactions, /export async function previewWelpFirstBuy\(/);
+  assert.match(transactions, /minimumTokenAmount: formatRawUnits/);
   assert.match(transactions, /eligibleForFirstSwapWithMinFee: onChainConfig\.enableFirstSwapWithMinFee === 1/);
   assert.match(transactions, /config\.enableFirstSwapWithMinFee !== 1/);
   assert.match(e2e, /config\.enableFirstSwapWithMinFee !== 1/);
