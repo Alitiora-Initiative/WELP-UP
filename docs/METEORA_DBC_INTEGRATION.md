@@ -95,7 +95,7 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 - Public UI manual DAMM v2 migration.
 - Portfolio quick-sell.
 
-Historical Titan-only workflow description: this was the earlier certification design and is superseded by the operator-reported successful revised two-tier run. It is retained solely to explain the historical archive and must not be treated as a pending step or triggered again without a specific failing regression. The production application remains pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`, and both Mainnet partner PoolConfig constants remain empty until their separate wallet-approved initialization transactions confirm.
+Historical Titan-only workflow description: this was the earlier certification design and is superseded by the operator-reported successful revised two-tier run. It is retained solely to explain the historical archive and must not be treated as a pending step or triggered again without a specific failing regression. The production application remains pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`. The shared partner-owned Blitz config is already finalized and discovered dynamically; Titan is still pending. Both Mainnet partner PoolConfig constants intentionally remain empty because runtime discovery verifies fee-claimer-owned accounts rather than relying on fixed environment addresses.
 
 ## Operator scripts
 
