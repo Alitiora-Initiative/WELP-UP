@@ -148,21 +148,30 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('Mainnet wallet is active while token and pool transactions remain disabled', () => {
+test('Mainnet creator launch prepares exact live quotes and remains gated pending device signing', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
   const portfolio = read('components/LaunchpadPortfolio.tsx');
   const transactions = read('lib/launchpad/browser-transactions.ts');
+  const quotes = read('lib/launchpad/transaction-cost-quote.ts');
   const config = read('src/config/launchpad.ts');
-  assert.match(creator, /createWelpLaunchConfig/);
-  assert.match(creator, /createWelpLaunchPool/);
-  assert.match(creator, /previewWelpFirstBuy/);
-  assert.match(creator, /Preview first buy and refresh quote/);
+  assert.match(creator, /prepareWelpLaunchConfig/);
+  assert.match(creator, /prepareWelpLaunchPool/);
+  assert.match(creator, /LiveCostBreakdown/);
+  assert.match(creator, /Prepare pool \+ first-buy live cost quote/);
   assert.match(creator, /initial buy amount/i);
   assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
   assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
-  assert.match(creator, /ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(quotes, /getMinimumBalanceForRentExemption/);
+  assert.match(quotes, /getFeeForMessage/);
+  assert.match(quotes, /simulateTransaction/);
+  assert.match(quotes, /preBalances/);
+  assert.match(quotes, /postBalances/);
+  assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
+  assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = false/);
   assert.match(token, /Mainnet token trading is disabled/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
@@ -175,4 +184,5 @@ test('Mainnet wallet is active while token and pool transactions remain disabled
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
   assert.match(config, /MAINNET_TITAN_DBC_CONFIG = ''/);
+}
 });
