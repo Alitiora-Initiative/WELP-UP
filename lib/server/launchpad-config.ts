@@ -138,7 +138,7 @@ function isLegacyCertifiedDevnetConfig(address: string): boolean {
     && (address === DEVNET_DBC_CONFIG || address === DEVNET_TITAN_DBC_CONFIG);
 }
 
-function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSniperSettings | null {
+export function getDecodedAntiSniperSettings(config: MeteoraDbcPoolConfig): WelpAntiSniperSettings | null {
   if (config.activationType !== 1) return null;
   const mode = config.baseFee.mode === 0
     ? 'linear'
