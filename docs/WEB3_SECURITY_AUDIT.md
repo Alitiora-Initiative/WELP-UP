@@ -4,7 +4,7 @@
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
 **Last observed Production commit:** `8b84ddf7104fe092ceed08b26719147572de58c3` (`dpl_HnxgCbK6CVesWxmJspNjzBqKzCwX`, READY)  
-**Current source:** `main` contains the Blitz receipt and prior Mainnet safety fixes. This follow-up branch adds Titan's finalized receipt, a permanent two-tier Admin lock and reconciled partner-cost records. It still requires CI, merge and the protected manual Production release. The last observed Production deployment remains older than current source.
+**Current source:** `main` at merge commit `d899d6909476ae11519e9dac4ba02a6c7ee1c183` contains both finalized partner receipts, the permanent two-tier Admin lock and reconciled partner-cost records. PR #113 passed CI and is merged. The last observed Production deployment remains older than current source and still requires the protected manual release.
 
 ## Current follow-up status — 17 December 2026
 
@@ -14,7 +14,7 @@ This section supersedes any older status below that describes either Blitz or Ti
 - **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
 - **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
 - **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Transaction: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Recorded profile: 1,000,000,000 tokens, 6 decimals, exponential three-minute schedule and selected 1.00% ending-fee cap.
-- Both partner setup controls are permanently disabled in this follow-up source. Admin displays both finalized receipts and itemized expenses; this branch is not live until the protected manual Production workflow deploys its merged commit.
+- Both partner setup controls are permanently disabled in the merged `main` source. Admin displays both finalized receipts and itemized expenses in the merged UI. These changes are not live until the protected manual Production workflow deploys the merged commit.
 - Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
 
 The detailed findings below preserve older audit snapshots, including pre-Blitz and Blitz-only states. Read them as historical evidence, not as the current partner initialization status.
