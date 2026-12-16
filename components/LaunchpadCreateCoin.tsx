@@ -492,7 +492,7 @@ export function LaunchpadCreateCoin() {
                   <CheckCircle2 size={18} />
                   <strong>Creator PoolConfig confirmed</strong>
                   <small>Config address</small><code>{configReceipt.configAddress}</code>
-                  {configReceipt.explorerUrl ? {configReceipt.explorerUrl ? <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a> : <small>Existing config reused; no new transaction was sent.</small>} : <small>Existing config reused; no new transaction was sent.</small>}
+                  {configReceipt.explorerUrl ? <a href={configReceipt.explorerUrl} target="_blank" rel="noreferrer">View config transaction</a> : <small>Existing config reused; no new transaction was sent.</small>}
                 </div>
               ) : null}
               {poolReceipt ? (
