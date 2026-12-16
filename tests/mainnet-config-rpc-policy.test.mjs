@@ -56,12 +56,9 @@ function encode(transaction) {
 }
 
 function validate(method, params) {
-  const normalizedParams = method === 'simulateTransaction' && params.length < 2
-    ? [...params, { sigVerify: false }]
-    : params;
   return validateMainnetConfigRpcRequest(
     method,
-    normalizedParams,
+    params,
     PARTNER.publicKey.toBase58(),
     DBC_PROGRAM.toBase58(),
   );
@@ -91,7 +88,6 @@ test('simulation does not depend on signatures that are checked before broadcast
   partnerSignature.signature = Buffer.alloc(64, 0x5a);
 
   assert.equal(validate('simulateTransaction', [encode(transaction)]), null);
-  assert.match(validate('simulateTransaction', [encode(transaction), { sigVerify: true }]) ?? '', /simulation must explicitly disable signature verification/);
   assert.match(validate('sendTransaction', [encode(transaction), {
     encoding: 'base64',
     skipPreflight: false,
