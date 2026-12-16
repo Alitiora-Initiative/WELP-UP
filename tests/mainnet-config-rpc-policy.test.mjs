@@ -82,26 +82,29 @@ test('only a fully signed exact create_config2 transaction can be submitted', ()
   }]), null);
 });
 
-test('Wallet Standard send options without an encoding field are safely pinned to base64 by the relay', () => {
+test('Wallet Standard send options without JSON-RPC fields are normalized safely by the relay', () => {
   const transaction = makeTransaction({ signedByPartner: true });
   const params = [encode(transaction), {
     preflightCommitment: 'confirmed',
     skipPreflight: false,
-    maxRetries: 3,
   }];
 
-  // Wallet Standard has no JSON-RPC encoding option in its feature request.
+  // Wallet Standard has no JSON-RPC encoding option; some providers also
+  // omit maxRetries. The server pins base64 and a bounded retry count.
   assert.equal(validate('sendTransaction', params), null);
   assert.equal(params[1].encoding, undefined);
+  assert.equal(params[1].maxRetries, undefined);
 
   const upstream = normalizeValidatedMainnetConfigRpcParams('sendTransaction', params);
   assert.deepEqual(upstream[1], {
     preflightCommitment: 'confirmed',
     skipPreflight: false,
-    maxRetries: 3,
     encoding: 'base64',
+    maxRetries: 3,
   });
-  assert.equal(normalizeValidatedMainnetConfigRpcParams('getBalance', [['unused']]), normalizeValidatedMainnetConfigRpcParams('getBalance', [['unused']]));
+
+  const readParams = [['unused']];
+  assert.equal(normalizeValidatedMainnetConfigRpcParams('getBalance', readParams), readParams);
 });
 
 test('simulation does not depend on signatures that are checked before broadcast', () => {
@@ -230,20 +233,25 @@ test('transaction relay rejects priority fees, altered compute limits and unsafe
   assert.match(validate('sendTransaction', [encoded, { skipPreflight: true }]), /preflight enabled/);
   assert.match(validate('sendTransaction', [encoded, { maxRetries: 9 }]), /three retries/);
   assert.match(validate('sendTransaction', [encoded]), /explicit safe send options/);
-  assert.match(validate('sendTransaction', [encoded, {
+  assert.equal(validate('sendTransaction', [encoded, {
     encoding: 'base64',
     skipPreflight: false,
-  }]), /explicitly keep preflight enabled/);
+  }]), null, 'the relay supplies the bounded maxRetries default');
   assert.match(validate('sendTransaction', [encoded, {
     encoding: 'base58',
     skipPreflight: false,
     maxRetries: 3,
-  }]), /explicitly keep preflight enabled/);
+  }]), /accept only base64 encoding/);
   assert.match(validate('sendTransaction', [encoded, {
     encoding: 'base64',
     skipPreflight: false,
     maxRetries: 4,
-  }]), /explicitly keep preflight enabled/);
+  }]), /never exceed three retries/);
+  assert.match(validate('sendTransaction', [encoded, {
+    encoding: 'base64',
+    skipPreflight: true,
+    maxRetries: 3,
+  }]), /keep preflight enabled/);
 });
 
 test('the read proxy restricts partner balance and exact WELP PoolConfig discovery filters', () => {
