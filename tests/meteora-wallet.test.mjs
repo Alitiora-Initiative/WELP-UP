@@ -25,6 +25,7 @@ function makeWallet(overrides = {}) {
   return {
     chains: [chain],
     features: { 'solana:signAndSendTransaction': feature },
+    standardAccount: overrides.standardAccount ?? account,
   };
 }
 
@@ -122,8 +123,10 @@ test('sign-and-send refuses a connected account that does not match the required
 
 
 test('sign-only Wallet Standard capability accepts legacy signing', () => {
+  const signAccount = { ...account, features: ['solana:signTransaction'] };
   const signWallet = {
     chains: [chain],
+    standardAccount: signAccount,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -132,18 +135,17 @@ test('sign-only Wallet Standard capability accepts legacy signing', () => {
       },
     },
   };
-  const capability = getMeteoraWalletSignCapability(signWallet, {
-    ...account,
-    features: ['solana:signTransaction'],
-  }, chain);
+  const capability = getMeteoraWalletSignCapability(signWallet, signAccount, chain);
   assert.equal(capability.supported, true);
 });
 
 test('sign-only transaction passes original bytes to the wallet without broadcasting', async () => {
+  const signAccount = { ...account, features: ['solana:signTransaction'] };
   const transaction = Uint8Array.of(9, 8, 7);
   let received;
   const signWallet = {
     chains: [chain],
+    standardAccount: signAccount,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -157,7 +159,7 @@ test('sign-only transaction passes original bytes to the wallet without broadcas
   };
   const result = await signMeteoraLegacyTransaction({
     wallet: signWallet,
-    account: { ...account, features: ['solana:signTransaction'] },
+    account: signAccount,
     chain,
     transaction,
     expectedWalletAddress: account.address,
@@ -172,6 +174,7 @@ test('sign-only transaction rejects a wallet account mismatch before signing', a
   let called = false;
   const signWallet = {
     chains: [chain],
+    standardAccount: account,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -197,8 +200,10 @@ test('sign-only transaction rejects a wallet account mismatch before signing', a
 });
 
 test('sign-only transaction rejects wallets returning no signed transaction bytes', async () => {
+  const signAccount = { ...account, features: ['solana:signTransaction'] };
   const signWallet = {
     chains: [chain],
+    standardAccount: signAccount,
     features: {
       'solana:signTransaction': {
         version: '1.0.0',
@@ -210,7 +215,7 @@ test('sign-only transaction rejects wallets returning no signed transaction byte
   await assert.rejects(
     () => signMeteoraLegacyTransaction({
       wallet: signWallet,
-      account: { ...account, features: ['solana:signTransaction'] },
+      account: signAccount,
       chain,
       transaction: Uint8Array.of(1),
     }),
@@ -246,6 +251,7 @@ test('Kit wallet adapter resolves account-scoped Wallet Standard feature impleme
     supportedTransactionVersions: ['legacy'],
     signTransaction: async () => [{ signedTransaction: Uint8Array.of(1, 2, 3) }],
   };
+  const standardAccount = { ...account, features: ['solana:signTransaction'], publicKey: new Uint8Array(32).fill(4) };
   const uiWallet = { chains: [chain], features: ['solana:signTransaction'] };
 
   const session = createMeteoraWalletSession(
@@ -257,9 +263,11 @@ test('Kit wallet adapter resolves account-scoped Wallet Standard feature impleme
       assert.equal(featureName, 'solana:signTransaction');
       return signFeature;
     },
+    () => standardAccount,
   );
 
   assert.equal(session.account, uiAccount);
+  assert.equal(session.wallet.standardAccount, standardAccount);
   assert.deepEqual(session.wallet.chains, [chain]);
   assert.equal(session.wallet.features['solana:signTransaction'], signFeature);
   assert.equal(getMeteoraWalletSignCapability(session.wallet, session.account, chain).method, 'sign');
@@ -276,9 +284,81 @@ test('Kit wallet adapter reports account feature resolution failure without pret
     uiAccount,
     chain,
     () => { throw new Error('Wallet Standard feature lookup failed'); },
+    () => ({ ...account }),
   );
 
   const capability = getMeteoraWalletSignCapability(session.wallet, session.account, chain);
   assert.equal(capability.supported, false);
   assert.match(capability.reason, /advertises Solana sign-and-send.*could not resolve/);
+});
+
+
+
+test('wallet signing receives the original Wallet Standard account, not the Kit UI wrapper', async () => {
+  const uiAccount = {
+    address: account.address,
+    chains: [chain],
+    features: ['solana:signAndSendTransaction'],
+  };
+  const standardAccount = {
+    ...account,
+    publicKey: new Uint8Array(32).fill(9),
+  };
+  let receivedAccount;
+  const feature = {
+    version: '1.0.0',
+    supportedTransactionVersions: ['legacy'],
+    signAndSendTransaction: async (...requests) => {
+      receivedAccount = requests[0].account;
+      return [{ signature: new Uint8Array(64).fill(7) }];
+    },
+  };
+  const session = createMeteoraWalletSession(
+    { chains: [chain] },
+    uiAccount,
+    chain,
+    () => feature,
+    () => standardAccount,
+  );
+
+  const result = await signAndSendMeteoraTransaction({
+    wallet: session.wallet,
+    account: session.account,
+    chain,
+    transaction: Uint8Array.of(1, 2, 3),
+  });
+  assert.equal(receivedAccount, standardAccount);
+  assert.notEqual(receivedAccount, uiAccount);
+  assert.equal(result.signature.length > 80, true);
+});
+
+test('wallet signing fails closed when the original Wallet Standard account cannot be resolved', async () => {
+  let called = false;
+  const session = createMeteoraWalletSession(
+    { chains: [chain] },
+    account,
+    chain,
+    () => ({
+      version: '1.0.0',
+      supportedTransactionVersions: ['legacy'],
+      signAndSendTransaction: async () => {
+        called = true;
+        return [{ signature: new Uint8Array(64).fill(7) }];
+      },
+    }),
+    () => { throw new Error('UI account mapping was not found'); },
+  );
+  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, chain);
+  assert.equal(capability.supported, false);
+  assert.match(capability.reason, /original Wallet Standard account/);
+  await assert.rejects(
+    () => signAndSendMeteoraTransaction({
+      wallet: session.wallet,
+      account: session.account,
+      chain,
+      transaction: Uint8Array.of(1),
+    }),
+    /original Wallet Standard account/,
+  );
+  assert.equal(called, false);
 });

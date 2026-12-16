@@ -1,6 +1,6 @@
 # WELP UP Founding Creator Programme
 
-**Programme status:** discovery and readiness cohort. Not an offer to launch a Mainnet token while Mainnet launch actions are disabled.
+**Programme status:** discovery and readiness cohort. Creator-owned Mainnet launch code is enabled, but the first successful real-device Mainnet launch has not yet been recorded. Do not promise a live launch until the signature, deployment and on-chain read-back gates pass.
 
 ## What creators receive
 
@@ -29,7 +29,7 @@ A candidate should:
 - Be willing to disclose proposed supply, allocations, token authorities and relevant fees.
 - Understand that token purchases can result in total loss.
 - Be willing to review transaction details and never share private keys or seed phrases.
-- Accept that the current release does not enable public Mainnet token launches, swaps or fee claims.
+- Understand that creator launch code is enabled but has not yet passed its first real-device Mainnet end-to-end test; Mainnet swaps and fee claims remain disabled.
 
 Reject or pause a candidate who requests fake volume, wash trading, misleading claims, hidden allocations, undisclosed paid promotion, phishing, impersonation or promises of returns.
 
@@ -49,7 +49,7 @@ Use Devnet or read-only product demonstrations, clearly labelled as test activit
 
 ### Stage 4 — Mainnet eligibility
 
-A creator can be considered for a live launch only after the required public Mainnet token creation, pool creation, wallet signing, transaction simulation, swap, claim, receipt-verification, deployment and security gates have passed. The relevant configuration must belong to and match the intended creator/partner arrangement. A shared PoolConfig initialised by the WELP partner wallet is not automatically a universal creator configuration.
+The creator-owned Mainnet launch path is enabled in code, but the first live launch must remain a controlled pilot until the Trust Wallet signature path, exact transaction simulation, confirmed receipt, pool/mint read-back and deployment checks pass. Swap, fee-claim and DAMM v2 migration capabilities are separate and remain disabled. The relevant creator PoolConfig must belong to and match the intended creator/partner arrangement. A shared PoolConfig initialised by the WELP partner wallet is not automatically a universal creator configuration.
 
 ### Stage 5 — pilot review
 
@@ -74,7 +74,7 @@ The current shared DBC economics in the repository are:
 - 0.01 SOL pool-creation fee, configured as 0.009 SOL to the partner and 0.001 SOL to Meteora.
 - 20% of gross DBC trading fees to the Meteora protocol.
 - The remaining 80% split equally under the current configuration: 40% of gross fees to the creator and 40% to the partner.
-- Anti-sniper schedule starts at 99%; creator-selected duration is 1–5 minutes, decay is linear or exponential, and ending-fee cap is 1%–15%.
+- Anti-sniper schedule starts at 99%; creator-selected duration is 1–5 minutes, decay is linear or exponential, and ending-fee cap is 1%–5%.
 
 These are code/configuration targets. They must be rechecked against the exact on-chain PoolConfig before they are represented as active for a specific launch. The 0.01 SOL pool-creation fee is separate from PoolConfig rent and transaction fees.
 
@@ -87,7 +87,7 @@ Ask the creator to provide:
 4. What they want to launch and why.
 5. Their preferred launch timing.
 6. The three most important launch requirements.
-7. Whether they understand that the current public Mainnet launch workflow is not enabled.
+7. Whether they understand that creator Mainnet launch code is enabled but the first real-device launch has not yet been verified, while swaps, claims and DAMM v2 migration remain disabled.
 
 Use the creator pipeline template in CREATOR_PIPELINE_TEMPLATE.csv. Store only necessary business-contact information, restrict access and honour opt-outs.
 

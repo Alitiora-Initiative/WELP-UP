@@ -1,5 +1,4 @@
 import { Buffer } from 'node:buffer';
-import { createPublicKey, verify as verifyEd25519Signature } from 'node:crypto';
 import {
   ComputeBudgetProgram,
   PublicKey,
@@ -140,30 +139,6 @@ function validatePartnerPoolConfigQuery(
     : 'The PoolConfig query must be pinned to the WELP fee-claimer and, when present, the WSOL quote mint.';
 }
 
-function hasValidPoolConfigSignature(transaction: Transaction, configAccount: PublicKey): boolean {
-  const signature = transaction.signatures.find(
-    (entry) => entry.publicKey.equals(configAccount),
-  )?.signature;
-  if (!signature || signature.length !== 64) return false;
-
-  try {
-    // Verify only the ephemeral PoolConfig signer on simulation. The partner
-    // wallet has not approved the transaction yet, so its signature must not
-    // be required or allowed to invalidate the already-present config proof.
-    const publicKey = createPublicKey({
-      key: Buffer.concat([
-        Buffer.from('302a300506032b6570032100', 'hex'),
-        configAccount.toBuffer(),
-      ]),
-      format: 'der',
-      type: 'spki',
-    });
-    return verifyEd25519Signature(null, transaction.serializeMessage(), publicKey, signature);
-  } catch {
-    return false;
-  }
-}
-
 function validateConfigCreationTransaction(
   method: 'simulateTransaction' | 'sendTransaction',
   params: unknown[],
@@ -282,11 +257,22 @@ function validateConfigCreationTransaction(
     }
 
     if (method === 'sendTransaction') {
-      if (!hasValidPoolConfigSignature(transaction, configAccount)) {
-        return 'The temporary PoolConfig signature is missing or invalid; nothing was submitted.';
+      const configSignature = transaction.signatures.find(
+        (entry) => entry.publicKey.equals(configAccount),
+      )?.signature;
+      if (!configSignature) {
+        return 'The temporary PoolConfig signature is missing; nothing was submitted.';
       }
+      const partnerSignature = transaction.signatures.find(
+        (entry) => entry.publicKey.equals(payer),
+      )?.signature;
+      if (!partnerSignature) {
+        return 'The configured partner wallet signature is missing; nothing was submitted.';
+      }
+      // Use the pinned web3.js transaction verifier for both required signers.
+      // It validates the signatures against the exact serialized message.
       if (!transaction.verifySignatures(true)) {
-        return 'The signed PoolConfig transaction failed local signature verification; nothing was broadcast.';
+        return 'One or more required PoolConfig transaction signatures are invalid; nothing was broadcast.';
       }
       const options = params[1];
       if (!isObject(options)) {

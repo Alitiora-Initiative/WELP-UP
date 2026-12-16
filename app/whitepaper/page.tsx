@@ -11,9 +11,9 @@ const chapters = [
   ['02', 'Non-custodial architecture', 'Connected-wallet authority, public on-chain reads, no database and no server-side signing keys.'],
   ['03', 'On-chain data model', 'PoolConfig validation, VirtualPool reserves, Q64.64 prices, mint supply, parsed trades and accrued fee state.'],
   ['04', 'Creator metadata', 'Image validation, short-lived Pinata signed uploads and Metaplex-style IPFS metadata.'],
-  ['05', 'Target economics', 'The proposed 18/128.5243 SOL virtual FDV profile, 35 SOL quote migration threshold and fee schedule.'],
+  ['05', 'Target economics', 'Blitz 18→35 SOL FDV and Titan 28→85 SOL FDV, exact quote-reserve thresholds and creator-selected anti-sniper schedules.'],
   ['06', 'Graduation and liquidity', 'DAMM v2 migration state is distinct from verified permanent LP locking.'],
-  ['07', 'Transaction release gates', 'Why create, swap, claim and migration signing are disabled until security and Devnet validation.'],
+  ['07', 'Transaction release gates', 'Creator-owned Mainnet launches are enabled in code; swaps, claims and DAMM v2 migration remain disabled pending separate verification.'],
   ['08', 'Risks', 'Smart-contract, liquidity, token, RPC, wallet and irreversible transaction risks.'],
 ];
 
@@ -32,7 +32,7 @@ export default function WhitepaperPage() {
           <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
           <div>
             <strong>Current product status</strong>
-            <p>This document distinguishes working RPC read paths and IPFS metadata preparation from disabled Solana transaction builders. Pool creation, first buy, swaps, fee claims and DAMM v2 migration submission are not enabled. This is a technical design document, not an investment offer or independent audit.</p>
+            <p>Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code through live quotes, simulation and explicit wallet approval. A successful real-device Mainnet launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. This is a technical design document, not an investment offer or independent audit.</p>
           </div>
         </section>
 
@@ -63,8 +63,8 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">02 / NON-CUSTODIAL ARCHITECTURE</span>
           <h2>The wallet remains the signing authority.</h2>
           <div className="editorial-principle-grid">
-            <article><strong>Connected-wallet control</strong><p>WELP does not request seed phrases or wallet private keys. Future transaction approval must remain inside the user&apos;s connected Wallet Standard provider.</p></article>
-            <article><strong>Server read-only boundary</strong><p>Helius server routes read Solana state; they do not sign pool, swap, claim or migration transactions.</p></article>
+            <article><strong>Connected-wallet control</strong><p>WELP does not request seed phrases or wallet private keys. Creator launch transactions are approved inside the connected Wallet Standard provider; WELP verifies the reviewed message and required signatures before reporting success.</p></article>
+            <article><strong>Server read-only boundary</strong><p>Helius server routes read Solana state and never hold a partner or creator signing key. Creator transactions are built in the browser and require explicit connected-wallet approval.</p></article>
             <article><strong>No database dependency</strong><p>Pool state, mint supply, wallet balances and transaction history are read from Solana RPC. No database is required for the current read model.</p></article>
             <article><strong>Fail closed</strong><p>Missing PoolConfig, RPC failures, invalid accounts and unknown authority state remain unavailable rather than being replaced with demo data.</p></article>
           </div>
@@ -90,8 +90,8 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-05">
           <span className="editorial-section-number">05 / TARGET ECONOMICS</span>
           <h2>Configuration targets are not deployment facts.</h2>
-          <p>The source-controlled launch profile targets standard SPL Token, one billion fixed supply, six decimals, WSOL quote, an initial virtual FDV near 18 SOL, graduation FDV near 128.5243 SOL and graduation after 35 SOL of quote reserve. It also records a 0.01 SOL pool-creation fee, 20% exponential opening trade fee over 120 one-slot periods, quote-token fee collection and a 50/50 creator/partner split of the non-protocol fee share.</p>
-          <p>The configured integer reduction factor 247 yields an approximate 0.9945% fee after 120 periods, the nearest supported integer setting to the requested 1.00% target. Meteora&apos;s protocol fee share is deducted first: a 50/50 creator/partner allocation of the remaining 80% is 40% of gross trading fees each. The actual verified PoolConfig always takes precedence over UI targets.</p>
+          <p>WELP has two immutable tier targets. Blitz starts at an 18 SOL initial FDV and targets 35 SOL graduation FDV, with an SDK-derived 14.617236932 SOL quote-reserve threshold. Titan starts at 28 SOL and targets 85 SOL graduation FDV, with a 30.995538807 SOL quote-reserve threshold. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens; Titan supply is fixed at 1,000,000,000. Both support 6–9 base decimals. Each creator selects a 1–5 minute linear or exponential anti-sniper schedule starting at 99% and ending at an SDK-verified fee no higher than the selected 1%–5% cap.</p>
+          <p>The per-pool launch fee is 0.01 SOL, split 0.009 SOL to the WELP partner and 0.001 SOL to Meteora. Meteora receives 20% of gross DBC trading fees; the remaining 80% is split equally, giving 40% of gross fees to the creator and 40% to WELP. Creator and partner DBC fee balances accrue during curve trading, but Mainnet fee-claim transactions remain disabled. The actual verified PoolConfig always takes precedence over UI targets.</p>
         </section>
 
         <section className="editorial-section" id="chapter-06">
@@ -102,9 +102,9 @@ export default function WhitepaperPage() {
 
         <section className="editorial-section" id="chapter-07">
           <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
-          <h2>Signing stays disabled until the protocol path is verified.</h2>
-          <p>On-chain transaction submission remains disabled because the complete wallet integration, exact-message simulation, Devnet lifecycle and resulting-account verification gates have not all been independently signed off. Therefore DBC pool creation, atomic first buy, buy/sell swaps, creator and partner fee claims, and DAMM v2 migration submission remain unavailable in the public interface. Operator scripts verify public configuration, scan fee accumulators and inspect migration thresholds; they do not submit transactions.</p>
-          <p>Before enabling any transaction, WELP requires a clean pinned SDK dependency graph, Wallet Standard integration, exact transaction simulation, Devnet create/buy/sell/claim/migrate testing, resulting account verification and an independent check of DAMM v2 permanent-lock state.</p>
+          <h2>Creator launches are enabled; trading remains gated.</h2>
+          <p>The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction after a live cost quote, exact-message simulation and explicit wallet approval. The partner-only Admin page initializes shared partner-owned Blitz/Titan profiles separately; it does not launch tokens. This code enablement is not proof of a successful Mainnet transaction: the first real-device launch must be confirmed on-chain and its pool, mint supply, decimals and revoked mint/freeze authorities independently read back.</p>
+          <p>Mainnet DBC swaps, creator/partner fee claims and DAMM v2 migration submission remain disabled. Devnet lifecycle receipts are test-network evidence only. DAMM v2 permanent liquidity locking must not be claimed until the resulting position and escrow accounts, amounts and unlock conditions are independently decoded.</p>
         </section>
 
         <section className="editorial-section" id="chapter-08">

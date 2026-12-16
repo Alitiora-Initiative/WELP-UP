@@ -1,13 +1,13 @@
 # WELP UP — Technical Whitepaper
 
 **Product:** non-custodial Solana Meteora Dynamic Bonding Curve launchpad  
-**Current release:** Mainnet read-only launchpad, creator metadata preparation and staged WELP trading terminal
+**Current release:** Mainnet pool discovery, creator-owned DBC launch flow, partner PoolConfig administration and staged WELP trading terminal
 
 ## 1. Overview
 
 WELP UP is a focused interface for discovering and inspecting Meteora Dynamic Bonding Curve (DBC) pools. It exposes pool state, reserves, price data, parsed swap history, token authorities, accrued fee telemetry and wallet-owned token balances. Creator metadata can be prepared and published to public IPFS.
 
-The current Mainnet release does not mint tokens, create pools, buy, sell, claim fees or submit migration transactions. The `/trade` route is an interface preview; it lists verified WELP launches but does not fetch executable swap quotes or request wallet signatures.
+Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code after live cost quotes, exact-message simulation and explicit Wallet Standard approval. The partner-only `/admin` route separately initializes partner-owned Blitz/Titan PoolConfigs; it does not launch tokens. The first successful real-device Mainnet launch has not yet been independently recorded. The `/trade` route remains an interface preview: it does not fetch executable swap quotes or submit Mainnet trades. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
 
 ## 2. Protocol relationship
 
@@ -25,25 +25,25 @@ The current read model does not require an application database. Provider or acc
 
 The creator studio accepts a token name, ticker, description, logo and optional community links. The server validates metadata and issues a short-lived, size/MIME-restricted Pinata image upload URL. The browser sends the image directly to Pinata, and the server pins the final metadata JSON.
 
-This process prepares metadata only. A public IPFS URI does not create a token mint or DBC pool.
+This process prepares metadata only. A public IPFS URI does not create a token mint or DBC pool. The creator launch flow subsequently creates a creator-owned immutable PoolConfig and an atomic DBC pool-plus-first-buy transaction, each with its own live quote and wallet approval.
 
 ## 5. Fee and portfolio visibility
 
-The rewards page reads creator, partner and protocol quote-fee accumulators from DBC PoolState. These values are accrued telemetry, not proof that a claim can be submitted or withdrawn.
+The rewards page reads creator, partner and protocol quote-fee accumulators from DBC PoolState. Creator and partner shares accrue during DBC curve trading, independently of graduation. Mainnet fee-claim transactions are not enabled, so displayed balances are accrued telemetry, not proof that a claim can currently be submitted or withdrawn.
 
 The portfolio reads the connected wallet's SOL and SPL/Token-2022 balances and matches token mints against pools discovered under the active WELP PoolConfig. Migrated token USD values remain unavailable until a DAMM v2 price reader is independently verified.
 
-## 6. Future WELP trading terminal
+## 6. WELP trading terminal
 
 The trading terminal is intended for coins launched through WELP-UP, not for unrestricted token discovery. Its market universe is the set of pools verified against WELP's Meteora DBC PoolConfig allowlist. This avoids representing an arbitrary mint as a WELP launch.
 
 For a non-migrated pool, the expected execution venue is Meteora DBC. After graduation, DBC swap instructions are no longer the appropriate venue; WELP must use a separately reviewed DAMM v2 path or a valid third-party route such as Jupiter when one exists. An aggregator route is optional, not guaranteed. A coin must not be displayed as sellable merely because its mint appears in a historical launch record.
 
-The staged interface does not currently quote or submit transactions. A future release must show exact input/output assets, expected output, minimum output, price impact, slippage tolerance, network fee, protocol/venue fee, any WELP fee, token-account rent if needed, selected venue and quote expiry before wallet confirmation.
+The current interface does not quote or submit Mainnet swap transactions. Before swaps are enabled, a separate release must show exact input/output assets, expected output, minimum output, price impact, slippage tolerance, network fee, protocol/venue fee, any WELP fee, token-account rent if needed, selected venue and quote expiry before wallet confirmation.
 
 ## 7. Transaction safety
 
-Any future transaction path must use the intended active cluster and verified PoolConfig; build instructions for the deployed Meteora DBC/DAMM protocol; display exact transaction details and user-visible fees; simulate the exact serialized message before requesting a signature; require explicit wallet approval; confirm the signature and reread resulting accounts; and reconcile an uncertain transaction before retrying.
+The enabled creator launch path uses the intended active cluster and a verified creator-owned PoolConfig; builds Meteora DBC instructions; displays live rent, transaction fee, first-buy capital and WELP launch fee; simulates the exact message before requesting a signature; requires explicit wallet approval; confirms the signature and rereads resulting accounts; and treats uncertain submissions as requiring signature inspection before retry. Swaps, fee claims and migration remain separate disabled capabilities and must not be enabled merely because creator launch succeeds.
 
 Create-pool, first-buy, buy, sell, fee claims and migration are independent release capabilities. They must not be enabled together merely because one path passes.
 

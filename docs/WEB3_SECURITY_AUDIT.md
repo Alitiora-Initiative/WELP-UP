@@ -3,14 +3,14 @@
 **Review date:** 16 December 2026 (production follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Production commit verified:** `990cd49ed3d103293e64976941e0ff929c332e70`  
-**Hardening PR:** [#101 — Audit: lock Mainnet RPC proxy to PoolConfig creation](https://github.com/Alitiora-Initiative/WELP-UP/pull/101) (`audit/mainnet-rpc-hardening-20261215`). Always verify the current PR head and its latest CI run before merge.
+**Production commit verified:** `09764101e6a9d5c2a13cd5a8603c683319b2da77` (`dpl_5L8R6HX17ZUSXuyF78sQKn7PqskV`, READY)  
+**Previous hardening:** PR #105 was merged and reached Production. This follow-up audit is being prepared on `audit/web3-relay-and-launch-safety-20261216`; it is not yet merged or deployed.
 
 ## Executive result
 
-The source code has a dedicated Mainnet PoolConfig approval path for the exact WELP partner wallet. It is separate from token launch, pool creation, swaps, fee claims and migration. The wallet signs only after the app has checked the Mainnet genesis hash, checked for an existing matching config, simulated the transaction and displayed an exact rent/fee/balance quote.
+The production source has a strict Mainnet partner Admin relay for one Meteora `create_config2` instruction and a separate creator-owned launch path. Creator launches are enabled in code and include live cost quotes, simulation, explicit wallet approval and post-confirmation read-back. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
-**The public production deployment is now on `990cd49`, and the Mainnet RPC route exists. However, that deployed route still has a broader DBC-instruction validator than the strict allowlist added in PR #101. Do not initialize Blitz or Titan until PR #101 is merged, deployed, and the production POST smoke tests pass.**
+**PR #105 did reach Production, but the reported `-32001` error persisted at broadcast.** The previous change corrected the simulation signature gate; it did not resolve the later send-stage signature rejection. The follow-up audit removes a second custom Node Ed25519 verifier and uses the pinned Solana `Transaction.verifySignatures(true)` implementation for all required signers, with separate missing-signature diagnostics. This change is only on the audit branch until CI and review complete. A real-device Mainnet test is still required.
 
 This is an application and integration review, not a formal penetration test, independent smart-contract audit or guarantee of protocol behavior.
 
@@ -30,36 +30,56 @@ Production evidence was taken from Vercel's project/deployment metadata and the 
 
 ## Findings
 
-### Critical — The deployed RPC relay is not yet restricted to one config-creation instruction
+### Resolved in Production — The Admin RPC relay is restricted to one config-creation instruction
 
-The production alias currently points to deployment `dpl_8tXFCZfNkTseyeezhhNgFDVTtrur`, commit `990cd49ed3d103293e64976941e0ff929c332e70` (`READY`, Production). The `/api/status` endpoint returned HTTP 200 and reported `mainnet-beta`, `mainnetConfigInitializationEnabled: true`, and both Blitz/Titan configs as `not_configured` with empty addresses. A GET to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`, confirming the POST-only route exists. This supersedes the earlier 15 December observation of the older deployment returning 404.
-
-The currently deployed route still validates only that the transaction fee payer is the configured partner wallet and that at least one instruction targets the Meteora DBC program. That is broader than the stated PoolConfig-only purpose. PR #101 replaces this with the strict validator described below, but that code is not yet in the production deployment.
-
-**Required action:** do not approve either PoolConfig initializer yet. Merge the strict PR after CI checks pass, wait for the Hobby deployment window, deploy once, verify the exact production SHA and run same-origin POST smoke tests for `getGenesisHash`, the partner-filtered PoolConfig query, quote/simulation, and rejection of any non-`create_config2` transaction. Do not upgrade or bypass plan limits.
+The production alias currently points to deployment `dpl_5L8R6HX17ZUSXuyF78sQKn7PqskV`, commit `09764101e6a9d5c2a13cd5a8603c683319b2da77` (`READY`, Production). The Admin component source on that release has the corrected separation between partner PoolConfig initialization and creator token launches. The operator's screenshot still displayed the older footer, which is consistent with an already-open/cached browser bundle; hard-refreshing is needed to confirm the current UI text. The POST-only RPC route has not yet passed a live signed wallet transaction test.
 
 ### High — RPC transaction relay was broader than its purpose
 
 The source RPC proxy originally accepted any transaction with the configured partner wallet as fee payer and at least one instruction for the Meteora DBC program. That was broader than the route's stated purpose of relaying one PoolConfig creation.
 
-The hardening branch replaces that check with a dedicated policy that accepts only:
+The Production policy accepts only:
 - one fixed 1,000,000-unit compute-budget instruction;
 - one Meteora DBC `create_config2` instruction;
 - the exact partner wallet as fee payer, fee claimer, leftover receiver and payer;
 - the WSOL quote mint, System Program, DBC event-authority PDA and DBC program accounts;
 - exactly the partner and ephemeral PoolConfig account as transaction signers;
-- a valid temporary PoolConfig partial signature before simulation and complete valid signatures before broadcast;
+- the temporary PoolConfig signer and configured partner wallet as required signers; simulation validates the exact instruction shape, while broadcast requires both signatures to be present and valid;
 - preflight-enabled submission, base64 encoding and no more than three retries.
 
-Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. The validator also requires explicit `sendTransaction` options: `encoding: "base64"`, `skipPreflight: false`, and an integer `maxRetries` from 0 through 3. This avoids relying on Solana RPC defaults, which otherwise use base58 encoding and continue retrying until the transaction is finalized or its blockhash expires when `maxRetries` is omitted. The current browser sender supplies preflight-enabled submission with three retries. Dedicated regression tests cover omitted and unsafe send options. Check the latest PR #101 head and its latest CI/Snyk statuses before merge; prior green results do not apply automatically after a new commit. The strict validator remains on the PR branch and is not yet in Production.
+Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. The validator also requires explicit `sendTransaction` options: `encoding: "base64"`, `skipPreflight: false`, and an integer `maxRetries` from 0 through 3. This avoids relying on Solana RPC defaults, which otherwise use base58 encoding and continue retrying until the transaction is finalized or its blockhash expires when `maxRetries` is omitted. The current browser sender supplies preflight-enabled submission with three retries. Dedicated regression tests cover omitted and unsafe send options. PR #105 deployed this strict relay. The follow-up audit branch adds missing-signer diagnostics and replaces the duplicate Node crypto check with web3.js canonical signature verification; that follow-up is not yet in Production.
 
 ### Medium — Secret-scanning action uses a moving reference\n\nThe CI workflow invokes `trufflesecurity/trufflehog@main`. A moving branch can change without a repository commit, which weakens reproducibility of the security pipeline. Pin this action to a reviewed immutable commit SHA and keep its version updates explicit.\n\n### Medium — Per-instance request rate limiting is not a global quota
 
 The RPC route uses an in-memory per-instance counter keyed from the request IP headers. On a serverless platform, separate instances do not share that state. Treat it as an abuse guard, not a durable global limit. Keep the strict RPC and transaction allowlists as the primary safety boundary; add Vercel Firewall/WAF rate limits or a durable shared limiter if observed traffic justifies it.
 
-### Medium — Production POST smoke tests remain outstanding
+### High — Broadcast signature rejection remains unresolved in Production
 
-Production `/api/status` now verifies the deployed release SHA and Mainnet cluster. A GET request to the RPC path returns 405, as expected for a POST-only JSON-RPC handler, and its matched-path header confirms the route exists. This GET does not prove that the same-origin JSON-RPC path accepts only the intended calls or rejects malicious transactions. The strict validator has been tested in CI, but the corresponding POST smoke tests must be run against the deployed hardened build before any wallet approval.
+The user reports that the partner Admin flow still returns `-32001: The temporary PoolConfig signature is missing or invalid` after PR #105 reached Production. The error is generated by the send-stage signature policy, not the simulation gate changed by PR #105. The follow-up audit branch removes the duplicate custom Ed25519 check and reports missing PoolConfig signature, missing partner signature and invalid required signatures separately. CI must prove the exact signed-transaction cases. After merge and one controlled Production deployment, the user must retry the flow; a READY deployment alone does not prove that Trust Wallet preserved the ephemeral PoolConfig signature.
+
+
+### Critical — Admin wallet approval passed a Kit UI account wrapper to Wallet Standard
+
+The live Admin showed the correct Trust address and could prepare/simulate/price the transaction, but the wallet did not open and the UI reported `invalid account`. The cause is in the client-side wallet adapter: WELP resolved account-scoped Wallet Standard feature methods from the Kit UI account, then passed that UI wrapper as the `account` argument to `signTransaction` / `signAndSendTransaction`. Wallet Standard providers validate the account object against their own registered account objects and can reject a wrapper even when its address is correct. The Solana Kit wallet documentation explicitly requires converting the UI account with `getWalletAccountForUiWalletAccount` before invoking Wallet Standard methods.
+
+The follow-up branch now resolves and stores the original Wallet Standard account, checks that its address matches the connected UI account, and passes that exact original object to both signing methods. Regression tests assert that the object passed to the provider is the original account, not the UI wrapper, and that signing fails closed when the mapping is missing. The Admin submission path also invokes the wallet method before any awaited block-height RPC call, preserving the user's click activation so mobile/injected wallets can open their approval UI. This correction is not in Production until the latest PR #106 head passes CI, is merged and receives the single approved Production release.
+
+### High — Public metadata pinning endpoint had no abuse controls
+
+The creator metadata endpoint can issue short-lived Pinata upload URLs and pin metadata JSON using the server-only PINATA_JWT. Before this audit branch, it had no per-IP request limit, same-origin check or declared request-body cap. This created an avoidable risk of third parties consuming the project's Pinata quota. The audit branch adds same-origin enforcement, a request-size cap and a bounded per-instance request limiter (20 requests per ten minutes). This limiter is not globally coordinated across Vercel instances; Vercel Firewall/WAF limits remain the stronger production control.
+
+
+### Medium — Creator launch transactions use the public browser RPC, not the server Helius credential
+
+The Admin initializer uses the same-origin server RPC relay, which can use the existing server-side Helius credential. The creator launch helpers instead construct a browser `Connection` from `getPublicRpcUrl(ACTIVE_CLUSTER)`, so creator config/pool quotes, simulations and broadcasts currently use the official public Mainnet RPC. The `/api/status` Helius check therefore describes server-side capacity, not the browser launch transaction path. The audit branch clarifies this in status output and documentation. For the first controlled launch, make one deliberate attempt only after checking the public RPC and wallet; do not retry repeated quote/simulation calls if it is throttled. A dedicated creator transaction relay would require a separate narrow instruction allowlist and security review before implementation.
+
+### Medium — Production deployment workflow could consume quota on every main push
+
+The production secret-sync workflow previously ran on push to main as well as manual dispatch and then invoked vercel deploy --prod. That could consume the Hobby daily deployment allowance after ordinary merges. The audit branch makes the workflow manual-only and adds release checks that distinguish creator launch code enablement from end-to-end verification and from disabled trading/claim/migration capabilities.
+
+### Medium — Status and whitepaper contradicted the enabled creator launch path
+
+Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The audit branch updates /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled. The previously recorded status payload also reported a releaseSha that differed from Vercel's deployment metadata commit; the audit branch now prefers VERCEL_GIT_COMMIT_SHA over the public build-variable fallback.
 
 ## Configuration review
 

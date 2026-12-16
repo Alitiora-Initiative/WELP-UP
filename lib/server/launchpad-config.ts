@@ -72,7 +72,7 @@ export type LaunchpadConfigSnapshot =
     };
 
 const transactionBlockers = [
-  'Mainnet launch, swap and fee-claim transactions remain disabled. The passed Blitz/Titan operator-run Devnet receipts are test-network evidence only and do not authorize Mainnet activation.',
+  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet swaps and DBC fee claims remain disabled. A successful real-device Mainnet launch has not yet been recorded.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
 ];
 

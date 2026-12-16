@@ -93,10 +93,10 @@ test('simulation does not depend on signatures that are checked before broadcast
     skipPreflight: false,
     preflightCommitment: 'confirmed',
     maxRetries: 3,
-  }]) ?? '', /signed PoolConfig transaction failed local signature verification/);
+  }]) ?? '', /One or more required PoolConfig transaction signatures are invalid/);
 });
 
-test('broadcast rejects a missing or corrupted temporary PoolConfig signature', () => {
+test('broadcast rejects missing and corrupted required signatures', () => {
   const missing = makeTransaction({ signedByPartner: true });
   const missingEntry = missing.signatures.find(
     (entry) => entry.publicKey.equals(CONFIG.publicKey),
@@ -109,7 +109,7 @@ test('broadcast rejects a missing or corrupted temporary PoolConfig signature', 
     skipPreflight: false,
     preflightCommitment: 'confirmed',
     maxRetries: 3,
-  }]) ?? '', /temporary PoolConfig signature is missing or invalid/);
+  }]) ?? '', /temporary PoolConfig signature is missing/);
 
   const corrupted = makeTransaction({ signedByPartner: true });
   const corruptedEntry = corrupted.signatures.find(
@@ -123,7 +123,15 @@ test('broadcast rejects a missing or corrupted temporary PoolConfig signature', 
     skipPreflight: false,
     preflightCommitment: 'confirmed',
     maxRetries: 3,
-  }]) ?? '', /temporary PoolConfig signature is missing or invalid/);
+  }]) ?? '', /One or more required PoolConfig transaction signatures are invalid/);
+
+  const missingPartner = makeTransaction();
+  assert.match(validate('sendTransaction', [encode(missingPartner), {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  }]) ?? '', /configured partner wallet signature is missing/);
 });
 
 test('transaction relay rejects DBC swaps, claims, migrations and unrelated instructions', () => {

@@ -5,7 +5,9 @@
 **Release branch:** audit/mainnet-rpc-hardening-20261215  
 **Existing review PR:** #101 — Audit: lock Mainnet RPC proxy to PoolConfig creation  
 **Production domain:** https://welpup.fun  
-**Deployment policy:** GitHub bundle and review first; no Git-triggered Vercel Preview or Production deployments.
+**Deployment policy:** GitHub bundle and review first; no Git-triggered Vercel Preview or Production deployments. Production deployments require manual dispatch and explicit Vercel quota approval.
+
+> **Follow-up status (16 December 2026):** This report's original assessment below is an earlier audit baseline. PR #105 subsequently reached Production and enabled creator-owned Mainnet PoolConfig setup plus atomic DBC pool-and-first-buy launches in code. Mainnet swaps, DBC claims and DAMM v2 migration remain disabled. The Admin broadcast signature error is still unresolved in Production; follow-up PR #106 contains the signature-verifier, status, metadata-abuse and manual-deployment fixes. Use `docs/WEB3_SECURITY_AUDIT.md` for the latest verified status.
 
 ## How to read this report
 
@@ -23,9 +25,9 @@ WELP already has a meaningful foundation. It is built around Meteora Dynamic Bon
 
 That foundation should be preserved. Replacing it with a generic swap widget would throw away some of the most valuable work: the ability to validate which pools actually belong to WELP, interpret the DBC state, show the anti-sniper period, calculate migration progress and distinguish an active curve from a graduated pool.
 
-The main missing public product capability is an honest, fully reviewed Mainnet transaction path for launch and trade. The application is currently pinned to Solana Mainnet for its read model and partner administration, but the live Blitz and Titan PoolConfig constants are empty. The public pool feed returns a not-configured state and no verified Mainnet launches. Mainnet token creation, trading-pool creation, swaps, DBC fee claims and DAMM v2 migration submission remain disabled. The new trading page therefore has to be treated as a staged interface, not a functioning exchange.
+The creator-owned Mainnet launch path is now enabled in code: it prepares immutable creator PoolConfigs and an atomic DBC pool-plus-first-buy transaction with separate live quotes and wallet approvals. This has not yet passed a successful real-device Mainnet end-to-end launch, and both shared Blitz/Titan partner PoolConfig constants remain empty until separately initialized and verified. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. The trading page is still a staged interface, not a functioning exchange.
 
-There is also a release-security gate before either shared Mainnet PoolConfig should be initialized. Production still serves commit 990cd49, where the Mainnet admin RPC relay is broader than the PoolConfig-only purpose. PR #101 adds a strict validator for one fixed compute-budget instruction followed by one DBC create_config2 instruction, exact account identities and signers, valid signatures and explicit safe submission options. The latest PR head must be deployed and tested on Production before the partner wallet should approve either configuration transaction. A successful local test or Preview build is not proof that the live Production alias contains the fix.
+PR #105 subsequently deployed the strict Admin RPC validator, but the operator still observed a send-stage temporary PoolConfig signature rejection. Follow-up PR #106 addresses the second signature-verification layer and adds precise diagnostics. Do not initialize shared Mainnet configs until that follow-up is merged, deployed once under the manual quota-controlled workflow, and the real-device wallet transaction succeeds. A successful local test or READY deployment is not proof that the wallet transaction works.
 
 The new /trade route is designed to consume only the existing WELP pool directory. It can list active and graduated WELP pools when those are actually returned by the verified API. It provides search, Buy/Sell direction selection, an amount field, wallet state and venue status. It does not submit transactions, request a swap quote, or simulate a trade. The order panel remains explicitly disabled on Mainnet.
 

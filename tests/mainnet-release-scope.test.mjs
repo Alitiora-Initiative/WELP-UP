@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Mainnet creator launches are explicitly separated from disabled trading and claims', () => {
+  const config = read('src/config/launchpad.ts');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const status = read('app/api/status/route.ts');
+  const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
+  const systemStatus = read('components/LaunchpadSystemStatus.tsx');
+  const whitepaper = read('app/whitepaper/page.tsx');
+
+  assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
+  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
+  assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(transactions, /confirmation could not be established/);
+  assert.match(transactions, /Do not retry yet; inspect this signature first/);
+  assert.match(transactions, /Creator PoolConfig transaction was confirmed with signature/);
+  assert.match(transactions, /Creator pool transaction was confirmed with signature/);
+  assert.match(status, /creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.ok(status.indexOf('process.env.VERCEL_GIT_COMMIT_SHA') < status.indexOf('process.env.NEXT_PUBLIC_WELP_RELEASE_SHA'), 'the deployment-scoped commit SHA must take precedence over a potentially stale public build variable');
+  assert.match(status, /creatorLaunchesEndToEndVerified: false/);
+  assert.match(status, /tradingEnabled: false/);
+  assert.match(status, /Creator launches \+ partner config/);
+  assert.match(status, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(status, /Creator browser launch transactions currently use the official public Solana Mainnet RPC/);
+  assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
+  assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
+  assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
+  assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
+  assert.match(systemStatus, /Creator launch code enabled · live verification pending/);
+  assert.match(systemStatus, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(whitepaper, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
+  assert.match(whitepaper, /successful real-device Mainnet launch has not yet been recorded/);
+});
+
+test('security scanner remains pinned to an immutable action commit', () => {
+  const workflow = read('.github/workflows/ci.yml');
+  assert.match(workflow, /trufflesecurity\/trufflehog@[0-9a-f]{40}/);
+  assert.doesNotMatch(workflow, /trufflesecurity\/trufflehog@main/);
+});
+
+test('Production deployment is manual-only to protect the Vercel daily allowance', () => {
+  const workflow = read('.github/workflows/sync-vercel-production-secrets.yml');
+  const trigger = workflow.match(/^on:\n([\s\S]*?)^jobs:/m)?.[1] ?? '';
+  assert.match(trigger, /workflow_dispatch:/);
+  assert.match(workflow, /confirm_production_deploy/);
+  assert.match(workflow, /CONFIRM_PRODUCTION_DEPLOY/);
+  assert.doesNotMatch(trigger, /push:/);
+  assert.match(workflow, /creatorLaunchesEnabled !== true/);
+  assert.match(workflow, /creatorLaunchesEndToEndVerified !== false/);
+  assert.match(workflow, /tradingEnabled !== false/);
+  assert.match(workflow, /Creator launches \+ partner config/);
+});
+
+test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
+  const integration = read('docs/METEORA_DBC_INTEGRATION.md');
+  const terminal = read('docs/MAINNET_CONFIG_TERMINAL.md');
+  const readiness = read('docs/PRODUCTION_READINESS.md');
+  const founder = read('docs/FOUNDING_CREATOR_PROGRAM.md');
+  const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
+  assert.match(integration, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path/);
+  assert.match(integration, /has not yet passed a successful real-device Mainnet end-to-end test/);
+  assert.match(terminal, /enabled for Mainnet signing and broadcast in source/);
+  assert.match(terminal, /has not yet passed a successful real-device Mainnet launch test/);
+  assert.match(readiness, /daily Production deployment allowance/);
+  assert.match(readiness, /manual-only/);
+  assert.match(founder, /ending-fee cap is 1%–5%/);
+  assert.doesNotMatch(founder, /1%–15%/);
+  assert.match(productAudit, /follow-up status \(16 December 2026\)/i);
+  assert.match(productAudit, /PR #105 subsequently reached Production/);
+});

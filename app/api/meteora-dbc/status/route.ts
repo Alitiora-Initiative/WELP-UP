@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,7 +49,12 @@ export async function GET() {
     updatedAt: new Date().toISOString(),
     tiers,
     ...primaryBlitz,
-    launchTransactionsEnabled: false,
+    launchTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
+    creatorLaunchesEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_CREATOR_LAUNCHES_ENABLED,
+    creatorLaunchesEndToEndVerified: false,
+    tradingTransactionsEnabled: false,
+    feeClaimsEnabled: false,
+    dammV2MigrationEnabled: false,
   }, {
     status: snapshots.some((snapshot) => snapshot.ok) || snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
     headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },
