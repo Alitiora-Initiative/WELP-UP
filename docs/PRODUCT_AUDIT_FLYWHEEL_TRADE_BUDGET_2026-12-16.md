@@ -79,7 +79,7 @@ The repository also keeps legacy features from the previous product out of the c
 
 ## 3. Live website audit and current limitations
 
-The production homepage and the public routes checked responded successfully. The coins page rendered a genuine zero-pool state rather than demo assets. The launch page rendered its creator configuration and metadata form, but the product disclosure correctly described it as metadata preparation and not a completed Mainnet mint or DBC pool. The portfolio page showed the unconnected-wallet state. The system-status page rendered its status interface. The health endpoint returned an OK state. The pool feed and Meteora DBC status endpoints returned a not-configured state for both Mainnet tiers.
+At the original audit snapshot (before the first partner PoolConfig transaction), the production homepage and public routes responded successfully, and the pool feed and DBC status endpoints returned a not-configured state for both Mainnet tiers. That is historical baseline evidence, not the present state: Blitz has since been finalized and dynamically verified on Mainnet; Titan is still pending.
 
 The critical interpretation is that the site is not currently a live Mainnet marketplace. It is a Mainnet read-only launchpad shell plus a limited partner administration path. The presence of a Buy and Sell panel on token pages does not mean that buys or sells can happen. Those controls were disabled in the source, and the existing transaction helper rejects Mainnet swap execution.
 
@@ -379,7 +379,7 @@ The project test suite must include the new trade terminal contract tests and en
 ## 19. Recommended immediate priorities
 
 1. Keep PR #101 open and mergeable while it carries the strict Mainnet RPC validator and bundle-first deployment policy.
-2. Keep both Mainnet PoolConfig addresses empty until the strict RPC allowlist is deployed and production POST checks pass.
+2. Keep the two fixed Mainnet config environment constants empty by design and discover verified partner accounts dynamically. Blitz is already verified; Titan must remain pending until a matching account is found or its separate approved initialization succeeds.
 3. Keep the new trade interface visible but disabled until there is at least one verified Mainnet launch and a tested transaction adapter.
 4. Finish DAMM v2 migration and swap proof before claiming graduated coins can be traded.
 5. Add the quote-only stage before wallet signing.
