@@ -498,7 +498,14 @@ export function MainnetConfigApproval() {
               <div><span>PoolConfig rent-exempt deposit</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.poolConfigRentSol} SOL</strong></div>
               <div><span>Solana network fee</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.networkFeeSol} SOL</strong></div>
               <div className="wl-mainnet-expense-total"><span>Total actually paid</span><strong>{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.expenses.totalSol} SOL · {MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.approximateUsdAtConfirmation}</strong></div>
-              <p>Explorer price reference at confirmation: {'
+              <p>Explorer price reference at confirmation: {'$'}{MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.explorerSolUsdAtConfirmation} per SOL. The separate 0.01 SOL creator pool-creation fee was not charged for this PoolConfig initialization; it applies only when a creator creates a new token pool.</p>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      {!session ? (
+        <div className="wl-mainnet-connect">
           <p>Connect the wallet that owns the WELP partner fee-claimer address. WELP will never ask for your recovery phrase or private key.</p>
           {wallets.length ? wallets.map((wallet) => (
             <button key={wallet.name} type="button" onClick={() => connectWallet(wallet)} disabled={connectionPending || connectIsRunning}>
