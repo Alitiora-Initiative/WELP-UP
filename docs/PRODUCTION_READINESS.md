@@ -1,17 +1,26 @@
 # WELP UP Production Readiness
 
-**Audit date:** 15 December 2026
+**Audit date:** 16 December 2026
 
 ## Current release state
 
-The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The release exposes Mainnet read-only telemetry and a partner-wallet-only initializer for the immutable Blitz and Titan Meteora DBC PoolConfig accounts.
+The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The current Production alias `welpup.fun` is served by deployment `dpl_8tXFCZfNkTseyeezhhNgFDVTtrur`, commit `990cd49ed3d103293e64976941e0ff929c332e70` (`READY`).
 
-The initializer is not a token launcher. Mainnet token creation, trading-pool creation, swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled.
+The live `/api/status` endpoint returned HTTP 200 on 16 December 2026 and reported:
+- `cluster: mainnet-beta`, `mainnetEnabled: false`, and `mainnetConfigInitializationEnabled: true`;
+- `releaseSha: 990cd49ed3d103293e64976941e0ff929c332e70`;
+- Blitz and Titan both `not_configured`, with empty addresses and `verifiedConfigCount: 0`;
+- Production Helius and Pinata credentials detected server-side;
+- Mainnet token launches, trading-pool creation, swaps and fee claims disabled;
+- DAMM v2 migration and LP lock not submitted or verified.
 
-**Production deployment blocker observed during this audit:** GitHub `main` was at commit `c24fbeeaf08042a75913ee53c9ed603b3515919d`, while the Vercel Production deployment aliased to `welpup.fun` was still at `a8d448928c213abc4d0b04f1c2ac12dc66fc1da3`. The newer commit contains `POST /api/mainnet-config/rpc`; the live production probe supplied for this audit returned a 404 HTML page for that path. The deploy workflow could not promote the new commit because the Vercel Hobby daily deployment quota had been reached. Do not prepare or approve a Mainnet PoolConfig transaction on the old production build.
+A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. The deployed `990cd49` route still has a broader DBC-instruction validator and does not yet contain the strict `create_config2)-only policy from PR #101.
 
-The release is ready for a controlled deployment only after the deployed SHA matches the reviewed main commit and the same-origin RPC route passes the production smoke checks below.
+**Do not initialize Blitz or Titan from the current Production build.** PR #101 contains the strict relay validator and regression tests. The candidate preview at the latest PR head does not contain Production-only Helius or Pinata credentials, so it must not be promoted as a substitute for a Production build. Merge and deploy the reviewed PR, then verify the Production release SHA, server-side secrets, and same-origin POST smoke tests before any wallet approval.
 
+The Vercel Hobby deployment limit previously returned `api-deployments-free-per-day` on 15 December 2026 at 14:32:28 UTC. That message indicated a 24-hour retry window; the approximate point 24 hours later is 16 December 2026 at 17:32:28 EAT. Vercel does not expose an exact live quota-reset timestamp. Do not trigger repeated deploy attempts.
+
+The release is ready for a controlled Production deployment only after the latest PR head has green CI, the deployment quota permits one build, the deployed SHA matches the reviewed source, and the same-origin RPC route passes the POST smoke checks below.
 ## Required environment
 
 | Variable | Use | Exposure |
