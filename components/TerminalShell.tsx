@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import type { ReactNode } from 'react';
 import {
   Activity,
@@ -21,7 +22,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { WalletConnectionControl } from '@/components/WalletConnectionControl';
-import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { mainnetClient } from '@/components/Providers';
+import { ACTIVE_CLUSTER, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 type NavItem = { label: string; href: string; description: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
@@ -34,7 +36,7 @@ const navGroups: NavGroup[] = [
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
       { label: 'Trade', href: '/trade', description: 'Buy and sell verified WELP launches when Mainnet trading is released', icon: ArrowLeftRight },
       { label: 'Pool stages', href: '/pool-stages', description: 'Explore new, graduating and migrated pools', icon: Activity },
-      { label: 'Prepare metadata', href: '/launch', description: 'Create token identity and publish IPFS metadata', icon: Coins },
+      { label: 'Launch a token', href: '/launch', description: 'Configure Blitz or Titan, publish metadata and launch a Meteora DBC coin', icon: Coins },
       { label: 'Creator fees', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
       { label: 'Portfolio', href: '/portfolio', description: 'View your wallet and DBC holdings', icon: Wallet },
     ],
@@ -63,17 +65,35 @@ function subscribeToRouteChanges(onChange: () => void) {
 
 export function TerminalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const connected = useConnectedWallet(mainnetClient);
+  const isPartnerAdmin = connected?.account.address === PARTNER_FEE_CLAIMER;
+  const visibleNavGroups: NavGroup[] = isPartnerAdmin
+    ? [
+        ...navGroups,
+        {
+          label: 'OPERATOR',
+          items: [
+            {
+              label: 'Partner administration',
+              href: '/admin',
+              description: 'Initialize and verify WELP Mainnet PoolConfigs',
+              icon: ShieldCheck,
+            },
+          ],
+        },
+      ]
+    : navGroups;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({});
-  const activeGroup = navGroups.find((group) =>
+  const activeGroup = visibleNavGroups.find((group) =>
     group.items.some((item) => isActivePath(pathname, item.href)),
   )?.label;
   const pageTitle = useSyncExternalStore(
     subscribeToRouteChanges,
     () => {
-      const page = navGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
+      const page = visibleNavGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
       return page?.label ?? (pathname === '/liquidity'
         ? 'Liquidity and locks'
         : pathname === '/devnet-evidence'
@@ -129,7 +149,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="command-nav" aria-label="Application navigation">
-          {navGroups.map((group, groupIndex) => {
+          {visibleNavGroups.map((group, groupIndex) => {
             const expanded = group.label === 'WORKSPACE' || (groupExpansion[group.label] ?? group.label === activeGroup);
             const groupActive = group.items.some((item) => isActivePath(pathname, item.href));
             return (

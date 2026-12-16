@@ -345,13 +345,16 @@ export function LaunchpadCreateCoin() {
   return (
     <main className="wl-studio-page">
       <div className="wl-studio-head">
-        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Prepare your <span>coin identity.</span></h1><p>Add your token name, ticker, logo and optional community links, then publish the metadata to public IPFS. This step prepares metadata only; it does not create a DBC pool.</p></div>
-        <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
+        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Launch your <span>next coin.</span></h1><p>Choose Blitz or Titan, set your anti-sniper schedule, add your token identity and publish the metadata to public IPFS. WELP shows the live cost of each on-chain step before your wallet is asked to approve it.</p></div>
+        <div className="wl-studio-head-actions">
+          <Link href="#launch-configuration" className="wl-launch-token-cta">Launch a token <ArrowUpRight size={16} /></Link>
+          <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
+        </div>
       </div>
 
       <div className="wl-studio-grid">
         <form className="wl-studio-form" onSubmit={pinMetadata}>
-          <section className="wl-studio-panel">
+          <section className="wl-studio-panel" id="launch-configuration">
             <div className="wl-studio-panel-head"><div><span>01 / LAUNCH CONFIGURATION</span><h2>Choose your launch config</h2></div><LockKeyhole size={18} /></div>
             <div className="wl-studio-fields">
               <div className="wl-tier-picker" role="group" aria-label="Choose immutable launch configuration">
@@ -426,7 +429,7 @@ export function LaunchpadCreateCoin() {
             {uploading ? (uploadStage || 'Uploading…') : 'Pin image and metadata'} <UploadCloud size={15} />
           </button>
           {pinned ? (
-            <section className="wl-studio-panel wl-studio-launch-panel">
+            <section className="wl-studio-panel wl-studio-launch-panel" id="wl-launch-review">
               <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET PREVIEW'}</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>
               <section className="wl-launch-review" aria-labelledby="wl-launch-review-title">
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
@@ -520,7 +523,7 @@ export function LaunchpadCreateCoin() {
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : '2. Launch coin + initial buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
+                      {launching ? (launchStage || 'Waiting for wallet…') : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
                     </button>
                   ) : null}
                 </>

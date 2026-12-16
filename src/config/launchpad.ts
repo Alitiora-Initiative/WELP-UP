@@ -17,10 +17,10 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
-// Mainnet creator transactions stay disabled until the supported mobile-wallet
-// signing path has passed an operator-run real-device approval and confirmation test.
-// This is a release gate, not a secret or a substitute for wallet approval.
-export const MAINNET_CREATOR_LAUNCHES_ENABLED = false;
+// Mainnet creator launches are enabled. Each creator-owned PoolConfig and
+// atomic createPoolWithFirstBuy transaction is still simulated, quoted, checked
+// against the active Mainnet wallet, and explicitly approved by that wallet.
+export const MAINNET_CREATOR_LAUNCHES_ENABLED = true;
 
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {

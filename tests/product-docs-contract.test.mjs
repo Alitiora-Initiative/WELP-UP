@@ -17,12 +17,13 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
-  assert.match(readme, /live wallet and RPC are pinned to Solana Mainnet/i);
-  assert.match(readme, /Token creation, trading-pool creation, swaps, and fee claims remain disabled/i);
+  assert.match(readme, /WELP is pinned to Solana Mainnet/i);
+  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy/i);
+  assert.match(readme, /Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /historical Devnet DBC buy\/sell and fee-claim receipts as test evidence/);
-  assert.match(limits, /Mainnet token creation, trading-pool creation, swaps or creator\/partner fee claims/);
+  assert.match(limits, /Mainnet DBC swaps, creator\/partner trading-fee claims and DAMM v2 migration/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
   assert.match(releaseGates, /Completed revised Devnet lifecycle/);
@@ -36,7 +37,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(productAudit, /45\.612775739 SOL/);
   assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(launchTiers, /live application is Mainnet-only for wallet connection and shared PoolConfig initialization/i);
+  assert.match(launchTiers, /creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled/i);
   assert.match(launchTiers, /Mainnet PoolConfigs are initialized and decoded/);
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
@@ -87,7 +88,8 @@ test('partner Mainnet configuration controls have a dedicated noindex route', ()
   assert.match(admin, /index: false/);
   assert.match(rewards, /walletAddress === PARTNER_FEE_CLAIMER/);
   assert.doesNotMatch(rewards, /<MainnetConfigApproval/);
-  assert.doesNotMatch(shell, /href: '\/admin'/);
+  assert.match(shell, /connected\?\.account\.address === PARTNER_FEE_CLAIMER/);
+  assert.match(shell, /const visibleNavGroups: NavGroup\[\] = isPartnerAdmin/);
 });
 
 test('legacy product routes and backends are removed and redirected', () => {
@@ -149,7 +151,7 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('Mainnet creator launch prepares exact live quotes and remains gated pending device signing', () => {
+test('Mainnet creator launch is enabled with exact live quotes and explicit wallet approvals', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -171,8 +173,10 @@ test('Mainnet creator launch prepares exact live quotes and remains gated pendin
   assert.match(quotes, /postBalances/);
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(creator, /Launch a token/);
+  assert.match(creator, /Launch token \+ first buy/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
-  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = false/);
+  assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(token, /Mainnet token trading is disabled/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);

@@ -59,6 +59,7 @@ jobs:
       - run: npm run test:sol-usd
       - run: npm run test:meteora-wallet
       - run: npm run test:homepage-contract
+      - run: node --test tests/terminal-admin-visibility-contract.test.mjs
       - run: npm run test:product-contract
       - run: npm run test:trade-terminal
       - run: npm run test:vercel-deploy-gate

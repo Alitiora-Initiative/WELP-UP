@@ -1,6 +1,6 @@
 # WELP-UP launch tiers: Blitz and Titan
 
-**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. The live application is Mainnet-only for wallet connection and shared PoolConfig initialization. Token/pool launches, swaps, and fee claims remain disabled.
+**Specification:** original product FDV targets preserved. SDK-derived thresholds are acceptance values, not manually selected FDVs. The live application is Mainnet-only. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled with live quotes and explicit wallet approvals; swaps, fee claims and DAMM v2 migration remain disabled.
 **Network:** `ACTIVE_CLUSTER` is `mainnet-beta`. Historical Devnet certification accounts and receipts are archive/test evidence only; they are not selected by the live app. Both Mainnet PoolConfig constants remain empty until their separate approved initialization transactions confirm.
 
 ## 1. Original FDV targets and Meteora SDK results
@@ -26,7 +26,7 @@ The creator asked for decimal values 1 through 9. Current Meteora DBC program/SD
 
 Token supply and decimals are encoded into the immutable PoolConfig. Each distinct supply/decimal combination therefore requires a separate immutable PoolConfig; a config must not be reused for another token selection. A config built for one supply/decimal selection cannot be reused for another. The transaction must query `getMinimumBalanceForRentExemption` for the exact account size and include that cost before wallet approval.
 
-Historical Devnet certification built and verified the standard Blitz and Titan immutable PoolConfigs and their test pools through explicit Devnet wallet approvals. The current production browser is pinned to Mainnet and does not expose creator-specific config creation or DBC pool creation. Only the separate shared Blitz/Titan PoolConfig initializer on /rewards is enabled; each tier requires its own live quote, simulation, explicit partner-wallet approval and on-chain read-back. Custom Blitz supply/decimal config provisioning remains disabled in this release.
+Historical Devnet certification built and verified the standard Blitz and Titan immutable PoolConfigs and their test pools through explicit Devnet wallet approvals. The Mainnet creator browser now supports creator-specific config discovery/reuse and creation, plus atomic DBC pool creation with the first buy. Each creator transaction requires a live cost quote, simulation and explicit connected-wallet approval. The separate `/admin` workflow initializes the shared partner-owned Blitz/Titan profiles; this is distinct from each creator's immutable config.
 
 ## 2.1 Partner-owned and creator-owned PoolConfigs are different
 
@@ -36,9 +36,9 @@ The creator launch builder uses the connected creator as payer and leftover rece
 
 A creator-owned config may be reused for another pool only if the same creator address owns it and every immutable field matches exactly, including tier, supply, decimals, anti-sniper duration, decay method, SDK-derived ending schedule and the other DBC parameters. A new creator address or different immutable profile requires a different config account. The creator, not WELP's partner wallet, pays the creator-specific config rent and the config transaction network fee.
 
-The creator also pays the new pool's mint/vault/token-account rent, the 0.01 SOL WELP fee per pool creation, initial-buy capital and transaction network fees. The creator flow now simulates the exact config and atomic pool-plus-first-buy messages, enumerates every newly funded account, retrieves current rent minima, quotes the exact message fee and reconciles the payer's simulated debit before showing an approval screen. Existing creator-owned configs are reused only after a full on-chain immutable-profile match. Mainnet signing remains gated pending real-device wallet approval and confirmation tests.
+The creator also pays the new pool's mint/vault/token-account rent, the 0.01 SOL WELP fee per pool creation, initial-buy capital and transaction network fees. The creator flow now simulates the exact config and atomic pool-plus-first-buy messages, enumerates every newly funded account, retrieves current rent minima, quotes the exact message fee and reconciles the payer's simulated debit before showing an approval screen. Existing creator-owned configs are reused only after a full on-chain immutable-profile match. Mainnet creator signing is enabled for compatible Solana wallets. Each signing request checks the active Mainnet account and wallet capability, simulates the exact transaction, displays its live costs, verifies the signed message and reads the created account back. Trust Wallet mobile compatibility must be verified on a real device before being advertised as tested.
 
-Before Mainnet creator launch is enabled, verify that the public pool directory discovers and validates creator-specific PoolConfig addresses safely. Do not simply accept every Meteora PoolConfig or every DBC pool. The listing system must verify WELP's required fee claimer, quote mint, fee schedule, migration settings, profile fields and creator ownership. An on-chain-valid pool that is not recognised by the WELP verified directory must not be advertised as a live WELP-listed coin.
+For public discovery, verify that the pool directory discovers and validates creator-specific PoolConfig addresses safely. Do not simply accept every Meteora PoolConfig or every DBC pool. The listing system must verify WELP's required fee claimer, quote mint, fee schedule, migration settings, profile fields and creator ownership. An on-chain-valid pool that is not recognised by the WELP verified directory must not be advertised as a live WELP-listed coin.
 
 ## 3. Curve migration supply is not LP ownership
 
@@ -81,17 +81,17 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 
 ## 7. Mainnet release gates
 
-Mainnet token and trading actions remain disabled until:
+Creator token launches are enabled. The remaining Mainnet release checks are:
 
-1. The successful funded Blitz and Titan Devnet lifecycle records remain present on `/devnet-evidence` as `DEVNET · TEST ONLY` evidence, separate from the live `/coins` directory.
-2. Both tiers' exact SDK builder checks, on-chain PoolConfig verification and funded token/pool trading, claims and API lifecycle receipts must remain valid.
-3. Blitz minimum, middle and maximum supply choices pass on-chain for each supported decimal selection, each using a matching immutable PoolConfig.
-4. Mainnet PoolConfigs are initialized and decoded; SDK values, fees, quote thresholds, prices, curve points, raw supplies and decimals all agree.
-5. DAMM v2 migration is exercised on Devnet and actual position NFTs/escrows, fee ownership and permanent-lock state are inspected.
-6. Browser wallet transactions are simulated, signed and receipt-verified before enabling public launch/trade/claim controls.
-7. Security, dependency, deployment and device/browser checks pass, followed by separate operator approval.
+1. Keep the passed revised Blitz and Titan Devnet lifecycle evidence on `/devnet-evidence` as `DEVNET · TEST ONLY`; do not rerun those completed tests as a Mainnet blocker.
+2. The shared partner-owned Mainnet PoolConfigs are initialized and decoded separately by the exact partner wallet when those shared tier profiles are used; this is separate from each creator's own config.
+3. Each creator launch must verify or create an exact creator-owned PoolConfig, quote and approve the config transaction, then quote and approve one atomic pool-plus-first-buy transaction.
+4. Verify creator-owned config discovery, `/api/pools`, token detail and portfolio directory ownership using real Mainnet accounts before describing public listing as verified.
+5. Keep DBC swaps, creator/partner fee claims and DAMM v2 migration disabled until their independent venue, authority and position-verification gates pass.
+6. Verify Trust Wallet and at least one other mobile wallet on real devices before claiming broad mobile-wallet compatibility.
+7. Continue security, dependency, deployment and responsive browser checks for each release.
 
-The production app is pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`. Keep `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''` until each separate PoolConfig initialization is approved and independently verified. No token/pool launch, swap, claim or custom Rust program deployment is enabled in this release.
+The production app is pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`. Keep `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''` until each separate PoolConfig initialization is approved and independently verified. Creator-owned token/pool launches are enabled through the quote-first wallet approval flow. DBC swaps, fee claims, DAMM v2 migration and any custom Rust program deployment are not enabled.
 
 ## 8. Official references
 

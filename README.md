@@ -5,9 +5,9 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP's live wallet and RPC are pinned to Solana Mainnet. The partner-only Blitz/Titan PoolConfig initializer is deployed, but the strict `create_config2`-only RPC allowlist is still under review in PR #101; neither Mainnet config has been initialized. Token creation, trading-pool creation, swaps, and fee claims remain disabled. Do not approve a PoolConfig transaction until the strict allowlist has been merged, deployed and verified on the production domain.
+> **Current release:** WELP is pinned to Solana Mainnet. `/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy. Each on-chain step is simulated, quoted and separately approved by the connected wallet. `/admin` is reserved for the exact WELP partner wallet to initialize the shared Blitz/Titan profiles. Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features.
 
-> **Production verification (16 December 2026):** `https://welpup.fun/api/status` reports release `990cd49ed3d103293e64976941e0ff929c332e70`, `mainnet-beta`, Mainnet config initialization enabled, and both Blitz/Titan configs still `not_configured`. A GET to `/api/mainnet-config/rpc` returns `405 Method Not Allowed` with the expected route match, confirming that the route exists; this does not validate its POST transaction policy. The deployed `990cd49` route still uses a broader DBC-instruction check. PR #101 adds the strict `create_config2`-only allowlist. Do not initialize either tier until that allowlist is merged, deployed, and its production POST smoke tests pass. The earlier 404 observation on 15 December was from an older deployment and is superseded.
+> **Production verification:** After each controlled Vercel release, verify that `welpup.fun` serves the reviewed `main` commit. Check `/api/status`, the official Mainnet genesis hash through the same-origin Admin RPC proxy, the partner-filtered `getProgramAccounts` read, temporary PoolConfig signature verification, and on-chain read-back before approving either shared tier. A source merge or READY deployment does not mean Blitz/Titan accounts have been initialized.
 
 ## Product scope
 
@@ -18,7 +18,7 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 | `/trade` | WELP-only buy/sell terminal preview; lists only verified WELP launches. Mainnet order quotes, signing and broadcasting remain disabled. |
 | `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
-| `/launch` | Creator metadata workspace; Mainnet token and pool transactions are disabled in this release. |
+| `/launch` | Creator Studio: configure Blitz/Titan, pin public IPFS metadata, quote and approve the creator PoolConfig, then launch a Meteora DBC pool with an atomic first buy. |
 | `/rewards` | Creator/partner DBC fee telemetry; Mainnet fee claims remain disabled. The exact partner wallet can access the separate `/admin` setup route. |
 | `/admin` | Partner-wallet-gated Mainnet Blitz/Titan PoolConfig initialization only; this does not launch a token or enable swaps or claims. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
@@ -69,7 +69,7 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/admin` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals; `/rewards` is the fee-telemetry page. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/admin` initializes partner-owned Blitz/Titan profiles, while `/launch` creates or reuses an exact creator-owned immutable PoolConfig and launches a DBC pool with an atomic first buy after live quotes and explicit wallet approvals. Mainnet swaps, fee claims and DAMM v2 migration remain disabled pending their separate venue and position-verification work.
 
 
 
@@ -79,7 +79,7 @@ Shared economics: 0.01 SOL per-pool creation fee (0.009 SOL partner / 0.001 SOL 
 
 
 
-See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet is active for read-only telemetry and the separate Blitz/Titan PoolConfig initializer; token, trading-pool, swap and fee-claim transactions remain disabled.
+See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md) for SDK math, exact reserve thresholds and release gates. Mainnet creator-owned PoolConfig setup and atomic pool-plus-first-buy launch transactions are enabled with live quotes and explicit wallet approvals. Mainnet swaps, fee claims and DAMM v2 migration remain disabled.
 
 - `npm run launchpad:init` — inspect/prepare the configured Meteora DBC config through the documented operator flow.
 - `npm run launchpad:devnet-e2e` — run the explicitly configured Devnet lifecycle certification.
@@ -90,7 +90,7 @@ Read the relevant script and release requirements before running an operator com
 
 ## Mainnet launch tiers
 
-The Mainnet product has two separate launch profiles. Their shared immutable PoolConfig accounts are not yet initialized; the reviewed `/admin` workflow can initialize Blitz and Titan separately. Token and trading-pool creation are still disabled:
+The Mainnet product has two separate launch profiles. Their shared partner-owned immutable PoolConfig accounts are still initialized separately through `/admin`; creator launches use separate creator-owned configs. Creator token/pool launches are enabled through `/launch` with live quotes and explicit wallet approvals:
 
 | Tier | Intended graduation FDV | Supply target | Initial FDV target |
 |---|---:|---|---:|
@@ -99,15 +99,14 @@ The Mainnet product has two separate launch profiles. Their shared immutable Poo
 
 The public certification archive preserves a historical Stage 1 record for an older fixed-supply PoolConfig that used a **35 SOL DBC quote-reserve threshold**. That record is retained as historical evidence only; it is not a current Blitz or Titan PoolConfig and must not be reused. The current verified tier configs use **14.617236932 SOL** for Blitz and **30.995538807 SOL** for Titan. Both quote-reserve thresholds are separate from their FDV targets.
 
-The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle; those receipts are preserved as historical Devnet evidence only. Blitz supports a positive whole-token supply up to one billion in the SDK builder. The Mainnet creator screen now prepares live per-account rent and exact transaction-fee quotes, discovers and verifies reusable creator-owned WELP configs, and prepares the atomic pool-plus-first-buy transaction. It does not request a wallet signature or broadcast while the real-device wallet release gate remains closed. Mainnet starts with empty shared partner-owned Blitz/Titan config constants; the exact partner wallet must initialize those two admin configs separately, and each resulting account must be decoded and verified. Creator-specific configs are separate from the shared partner configs. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
+The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have been independently verified on Devnet. Both tiers completed their funded token/pool buy-sell, claims and API/candles lifecycle; those receipts are preserved as historical Devnet evidence only. Blitz supports a positive whole-token supply up to one billion in the SDK builder. The Mainnet creator screen now prepares live per-account rent and exact transaction-fee quotes, discovers and verifies reusable creator-owned WELP configs, and prepares the atomic pool-plus-first-buy transaction. Creator launches are enabled; every transaction still requires the connected wallet's explicit signature and on-chain read-back. Shared partner-owned Blitz/Titan config constants start empty and must still be initialized and decoded separately by the exact partner wallet. Creator launches do not reuse those partner-owned accounts: they discover or create an immutable config owned by the connected creator and then create the pool with its bundled first buy. See [docs/LAUNCH_TIERS.md](docs/LAUNCH_TIERS.md).
 
 ## Transaction boundary
 
-The following remain disabled on Mainnet until the SDK dependency set passes production security review, the exact transaction is simulated on the intended cluster, the required Devnet tier lifecycles are complete, and all resulting accounts are independently decoded:
+The following remain disabled on Mainnet and require separate implementation and release approval:
 
-- DBC pool creation and atomic first buy;
-- DBC buy and sell;
-- creator and partner fee claims;
+- DBC buy and sell transactions from `/trade`;
+- creator and partner DBC trading-fee claims;
 - DAMM v2 migration submission and permanent-liquidity-lock claims.
 
 A displayed DBC migration flag is not proof that the resulting DAMM v2 position or escrow is permanently locked. Unknown account state must remain labelled unknown or unverified.
