@@ -123,12 +123,13 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   const walletAddress = connected?.account.address ?? '';
 
   useEffect(() => {
+    if (!feed) return;
     if (initialMint && pools.some((pool) => pool.baseMint === initialMint)) {
       setSelectedMint(initialMint);
     } else if (selectedMint && !pools.some((pool) => pool.baseMint === selectedMint)) {
       setSelectedMint('');
     }
-  }, [initialMint, pools, selectedMint]);
+  }, [feed, initialMint, pools, selectedMint]);
 
   function selectPool(mint: string) {
     setSelectedMint(mint);
@@ -180,9 +181,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
                   onClick={() => selectPool(pool.baseMint)}
                 >
                   <span className="wl-trade-asset-name">
-                    {pool.tokenImage
-                      ? <img src={pool.tokenImage} alt="" loading="lazy" />
-                      : <span className="wl-trade-token-placeholder">{(pool.tokenSymbol || pool.launchTier).slice(0, 2).toUpperCase()}</span>}
+                    <span className="wl-trade-token-placeholder">{(pool.tokenSymbol || pool.launchTier).slice(0, 2).toUpperCase()}</span>
                     <span><strong>{pool.tokenName || short(pool.baseMint)}</strong><small>{pool.tokenSymbol || pool.launchTier.toUpperCase()} · {short(pool.baseMint)}</small></span>
                   </span>
                   <span>{formatUsd(pool.spotPriceUsd)}</span>
