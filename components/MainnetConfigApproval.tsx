@@ -325,7 +325,7 @@ export function MainnetConfigApproval() {
         <div>
           <span>ADMIN · MAINNET POOLCONFIG</span>
           <h2 id="wl-mainnet-admin-title">Admin: Initialize Mainnet DBC Config</h2>
-          <p>This admin-only transaction creates one immutable Meteora PoolConfig for the connected partner wallet; it does not launch a token or enable Mainnet launches, swaps, or fee claims. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens. Titan supply is fixed at 1,000,000,000. Both tiers support 6–9 base decimals and creator-selected 1–5 minute linear or exponential anti-sniper decay with a 1%–5% ending-fee cap. Each distinct selection requires its own PoolConfig.</p>
+          <p>This admin-only transaction creates one immutable partner-owned Meteora PoolConfig; it does not mint or launch a token itself. Creator token launches are handled separately through Launch a token. Mainnet swaps and creator/partner fee claims remain disabled. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens. Titan supply is fixed at 1,000,000,000. Both tiers support 6–9 base decimals and creator-selected 1–5 minute linear or exponential anti-sniper decay with a 1%–5% ending-fee cap. Each distinct selection requires its own PoolConfig.</p>
         </div>
         <div className="wl-mainnet-network-tag">SOLANA MAINNET</div>
       </div>
@@ -462,7 +462,7 @@ export function MainnetConfigApproval() {
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
-      <p className="wl-mainnet-safety">Every selected profile is an immutable PoolConfig; changing Blitz supply, decimals, duration, decay mode or ending-fee cap requires another config. Titan supply remains fixed at 1,000,000,000. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Mainnet creator launches remain disabled. WELP simulates first, then opens the wallet approval screen, and verifies the exact selected profile after confirmation. Rejecting the wallet request sends nothing.</p>
+      <p className="wl-mainnet-safety">Every selected profile is an immutable PoolConfig; changing Blitz supply, decimals, duration, decay mode or ending-fee cap requires another config. Titan supply remains fixed at 1,000,000,000. The Mainnet setup payer and leftover receiver are the configured WELP partner wallet. Creator token launches are available separately in Launch a token; this page initializes only the shared partner-owned profiles. Mainnet swaps, creator/partner fee claims and DAMM v2 migration remain disabled. WELP simulates first, then opens the wallet approval screen, and verifies the exact selected profile after confirmation. Rejecting the wallet request sends nothing.</p>
     </section>
   );
 }
