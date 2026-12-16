@@ -1,23 +1,23 @@
 # WELP-UP Full Product Audit, Trading Terminal Plan, Flywheel Design and Budget
 
-**Prepared:** 16 December 2026  
+**Prepared:** 17 December 2026 (follow-up)  
 **Repository:** Alitiora-Initiative/WELP-UP  
 **Release branch:** audit/mainnet-rpc-hardening-20261215  
 **Existing review PR:** #101 — Audit: lock Mainnet RPC proxy to PoolConfig creation  
 **Production domain:** https://welpup.fun  
 **Deployment policy:** GitHub bundle and review first; no Git-triggered Vercel Preview or Production deployments. Production deployments require manual dispatch and explicit Vercel quota approval.
 
-> **Follow-up status (16 December 2026):** This report's original assessment below is an earlier audit baseline. PR #105 subsequently reached Production and enabled creator-owned Mainnet PoolConfig setup plus atomic DBC pool-and-first-buy launches in code. Mainnet swaps, DBC claims and DAMM v2 migration remain disabled. The Admin broadcast signature error is still unresolved in Production; follow-up PR #106 contains the signature-verifier, status, metadata-abuse and manual-deployment fixes. Use `docs/WEB3_SECURITY_AUDIT.md` for the latest verified status.
+> **Follow-up status (17 December 2026):** This report's original assessment below is an earlier audit baseline. The Mainnet Blitz and Titan partner-owned PoolConfigs are both finalized, with separate immutable transaction receipts and itemized expenses. Creator-owned Mainnet launch remains a separate code path; Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. The latest Admin receipt/lock changes still require CI, merge and the protected manual Production workflow. Use `docs/WEB3_SECURITY_AUDIT.md` for the current evidence and deployment boundary.
 
-## Current follow-up status — 16 December 2026
+## Current follow-up status — 17 December 2026
 
-This report preserves its original audit findings as historical context. The following Mainnet events supersede any earlier statement below that both shared partner configs were absent or that the Admin Trust Wallet RPC submission was untested:
+This report preserves its original audit findings as historical context. The following Mainnet receipts supersede any earlier statement below that either shared partner config was absent or pending:
 
-- **Blitz is initialized and finalized.** PoolConfig: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`. Signature: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Time: 16 December 2026, 19:46:56 UTC (22:46:56 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 network fee).
+- **Blitz is initialized and finalized.** PoolConfig: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`. Signature: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Time: 16 December 2026 at 19:46:56 UTC (22:46:56 EAT). Actual debit: 0.0030382 SOL.
 - The live partner-filtered config endpoint independently decodes the Blitz account and matches the 18 SOL initial FDV, 35 SOL graduation FDV, 14.617236932 SOL quote-reserve threshold, one-billion supply, six decimals and 99%/three-minute exponential fee schedule.
-- Titan remains uninitialized. Admin must re-discover Titan immediately before preparing its separate transaction and must stop if an exact matching partner-owned account already exists.
+- **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Signature: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL.
 - The RPC confirmation fix now checks historical signature status and the finalized transaction after blockhash confirmation expiry. It does not treat an expired confirmation waiter as proof that a submitted transaction failed.
-- The current feature branch closes Blitz against a second create action, displays the exact initialization date/time, and exposes the actual rent/network-fee breakdown to Admin visitors. It also corrects status endpoints to prefer verified dynamic config discovery over blank env placeholders.
+- The follow-up source closes both Blitz and Titan against repeat setup, displays both exact initialization times, and exposes each actual rent/network-fee breakdown to Admin visitors.
 - Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. Creator-owned configs remain distinct from partner-owned shared profiles.
 
 ## How to read this report
@@ -36,9 +36,9 @@ WELP already has a meaningful foundation. It is built around Meteora Dynamic Bon
 
 That foundation should be preserved. Replacing it with a generic swap widget would throw away some of the most valuable work: the ability to validate which pools actually belong to WELP, interpret the DBC state, show the anti-sniper period, calculate migration progress and distinguish an active curve from a graduated pool.
 
-The creator-owned Mainnet launch path is enabled in code: it prepares immutable creator PoolConfigs and an atomic DBC pool-plus-first-buy transaction with separate live quotes and wallet approvals. A successful real-device creator Mainnet end-to-end launch has not yet been recorded. The shared partner-owned Blitz PoolConfig is now finalized and independently discovered; Titan remains pending. The fixed environment constants remain empty intentionally because runtime discovery validates partner-owned accounts dynamically. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. The trading page is still a staged interface, not a functioning exchange.
+The creator-owned Mainnet launch path is enabled in code: it prepares immutable creator PoolConfigs and an atomic DBC pool-plus-first-buy transaction with separate live quotes and wallet approvals. A successful real-device creator Mainnet end-to-end launch has not yet been recorded. Both shared partner-owned Blitz and Titan PoolConfigs are finalized; the fixed environment constants remain empty intentionally because runtime discovery validates partner-owned accounts dynamically. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. The trading page is still a staged interface, not a functioning exchange.
 
-PR #105 subsequently deployed the strict Admin RPC validator, but the operator still observed a send-stage temporary PoolConfig signature rejection. Follow-up PR #106 addresses the second signature-verification layer and adds precise diagnostics. Do not initialize shared Mainnet configs until that follow-up is merged, deployed once under the manual quota-controlled workflow, and the real-device wallet transaction succeeds. A successful local test or READY deployment is not proof that the wallet transaction works.
+Historical release note: the earlier Admin signature-verifier and RPC send-policy issues were resolved in intervening merged source and exercised by the finalized Blitz and Titan wallet transactions. The remaining deployment task is to publish the latest Admin receipt/lock updates through the protected manual workflow; do not initialize either shared config again. A READY deployment alone is not proof of creator-launch end-to-end reliability.
 
 The new /trade route is designed to consume only the existing WELP pool directory. It can list active and graduated WELP pools when those are actually returned by the verified API. It provides search, Buy/Sell direction selection, an amount field, wallet state and venue status. It does not submit transactions, request a swap quote, or simulate a trade. The order panel remains explicitly disabled on Mainnet.
 
@@ -83,7 +83,7 @@ At the original audit snapshot (before the first partner PoolConfig transaction)
 
 The critical interpretation is that the site is not currently a live Mainnet marketplace. It is a Mainnet read-only launchpad shell plus a limited partner administration path. The presence of a Buy and Sell panel on token pages does not mean that buys or sells can happen. Those controls were disabled in the source, and the existing transaction helper rejects Mainnet swap execution.
 
-Both MAINNET_DBC_CONFIG and MAINNET_TITAN_DBC_CONFIG intentionally remain empty; they are discovery placeholders, not evidence that no config exists. The live partner-config endpoint now returns one verified Blitz PoolConfig for the WELP fee-claimer; Titan remains uninitialized. Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer and WSOL quote mint, validates decoded accounts against the SDK tier profile, and exposes verified configs to the pool directory. The directory then discovers pools by config address and requires the on-chain pool creator to match that config's leftover receiver. It does not trust arbitrary DBC configs or silently include historical Devnet tokens. A verified partner config is not itself a token or a live market; a separate pool and mint must exist.
+Both MAINNET_DBC_CONFIG and MAINNET_TITAN_DBC_CONFIG intentionally remain empty; they are discovery placeholders, not evidence that no config exists. Runtime discovery is expected to return both verified partner-owned PoolConfigs: Blitz and Titan. Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer and WSOL quote mint, validates decoded accounts against the SDK tier profile, and exposes verified configs to the pool directory. The directory then discovers pools by config address and requires the on-chain pool creator to match that config's leftover receiver. It does not trust arbitrary DBC configs or silently include historical Devnet tokens. A verified partner config is not itself a token or a live market; a separate pool and mint must exist.
 
 The Mainnet release boundary is now split into distinct capabilities. Partner /admin initializes only the shared partner-owned Blitz/Titan configs; Blitz is already finalized and its setup action is closed. Creator-owned Mainnet config creation and token pool creation with an atomic first buy are enabled in source after live quotes, exact-message simulation and explicit wallet approval, but a successful real-device creator launch is not yet recorded. Mainnet swaps and DBC fee claims remain disabled, and DAMM v2 migration/LP-lock verification remains outstanding.
 
