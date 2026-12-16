@@ -320,12 +320,12 @@ export function LaunchpadCreateCoin() {
               <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · DEVNET</span><h2>Create your Meteora coin</h2></div><LockKeyhole size={18} /></div>
               <div className="wl-cost-summary">
                 <div><span>Creator-funded PoolConfig rent</span><b>~0.008185 SOL</b></div>
-                <div><span>Meteora pool-creation fee</span><b>0.010000 SOL</b></div>
+                <div><span>WELP creator launch fee</span><b>0.010000 SOL</b></div>
                 <div><span>WELP partner share (90%)</span><b>0.009000 SOL</b></div>
                 <div><span>Meteora protocol share (10%)</span><b>0.001000 SOL</b></div>
                 <div><span>Estimated mint / vault account rent</span><b>~0.015004 SOL</b></div>
                 <div><span>Estimated total before network fees</span><b>~0.033189 SOL</b></div>
-                <p>The config and pool are separate wallet-approved transactions. You pay them from your connected wallet. There is no automatic first buy. The 0.01 SOL pool-creation fee is split 90% to the WELP partner fee wallet and 10% to Meteora. Final rent and network fees can vary.</p>
+                <p>The config and pool are separate wallet-approved transactions. You pay creator-side launch costs from your connected wallet. There is no automatic first buy. The 0.01 SOL WELP launch fee is charged when the pool is created: 0.009 SOL accrues to the configured WELP partner fee-claimer and 0.001 SOL is allocated to Meteora. The partner share is claimed separately by the authorised WELP wallet. Final rent and network fees can vary.</p>
               </div>
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect a Solana Devnet wallet</strong><span>No seed phrase or private key is requested by WELP. Your wallet shows and approves each transaction.</span></div></div> : (
                 <div className="wl-studio-lock"><div><strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong><span>Transactions are currently limited to Solana Devnet. Mainnet stays off until the separate Mainnet release milestone.</span></div></div>
