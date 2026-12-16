@@ -41,6 +41,10 @@ A creator-owned config may be reused for another pool only when the same creator
 
 The creator flow currently remains Devnet-gated. Its UI's ~0.008185 SOL PoolConfig rent and ~0.015004 SOL combined mint/vault rent figures are illustrative estimates, not live Mainnet quotes. Before enabling Mainnet creator launches, quote the exact rent for every newly created account and the exact transaction fee for both the config and pool messages. The public pool directory must also recognise verified creator-specific config accounts safely; it must not accept arbitrary Meteora configs or pools.
 
+## Full cost breakdown
+
+The full 5,000+ word financial and configuration report is maintained at [`WELP_TWO_TIER_CONFIG_AND_CREATOR_LAUNCH_COST_BREAKDOWN_2026-12-16.md`](./WELP_TWO_TIER_CONFIG_AND_CREATOR_LAUNCH_COST_BREAKDOWN_2026-12-16.md). It separates the WELP partner wallet's two tier-config initialization costs from each creator's own launch costs, explains the 90/10 allocation of the 0.01 SOL creator fee, and lists the live Mainnet quote and ownership checks required before approval. Use the report for the full cost model; use the planner and wallet approval screen for current transaction amounts.
+
 ## Cost calculation
 
 - PoolConfig account size is read from the pinned Meteora SDK account client.
