@@ -151,10 +151,23 @@ export async function quoteSolanaTransactionCosts(
   }
 
   const payerIndex = keys.findIndex((key) => key.equals(payer));
-  const payerBefore = payerIndex >= 0 ? before[payerIndex] : null;
-  const payerAfter = payerIndex >= 0 ? after[payerIndex] : null;
-  if (!payerBefore || !payerAfter) {
-    throw new Error('The transaction simulation did not return the payer account before and after execution, so WELP cannot verify the exact debit.');
+  const simulatedBalances = simulation.value as unknown as {
+    preBalances?: number[] | null;
+    postBalances?: number[] | null;
+    fee?: number | null;
+  };
+  if (
+    payerIndex < 0
+    || !simulatedBalances.preBalances
+    || !simulatedBalances.postBalances
+    || simulatedBalances.preBalances[payerIndex] === undefined
+    || simulatedBalances.postBalances[payerIndex] === undefined
+  ) {
+    throw new Error('The Solana RPC did not return pre/post lamport balances for the simulated transaction. WELP cannot verify the exact total debit, so no wallet approval was requested.');
+  }
+  if (simulatedBalances.fee !== null && simulatedBalances.fee !== undefined
+    && simulatedBalances.fee !== feeResponse.value) {
+    throw new Error('The Solana simulation fee differs from getFeeForMessage. Refresh the quote before approving.');
   }
 
   const hints = new Map((options.accountHints ?? []).map((hint) => [
@@ -250,8 +263,8 @@ export async function quoteSolanaTransactionCosts(
   });
   const additionalChargeLamports = additionalCharges.reduce((sum, item) => sum + item.lamports, 0);
   const transactionFeeLamports = feeResponse.value;
-  const payerBalanceLamports = Number(payerBefore.lamports);
-  const postWalletBalanceLamports = Number(payerAfter.lamports ?? 0);
+  const payerBalanceLamports = Number(simulatedBalances.preBalances[payerIndex]);
+  const postWalletBalanceLamports = Number(simulatedBalances.postBalances[payerIndex]);
   const netWalletDebitLamports = payerBalanceLamports - postWalletBalanceLamports;
   if (!Number.isSafeInteger(netWalletDebitLamports)) {
     throw new Error('The simulated wallet debit is outside the safe lamport range.');
