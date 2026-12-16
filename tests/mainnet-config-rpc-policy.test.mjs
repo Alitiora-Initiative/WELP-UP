@@ -103,6 +103,15 @@ test('Wallet Standard send options without JSON-RPC fields are normalized safely
     maxRetries: 3,
   });
 
+  const bareWalletParams = [encode(transaction)];
+  assert.equal(validate('sendTransaction', bareWalletParams), null);
+  assert.deepEqual(normalizeValidatedMainnetConfigRpcParams('sendTransaction', bareWalletParams)[1], {
+    encoding: 'base64',
+    skipPreflight: false,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  });
+
   const readParams = [['unused']];
   assert.equal(normalizeValidatedMainnetConfigRpcParams('getBalance', readParams), readParams);
 });
@@ -232,7 +241,7 @@ test('transaction relay rejects priority fees, altered compute limits and unsafe
   const encoded = encode(transaction);
   assert.match(validate('sendTransaction', [encoded, { skipPreflight: true }]), /preflight enabled/);
   assert.match(validate('sendTransaction', [encoded, { maxRetries: 9 }]), /three retries/);
-  assert.match(validate('sendTransaction', [encoded]), /explicit safe send options/);
+  assert.equal(validate('sendTransaction', [encoded]), null, 'the relay supplies safe defaults when wallet RPC options are omitted');
   assert.equal(validate('sendTransaction', [encoded, {
     encoding: 'base64',
     skipPreflight: false,
