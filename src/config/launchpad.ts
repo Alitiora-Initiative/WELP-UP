@@ -17,6 +17,11 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
+// Mainnet creator transactions stay disabled until the supported mobile-wallet
+// signing path has passed an operator-run real-device approval and confirmation test.
+// This is a release gate, not a secret or a substitute for wallet approval.
+export const MAINNET_CREATOR_LAUNCHES_ENABLED = false;
+
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
     return tier === 'blitz' ? DEVNET_DBC_CONFIG : DEVNET_TITAN_DBC_CONFIG;
