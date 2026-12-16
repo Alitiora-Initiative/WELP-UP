@@ -628,7 +628,7 @@ export function MainnetConfigApproval() {
                     </div>
                   ) : (
                     <button className="wl-mainnet-prepare" type="button" onClick={() => void prepare(item.tier)} disabled={Boolean(busy)}>
-                      {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare ' + item.name}
+                      {isBusy ? 'Checking Mainnet and preparing…' : 'Check existing config & prepare Titan'}
                     </button>
                   )}
                 </article>
