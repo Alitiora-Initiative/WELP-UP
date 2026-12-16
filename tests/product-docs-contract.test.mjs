@@ -17,7 +17,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Meteora Dynamic Bonding Curve/i);
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
-  assert.match(readme, /live wallet and RPC are pinned to Solana Mainnet/i);
+  assert.match(readme, /WELP is pinned to Solana Mainnet/i);
   assert.match(readme, /Creator-owned PoolConfig setup and atomic token-pool creation with a first buy are enabled on Mainnet/i);
   assert.match(readme, /Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features/i);
   assert.match(readme, /DAMM v2 position or escrow/);
@@ -151,7 +151,7 @@ test('the package manifest contains only dependencies used by the launchpad', ()
   assert.ok(pkg.dependencies['@solana/kit']);
 });
 
-test('Mainnet creator launch prepares exact live quotes and remains gated pending device signing', () => {
+test('Mainnet creator launch is enabled with exact live quotes and explicit wallet approvals', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
   const token = read('components/LaunchpadTokenWarRoom.tsx');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -173,6 +173,8 @@ test('Mainnet creator launch prepares exact live quotes and remains gated pendin
   assert.match(quotes, /postBalances/);
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
+  assert.match(creator, /Launch a token/);
+  assert.match(creator, /Launch token \+ first buy/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(token, /Mainnet token trading is disabled/);
