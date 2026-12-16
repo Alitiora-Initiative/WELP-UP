@@ -281,11 +281,13 @@ function validateConfigCreationTransaction(
       if (
         options.skipPreflight !== false
         || (options.encoding !== undefined && options.encoding !== 'base64')
-        || !Number.isSafeInteger(options.maxRetries)
-        || Number(options.maxRetries) < 0
-        || Number(options.maxRetries) > 3
+        || (options.maxRetries !== undefined && (
+          !Number.isSafeInteger(options.maxRetries)
+          || Number(options.maxRetries) < 0
+          || Number(options.maxRetries) > 3
+        ))
       ) {
-        return 'PoolConfig submission must keep preflight enabled, accept only base64 encoding and set no more than three retries.';
+        return 'PoolConfig submission must keep preflight enabled, accept only base64 encoding and never exceed three retries.';
       }
     }
   } catch {
@@ -308,7 +310,7 @@ export function normalizeValidatedMainnetConfigRpcParams(
   if (method !== 'sendTransaction') return params;
   const options = params[1];
   if (!isObject(options)) return params;
-  return [params[0], { ...options, encoding: 'base64' }];
+  return [params[0], { ...options, encoding: 'base64', maxRetries: options.maxRetries ?? 3 }];
 }
 
 /**
