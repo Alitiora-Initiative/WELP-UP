@@ -194,3 +194,34 @@ test('Meteora status chooses a verified discovered tier config ahead of an empty
   assert.match(statusRoute, /item\.tier === 'titan' && item\.ok/);
   assert.match(statusRoute, /primaryTitan/);
 });
+
+test('Blitz receipt is public, permanently read-only and appears before wallet connection', () => {
+  const blitzPanel = component.indexOf('wl-mainnet-public-initialized');
+  const walletGate = component.indexOf('{!session ? (');
+  assert.ok(blitzPanel >= 0, 'the completed Blitz receipt must be rendered');
+  assert.ok(walletGate >= 0, 'the Titan wallet gate must remain present');
+  assert.ok(blitzPanel < walletGate, 'public visitors must see Blitz initialization before the Titan wallet gate');
+  assert.match(component, /disabled aria-disabled="true">Blitz initialized/);
+  assert.match(component, /View itemized Blitz initialization expenses/);
+  assert.match(component, /PoolConfig rent-exempt deposit/);
+  assert.match(component, /Solana network fee/);
+  assert.match(component, /Total actually paid/);
+  assert.match(component, /Blitz is already initialized/);
+  assert.match(component, /if \(tier === 'blitz'\)/);
+  assert.match(component, /TIERS\.filter\(\(item\) => item\.tier === 'titan'\)/);
+  assert.doesNotMatch(component, /Check existing config & prepare Blitz/);
+});
+
+test('partner status API exposes one verified tier snapshot and correct time-based anti-sniper units', () => {
+  const statusRoute = read('app/api/status/route.ts');
+  const dbcStatusRoute = read('app/api/meteora-dbc/status/route.ts');
+  assert.match(statusRoute, /const tierSnapshots = \(\['blitz', 'titan'\] as const\)/);
+  assert.match(statusRoute, /sharedPartnerConfigCount: verifiedSharedTierCount/);
+  assert.match(statusRoute, /sharedPartnerConfigs:/);
+  assert.match(dbcStatusRoute, /durationSeconds: getDecodedAntiSniperSettings/);
+  assert.match(dbcStatusRoute, /decayMode: getDecodedAntiSniperSettings/);
+  assert.match(dbcStatusRoute, /periodFrequencySeconds:/);
+  assert.match(dbcStatusRoute, /blitz: primaryBlitz/);
+  assert.match(dbcStatusRoute, /titan: primaryTitan/);
+  assert.doesNotMatch(dbcStatusRoute, /\.\.\.primaryBlitz/);
+});
