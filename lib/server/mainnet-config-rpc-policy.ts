@@ -82,19 +82,33 @@ function validatePartnerPoolConfigQuery(
   dbcProgramId: string,
 ): string | null {
   if (params[0] !== dbcProgramId || !isObject(params[1])) {
-    return 'Program-account reads are restricted to WELP partner-owned Meteora PoolConfigs.';
+    return 'Program-account reads are restricted to WELP-owned Meteora PoolConfigs.';
   }
 
-  const filters = params[1].filters;
-  if (!Array.isArray(filters) || filters.length !== 2) {
-    return 'The PoolConfig query must include only the account-size and partner fee-claimer filters.';
+  const options = params[1];
+  const filters = options.filters;
+  if (!Array.isArray(filters) || filters.length !== 3) {
+    return 'The PoolConfig query must include exactly account size, WELP partner fee-claimer and WSOL quote-mint filters.';
+  }
+  if (options.encoding !== undefined && options.encoding !== 'base64') {
+    return 'PoolConfig program-account reads support base64 encoding only.';
+  }
+  if (
+    options.commitment !== undefined
+    && !['processed', 'confirmed', 'finalized'].includes(String(options.commitment))
+  ) {
+    return 'PoolConfig program-account reads require a supported Solana commitment.';
+  }
+  if (options.dataSlice !== undefined) {
+    return 'PoolConfig discovery must return the complete account data for independent field verification.';
   }
 
   let hasAccountSize = false;
   let hasPartnerFeeClaimer = false;
+  let hasWsolQuoteMint = false;
   for (const filter of filters) {
     if (!isObject(filter)) return 'The PoolConfig query contains an unsupported filter.';
-    if (Number.isSafeInteger(filter.dataSize) && Number(filter.dataSize) > 0) {
+    if (Number.isSafeInteger(filter.dataSize) && Number(filter.dataSize) === 1048) {
       if (hasAccountSize) return 'The PoolConfig query contains a duplicate account-size filter.';
       hasAccountSize = true;
       continue;
@@ -108,13 +122,21 @@ function validatePartnerPoolConfigQuery(
         hasPartnerFeeClaimer = true;
         continue;
       }
+      if (
+        filter.memcmp.offset === 8
+        && filter.memcmp.bytes === 'So11111111111111111111111111111111111111112'
+        && !hasWsolQuoteMint
+      ) {
+        hasWsolQuoteMint = true;
+        continue;
+      }
     }
-    return 'The PoolConfig query contains an unsupported or incorrect filter.';
+    return 'The PoolConfig query contains an unsupported, duplicate or incorrect filter.';
   }
 
-  return hasAccountSize && hasPartnerFeeClaimer
+  return hasAccountSize && hasPartnerFeeClaimer && hasWsolQuoteMint
     ? null
-    : 'The PoolConfig query must be restricted to the configured WELP partner fee-claimer.';
+    : 'The PoolConfig query must be pinned to the WELP fee-claimer and WSOL quote mint.';
 }
 
 function validateConfigCreationTransaction(
