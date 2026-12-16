@@ -1,16 +1,16 @@
 # WELP-UP Web3 and production security audit
 
-**Review date:** 15 December 2026  
+**Review date:** 16 December 2026 (production follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Source commit reviewed:** `c24fbeeaf08042a75913ee53c9ed603b3515919d`  
-**Hardening branch:** `audit/mainnet-rpc-hardening-20261215`
+**Production commit verified:** `990cd49ed3d103293e64976941e0ff929c332e70`  
+**Hardening PR head:** `0e42dea368b6980fa986272a6602424c39b9f0b4` (`audit/mainnet-rpc-hardening-20261215`)
 
 ## Executive result
 
 The source code has a dedicated Mainnet PoolConfig approval path for the exact WELP partner wallet. It is separate from token launch, pool creation, swaps, fee claims and migration. The wallet signs only after the app has checked the Mainnet genesis hash, checked for an existing matching config, simulated the transaction and displayed an exact rent/fee/balance quote.
 
-**The public production deployment observed during this review is behind the source branch. Do not initialize Blitz or Titan from the current public build until the reviewed deployment is promoted and the RPC smoke test passes.**
+**The public production deployment is now on `990cd49`, and the Mainnet RPC route exists. However, that deployed route still has a broader DBC-instruction validator than the strict allowlist added in PR #101. Do not initialize Blitz or Titan until PR #101 is merged, deployed, and the production POST smoke tests pass.**
 
 This is an application and integration review, not a formal penetration test, independent smart-contract audit or guarantee of protocol behavior.
 
@@ -30,13 +30,13 @@ Production evidence was taken from Vercel's project/deployment metadata and the 
 
 ## Findings
 
-### Critical — Production is still serving the previous commit
+### Critical — The deployed RPC relay is not yet restricted to one config-creation instruction
 
-Vercel reported the `welpup.fun` Production alias on deployment `dpl_25MBBmkVWqNkDJKku8NbacePkhe1`, commit `a8d448928c213abc4d0b04f1c2ac12dc66fc1da3`. GitHub `main` is newer at `c24fbeeaf08042a75913ee53c9ed603b3515919d`.
+The production alias currently points to deployment `dpl_8tXFCZfNkTseyeezhhNgFDVTtrur`, commit `990cd49ed3d103293e64976941e0ff929c332e70` (`READY`, Production). The `/api/status` endpoint returned HTTP 200 and reported `mainnet-beta`, `mainnetConfigInitializationEnabled: true`, and both Blitz/Titan configs as `not_configured` with empty addresses. A GET to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`, confirming the POST-only route exists. This supersedes the earlier 15 December observation of the older deployment returning 404.
 
-The newer commit adds `POST /api/mainnet-config/rpc`. The operator-provided production probe returned a 404 HTML page for this route. The deployment workflow synced the server-side Helius/Pinata production secrets and its Helius Mainnet health check passed, but Vercel blocked the deploy because the Hobby daily deployment quota had been reached.
+The currently deployed route still validates only that the transaction fee payer is the configured partner wallet and that at least one instruction targets the Meteora DBC program. That is broader than the stated PoolConfig-only purpose. PR #101 replaces this with the strict validator described below, but that code is not yet in the production deployment.
 
-**Required action:** wait for the free-plan quota to reset, make one reviewed Production deployment, then verify the exact release SHA and the RPC route. Do not upgrade or bypass plan limits to perform this check. Do not prepare or sign the initializer on the old build.
+**Required action:** do not approve either PoolConfig initializer yet. Merge the strict PR after CI checks pass, wait for the Hobby deployment window, deploy once, verify the exact production SHA and run same-origin POST smoke tests for `getGenesisHash`, the partner-filtered PoolConfig query, quote/simulation, and rejection of any non-`create_config2` transaction. Do not upgrade or bypass plan limits.
 
 ### High — RPC transaction relay was broader than its purpose
 
@@ -51,15 +51,15 @@ The hardening branch replaces that check with a dedicated policy that accepts on
 - a valid temporary PoolConfig partial signature before simulation and complete valid signatures before broadcast;
 - preflight-enabled submission, base64 encoding and no more than three retries.
 
-Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. A dedicated regression test suite is added to CI. The hardening branch passed CI at commit `f8ba25784e40f0b6fe19d9dbf112d002a83811e7` (run `49564449973`): lint, typecheck, all test scripts including the new RPC-policy suite, Next.js production build and secret scanning passed. `npm audit` reported zero vulnerabilities, including zero moderate-or-higher production dependency findings. The PR remains open and the fix is not deployed until it is merged and a Production deployment succeeds.
+Additional instructions, priority-fee instructions, swaps, claims, pool initialization, migrations and unrelated DBC instructions are rejected. A dedicated regression test suite is added to CI. The hardening PR head `0e42dea368b6980fa986272a6602424c39b9f0b4` passed CI run `49564887299`: `npm ci`, lint, typecheck, all configured launchpad tests including the new RPC-policy suite, Next.js production build, dependency audit and secret scanning all completed successfully. The Snyk PR status also passed. Vercel's separate status failed only because the Hobby deployment limit was reached; that is not a code-test failure. The strict validator remains on the PR branch and is not yet in Production.
 
 ### Medium — Secret-scanning action uses a moving reference\n\nThe CI workflow invokes `trufflesecurity/trufflehog@main`. A moving branch can change without a repository commit, which weakens reproducibility of the security pipeline. Pin this action to a reviewed immutable commit SHA and keep its version updates explicit.\n\n### Medium — Per-instance request rate limiting is not a global quota
 
 The RPC route uses an in-memory per-instance counter keyed from the request IP headers. On a serverless platform, separate instances do not share that state. Treat it as an abuse guard, not a durable global limit. Keep the strict RPC and transaction allowlists as the primary safety boundary; add Vercel Firewall/WAF rate limits or a durable shared limiter if observed traffic justifies it.
 
-### Medium — Direct production route verification is blocked by the stale deployment
+### Medium — Production POST smoke tests remain outstanding
 
-Vercel confirms the production domain is verified and aliased to the project. The supplied `/api/status` response reported `mainnet-beta` and release SHA `a8d448...`; the supplied RPC request returned HTML/404. Runtime logs were not available for a conclusive request-level review in this session. The 404 and commit mismatch are sufficient to block Mainnet initialization until deployment is corrected.
+Production `/api/status` now verifies the deployed release SHA and Mainnet cluster. A GET request to the RPC path returns 405, as expected for a POST-only JSON-RPC handler, and its matched-path header confirms the route exists. This GET does not prove that the same-origin JSON-RPC path accepts only the intended calls or rejects malicious transactions. The strict validator has been tested in CI, but the corresponding POST smoke tests must be run against the deployed hardened build before any wallet approval.
 
 ## Configuration review
 
@@ -96,7 +96,7 @@ The sign-and-send wallet path can broadcast inside the wallet after the user app
 
 ## What is still not verified
 
-- The reviewed new RPC route is not yet on the observed Production deployment.
+- The strict create_config2-only RPC validator is not yet on the observed Production deployment.
 - No Blitz or Titan Mainnet PoolConfig was created or read back during this audit.
 - No wallet transaction was signed, broadcast or funded by this review.
 - Real Trust Wallet iOS/Android handoff and signing were not physically exercised.
@@ -105,6 +105,6 @@ The sign-and-send wallet path can broadcast inside the wallet after the user app
 
 ## Release decision
 
-**Mainnet PoolConfig initialization: BLOCKED pending production deployment and RPC smoke test.**
+**Mainnet PoolConfig initialization: BLOCKED until the strict RPC allowlist is deployed and verified.**
 
-After deployment, verify the deployed commit SHA, `/api/status`, same-origin `getGenesisHash`, partner-filtered PoolConfig query, rent/fee quote and simulation. Only then should the partner wallet owner review the Blitz transaction and choose whether to approve it. Titan is a separate config and a separate wallet approval.
+After the hardened deployment, verify the deployed commit SHA and `/api/status`, then exercise same-origin `getGenesisHash`, the exact partner-filtered PoolConfig query, rent/fee quote and simulation. Confirm that the relay rejects arbitrary DBC instructions, extra instructions, changed accounts and unsafe send options. Only then should the partner wallet owner consider reviewing a Blitz transaction. Titan is a separate config and a separate wallet approval.

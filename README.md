@@ -5,9 +5,9 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
 
-> **Current release:** WELP's live wallet and RPC are pinned to Solana Mainnet. The enabled on-chain action is initialization of the shared Blitz and Titan Meteora PoolConfig accounts after the exact partner wallet is connected and each transaction is reviewed. Token creation, trading-pool creation, swaps, and fee claims remain disabled. Historical Devnet lifecycle receipts are kept as a separate test archive. DAMM v2 migration is build-checked only and is never submitted by the current workflow.
+> **Current release:** WELP's live read services and wallet are pinned to Solana Mainnet. The partner-only Blitz/Titan PoolConfig initializer is present, but neither Mainnet config has been initialized. Token creation, trading-pool creation, swaps and fee claims remain disabled. Do not approve a PoolConfig transaction until the strict Mainnet RPC allowlist in PR #101 has been merged, deployed and verified on the production domain.
 
-> **Production deployment note (15 December 2026):** GitHub `main` contains the Mainnet admin RPC proxy, but the observed `welpup.fun` Production deployment is still on the previous commit and returned 404 for `POST /api/mainnet-config/rpc`. The deployment was blocked by the Vercel Hobby daily deployment limit. Do not initialize Blitz or Titan from the old Production build. Wait for the free-plan limit to reset, deploy the reviewed commit once, and verify the deployed release SHA and RPC smoke test before approving any wallet transaction.
+> **Production verification (16 December 2026):** `https://welpup.fun/api/status` reports release `990cd49ed3d103293e64976941e0ff929c332e70`, `mainnet-beta`, Mainnet config initialization enabled, and both Blitz/Titan configs still `not_configured`. A GET to `/api/mainnet-config/rpc` returns `405 Method Not Allowed` with the expected route match, confirming that the route exists; this does not validate its POST transaction policy. The deployed `990cd49` route still uses a broader DBC-instruction check. PR #101 adds the strict `create_config2`-only allowlist. Do not initialize either tier until that allowlist is merged, deployed, and its production POST smoke tests pass. The earlier 404 observation on 15 December was from an older deployment and is superseded.
 
 ## Product scope
 
@@ -18,7 +18,8 @@ WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dyn
 | `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
 | `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
 | `/launch` | Creator metadata workspace; Mainnet token and pool transactions are disabled in this release. |
-| `/rewards` | Mainnet Blitz/Titan PoolConfig initialization for the exact partner wallet; historical fee telemetry remains read-only. Token/pool creation and fee claims are disabled. |
+| `/rewards` | Creator/partner DBC fee telemetry; Mainnet fee claims remain disabled. The exact partner wallet can access the separate `/admin` setup route. |
+| `/admin` | Partner-wallet-gated Mainnet Blitz/Titan PoolConfig initialization only; this does not launch a token or enable swaps or claims. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |
@@ -64,7 +65,7 @@ Meteora's `migration_quote_threshold` is a separate quote-reserve amount. The SD
 
 
 
-Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/rewards` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
+Meteora DBC supports base-token decimals **6, 7, 8 or 9**; decimals 1–5 are rejected by the current program/SDK. SOL/WSOL quote decimals remain 9. Historical Devnet certification exercised the DBC config and pool lifecycle for the standard Blitz and Titan test profiles. The current production app is pinned to Mainnet: `/admin` can initialize only the shared Blitz or Titan PoolConfig through separate reviewed wallet approvals; `/rewards` is the fee-telemetry page. Mainnet token creation, trading-pool creation, swaps and fee claims remain disabled.
 
 
 
