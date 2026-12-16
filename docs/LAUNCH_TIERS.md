@@ -84,7 +84,7 @@ The previous Devnet test config with a 35 SOL quote-reserve threshold is superse
 Creator token launches are enabled. The remaining Mainnet release checks are:
 
 1. Keep the passed revised Blitz and Titan Devnet lifecycle evidence on `/devnet-evidence` as `DEVNET · TEST ONLY`; do not rerun those completed tests as a Mainnet blocker.
-2. The partner wallet must initialize and read back the shared Blitz and Titan PoolConfigs separately if those shared admin profiles are required by operator workflows.
+2. The shared partner-owned Mainnet PoolConfigs are initialized and decoded separately by the exact partner wallet when those shared tier profiles are used; this is separate from each creator's own config.
 3. Each creator launch must verify or create an exact creator-owned PoolConfig, quote and approve the config transaction, then quote and approve one atomic pool-plus-first-buy transaction.
 4. Verify creator-owned config discovery, `/api/pools`, token detail and portfolio directory ownership using real Mainnet accounts before describing public listing as verified.
 5. Keep DBC swaps, creator/partner fee claims and DAMM v2 migration disabled until their independent venue, authority and position-verification gates pass.
