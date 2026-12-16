@@ -80,7 +80,7 @@ export function LaunchpadPortfolio() {
                 <div><strong>{short(holding.mint)}</strong><small>{holding.graduated ? 'DAMM v2 migrated' : 'DBC curve'}</small></div>
                 <div><small>BALANCE</small><b>{Number(holding.amountTokens).toLocaleString('en-US', { maximumFractionDigits: 6 })}</b></div>
                 <div><small>VALUE</small><b>{usd(holding.valueUsd)}</b></div>
-                <div className="wl-holding-actions"><Link href={'/token/' + holding.mint}><ArrowUpRight size={13} /> Details</Link><span className="wl-action-status">Selling unavailable</span></div>
+                <div className="wl-holding-actions"><Link href={'/token/' + holding.mint}><ArrowUpRight size={13} /> Details</Link><Link className="wl-action-status" href={'/trade?mint=' + encodeURIComponent(holding.mint)}>Trade desk</Link></div>
               </div>
             )) : <div className="wl-portfolio-empty">{loading ? 'Reading wallet token accounts from Helius…' : 'No tokens from the configured WELP DBC launchpad were found in this wallet.'}</div>}
           </section>
