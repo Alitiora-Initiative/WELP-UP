@@ -273,7 +273,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                  ) : (
                    <>
                      <strong>Open the WELP buy / sell desk</strong>
-                     <p>Use WELP's verified market list to inspect this coin and choose Buy or Sell. Mainnet orders are not yet enabled.</p>
+                     <p>Use WELP&apos;s verified market list to inspect this coin and choose Buy or Sell. Mainnet orders are not yet enabled.</p>
                    </>
                  )}
                  {connected ? <span className="wl-connected-label">Connected wallet: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
