@@ -41,7 +41,7 @@ The read-only planner accepts `--supply` for Blitz, `--decimals`, `--anti-sniper
 - Rent is fetched at runtime using Solana `getMinimumBalanceForRentExemption`.
 - Transaction fee is fetched with `getFeeForMessage` for the exact built message, including required signers and the fixed compute-unit limit instruction.
 - Priority fee is zero in this stage.
-- The 0.01 SOL Meteora pool-creation fee is separate. It is not charged by PoolConfig initialization. Per created pool: 0.009 SOL (90%) goes to the configured partner fee-claimer wallet and 0.001 SOL (10%) goes to Meteora.
+- The 0.01 SOL WELP creator-paid launch fee is separate. It is not charged by PoolConfig initialization. Each creator pays it in the pool-creation transaction; 0.009 SOL (90%) accrues to the configured WELP partner fee-claimer's separate claim balance and 0.001 SOL (10%) is allocated to Meteora.
 - DBC trading fees are a different flow: 20% of gross trading fees goes to Meteora protocol, 40% to the partner fee-claimer and 40% to the token creator. Creator and partner trading-fee claims accrue during curve trading; they do not depend on graduation. After migration, DAMM v2 LP fees require a separate position/escrow claim flow.
 - No USD conversion is used for approval. SOL lamports are the exact source of truth.
 
