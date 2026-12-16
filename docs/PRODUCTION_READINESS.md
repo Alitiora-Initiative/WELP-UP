@@ -8,20 +8,20 @@ The source tree on `main` is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet
 
 The live `/api/status` endpoint returned HTTP 200 on 16 December 2026 and reported:
 - `cluster: mainnet-beta`, `mainnetEnabled: false`, and `mainnetConfigInitializationEnabled: true`;
-- `releaseSha: 990cd49ed3d103293e64976941e0ff929c332e70`;
+- the previously recorded `releaseSha` value was `990cd49ed3d103293e64976941e0ff929c332e70`, which did not match the latest Vercel deployment metadata commit `09764101e6a9d5c2a13cd5a8603c683319b2da77`; the audit branch makes `VERCEL_GIT_COMMIT_SHA` authoritative over the public build-variable fallback;
 - Blitz and Titan both `not_configured`, with empty addresses and `verifiedConfigCount: 0`;
 - Production Helius and Pinata credentials detected server-side;
 - creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launch code enabled; a successful real-device Mainnet launch is not yet verified;
 - Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled;
 - DAMM v2 migration and LP lock not submitted or verified.
 
-A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. The deployed `990cd49` route still has a broader DBC-instruction validator and does not yet contain the strict `create_config2`-only policy from PR #101.
+A GET request to `/api/mainnet-config/rpc` returned HTTP 405 with `x-matched-path: /api/mainnet-config/rpc`. This confirms that the POST-only route exists; it is not a JSON-RPC POST policy test. PR #105 deployed the strict `create_config2`-only validator. The remaining Admin blocker is the reported send-stage temporary PoolConfig signature rejection; the audit follow-up changes the signature verifier and adds precise diagnostics.
 
-**Do not initialize Blitz or Titan from the current Production build.** PR #101 contains the strict relay validator and regression tests. The candidate preview at the latest PR head does not contain Production-only Helius or Pinata credentials, so it must not be promoted as a substitute for a Production build. Merge and deploy the reviewed PR, then verify the Production release SHA, server-side secrets, and same-origin POST smoke tests before any wallet approval.
+**Do not initialize Blitz or Titan until the follow-up signature fix is merged, deployed and the same-origin POST plus real-device wallet tests pass.** Candidate previews do not contain Production-only Helius or Pinata credentials and must not be promoted as substitutes for a Production build. Verify the exact Production release SHA and server-side secrets before wallet approval.
 
-Vercel Hobby has a daily Production deployment allowance. Do not probe the quota by repeatedly deploying. The Production release workflow is manual-only; run it once, after CI, release-SHA review, secret checks and explicit operator approval are complete. A `READY` deployment proves the build and alias assignment, not successful wallet signing or on-chain transaction execution.
+Vercel Hobby has a daily Production deployment allowance. Do not probe the quota by repeatedly deploying. The Production release workflow is manual-only and requires the explicit `confirm_production_deploy` input; run it once, after CI, release-SHA review, secret checks, a quota check and explicit operator approval are complete. A `READY` deployment proves the build and alias assignment, not successful wallet signing or on-chain transaction execution.
 
-The release is ready for a controlled Production deployment only after the latest PR head has green CI, the deployment quota permits one build, the deployed SHA matches the reviewed source, and the same-origin RPC route passes the POST smoke checks below.
+The release is ready for a controlled Production deployment only after the latest PR head has green CI, the Vercel daily allowance is available, the deployed SHA matches the reviewed source, and the same-origin RPC route passes POST smoke checks. A real-device retry must then confirm that both temporary config and partner signatures survive the Trust Wallet approval path.
 ## Deployment policy
 
 WELP-UP is developed and reviewed as a GitHub release bundle. The repository's Vercel Ignored Build Step skips all Git-triggered Preview and Production deployments by returning exit code 0. GitHub Actions still performs the production build and release checks. A merge does not trigger an automatic Production deployment under this policy. The GitHub production workflow must be manually dispatched after explicit operator approval and must verify the exact reviewed SHA. The release process must not retry deployments to test quota availability.
