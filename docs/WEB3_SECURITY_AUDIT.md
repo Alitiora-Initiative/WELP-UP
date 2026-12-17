@@ -1,25 +1,31 @@
 # WELP-UP Web3 and production security audit
 
-**Review date:** 17 December 2026 (Mainnet release and Creator Studio follow-up)  
+**Review date:** 17 December 2026  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Last observed Production deployment:** `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (READY, alias `welpup.fun`), source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. Live `/api/status` and `/api/pools` were verified on that deployed release.  
-**Current `main`:** `0b102c6b9ae6e1413afa57eb99d24fab91f980bb` includes PR #125 (Creator Studio redesign), PR #126 (release documentation), PR #127 (removes the unused Helius webhook receiver, secret and CI gate) and PR #129 (bounded retry for Helius `-32004` block-unavailable read errors). Main CI run `49998405142` passed. Helius Mainnet RPC remains configured through the existing `HELIUS_API_KEY`.
+**Verified Production deployment:** `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ` (READY; alias `welpup.fun`), source SHA `aa325e6caebc075b3031ffabc67cd2dfd342f309`.  
+**Protected Production workflow:** [run #28 — 49999724441](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49999724441), success.  
+**Main CI:** [run 49998917596](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49998917596), success.
 
-## Current follow-up status — 17 December 2026
+## Current production verification — 17 December 2026
 
-- **Creator Studio redesign is merged but not deployed.** PR #125 (merge commit `0ff74cbc73a778a4c074a05ce4d3ad911e8861c0`) changes the Blitz/Titan launch-profile cards, improves native dropdown contrast and adds a live coin draft preview for token identity, socials, profile, supply, decimals and anti-sniper settings. Main CI run `49996102541` passed, including build and secret scanning. The live domain still serves the older `1f0ae...` deployment until the protected Production workflow deploys the current `main` SHA.
+The deployed release is the exact `main` SHA recorded above. The protected workflow synced the existing Helius RPC and Pinata Production secrets, passed the Helius Mainnet health check, built the Next.js application, assigned `welpup.fun` and passed its final production smoke tests.
 
-This section supersedes any older status below that describes either Blitz or Titan as pending, absent, or eligible for another partner setup transaction. Historical findings below are retained only as dated audit snapshots.
+- `/api/status`: Mainnet and exact release SHA verified; both shared partner configs are verified and immutable (2 of 2); Creator launch code is enabled but end-to-end real-device verification is still pending; swaps, fee claims and DAMM v2 migration remain disabled.
+- `/api/pools`: operational; cursor pagination complete; no scan errors; Blitz and Titan summaries both report ready.
+- Helius integration: direct server-side RPC only. No webhook endpoint, authentication token or Dashboard webhook registration is required.
+- Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts. Transaction submission methods are not replayed.
+- Creator Studio: production includes the revised Blitz/Titan profile cards, improved choice contrast and live draft coin preview.
 
-- **Blitz is initialized and finalized.** PoolConfig: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`. Transaction: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Time: 16 December 2026 at 19:46:56 UTC (22:46:56 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee).
-- **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
-- **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
-- **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Transaction: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Recorded profile: 1,000,000,000 tokens, 6 decimals, exponential three-minute schedule and selected 1.00% ending-fee cap.
-- Both partner setup controls are permanently disabled. Admin displays both finalized receipts and itemized expenses. Current Production deployment `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` includes PR #118: live `/api/status` returns HTTP 200 and verifies both configs; live `/api/pools` is operational with complete pagination and no scan errors. The current `main` includes PRs #125–#127 and #129, which are not yet deployed. Protected workflow #27 built and assigned the previous `1f0ae...` release but failed its exact-SHA smoke assertion; the newer workflow code now waits for alias convergence before validating the release.
-- Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
+Both partner receipts remain finalized. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT), transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn` was finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT), transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Neither shared partner config is eligible for repeat initialization.
 
-The detailed findings below preserve older audit snapshots, including pre-Blitz and Blitz-only states. Read them as historical evidence, not as the current partner initialization status.
+## Current UI audit follow-up
+
+A separate navigation/accessibility refinement is being developed on branch `design/navigation-and-docs-audit-20261217`. It addresses the desktop/mobile breakpoint mismatch, changes navigation hover to text-only lime feedback, prevents a closed mobile drawer from remaining keyboard-accessible, traps focus and locks background scrolling while the drawer is open, and adds regression tests. These UI changes are not included in the Production deployment identified above until their PR is merged and a later protected release succeeds.
+
+## Historical audit snapshots
+
+The detailed findings below preserve older release and audit snapshots. They are dated historical evidence and must not be interpreted as the present Production deployment or as permission to repeat a partner setup transaction.
 
 ## Historical Production release check — 17 December 2026 (workflow run #26)
 
