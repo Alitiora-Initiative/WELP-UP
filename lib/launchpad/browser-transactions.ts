@@ -370,11 +370,12 @@ async function submitPreparedTransaction(
     if (!signedTransaction.verifySignatures(true)) {
       throw new Error('The wallet returned a transaction with a missing or invalid signature. Nothing was broadcast.');
     }
-    // Keep broadcasting on the public RPC after the wallet's exact message
-    // and all required signatures have been verified. The same-origin creator
-    // proxy is deliberately read/simulation-only and never relays transactions.
-    const broadcastConnection = new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
-    signature = await broadcastConnection.sendRawTransaction(signedTransaction.serialize(), {
+    // The wallet has signed the exact quoted message. The same-origin Mainnet
+    // proxy independently validates the compiled DBC transaction shape and
+    // every required signature before forwarding those exact signed bytes to
+    // the existing server-side Helius RPC. On Devnet this Connection remains
+    // the ordinary public Devnet RPC.
+    signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
       preflightCommitment: 'confirmed',
       skipPreflight: false,
       maxRetries: 3,
