@@ -330,7 +330,8 @@ export function DevnetEvidencePage() {
 
       <footer className="evidence-page-footnote">
         <span>Evidence is preserved from the public certification archive.</span>
-        <Link href="/coins">Return to live coin discovery <ArrowUpRight size={14} /></Link>
+        <Link href="/devnet/coins">Open Devnet coin charts <ArrowUpRight size={14} /></Link>
+        <Link href="/coins">Return to Mainnet coin discovery <ArrowUpRight size={14} /></Link>
       </footer>
     </main>
   );

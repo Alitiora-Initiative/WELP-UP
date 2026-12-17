@@ -44,7 +44,8 @@
     "test:transaction-cost-quote": "node --experimental-strip-types --test tests/transaction-cost-quote.test.mjs",
     "test:site-metadata-a11y": "node --test tests/site-metadata-a11y.test.mjs",
     "launchpad:devnet-migration-execute": "node --experimental-strip-types scripts/devnet-migration-execute.ts",
-    "test:devnet-migration-execute": "node --test tests/devnet-migration-execute.test.mjs"
+    "test:devnet-migration-execute": "node --test tests/devnet-migration-execute.test.mjs",
+    "test:devnet-market-data": "node --test tests/devnet-market-data.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
