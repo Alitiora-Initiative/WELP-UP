@@ -937,6 +937,10 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
     progressBps: number;
     priceSol: string;
     quoteReserveSol: string;
+    migration: {
+      migrationBuilderReady: boolean;
+      migrationInstructionCount: number;
+    };
     titanMint: string;
     titanPool: string;
     titanFirstBuySignature: string;
@@ -979,6 +983,10 @@ async function writeOutputs(report: Record<string, unknown>): Promise<void> {
       'progress_bps=' + String(result.progressBps),
       'price_sol=' + result.priceSol,
       'quote_reserve_sol=' + result.quoteReserveSol,
+      'migration_builder_ready=' + String(result.migration.migrationBuilderReady),
+      'migration_instruction_count=' + String(result.migration.migrationInstructionCount),
+      'titan_migration_builder_ready=' + String(result.titanMigration.migrationBuilderReady),
+      'titan_migration_instruction_count=' + String(result.titanMigration.migrationInstructionCount),
       'titan_mint=' + result.titanMint,
       'titan_pool=' + result.titanPool,
       'titan_first_buy_signature=' + result.titanFirstBuySignature,

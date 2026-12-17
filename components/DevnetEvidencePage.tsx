@@ -3,7 +3,56 @@ import { ArrowUpRight, Check, ChevronDown, ExternalLink, ShieldCheck } from 'luc
 import archive from '@/public/launchpad/devnet-certifications.json';
 import { CopyAddressButton } from '@/components/CopyAddressButton';
 
-type Certification = (typeof archive.certifications)[number];
+type Certification = (typeof archive.certifications)[number] & {
+  certificationRun?: {
+    workflow?: string;
+    runId?: number;
+    sourceCommit?: string;
+    conclusion?: string;
+  };
+  migrationBuilder?: {
+    status?: string;
+    scope?: string;
+    blitz?: { ready?: boolean; instructionCount?: number | null; submitted?: boolean };
+    titan?: { ready?: boolean; instructionCount?: number | null; submitted?: boolean };
+    notes?: string;
+  };
+  migrationChecks?: {
+    status?: string;
+    scope?: string;
+    checkedAt?: string;
+    workflowRunId?: number;
+    sourceCommit?: string;
+    existingConfigsReused?: boolean;
+    configInitializationAttempted?: boolean;
+    poolCreationAttempted?: boolean;
+    buySellOrClaimAttempted?: boolean;
+    migrationSubmitted?: boolean;
+    note?: string;
+    tiers?: {
+      blitz?: {
+        status?: string;
+        quoteReserveSol?: string;
+        migrationThresholdSol?: string;
+        progressBps?: number;
+        migrationInstructionCount?: number;
+        dbcMigrationInstructionCount?: number;
+        signed?: boolean;
+        simulated?: boolean;
+        migrationSubmitted?: boolean;
+      };
+      titan?: {
+        status?: string;
+        quoteReserveSol?: string;
+        migrationThresholdSol?: string;
+        progressBps?: number;
+        migrationInstructionCount?: number;
+        dbcMigrationInstructionCount?: number;
+        migrationSubmitted?: boolean;
+      };
+    };
+  };
+};
 
 type EvidenceLink = { label: string; signature: string | null | undefined };
 
@@ -71,7 +120,10 @@ function CertificationCard({ record }: { record: Certification }) {
       <div className="evidence-certification-meta">
         <div><span>Certified</span><strong>{certifiedAt} UTC</strong></div>
         <div><span>Network</span><strong>Solana Devnet</strong></div>
-        <div><span>Migration</span><strong>Not submitted</strong></div>
+        <div><span>Migration</span><strong>{record.migrationBuilder?.status === 'passed' ? 'Builder passed · not submitted' : 'Not submitted'}</strong></div>
+        {record.certificationRun?.runId ? (
+          <div><span>GitHub run</span><strong>#{record.certificationRun.runId} · {record.certificationRun.conclusion ?? 'recorded'}</strong></div>
+        ) : null}
       </div>
 
       <section className="evidence-address-grid" aria-label="Public on-chain addresses">
@@ -115,7 +167,47 @@ function CertificationCard({ record }: { record: Certification }) {
         ) : null}
       </div>
 
-      <p className="evidence-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked only and was not submitted.</p>
+      {record.migrationBuilder?.status === 'passed' ? (
+        <p className="evidence-disclaimer">
+          DAMM v2 migration builder passed for Blitz and Titan using non-empty SDK instruction bundles.
+          {record.migrationBuilder.blitz?.instructionCount !== null && record.migrationBuilder.blitz?.instructionCount !== undefined
+            ? ' Blitz: ' + record.migrationBuilder.blitz.instructionCount + ' instructions.'
+            : ''}
+          {record.migrationBuilder.titan?.instructionCount !== null && record.migrationBuilder.titan?.instructionCount !== undefined
+            ? ' Titan: ' + record.migrationBuilder.titan.instructionCount + ' instructions.'
+            : ''}
+          {' '}Neither migration was submitted. No migrated position, escrow or LP lock is claimed. Devnet assets have no Mainnet status or assumed monetary value.
+        </p>
+      ) : (
+        <p className="evidence-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. This certification does not record a DAMM v2 migration submission or migrated LP lock.</p>
+      )}
+      {record.migrationChecks?.status === 'passed' ? (
+        <details className="evidence-transaction-group">
+          <summary>
+            <span>Live Devnet migration check</span>
+            <span>Run #{record.migrationChecks.workflowRunId ?? 'recorded'} <ChevronDown size={15} /></span>
+          </summary>
+          <div className="evidence-transaction-links">
+            {(['blitz', 'titan'] as const).map((tier) => {
+              const evidence = record.migrationChecks?.tiers?.[tier];
+              if (!evidence) return null;
+              return (
+                <div key={tier}>
+                  <span>{tier.toUpperCase()} · {evidence.status?.replaceAll('_', ' ')}</span>
+                  <code>{evidence.quoteReserveSol ?? 'unknown'} / {evidence.migrationThresholdSol ?? 'unknown'} SOL</code>
+                  <span>{typeof evidence.progressBps === 'number' ? (evidence.progressBps / 100).toFixed(2) + '% reserve progress' : 'Progress unavailable'}</span>
+                  <span>{evidence.migrationInstructionCount ?? 0} SDK instructions ({evidence.dbcMigrationInstructionCount ?? 0} DBC migration)</span>
+                  <span>{evidence.signed ? 'signed' : 'not signed'} · {evidence.simulated ? 'simulated' : 'not simulated'} · {evidence.migrationSubmitted ? 'submitted' : 'not submitted'}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="evidence-disclaimer">
+            This check reused the existing Blitz and Titan configs and pools. It did not initialize a config, create a pool, buy, sell, claim fees or submit a migration.
+          </p>
+        </details>
+      ) : null}
+
     </article>
   );
 }

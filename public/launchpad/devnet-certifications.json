@@ -52,7 +52,83 @@
         "titanPartnerFeeClaim": "3S6s7UMWaEfXpGBx11NqtwnTmRtKeYwiC2kWnoKcpht8dgRbPqfcqZSUeeDPobsufzuYJPZy1U9SMT9YyReS5fdz",
         "titanCreatorFeeClaim": "Ym6ptY7qLpzDwrrFrpiEwLkEiFNtYH7YpVM2uWGsWa19hSU4qyKcsofm3oy4WjqEqkGXGAn3g2rjxU1sJkFcjCd"
       },
-      "migrationSubmitted": false
+      "migrationSubmitted": false,
+      "certificationRun": {
+        "workflow": "WELP Stage 1 Devnet E2E",
+        "runId": 49319651337,
+        "sourceCommit": "bcd8147643306463bab684cd64a8cde4bea2cd25",
+        "conclusion": "success"
+      },
+      "migrationBuilder": {
+        "status": "passed",
+        "scope": "builder-only",
+        "blitz": {
+          "ready": true,
+          "instructionCount": null,
+          "submitted": false
+        },
+        "titan": {
+          "ready": true,
+          "instructionCount": null,
+          "submitted": false
+        },
+        "notes": "The run constructed non-empty DAMM v2 migration transactions for both below-threshold test pools. The original workflow did not export instruction counts. Neither migration was submitted; no migrated position, escrow or LP-lock state is claimed."
+      },
+      "migrationChecks": {
+        "status": "passed",
+        "scope": "read-only live-account verification and SDK builder validation",
+        "checkedAt": "2026-12-17T11:30:55.341Z",
+        "workflowRunId": 50042653844,
+        "sourceCommit": "db78d47fab1dde02afe3da5c3969022764d9ae13",
+        "existingConfigsReused": true,
+        "configInitializationAttempted": false,
+        "poolCreationAttempted": false,
+        "buySellOrClaimAttempted": false,
+        "migrationSubmitted": false,
+        "note": "This is a live-account and SDK-builder verification only. It does not sign, simulate or submit a DAMM v2 migration transaction.",
+        "tiers": {
+          "blitz": {
+            "tier": "blitz",
+            "quoteReserveLamports": "7759872",
+            "migrationThresholdLamports": "14617236932",
+            "progressBps": 5,
+            "poolAlreadyMigrated": false,
+            "migrationInstructionCount": 2,
+            "dbcMigrationInstructionCount": 1,
+            "status": "builder_passed_below_threshold",
+            "builderPassed": true,
+            "migrationSubmitted": false,
+            "poolAddress": "CeaKsrWvQUbmrhLF7gNLGefGYxjSEy1sLMLN1vQaZciQ",
+            "poolMint": "4KGNdXZy33gzHWEgD5zFdnEFoBoi5nrTUug7HZSQVr5G",
+            "poolConfigAddress": "B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84",
+            "spotPriceSol": "0.000000018007",
+            "quoteReserveSol": "0.007759872",
+            "migrationThresholdSol": "14.617236932",
+            "signed": false,
+            "simulated": false
+          },
+          "titan": {
+            "tier": "titan",
+            "quoteReserveLamports": "11933242",
+            "migrationThresholdLamports": "30995538807",
+            "progressBps": 3,
+            "poolAlreadyMigrated": false,
+            "migrationInstructionCount": 2,
+            "dbcMigrationInstructionCount": 1,
+            "status": "builder_passed_below_threshold",
+            "builderPassed": true,
+            "migrationSubmitted": false,
+            "poolAddress": "33EyPDAS4Y56XEmRT1NtE2HNjedhDcJ7nkX7MfhX9te1",
+            "poolMint": "F3jpXaMviypKPvvGGeAWXBXfiEdEbtK85tKS1vV8yacC",
+            "poolConfigAddress": "FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC",
+            "spotPriceSol": "0.000000028016",
+            "quoteReserveSol": "0.011933242",
+            "migrationThresholdSol": "30.995538807",
+            "signed": false,
+            "simulated": false
+          }
+        }
+      }
     },
     {
       "status": "passed",

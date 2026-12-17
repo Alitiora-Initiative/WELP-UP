@@ -38,7 +38,13 @@ test('Devnet certification receipts live on their own evidence page, not in coin
   assert.match(evidencePage, /devnet-certifications\.json/);
   assert.match(evidencePage, /Blitz lifecycle/);
   assert.match(evidencePage, /Titan lifecycle/);
-  assert.match(evidencePage, /migration was build-checked only and was not submitted/);
+  assert.match(evidencePage, /DAMM v2 migration builder passed for Blitz and Titan/);
+  assert.match(evidencePage, /Neither migration was submitted/);
+  assert.match(evidencePage, /Live Devnet migration check/);
+  assert.match(evidencePage, /not simulated/);
+  assert.match(archive, /"migrationBuilder"/);
+  assert.match(archive, /"migrationChecks"/);
+  assert.match(read('scripts/devnet-migration-check.ts'), /DEVNET_TEST_KEYPAIR/);
   assert.ok(archive.includes('WELP Blitz Devnet Stage 1'));
   assert.ok(archive.includes('WELP Titan Devnet Stage 1'));
 });

@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { NextRequest, NextResponse } from 'next/server';
 import { isHeliusCredentialConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
-import { validateCreatorLaunchRpcRequest } from '@/lib/server/creator-launch-rpc-policy';
+import { validateCreatorLaunchBroadcastRequest, validateCreatorLaunchRpcRequest } from '@/lib/server/creator-launch-rpc-policy';
 import { ACTIVE_CLUSTER, METEORA_DBC_PROGRAM_ID, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
@@ -155,7 +155,9 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(id, -32600, 'A valid single-request JSON-RPC 2.0 body is required.', 400);
   }
 
-  const validationError = validateCreatorLaunchRpcRequest(body.method, body.params, PARTNER_FEE_CLAIMER, METEORA_DBC_PROGRAM_ID);
+  const validationError = body.method === 'sendTransaction'
+    ? validateCreatorLaunchBroadcastRequest(body.params, PARTNER_FEE_CLAIMER, METEORA_DBC_PROGRAM_ID)
+    : validateCreatorLaunchRpcRequest(body.method, body.params, PARTNER_FEE_CLAIMER, METEORA_DBC_PROGRAM_ID);
   if (validationError) {
     return jsonRpcError(id, -32601, validationError, 403);
   }
