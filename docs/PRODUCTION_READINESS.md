@@ -22,7 +22,7 @@ The protected Production workflow synced only the existing Helius RPC and Pinata
 
 ### Rendered-route audit
 
-The Production deployment's major public routes were fetched from the deployed Vercel host: `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All returned HTTP 200, each rendered exactly one H1, and the server-rendered audit found no unnamed buttons or empty links. The live Trade search field was the one identified control missing an accessible name; PR #133 adds it. Most routes also inherited a generic page title; PR #133 adds route-specific titles, descriptions and canonical URLs.
+The Production deployment's major public routes were fetched from the deployed Vercel host: `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All returned HTTP 200, each rendered exactly one H1, and the server-rendered audit found no unnamed buttons or empty links. The live Trade search field was the one identified control missing an accessible name; PR #133 adds it in `main`. Most routes also inherited a generic page title; PR #133 adds route-specific titles, descriptions and canonical URLs in `main`. These are not yet visible on the current Production deployment.
 
 This was a server-rendered HTML audit, not a visual screenshot or real-device usability certification. Mobile device, keyboard-only and wallet browser tests remain separate checks.
 
@@ -36,7 +36,7 @@ Each recorded partner initialization debit was 0.0030382 SOL (0.0030282 SOL rent
 
 ### Current UI follow-up — PR #133
 
-PR #131's responsive drawer, 980px breakpoint, inert closed drawer, focus containment and scroll locking are in Production from workflow #29. Further CSS cascade inspection found older `!important` theme rules that defeat the first label-only hover override. PR #133 fixes the final cascade so only the text glows lime, keeps the logo and icon neutral, and removes the active icon's green background. It also adds route-specific SEO metadata, an accessible Trade search and regression tests for the final CSS override. PR #133 CI has passed on its current head; its changes remain pending merge and a later protected Production release.
+PR #131's responsive drawer, 980px breakpoint, inert closed drawer, focus containment and scroll locking are in Production from workflow #29. Further CSS cascade inspection found older `!important` theme rules that defeat the first label-only hover override. PR #133 merged into `main` as `b61673d979255d5e2179344be0b247e1ee4f9bda` after CI run `50006654807` passed. It fixes the final cascade so only the text glows lime, keeps the logo and icon neutral, and removes the active icon's green background. It also adds route-specific SEO metadata, an accessible Trade search and regression tests for the final CSS override. These changes are merged but are not part of deployment `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C`; the next protected Production workflow must publish the new `main` SHA and pass smoke checks.
 
 ## Deployment policy
 
