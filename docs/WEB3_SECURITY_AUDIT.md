@@ -25,7 +25,7 @@ Both partner receipts remain finalized. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUD
 
 ## Current UI audit follow-up
 
-A separate navigation/accessibility refinement is being developed on branch `design/navigation-and-docs-audit-20261217`. It addresses the desktop/mobile breakpoint mismatch, changes navigation hover to text-only lime feedback, prevents a closed mobile drawer from remaining keyboard-accessible, traps focus and locks background scrolling while the drawer is open, and adds regression tests. These UI changes are not included in the Production deployment identified above until their PR is merged and a later protected release succeeds.
+PR #131 merged the navigation/accessibility refinement into `main` as `880b8118c0ba9359969bcc64445bb7a06ebd411b` after its PR CI passed. It resolves the desktop/mobile breakpoint mismatch, changes navigation hover to text-only lime feedback, prevents a closed mobile drawer from remaining keyboard-accessible, traps focus and locks background scrolling while the drawer is open, and adds regression tests. This source is merged but is not included in the Production deployment identified above; it remains pending the next protected Production release.
 
 ## Historical audit snapshots
 
