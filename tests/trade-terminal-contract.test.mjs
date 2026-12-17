@@ -28,7 +28,7 @@ test('buy and sell controls are present but cannot sign or broadcast a Mainnet t
   assert.match(trade, /'buy' \| 'sell'/);
   assert.match(trade, />Buy<\/button>/);
   assert.match(trade, /Sell · not released/);
-  assert.match(trade, /type="button" disabled/);
+  assert.match(trade, /type="button"[^>]*disabled/);
   assert.match(trade, /Mainnet buy quotes are available for review · wallet submission gated/);
   assert.match(trade, /Wallet signing locked · real-device test pending/);
   assert.doesNotMatch(trade, /executeWelpSwap|sendRawTransaction|signTransaction|signAndSendTransaction|\/swap\/v2/);
