@@ -50,6 +50,36 @@ function isSameOrigin(request: NextRequest): boolean {
   }
 }
 
+async function readBoundedJsonBody(request: NextRequest): Promise<string | null> {
+  const contentLength = request.headers.get('content-length');
+  if (contentLength !== null) {
+    if (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_REQUEST_BODY_BYTES) {
+      return null;
+    }
+  }
+  if (!request.body) return '';
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    return null;
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString('utf8');
+}
+
 function checkRateLimit(request: NextRequest): boolean {
   const clientKey = request.headers.get('x-real-ip')
     || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -94,9 +124,9 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(null, -32005, 'Too many WELP creator-launch RPC requests. Wait one minute and retry.', 429, 60);
   }
 
-  const rawBody = await request.text();
-  if (Buffer.byteLength(rawBody, 'utf8') > MAX_REQUEST_BODY_BYTES) {
-    return jsonRpcError(null, -32600, 'RPC request body is too large.', 413);
+  const rawBody = await readBoundedJsonBody(request);
+  if (rawBody === null) {
+    return jsonRpcError(null, -32600, 'RPC request body is too large or could not be read safely.', 413);
   }
 
   let body: JsonRpcRequest;
