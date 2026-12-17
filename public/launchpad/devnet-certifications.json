@@ -77,9 +77,9 @@
       "migrationChecks": {
         "status": "passed",
         "scope": "read-only live-account verification and SDK builder validation",
-        "checkedAt": "2026-12-17T11:30:02.685Z",
-        "workflowRunId": 50042518367,
-        "sourceCommit": "7849018e25d2fd926c516ed14f4050a357f75905",
+        "checkedAt": "2026-12-17T11:30:55.341Z",
+        "workflowRunId": 50042653844,
+        "sourceCommit": "db78d47fab1dde02afe3da5c3969022764d9ae13",
         "existingConfigsReused": true,
         "configInitializationAttempted": false,
         "poolCreationAttempted": false,
