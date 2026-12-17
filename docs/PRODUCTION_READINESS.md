@@ -49,6 +49,7 @@ WELP-UP is developed and reviewed as a GitHub release bundle. The repository's V
 | Variable | Use | Exposure |
 |---|---|---|
 | `HELIUS_API_KEY` | Server-side Helius RPC credential; Mainnet endpoint is derived from this key | Server only |
+| `HELIUS_WEBHOOK_AUTH_TOKEN` | Separate secret echoed by Helius in the HTTP Authorization header; protects `POST /api/helius/webhook` | Server only |
 | `HELIUS_RPC_URL` | Optional cluster-specific server RPC endpoint; Mainnet accepts only a Mainnet Helius URL | Server only |
 | `PINATA_JWT` | Authorize metadata JSON pinning and signed image upload URLs | Server only |
 
