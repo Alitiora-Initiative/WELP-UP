@@ -298,6 +298,22 @@ function decodeBoundedTransaction(encoded: unknown): Transaction | null {
   }
 }
 
+function isReadonlyNonSigner(meta: Transaction['instructions'][number]['keys'][number]): boolean {
+  return !meta.isSigner && !meta.isWritable;
+}
+
+function isWritableNonSigner(meta: Transaction['instructions'][number]['keys'][number]): boolean {
+  return !meta.isSigner && meta.isWritable;
+}
+
+function isReadonlySigner(meta: Transaction['instructions'][number]['keys'][number]): boolean {
+  return meta.isSigner && !meta.isWritable;
+}
+
+function isWritableSigner(meta: Transaction['instructions'][number]['keys'][number]): boolean {
+  return meta.isSigner && meta.isWritable;
+}
+
 function validateCreatorConfigSimulation(transaction: Transaction, creator: PublicKey): string | null {
   if (transaction.instructions.length !== 2 || !isFixedComputeLimit(transaction.instructions[0])) {
     return 'Creator PoolConfig simulation accepts only the fixed compute limit followed by one create_config2 instruction.';
@@ -327,6 +343,14 @@ function validateCreatorConfigSimulation(transaction: Transaction, creator: Publ
     || !keys[5].pubkey.equals(SystemProgram.programId)
     || !keys[6].pubkey.equals(EVENT_AUTHORITY)
     || !keys[7].pubkey.equals(DBC_PROGRAM)
+    || !isWritableSigner(keys[0])
+    || !isReadonlyNonSigner(keys[1])
+    || !isReadonlyNonSigner(keys[2])
+    || !isReadonlyNonSigner(keys[3])
+    || !isWritableSigner(keys[4])
+    || !isReadonlyNonSigner(keys[5])
+    || !isReadonlyNonSigner(keys[6])
+    || !isReadonlyNonSigner(keys[7])
   ) {
     return 'Creator PoolConfig simulation accounts must match the creator, WELP fee-claimer, WSOL mint and Meteora DBC program.';
   }
@@ -347,9 +371,15 @@ function isAssociatedTokenCreate(instruction: Transaction['instructions'][number
   return payer.pubkey.equals(creator)
     && payer.isSigner
     && payer.isWritable
+    && isWritableSigner(payer)
+    && isWritableNonSigner(ata)
+    && isReadonlyNonSigner(owner)
+    && isReadonlyNonSigner(mint)
     && owner.pubkey.equals(creator)
     && systemProgram.pubkey.equals(SystemProgram.programId)
+    && isReadonlyNonSigner(systemProgram)
     && tokenProgram.pubkey.equals(TOKEN_PROGRAM_ID)
+    && isReadonlyNonSigner(tokenProgram)
     && (
       (mint.pubkey.equals(NATIVE_MINT) && ata.pubkey.equals(wrappedSolAta))
       || (mint.pubkey.equals(baseMint) && ata.pubkey.equals(baseAta))
@@ -406,6 +436,22 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !initKeys[13].pubkey.equals(SystemProgram.programId)
     || !initKeys[14].pubkey.equals(EVENT_AUTHORITY)
     || !initKeys[15].pubkey.equals(DBC_PROGRAM)
+    || !isReadonlyNonSigner(initKeys[0])
+    || !isReadonlyNonSigner(initKeys[1])
+    || !isReadonlySigner(initKeys[2])
+    || !isWritableSigner(initKeys[3])
+    || !isReadonlyNonSigner(initKeys[4])
+    || !isWritableNonSigner(initKeys[5])
+    || !isWritableNonSigner(initKeys[6])
+    || !isWritableNonSigner(initKeys[7])
+    || !isWritableNonSigner(initKeys[8])
+    || !isReadonlyNonSigner(initKeys[9])
+    || !isWritableSigner(initKeys[10])
+    || !isReadonlyNonSigner(initKeys[11])
+    || !isReadonlyNonSigner(initKeys[12])
+    || !isReadonlyNonSigner(initKeys[13])
+    || !isReadonlyNonSigner(initKeys[14])
+    || !isReadonlyNonSigner(initKeys[15])
   ) {
     return 'Creator pool initialization accounts do not match the SDK-derived pool, vaults, creator, WSOL quote mint and Meteora program.';
   }
@@ -443,6 +489,22 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !swapKeys[eventAuthorityIndex].pubkey.equals(EVENT_AUTHORITY)
     || !swapKeys[programIndex].pubkey.equals(DBC_PROGRAM)
     || !swapKeys[instructionSysvarIndex].pubkey.equals(SYSVAR_INSTRUCTIONS_PUBKEY)
+    || !isReadonlyNonSigner(swapKeys[0])
+    || !isReadonlyNonSigner(swapKeys[1])
+    || !isWritableNonSigner(swapKeys[2])
+    || !isWritableNonSigner(swapKeys[3])
+    || !isWritableNonSigner(swapKeys[4])
+    || !isWritableNonSigner(swapKeys[5])
+    || !isWritableNonSigner(swapKeys[6])
+    || !isReadonlyNonSigner(swapKeys[7])
+    || !isReadonlyNonSigner(swapKeys[8])
+    || !isReadonlySigner(swapKeys[9])
+    || !isReadonlyNonSigner(swapKeys[10])
+    || !isReadonlyNonSigner(swapKeys[11])
+    || !isReadonlyNonSigner(swapKeys[12])
+    || !isReadonlyNonSigner(swapKeys[13])
+    || !isReadonlyNonSigner(swapKeys[14])
+    || !isReadonlyNonSigner(swapKeys[15])
   ) {
     return 'Creator first-buy accounts must use the matching creator ATAs, DBC pool, vaults, WSOL mint and instruction sysvar.';
   }
@@ -481,6 +543,9 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   if (
     !transfer.fromPubkey.equals(creator)
     || !transfer.toPubkey.equals(wrappedSolAta)
+    || systemInstructions[0].keys.length !== 2
+    || !isWritableSigner(systemInstructions[0].keys[0])
+    || !isWritableNonSigner(systemInstructions[0].keys[1])
     || transfer.lamports <= 0n
     || transfer.lamports !== amountIn
     || minimumAmountOut <= 0n
@@ -496,10 +561,14 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !close
     || sync.keys.length !== 1
     || !sync.keys[0].pubkey.equals(wrappedSolAta)
+    || !isWritableNonSigner(sync.keys[0])
     || close.keys.length !== 3
     || !close.keys[0].pubkey.equals(wrappedSolAta)
     || !close.keys[1].pubkey.equals(creator)
     || !close.keys[2].pubkey.equals(creator)
+    || !isWritableNonSigner(close.keys[0])
+    || !isWritableNonSigner(close.keys[1])
+    || !isReadonlySigner(close.keys[2])
   ) {
     return 'Creator pool simulation must wrap and close only the creator temporary WSOL account.';
   }
