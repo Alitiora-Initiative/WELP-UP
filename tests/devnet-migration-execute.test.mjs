@@ -21,7 +21,7 @@ test('funded migration requires explicit confirmation and enforces hard spend/ch
   assert.match(script, /maxBuyLamports > 20_000_000_000n/);
   assert.match(script, /chunkLamports > 2_000_000_000n/);
   assert.match(script, /SAFETY_RESERVE_LAMPORTS = 500_000_000n/);
-  assert.match(script, /maxBuyLamports \+ SAFETY_RESERVE_LAMPORTS/);
+  assert.match(script, /maxBuyLamports < availableForBuys \? maxBuyLamports : availableForBuys/);
 });
 
 test('buys are simulated and individually confirmed; no sell, fee claims, config init or pool creation', () => {
