@@ -605,6 +605,8 @@ test('creator launch controls use isolated dark-orange colors and regular-weight
   assert.ok(disabled.includes('color: #c77b4b !important;'));
   assert.ok(disabled.includes('opacity: 1;'));
 
-  const textWeight = rule('.wl-studio-page *,');
+  const weightStart = theme.indexOf('.wl-studio-page *,');
+  assert.notEqual(weightStart, -1, 'Missing regular-weight typography override.');
+  const textWeight = theme.slice(weightStart, theme.indexOf('}', weightStart));
   assert.ok(textWeight.includes('font-weight: 400 !important;'));
 });
