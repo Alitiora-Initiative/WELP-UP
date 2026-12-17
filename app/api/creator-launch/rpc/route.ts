@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { NextRequest, NextResponse } from 'next/server';
-import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
+import { isHeliusCredentialConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 import { validateCreatorLaunchRpcRequest } from '@/lib/server/creator-launch-rpc-policy';
 import { ACTIVE_CLUSTER, METEORA_DBC_PROGRAM_ID, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
@@ -70,7 +70,12 @@ function checkRateLimit(request: NextRequest): { allowed: boolean; retryAfterSec
 
 async function readBoundedBody(request: NextRequest): Promise<string | null> {
   const declaredLength = request.headers.get('content-length');
-  if (declaredLength && Number(declaredLength) > MAX_REQUEST_BODY_BYTES) return null;
+  if (
+    declaredLength !== null
+    && (!/^\d+$/.test(declaredLength)
+      || !Number.isSafeInteger(Number(declaredLength))
+      || Number(declaredLength) > MAX_REQUEST_BODY_BYTES)
+  ) return null;
   if (!request.body) return null;
 
   const reader = request.body.getReader();
@@ -100,7 +105,10 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return jsonRpcError(null, -32001, 'This RPC endpoint accepts same-origin WELP creator-launch requests only.', 403);
   }
-  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+  if (!isHeliusCredentialConfigured()) {
+    return jsonRpcError(null, -32000, 'The server-side Helius Mainnet RPC credential is not configured. Creator launch RPC is unavailable.', 503);
+  }
+  if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
     return jsonRpcError(null, -32600, 'Content-Type must be application/json.', 415);
   }
 
@@ -116,7 +124,7 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(null, -32700, 'The RPC request body could not be read.', 400);
   }
   if (rawBody === null) {
-    return jsonRpcError(null, -32600, 'RPC request body is missing or exceeds 32 KiB.', 413);
+    return jsonRpcError(null, -32600, 'RPC request body is missing or exceeds 32 KiB, or has an invalid Content-Length header.', 413);
   }
 
   let parsedBody: unknown;

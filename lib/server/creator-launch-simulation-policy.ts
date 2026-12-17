@@ -48,15 +48,27 @@ function decodeBoundedTransaction(encoded: unknown): Transaction | null {
   }
 }
 
-function requiredSignerKeys(transaction: Transaction): PublicKey[] {
+function hasExactTransactionPrivileges(
+  transaction: Transaction,
+  expectedSigners: PublicKey[],
+  expectedWritable: PublicKey[],
+): boolean {
   const message = transaction.compileMessage();
-  return message.accountKeys.slice(0, message.header.numRequiredSignatures);
-}
-
-function hasExactRequiredSigners(transaction: Transaction, expected: PublicKey[]): boolean {
-  const actual = requiredSignerKeys(transaction);
-  return actual.length === expected.length
-    && expected.every((address) => actual.some((key) => key.equals(address)));
+  const { accountKeys, header } = message;
+  const actualSigners = accountKeys.slice(0, header.numRequiredSignatures);
+  const signedWritableEnd = header.numRequiredSignatures - header.numReadonlySignedAccounts;
+  const unsignedWritableEnd = accountKeys.length - header.numReadonlyUnsignedAccounts;
+  const actualWritable = accountKeys.filter((_, index) => (
+    index < header.numRequiredSignatures
+      ? index < signedWritableEnd
+      : index < unsignedWritableEnd
+  ));
+  const sameSet = (actual: PublicKey[], expected: PublicKey[]) => (
+    actual.length === expected.length
+      && expected.every((address) => actual.some((key) => key.equals(address)))
+  );
+  return sameSet(actualSigners, expectedSigners)
+    && sameSet(actualWritable, expectedWritable);
 }
 
 function isFixedComputeLimit(instruction: Transaction['instructions'][number]): boolean {
@@ -85,15 +97,11 @@ function validateCreatorConfigSimulation(transaction: Transaction, creator: Publ
   const keys = instruction.keys;
   if (
     keys.length !== 8
-    || !keys[0].isSigner
-    || !keys[0].isWritable
     || keys[0].pubkey.equals(creator)
     || !keys[1].pubkey.equals(WELP_PARTNER_FEE_CLAIMER)
     || !keys[2].pubkey.equals(creator)
     || !keys[3].pubkey.equals(NATIVE_MINT)
     || !keys[4].pubkey.equals(creator)
-    || !keys[4].isSigner
-    || !keys[4].isWritable
     || !keys[5].pubkey.equals(SystemProgram.programId)
     || !keys[6].pubkey.equals(EVENT_AUTHORITY)
     || !keys[7].pubkey.equals(DBC_PROGRAM)
@@ -101,8 +109,12 @@ function validateCreatorConfigSimulation(transaction: Transaction, creator: Publ
     return 'Creator PoolConfig simulation accounts must match the creator, WELP fee-claimer, WSOL mint and Meteora DBC program.';
   }
 
-  if (!hasExactRequiredSigners(transaction, [creator, keys[0].pubkey])) {
-    return 'Creator PoolConfig simulation may require only the creator wallet and its temporary PoolConfig account to sign.';
+  if (!hasExactTransactionPrivileges(
+    transaction,
+    [creator, keys[0].pubkey],
+    [creator, keys[0].pubkey],
+  )) {
+    return 'Creator PoolConfig simulation must contain only the creator and temporary PoolConfig signers and no additional writable accounts.';
   }
   return null;
 }
@@ -122,8 +134,6 @@ function isAssociatedTokenCreate(
   ) return false;
   const [payer, ata, owner, mint, systemProgram, tokenProgram] = instruction.keys;
   return payer.pubkey.equals(creator)
-    && payer.isSigner
-    && payer.isWritable
     && owner.pubkey.equals(creator)
     && systemProgram.pubkey.equals(SystemProgram.programId)
     && tokenProgram.pubkey.equals(TOKEN_PROGRAM_ID)
@@ -135,8 +145,8 @@ function isAssociatedTokenCreate(
 
 function validateCreatorPoolSimulation(transaction: Transaction, creator: PublicKey): string | null {
   const instructions = transaction.instructions;
-  if (instructions.length < 7 || instructions.length > 8 || !isFixedComputeLimit(instructions[0])) {
-    return 'Creator pool simulation accepts only the fixed compute limit and the SDK pool-plus-first-buy instruction sequence.';
+  if (instructions.length !== 8 || !isFixedComputeLimit(instructions[0])) {
+    return 'Creator pool simulation accepts only the exact eight-instruction SDK pool-plus-first-buy sequence.';
   }
 
   const dbcInstructions = instructions
@@ -147,8 +157,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   }
   const initEntry = dbcInstructions.find(({ instruction }) => instruction.data.subarray(0, 8).equals(INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN));
   const swapEntry = dbcInstructions.find(({ instruction }) => instruction.data.subarray(0, 8).equals(SWAP));
-  if (!initEntry || !swapEntry || initEntry.index !== 1 || swapEntry.index <= initEntry.index) {
-    return 'Creator pool simulation must use the SDK SPL-token pool initialization followed by one DBC first-buy swap.';
+  if (!initEntry || !swapEntry || initEntry.index !== 1 || swapEntry.index !== 6) {
+    return 'Creator pool simulation must use the SDK SPL-token pool initialization followed by the first-buy swap in the exact SDK instruction order.';
   }
 
   const init = initEntry.instruction;
@@ -158,13 +168,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || init.data.length < 9
     || init.data.length > 1_100
     || initKeys[0].pubkey.equals(PublicKey.default)
-    || initKeys[0].isSigner
-    || initKeys[0].isWritable
     || !initKeys[1].pubkey.equals(POOL_AUTHORITY)
     || !initKeys[2].pubkey.equals(creator)
-    || !initKeys[2].isSigner
-    || !initKeys[3].isSigner
-    || !initKeys[3].isWritable
     || !initKeys[4].pubkey.equals(NATIVE_MINT)
     || !initKeys[5].pubkey.equals(deriveDbcPoolAddress(NATIVE_MINT, initKeys[3].pubkey, initKeys[0].pubkey))
     || !initKeys[6].pubkey.equals(deriveDbcTokenVaultAddress(initKeys[5].pubkey, initKeys[3].pubkey))
@@ -173,11 +178,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
       [Buffer.from('metadata'), METAPLEX_PROGRAM.toBuffer(), initKeys[3].pubkey.toBuffer()],
       METAPLEX_PROGRAM,
     )[0])
-    || !initKeys[8].isWritable
     || !initKeys[9].pubkey.equals(METAPLEX_PROGRAM)
     || !initKeys[10].pubkey.equals(creator)
-    || !initKeys[10].isSigner
-    || !initKeys[10].isWritable
     || !initKeys[11].pubkey.equals(TOKEN_PROGRAM_ID)
     || !initKeys[12].pubkey.equals(TOKEN_PROGRAM_ID)
     || !initKeys[13].pubkey.equals(SystemProgram.programId)
@@ -195,6 +197,14 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   const wrappedSolAta = getAssociatedTokenAddressSync(NATIVE_MINT, creator, true, TOKEN_PROGRAM_ID);
   const baseAta = getAssociatedTokenAddressSync(mint, creator, true, TOKEN_PROGRAM_ID);
 
+  if (!hasExactTransactionPrivileges(
+    transaction,
+    [creator, mint],
+    [creator, mint, pool, baseVault, quoteVault, initKeys[8].pubkey, wrappedSolAta, baseAta],
+  )) {
+    return 'Creator pool simulation contains an unexpected signer or writable account outside the SDK launch account set.';
+  }
+
   const swap = swapEntry.instruction;
   const swapKeys = swap.keys;
   if (
@@ -210,7 +220,6 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !swapKeys[7].pubkey.equals(mint)
     || !swapKeys[8].pubkey.equals(NATIVE_MINT)
     || !swapKeys[9].pubkey.equals(creator)
-    || !swapKeys[9].isSigner
     || !swapKeys[10].pubkey.equals(TOKEN_PROGRAM_ID)
     || !swapKeys[11].pubkey.equals(TOKEN_PROGRAM_ID)
     || !swapKeys[12].pubkey.equals(DBC_PROGRAM)
@@ -219,10 +228,6 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !swapKeys[15].pubkey.equals(SYSVAR_INSTRUCTIONS_PUBKEY)
   ) {
     return 'Creator first-buy accounts must use the matching creator ATAs, DBC pool, vaults, WSOL mint and instruction sysvar.';
-  }
-
-  if (!hasExactRequiredSigners(transaction, [creator, mint])) {
-    return 'Creator pool simulation may require only the creator wallet and the temporary token-mint account to sign.';
   }
 
   const otherInstructions = instructions.slice(2);
@@ -234,12 +239,18 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
       && !ix.programId.equals(SystemProgram.programId)
       && !ix.programId.equals(TOKEN_PROGRAM_ID)
       && !ix.programId.equals(DBC_PROGRAM))
-    || associatedInstructions.length < 1
-    || associatedInstructions.length > 2
+    || !isAssociatedTokenCreate(instructions[2], creator, mint, wrappedSolAta, baseAta)
+    || !instructions[2].keys[1].pubkey.equals(wrappedSolAta)
+    || !isAssociatedTokenCreate(instructions[3], creator, mint, wrappedSolAta, baseAta)
+    || !instructions[3].keys[1].pubkey.equals(baseAta)
+    || !instructions[4].programId.equals(SystemProgram.programId)
+    || !instructions[5].programId.equals(TOKEN_PROGRAM_ID)
+    || !instructions[6].programId.equals(DBC_PROGRAM)
+    || !instructions[7].programId.equals(TOKEN_PROGRAM_ID)
+    || associatedInstructions.length !== 2
     || associatedInstructions.some((ix) => !isAssociatedTokenCreate(ix, creator, mint, wrappedSolAta, baseAta))
-    || !associatedInstructions.some((ix) => ix.keys[1].pubkey.equals(baseAta))
-    || (associatedInstructions.length === 2 && !associatedInstructions.some((ix) => ix.keys[1].pubkey.equals(wrappedSolAta)))
     || systemInstructions.length !== 1
+    || systemInstructions[0] !== instructions[4]
     || tokenInstructions.length !== 2
   ) {
     return 'Creator pool simulation contains an unexpected program or token-account instruction.';
@@ -256,6 +267,7 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   if (
     !transfer.fromPubkey.equals(creator)
     || !transfer.toPubkey.equals(wrappedSolAta)
+    || systemInstructions[0].keys.length !== 2
     || transfer.lamports <= 0n
     || transfer.lamports !== amountIn
     || minimumAmountOut <= 0n
@@ -283,10 +295,10 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   const syncIndex = instructions.indexOf(sync);
   const closeIndex = instructions.indexOf(close);
   if (
-    transferIndex !== swapEntry.index - 2
-    || syncIndex !== swapEntry.index - 1
-    || closeIndex <= swapEntry.index
-    || closeIndex !== instructions.length - 1
+    transferIndex !== 4
+    || syncIndex !== 5
+    || swapEntry.index !== 6
+    || closeIndex !== 7
   ) {
     return 'Creator pool simulation instructions are not ordered as the SDK launch builder requires.';
   }
