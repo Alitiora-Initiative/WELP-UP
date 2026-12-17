@@ -74,7 +74,7 @@ function makeConfigSimulation({ wrongFeeClaimer = false, writableFeeClaimer = fa
   const config = Keypair.generate();
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
-    recentBlockhash: SystemProgram.programId.toBase58(),
+    recentBlockhash: PARTNER.toBase58(),
   });
   tx.add(
     ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
@@ -160,7 +160,7 @@ function makePoolSimulation({
 
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
-    recentBlockhash: SystemProgram.programId.toBase58(),
+    recentBlockhash: PARTNER.toBase58(),
   });
   tx.add(
     ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
@@ -334,7 +334,7 @@ test('creator broadcast rejects preflight bypass, extra retries and non-confirme
 test('creator broadcast rejects unsupported programs and instructions', () => {
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
-    recentBlockhash: SystemProgram.programId.toBase58(),
+    recentBlockhash: PARTNER.toBase58(),
   });
   tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }));
   tx.add(SystemProgram.transfer({
