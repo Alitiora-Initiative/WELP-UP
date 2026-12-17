@@ -4,9 +4,9 @@
 
 ## Current release state
 
-Current `main`: `0ff74cbc73a778a4c074a05ce4d3ad911e8861c0` (PR #125 merge). Post-merge CI run `49996102541` passed, including lint, TypeScript, the full launchpad regression suite, production build, dependency audit and secret scanning.
+Current `main` before this cleanup: `56a81debb5654c5a7cdfa5fc1ef76b31927ea66c` (PR #125 Creator Studio and PR #126 release-documentation updates merged). PR #125 post-merge CI run `49996102541` passed; PR #126 CI run `49996653446` passed. This follow-up removes the unused webhook receiver and its secret gate; the current PR will run the full suite again.
 
-Current Vercel Production deployment: `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (`welp-87m06q15o-jolse.vercel.app`), READY and aliased to `welpup.fun`, source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. This live deployment is behind current `main`; it does not include the Creator Studio redesign in PR #125 or the Helius receiver and alias-retry changes from PRs #120 and #122.
+Current Vercel Production deployment: `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (`welp-87m06q15o-jolse.vercel.app`), READY and aliased to `welpup.fun`, source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. This live deployment is behind current `main`; it does not include the Creator Studio redesign in PR #125 or the alias-retry production workflow changes from PR #122.
 
 Live production checks recorded for 17 December 2026:
 - `GET /api/status`: HTTP 200; Mainnet; 2 of 2 shared partner Blitz/Titan configs verified and immutable; Helius RPC and Pinata configured.
@@ -16,9 +16,9 @@ Live production checks recorded for 17 December 2026:
 
 Protected Production workflow #27 (run `49991014334`) built and deployed the old checked-out SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557` and assigned it to `welpup.fun`. Its final smoke step failed the exact release-SHA assertion: the status endpoint returned `c9041d3194d1248c1c36639794cc2c86d4569938` while the workflow expected `1f0ae...`. The deployment itself reached READY; the workflow is correctly treated as failed because the smoke assertion did not pass. PR #122 subsequently added bounded alias-convergence polling (15 checks with 4-second intervals) and pool-feed plus receiver checks. The next deployment must be dispatched after current `main` is ready and must pass all smoke predicates before this release is called healthy.
 
-PR #120 adds the authenticated Raw Helius receiver at `POST /api/helius/webhook`; PR #122 adds release polling and production assertions. PR #125 redesigns the Creator Studio launch profiles and adds the live draft coin preview. All are merged into current `main`; the main CI run above passed. None of these post-`1f0ae...` changes are included in the current Production alias.
+PR #122 adds bounded release polling and production assertions; PR #125 redesigns the Creator Studio launch profiles and adds the live draft coin preview. PR #126 refreshes the release documentation. The current follow-up removes the unused webhook receiver; WELP-UP will continue using Helius RPC directly for cursor-based on-chain discovery. These newer changes are not included in the current Production alias.
 
-The current live release predates the webhook receiver, so do not configure a Helius Dashboard webhook yet. The next protected workflow requires the GitHub organization Actions secret `HELIUS_WEBHOOK_AUTH_TOKEN`, restricted to repository `WELP-UP`; it syncs this value to Vercel Production as a Sensitive server environment variable. The GitHub organization secret must be present before dispatch. The app must then report `Receiver secured · Dashboard registration pending`; the receiver must return HTTP 200 for the correct Authorization header and 403 for an incorrect one. Only after those checks should the Helius Dashboard Mainnet Raw webhook be created using the exact endpoint and three account addresses in `docs/HELIUS_WEBHOOK_READINESS.md`.
+WELP-UP uses the existing server-side `HELIUS_API_KEY` to query Helius Mainnet RPC directly. The app does not require a Helius webhook, a webhook receiver endpoint, a separate webhook authentication token or Helius Dashboard webhook registration. Pool discovery remains based on complete, cursor-paginated on-chain RPC reads.
 
 Neither partner PoolConfig should be initialized again. No wallet transaction, additional SOL, trade, fee claim or migration is part of these software changes.
 
@@ -52,7 +52,6 @@ WELP-UP is developed and reviewed as a GitHub release bundle. The repository's V
 | Variable | Use | Exposure |
 |---|---|---|
 | `HELIUS_API_KEY` | Server-side Helius RPC credential; Mainnet endpoint is derived from this key | Server only |
-| `HELIUS_WEBHOOK_AUTH_TOKEN` | Separate secret echoed by Helius in the HTTP Authorization header; protects `POST /api/helius/webhook` | Server only |
 | `HELIUS_RPC_URL` | Optional cluster-specific server RPC endpoint; Mainnet accepts only a Mainnet Helius URL | Server only |
 | `PINATA_JWT` | Authorize metadata JSON pinning and signed image upload URLs | Server only |
 
