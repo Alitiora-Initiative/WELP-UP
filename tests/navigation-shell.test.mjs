@@ -6,18 +6,20 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('sidebar hover highlights only the navigation label, not the icon tile', () => {
   const css = read('app/terminal.css');
-  const hover = css.match(/\.command-site \.command-nav-link:hover\s*\{([^}]*)\}/);
-  const icon = css.match(/\.command-site \.command-nav-link:hover svg\s*\{([^}]*)\}/);
-  const label = css.match(/\.command-site \.command-nav-link:hover span\s*\{([^}]*)\}/);
+  const finalOverrides = css.slice(css.lastIndexOf('/* Navigation hover is deliberately text-only'));
+  const hover = finalOverrides.match(/\.command-site \.command-nav-link:hover\s*\{([^}]*)\}/);
+  const icon = finalOverrides.match(/\.command-site \.command-nav-link:hover svg\s*\{([^}]*)\}/);
+  const label = finalOverrides.match(/\.command-site \.command-nav-link:hover span\s*\{([^}]*)\}/);
 
   assert.ok(hover, 'navigation hover rule exists');
   assert.ok(icon, 'navigation icon hover rule exists');
   assert.ok(label, 'navigation label hover rule exists');
-  assert.match(hover[1], /background:\s*transparent/);
-  assert.match(hover[1], /border-color:\s*transparent/);
-  assert.match(icon[1], /color:\s*#87927f/i);
-  assert.match(label[1], /color:\s*#c7f36b/i);
-  assert.match(label[1], /text-shadow:/);
+  assert.match(hover[1], /background:\s*transparent\s*!important/);
+  assert.match(hover[1], /border-color:\s*transparent\s*!important/);
+  assert.match(icon[1], /color:\s*#87927f\s*!important/i);
+  assert.match(icon[1], /background:\s*transparent\s*!important/);
+  assert.match(label[1], /color:\s*#c7f36b\s*!important/i);
+  assert.match(label[1], /text-shadow:.*!important/);
 });
 
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
