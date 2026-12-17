@@ -1017,3 +1017,75 @@
   .wl-tier-option, .wl-tier-arrow { transition: none; }
   .wl-tier-option:hover { transform: none; }
 }
+
+
+/* Accessibility: keep creator launch controls readable in every state.
+   Explicitly override muted theme colors, browser-selected values and placeholders. */
+.wl-studio-page .wl-studio-fields label > span {
+  color: #000 !important;
+  font-weight: 850 !important;
+  font-size: 14px !important;
+  line-height: 1.45;
+}
+.wl-studio-page .wl-studio-fields label > small,
+.wl-studio-page .wl-studio-fields label small {
+  color: #111 !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  line-height: 1.55;
+}
+.wl-studio-page .wl-studio-fields input,
+.wl-studio-page .wl-studio-fields textarea,
+.wl-studio-page .wl-studio-fields select {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  background-color: #fff !important;
+  border: 2px solid #171717 !important;
+  border-radius: 9px;
+  font-weight: 850 !important;
+  font-size: 16px !important;
+  line-height: 1.45;
+  opacity: 1 !important;
+  caret-color: #000;
+}
+.wl-studio-page .wl-studio-fields input::placeholder,
+.wl-studio-page .wl-studio-fields textarea::placeholder {
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+}
+.wl-studio-page .wl-studio-fields select option {
+  color: #000 !important;
+  background: #fff !important;
+  font-weight: 800 !important;
+}
+.wl-studio-page .wl-studio-fields input:focus,
+.wl-studio-page .wl-studio-fields textarea:focus,
+.wl-studio-page .wl-studio-fields select:focus {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  background-color: #fff !important;
+  border-color: #000 !important;
+  outline: 3px solid #000 !important;
+  outline-offset: 2px;
+}
+.wl-studio-page .wl-studio-fields input:disabled,
+.wl-studio-page .wl-studio-fields select:disabled {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  background-color: #f1f1f1 !important;
+  border-color: #333 !important;
+  opacity: 1 !important;
+  font-weight: 850 !important;
+}
+.wl-studio-page .wl-cost-summary div,
+.wl-studio-page .wl-cost-summary div > span,
+.wl-studio-page .wl-cost-summary b {
+  color: #000 !important;
+  font-weight: 850 !important;
+}
+.wl-studio-page .wl-cost-summary p {
+  color: #111 !important;
+  font-weight: 700 !important;
+}
