@@ -17,7 +17,7 @@ test('verified directory only lists a DBC pool created by the leftover receiver 
 test('Devnet directory discovery uses the verified Devnet tier fee claimer, not the Mainnet Trust address', () => {
   const verifier = read('lib/server/launchpad-config.ts');
   assert.match(verifier, /const discoveryFeeClaimer = ACTIVE_CLUSTER === 'devnet'/);
-  assert.match(verifier, /defaults\.find\(\(snapshot\).*snapshot\.config\.feeClaimer/);
+  assert.match(verifier, /defaults\.find\(\(snapshot\).*=> snapshot\.ok\)\?\.config\.feeClaimer/);
   assert.match(verifier, /bytes: discoveryFeeClaimer/);
   assert.match(verifier, /decoded\.feeClaimer !== discoveryFeeClaimer/);
 });
