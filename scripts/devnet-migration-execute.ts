@@ -525,7 +525,8 @@ async function run(): Promise<void> {
         payer: payer.publicKey,
         pool: poolAddress,
       });
-      addComputeBudget(migrationBuild.transaction, 1_000_000);
+      // Meteora SDK 2.0.1 already appends its 600,000-unit migration limit.
+      // Do not add a second SetComputeUnitLimit instruction: Solana rejects duplicates.
       report.migrationSimulationAttempted = true;
       let migrationSignature: string;
       try {
