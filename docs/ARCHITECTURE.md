@@ -16,8 +16,8 @@ WELP UP is a non-custodial interface for discovering and inspecting Meteora Dyna
 
 ## Services
 
-- **Helius RPC:** server-side account, transaction and DAS reads. Use `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` only on the server.
-- **Solana public RPC:** browser wallet client endpoint for the selected cluster; no Helius API key is exposed to the browser.
+- **Helius RPC:** server-side account, transaction and DAS reads, plus the same-origin creator-launch preparation relay. The `/api/creator-launch/rpc` route is limited to bounded reads and exact WELP creator PoolConfig / pool-plus-first-buy simulation; it rejects all transaction-broadcast methods. Use `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` only on the server.
+- **Solana public RPC:** remains the broadcast endpoint for `signTransaction` wallets. Wallets that support `signAndSendTransaction` submit through their own provider. Confirmation and read-back for the creator launch path use the server Helius connection; no Helius API key is exposed to the browser.
 - **Meteora DBC:** deployed program and PoolConfig/VirtualPool state.
 - **DAMM v2:** migration destination and position information, shown only when read and decoded.
 - **DEX Screener:** keyless SOL/USD reference from a valid WSOL pair.
