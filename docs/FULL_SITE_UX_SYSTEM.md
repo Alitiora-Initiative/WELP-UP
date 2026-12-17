@@ -32,6 +32,8 @@ WELP UP lets a user discover Meteora DBC pools, inspect real on-chain state and 
 - Monospaced presentation for addresses, signatures and raw values.
 - Desktop card grids, tablet reductions and mobile single-column layouts.
 - Visible keyboard focus, semantic headings and accessible names.
+- Every public route must define a page-specific title, accurate description and canonical URL; do not reuse the generic launchpad title on every page.
+- Search fields must use the search input type and have an explicit accessible name. Form fields must use a visible associated label or a programmatic label.
 - Respect `prefers-reduced-motion` and maintain visible focus indicators.
 - The desktop sidebar collapses on demand. At the shared 980px breakpoint and below, use the off-canvas drawer rather than a collapsed desktop rail.
 - Keep sidebar hover feedback on the label text only. Do not tint the entire row or recolour/glow the navigation icon; keep the brand/logo visually steady.

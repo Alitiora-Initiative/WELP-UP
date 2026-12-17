@@ -231,7 +231,13 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
           </div>
           <label className="wl-trade-search">
             <Search size={15} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, ticker or mint" />
+            <input
+              type="search"
+              aria-label="Search WELP launches by name, ticker or token mint"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search name, ticker or mint"
+            />
           </label>
 
           {error ? <div className="wl-trade-error" role="alert">{error}</div> : null}

@@ -34,13 +34,16 @@ The passed certification archive now records the complete funded Blitz and Titan
 
 ## Interface polish and accessibility
 
-- [x] Keep navigation hover feedback on the label text only; the logo and icon remain visually steady.
 - [x] Align the mobile drawer and React interaction breakpoint at 980px.
 - [x] Make the closed drawer inert and hidden from assistive technology; trap focus, lock background scrolling, close with Escape and restore focus on close.
-- [x] Add regression tests and document responsive/accessibility behavior.
-- [ ] Publish the merged navigation/accessibility changes through the protected Production workflow and verify the deployed release.
+- [x] Deploy the responsive drawer and keyboard-focus behavior in protected Production workflow #29.
+- [ ] Complete the text-only navigation hover and active-icon background correction; PR #133 addresses the legacy `!important` CSS cascade.
+- [x] Add page-specific title, description and canonical metadata to the core public routes.
+- [x] Give the Trade market search an accessible name and type=`search`.
+- [x] Add regression coverage for the final navigation cascade, route metadata and Trade search.
+- [ ] Merge PR #133 and publish the CSS/SEO/search refinements through the protected Production workflow.
 
-PR #131 is merged into `main` at `880b8118c0ba9359969bcc64445bb7a06ebd411b`. Do not describe the UI refinement as live until the protected Production release has deployed this SHA or a later one and its smoke checks pass.
+The responsive drawer is in Production. The text-only hover and route metadata refinements are in PR #133 and must not be described as live until the protected Production smoke check confirms their release.
 
 ## Added: WELP trading terminal interface
 

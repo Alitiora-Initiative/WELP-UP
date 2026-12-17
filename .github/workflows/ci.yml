@@ -62,6 +62,7 @@ jobs:
       - run: node --test tests/terminal-admin-visibility-contract.test.mjs
       - run: npm run test:product-contract
       - run: npm run test:trade-terminal
+      - run: npm run test:site-metadata-a11y
       - run: npm run test:vercel-deploy-gate
       - run: npm run build
       - name: Report dependency audit findings
