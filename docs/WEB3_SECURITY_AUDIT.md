@@ -3,8 +3,8 @@
 **Review date:** 17 December 2026 (Mainnet discovery and creator-studio follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Last observed Production deployment:** `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD` (READY, alias `welpup.fun`), source SHA `1a11e2aa78f1ce88c1c84ba0bd78186cf923a108`; first smoke check exposed stale API-reported SHA `9cdde04247c4884830ff4b371ed35dca1628d3`.  
-**Current `main`:** includes PR #114's feature release and PR #115's release-SHA/cache correction (merge commit `90dac9dfd93ec043c01933d7f2db8ef84d2820eb`), followed by documentation-only updates. Both PRs and their CI passed. The current Production alias includes PR #114's release; the PR #115 correction still requires a protected Production deployment.
+**Last observed Production deployment:** `dpl_CHzJ61MSMrwDKreBApiMKRT96Gay` (READY, alias `welpup.fun`), source SHA `3c73c58b6288e360a74b655d5cabdc54d2c51425`; workflow run #25 completed build and alias assignment but `/api/status` returned HTTP 500 during smoke verification.  
+**Current `main`:** includes PR #114's features, PR #115's release-SHA/cache correction and PR #116's Helius V2 cursor fix (merge commit `1afcf4f2a980ffb9e7ddc9f205f48791660f03d1`). PR #116 and main CI passed. The currently deployed alias contains the PR #115 correction but not PR #116; another protected Production deployment is required.
 
 ## Current follow-up status — 17 December 2026
 
@@ -14,16 +14,20 @@ This section supersedes any older status below that describes either Blitz or Ti
 - **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
 - **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
 - **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Transaction: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Recorded profile: 1,000,000,000 tokens, 6 decimals, exponential three-minute schedule and selected 1.00% ending-fee cap.
-- Both partner setup controls are permanently disabled. Admin displays both finalized receipts and itemized expenses. The current READY Production deployment contains these UI and discovery changes; its release-SHA smoke check remains pending the hotfix deployment.
+- Both partner setup controls are permanently disabled. Admin displays both finalized receipts and itemized expenses. Workflow run #25 deployed the UI and discovery changes, but its smoke check currently fails because `/api/status` returns HTTP 500 from the initial Helius V2 pagination cursor. PR #116 fixes this in merged source; the fix still needs a protected Production deployment.
 - Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
 
 The detailed findings below preserve older audit snapshots, including pre-Blitz and Blitz-only states. Read them as historical evidence, not as the current partner initialization status.
 
-## Production release check — 17 December 2026
+## Production release check — 17 December 2026 (workflow run #25)
 
-Vercel deployment `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD` reached READY and was assigned to `welpup.fun`. Deployment metadata confirms merged Main SHA `1a11e2aa78f1ce88c1c84ba0bd78186cf923a108`. The build log reports successful Next.js compilation, TypeScript checking and static page generation.
+Vercel deployment `dpl_CHzJ61MSMrwDKreBApiMKRT96Gay` reached READY and was assigned to `welpup.fun`. Deployment metadata confirms source commit `3c73c58b6288e360a74b655d5cabdc54d2c51425`. The protected workflow synced the existing Helius and Pinata secrets, passed the Helius Mainnet health check, completed the Next.js production build, deployed and assigned the production alias.
 
-The protected workflow successfully synced Helius and Pinata, passed the Helius Mainnet health check, and completed deployment and alias assignment for `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD`. Its final smoke check failed because `/api/status` reported former SHA `9cdde04247c4884830ff4b371ed35dca1628d3`. Root cause: the route preferred `VERCEL_GIT_COMMIT_SHA`, which described the previous Git-linked context during a CLI source-upload deployment, over the exact `NEXT_PUBLIC_WELP_RELEASE_SHA` injected by the protected workflow. PR #115 is now merged as `90dac9dfd93ec043c01933d7f2db8ef84d2820eb`; it makes the injected SHA authoritative, sets the operational status response to `private, no-store`, and reports all smoke predicates together. This fix is not yet deployed. Dispatch the protected workflow from `main` again, after checking the Vercel deployment allowance, and require a successful exact-SHA/API verification before declaring production fully healthy.
+The final smoke check failed because `GET /api/status` returned HTTP 500. The separate `GET /api/health` endpoint returned HTTP 200. Vercel runtime logs identify the failure as JSON-RPC `-32602` from the Helius `getProgramAccountsV2` discovery query: its initial page sent `paginationKey: null`, which the RPC rejects as an invalid parameter type. The status route's dynamic discovery promise propagated that failure before the health/status JSON could be returned.
+
+PR #115's release-SHA precedence fix is present in this deployment's source, but the 500 prevented the workflow from validating the API-reported SHA or the remaining status predicates. PR #116 fixes the null-cursor request by omitting `paginationKey` on page one and including it only when a real next-page cursor is returned. It preserves complete cursor traversal, repeated-cursor guards and SDK/on-chain verification. PR #116 merged as `1afcf4f2a980ffb9e7ddc9f205f48791660f03d1`; its pull-request CI and subsequent main CI passed. This fix is merged but not yet deployed to `welpup.fun`.
+
+The first Production attempt's stale SHA (`9cdde04247c4884830ff4b371ed35dca1628d3`) was a separate earlier defect, fixed by PR #115. The current deployment is not marked fully healthy until a new protected workflow run deploys PR #116 and verifies HTTP 200, exact release SHA, both immutable partner configs, Helius and Pinata, creator-launch code scope, and the intentionally disabled swaps/claims/migration. No partner setup transaction or other wallet action is part of this remediation.
 
 ## Current deployed feature set
 
@@ -106,7 +110,7 @@ The production secret-sync workflow previously ran on push to main as well as ma
 
 ### Medium — Status and whitepaper contradicted the enabled creator launch path
 
-Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The earlier audit PR updated /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled. The previously recorded status payload also reported a releaseSha that differed from Vercel's deployment metadata commit; the audit branch now prefers VERCEL_GIT_COMMIT_SHA over the public build-variable fallback.
+Several status surfaces and the public whitepaper still said pool creation and first buy were disabled, despite MAINNET_CREATOR_LAUNCHES_ENABLED = true. The earlier audit PR updated /api/status, the compatibility status route, the System Status page and the whitepaper. They now say creator launch code is enabled but has not yet passed a successful real-device Mainnet test; swaps, DBC fee claims and DAMM v2 migration remain disabled. The earlier stale releaseSha mismatch was corrected: `/api/status` now prefers the exact protected-workflow `NEXT_PUBLIC_WELP_RELEASE_SHA` build value over the older `VERCEL_GIT_COMMIT_SHA` Git-link context.
 
 ## Configuration review
 
