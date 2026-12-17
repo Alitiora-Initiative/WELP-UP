@@ -7,7 +7,7 @@
 **Protected Production workflow:** [run #28 — 49999724441](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49999724441), success.  
 **Main CI:** [run 49998917596](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49998917596), success.
 
-## Current production verification — 17 December 2026
+## Current follow-up status — 17 December 2026
 
 The deployed release is the exact `main` SHA recorded above. The protected workflow synced the existing Helius RPC and Pinata Production secrets, passed the Helius Mainnet health check, built the Next.js application, assigned `welpup.fun` and passed its final production smoke tests.
 
@@ -16,6 +16,10 @@ The deployed release is the exact `main` SHA recorded above. The protected workf
 - Helius integration: direct server-side RPC only. No webhook endpoint, authentication token or Dashboard webhook registration is required.
 - Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts. Transaction submission methods are not replayed.
 - Creator Studio: production includes the revised Blitz/Titan profile cards, improved choice contrast and live draft coin preview.
+
+- **Blitz is initialized and finalized.** PoolConfig: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; signature: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT).
+- **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; signature: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`; finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT).
+- **Titan partner initialization: COMPLETE.** Both shared partner configurations are closed to repeat setup.
 
 Both partner receipts remain finalized. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT), transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn` was finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT), transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Neither shared partner config is eligible for repeat initialization.
 
