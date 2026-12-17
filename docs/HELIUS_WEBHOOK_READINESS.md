@@ -17,7 +17,9 @@ On Windows PowerShell 5.1, generate a fresh 32-byte random token:
 
 ```powershell
 $bytes = New-Object byte[] 32
-[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
 $token = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
 $token
 ```
@@ -27,7 +29,7 @@ Copy the generated value directly into a new **GitHub organization Actions secre
 - Name: `HELIUS_WEBHOOK_AUTH_TOKEN`
 - Repository access: allow `WELP-UP`
 
-Do not send the generated token in chat or commit it to the repository. When the protected Production workflow next runs from `main`, it copies this secret into Vercel as a Sensitive Production environment variable. The production smoke check also reports the webhook receiver state as “Receiver secured · Dashboard registration pending” when the secret is present.
+Do not send the generated token in chat or commit it to the repository. When the protected Production workflow next runs from `main`, it copies this secret into Vercel as a Sensitive Production environment variable. The live `/api/status` response also reports the webhook receiver state as “Receiver secured · Dashboard registration pending” when the secret is present.
 
 ## Exact Helius Dashboard settings after the receiver is deployed
 
