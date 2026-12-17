@@ -58,7 +58,7 @@ function instruction(programId, keys, data) {
   return new TransactionInstruction({ programId, keys, data });
 }
 
-function makeConfigSimulation({ wrongFeeClaimer = false, writableFeeClaimer = false } = {}) {
+function makeConfigSimulation({ wrongFeeClaimer = false, writableFeeClaimer = false, signCreator = false } = {}) {
   const config = Keypair.generate();
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
@@ -78,6 +78,7 @@ function makeConfigSimulation({ wrongFeeClaimer = false, writableFeeClaimer = fa
     ], Buffer.concat([CREATE_CONFIG2, Buffer.alloc(32, 3), Buffer.from([0])])),
   );
   tx.partialSign(config);
+  if (signCreator) tx.partialSign(CREATOR);
   return tx;
 }
 
@@ -94,6 +95,7 @@ function makePoolSimulation({
   wrongMintMetadata = false,
   writableSwapConfig = false,
   extraProgramSigner = false,
+  signCreator = false,
 } = {}) {
   const mint = Keypair.generate();
   const config = Keypair.generate().publicKey;
@@ -183,6 +185,7 @@ function makePoolSimulation({
     createCloseAccountInstruction(wrappedSolAta, CREATOR.publicKey, CREATOR.publicKey, [], TOKEN_PROGRAM_ID),
   );
   tx.partialSign(mint);
+  if (signCreator) tx.partialSign(CREATOR);
   return tx;
 }
 
@@ -269,10 +272,59 @@ test('creator simulation rejects a different runtime protocol address', () => {
   );
 });
 
-test('creator RPC still rejects every transaction broadcast method', () => {
+const BROADCAST_OPTIONS = {
+  encoding: 'base64',
+  preflightCommitment: 'confirmed',
+  maxRetries: 3,
+};
+
+function encodeFullySigned(transaction) {
+  return transaction.serialize().toString('base64');
+}
+
+test('creator PoolConfig broadcast accepts only a fully signed exact SDK transaction', () => {
+  const tx = makeConfigSimulation({ signCreator: true });
+  assert.equal(validate('sendTransaction', [encodeFullySigned(tx), BROADCAST_OPTIONS]), null);
+});
+
+test('creator pool first-buy broadcast accepts only a fully signed exact SDK transaction', () => {
+  const tx = makePoolSimulation({ signCreator: true });
+  assert.equal(validate('sendTransaction', [encodeFullySigned(tx), BROADCAST_OPTIONS]), null);
+});
+
+test('creator broadcast rejects a missing creator signature', () => {
   const tx = makeConfigSimulation();
-  assert.match(validate('sendTransaction', [encode(tx)]), /not enabled/);
-  assert.match(validate('sendRawTransaction', [encode(tx)]), /not enabled/);
+  assert.match(
+    validate('sendTransaction', [encode(tx), BROADCAST_OPTIONS]),
+    /every expected creator and temporary-account signature/,
+  );
+});
+
+test('creator broadcast rejects a tampered signature', () => {
+  const tx = makeConfigSimulation({ signCreator: true });
+  const creatorSignature = tx.signatures.find((entry) => entry.publicKey.equals(CREATOR.publicKey));
+  creatorSignature.signature[0] ^= 1;
+  assert.match(
+    validate('sendTransaction', [encode(tx), BROADCAST_OPTIONS]),
+    /every expected creator and temporary-account signature/,
+  );
+});
+
+test('creator broadcast rejects altered preflight, retry or encoding options', () => {
+  const tx = makeConfigSimulation({ signCreator: true });
+  const encoded = encodeFullySigned(tx);
+  assert.match(validate('sendTransaction', [encoded, { ...BROADCAST_OPTIONS, skipPreflight: true }]), /options must use base64/);
+  assert.match(validate('sendTransaction', [encoded, { ...BROADCAST_OPTIONS, maxRetries: 4 }]), /options must use base64/);
+  assert.match(validate('sendTransaction', [encoded, { ...BROADCAST_OPTIONS, preflightCommitment: 'processed' }]), /options must use base64/);
+  assert.match(validate('sendTransaction', [encoded, { ...BROADCAST_OPTIONS, encoding: 'jsonParsed' }]), /options must use base64/);
+  assert.match(validate('sendTransaction', [encoded, { ...BROADCAST_OPTIONS, extra: true }]), /options must use base64/);
+});
+
+test('creator broadcast rejects unsupported methods and malformed transactions', () => {
+  const tx = makeConfigSimulation({ signCreator: true });
+  assert.match(validate('sendTransaction', [encodeFullySigned(tx)]), /one bounded, canonical base64 signed transaction/);
+  assert.match(validate('sendTransaction', [encodeFullySigned(tx), BROADCAST_OPTIONS, {}]), /one bounded, canonical base64 signed transaction/);
+  assert.match(validate('sendRawTransaction', [encodeFullySigned(tx), BROADCAST_OPTIONS]), /not enabled/);
   assert.match(validate('requestAirdrop', [CREATOR.publicKey.toBase58(), 1]), /not enabled/);
 });
 
@@ -282,6 +334,8 @@ test('creator RPC route stays same-origin and broadcast-disabled', () => {
   assert.match(route, /isSameOrigin/);
   assert.match(route, /validateCreatorLaunchRpcRequest/);
   assert.match(route, /PARTNER_FEE_CLAIMER/);
+  assert.match(route, /launchpadRpc<unknown>\(body.method, body.params, 20_000\)/);
+  assert.match(simulationPolicy, /verifySignatures\(true\)/);
   assert.match(route, /METEORA_DBC_PROGRAM_ID/);
   assert.match(route, /isHeliusCredentialConfigured/);
   assert.match(route, /server-side Helius Mainnet RPC credential is not configured/);
