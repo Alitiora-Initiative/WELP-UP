@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, Transaction } from '@solana/web3.js';
 import { validateCreatorLaunchSimulationTransaction } from './creator-launch-simulation-policy.ts';
 
 const MAX_TRANSACTION_BYTES = 1_232;
@@ -228,6 +228,56 @@ function validateSimulation(params: unknown[]): string | null {
 }
 
 /**
+ * A narrowly scoped signed creator transaction broadcast. It reuses the same
+ * SDK instruction and compiled signer/writable-account policy as simulation,
+ * then verifies every signature before a server-side Helius submission.
+ */
+function validateCreatorLaunchBroadcast(
+  params: unknown[],
+  partnerFeeClaimer: string,
+  dbcProgramId: string,
+): string | null {
+  if (
+    params.length !== 2
+    || !validBase64(params[0], MAX_TRANSACTION_BYTES)
+    || (params[0] as string).length > MAX_ENCODED_TRANSACTION_LENGTH
+  ) {
+    return 'Creator broadcast requires one bounded, canonical base64 signed transaction and one options object.';
+  }
+
+  const options = params[1];
+  if (
+    !isObject(options)
+    || !hasOnlyKeys(options, ['encoding', 'skipPreflight', 'preflightCommitment', 'maxRetries', 'minContextSlot'])
+    || options.encoding !== 'base64'
+    || options.preflightCommitment !== 'confirmed'
+    || (options.skipPreflight !== undefined && options.skipPreflight !== false)
+    || options.maxRetries !== 3
+    || (options.minContextSlot !== undefined && !isNonNegativeSafeInteger(options.minContextSlot))
+  ) {
+    return 'Creator broadcast options must use base64, confirmed preflight, skipPreflight false and maxRetries 3; only minContextSlot is optional.';
+  }
+
+  const transactionPolicyError = validateCreatorLaunchSimulationTransaction(
+    params[0],
+    partnerFeeClaimer,
+    dbcProgramId,
+  );
+  if (transactionPolicyError) return transactionPolicyError;
+
+  try {
+    const bytes = Buffer.from(params[0] as string, 'base64');
+    const transaction = Transaction.from(bytes);
+    if (!transaction.verifySignatures(true)) {
+      return 'Creator broadcast requires every expected creator and temporary-account signature to be present and valid.';
+    }
+  } catch {
+    return 'Creator broadcast could not decode and verify the signed legacy transaction.';
+  }
+  return null;
+}
+
+/**
  * Strict policy for the creator-launch RPC boundary. It permits bounded
  * account reads, fee/blockhash/status lookups and transaction simulation only.
  * It deliberately rejects every transaction-broadcast or account-write RPC.
@@ -238,8 +288,11 @@ export function validateCreatorLaunchRpcRequest(
   partnerFeeClaimer = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr',
   dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN',
 ): string | null {
+  if (method === 'sendTransaction') {
+    return validateCreatorLaunchBroadcast(params, partnerFeeClaimer, dbcProgramId);
+  }
   if (!READ_ONLY_METHODS.has(method)) {
-    return 'RPC method "' + method + '" is not enabled by the WELP creator-launch read/simulation proxy. No transaction was submitted.';
+    return 'RPC method "' + method + '" is not enabled by the WELP creator-launch read/simulation/broadcast proxy. No transaction was submitted.';
   }
   switch (method) {
     case 'getGenesisHash':
