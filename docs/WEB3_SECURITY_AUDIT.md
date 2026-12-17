@@ -3,22 +3,22 @@
 **Review date:** 17 December 2026  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Verified Production deployment:** `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C` (READY; alias `welpup.fun`), source SHA `92e2835732ddd87509c569e3bde300ba7cb9fde6`.  
-**Protected Production workflow:** [run #29 — 50004315283](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50004315283), success.  
-**Main CI:** [run 50003132002](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50003132002), success.
+**Verified Production deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` (READY; alias `welpup.fun`), source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`.  
+**Protected Production workflow:** [run #30 — 50011563798](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50011563798), success.  
+**Main CI:** [run 50007332987](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50007332987), success.
 
 ## Current follow-up status — 17 December 2026
 
-### Verified Production release — workflow #29
+### Verified Production release — workflow #30
 
 The deployed release is the exact `main` SHA recorded above. The protected workflow synced the existing Helius RPC and Pinata Production secrets, passed the Helius Mainnet health check, built the Next.js application, assigned `welpup.fun` and passed its final production smoke tests.
 
-- `/api/status`: Mainnet and exact release SHA verified; both shared partner configs are verified and immutable (2 of 2); Creator launch code is enabled but end-to-end real-device verification is pending; swaps, fee claims and DAMM v2 migration remain disabled.
+- `/api/status`: Mainnet and exact release SHA verified; both shared partner configs are live-verified and immutable (2 of 2); creator launch code is enabled but end-to-end real-device verification is pending; swaps, DBC fee claims and DAMM v2 migration remain disabled.
 - `/api/pools`: operational; cursor pagination complete; no scan errors; Blitz and Titan summaries both report ready; zero real pools currently discovered.
 - Helius integration: direct server-side RPC only. No webhook endpoint, authentication token or Dashboard webhook registration is required.
-- Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts. Transaction submission methods are not replayed.
-- Creator Studio: production includes the revised Blitz/Titan profile cards, improved choice contrast and live draft coin preview.
-- The 15 major public HTML routes tested all returned HTTP 200 and exactly one H1. The Trade search field lacked an accessible name in this deployed snapshot; merged PR #133 corrects that issue in `main`, pending protected Production release. This was not a browser-rendered screenshot or a real-device test.
+- Runtime logs: no error or fatal records for the deployment in the checked 30-minute window.
+- The 15 major public HTML routes returned HTTP 200 and exactly one H1 in the server-rendered checks. Route metadata is now specific, and the Trade search field's accessible name is included in the deployed source. The served CSS confirms that only the navigation label receives the lime hover glow; the icon and row remain neutral.
+- These checks were server-rendered HTML, API and served-CSS checks—not browser-rendered screenshots or real-device, keyboard-only or wallet-browser certification.
 
 **Blitz is initialized and finalized.** PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT).
 
@@ -28,9 +28,9 @@ The deployed release is the exact `main` SHA recorded above. The protected workf
 
 Both partner receipts remain finalized and closed to repeat initialization. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT), transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn` was finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT), transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`.
 
-## Current UI audit follow-up — PR #133
+## Current UI audit follow-up — PR #133, deployed in workflow #30
 
-PR #131's 980px drawer, inert closed navigation, focus containment, Escape behavior and scroll locking are deployed in workflow #29. The first text-only hover override was not strong enough to win against legacy `!important` declarations later in the stylesheet. PR #133 corrects the final cascade: the nav row stays transparent, the SVG icon stays neutral and the label alone receives the lime text glow; the active icon also loses its green background. The PR adds route-specific titles/descriptions/canonicals, an accessible name for Trade search and regression tests that inspect the final effective CSS override. PR #133 merged into `main` as `b61673d979255d5e2179344be0b247e1ee4f9bda` after CI run `50006654807` passed. These source fixes are not included in the Production deployment above until the next protected release and its smoke checks pass.
+PR #131's 980px drawer, inert closed navigation, focus containment, Escape behavior and scroll locking are in Production. PR #133 corrected the final CSS cascade so the navigation row stays transparent, the SVG icon stays neutral and only the label receives the lime text glow; the active icon also has no green background. PR #133 also added route-specific titles/descriptions/canonicals, an accessible name for Trade search and regression tests for the effective CSS override. These changes are included in deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` at source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`. The served stylesheet was inspected on the live domain and contains the expected final override.
 
 ## Historical audit snapshots
 

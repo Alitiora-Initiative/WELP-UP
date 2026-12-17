@@ -26,7 +26,7 @@ WELP-UP uses a **bundle first, deploy later** release policy.
 8. Do not add Vercel tokens to source, PR bodies or untrusted workflows.
 9. On the current Hobby team, the Vercel API rejected project-level deployment-source policy with `pro_plan_required`; do not upgrade just for this. The committed `git.deploymentEnabled: false` file policy is the available automatic-Git safeguard.
 
-**Verified 17 December 2026:** protected Production workflow #29 (run `50004315283`) successfully deployed source SHA `92e2835732ddd87509c569e3bde300ba7cb9fde6` as Vercel deployment `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C` and assigned `welpup.fun`. Its final smoke checks confirmed the exact release SHA, both immutable shared configs and the operational, fully paginated pool feed with zero scan errors. PR #133 merged as `b61673d979255d5e2179344be0b247e1ee4f9bda` with CSS cascade, route metadata and search-accessibility fixes. A subsequent protected release is required before these changes are live. The protected workflow is the supported operator-controlled release mechanism.
+**Verified 17 December 2026:** protected Production workflow #30 (run `50011563798`) successfully deployed source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7` as Vercel deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` and assigned `welpup.fun`. Its final smoke checks confirmed the exact release SHA, both immutable shared configs and the operational, fully paginated pool feed with zero scan errors. The release includes PR #133's CSS cascade, route metadata and search-accessibility fixes. Live API and served-stylesheet checks confirmed the deployed result. The protected workflow remains the supported operator-controlled release mechanism.
 
 ## Environment configuration
 

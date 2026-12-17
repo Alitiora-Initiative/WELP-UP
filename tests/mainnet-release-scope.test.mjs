@@ -67,6 +67,20 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /Receiver secured · Dashboard registration pending/);
 });
 
+test('creator outreach and CLI help reflect the current Mainnet launch boundary', () => {
+  const outreach = read('docs/CREATOR_OUTREACH_PLAYBOOK.md');
+  const referral = read('docs/REFERRAL_PARTNER_PROGRAM.md');
+  const cli = read('scripts/mainnet-config.ts');
+  assert.match(outreach, /ending-fee cap.*1% to 5%/);
+  assert.doesNotMatch(outreach, /1%[–-]15%|1\.\.15/);
+  assert.match(outreach, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
+  assert.match(outreach, /first successful real-device end-to-end Mainnet creator launch has not yet been recorded/);
+  assert.doesNotMatch(outreach, /public Mainnet launches are not enabled yet|public Mainnet token-launch workflow is not enabled yet/);
+  assert.match(referral, /first successful real-device Mainnet end-to-end launch is not yet recorded/);
+  assert.doesNotMatch(referral, /public Mainnet token creation, swaps and fee claims are disabled/);
+  assert.match(cli, /anti-sniper-ending-fee 1\\.\\.5/);
+});
+
 test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
   const integration = read('docs/METEORA_DBC_INTEGRATION.md');
   const terminal = read('docs/MAINNET_CONFIG_TERMINAL.md');
