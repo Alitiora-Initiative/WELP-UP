@@ -14,22 +14,26 @@ This section supersedes any older status below that describes either Blitz or Ti
 - **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
 - **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
 - **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Transaction: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Recorded profile: 1,000,000,000 tokens, 6 decimals, exponential three-minute schedule and selected 1.00% ending-fee cap.
-- Both partner setup controls are permanently disabled in the merged `main` source. Admin displays both finalized receipts and itemized expenses in the merged UI. The candidate-branch changes described later are not Production until the protected manual workflow deploys their merged commit.
+- Both partner setup controls are permanently disabled. Admin displays both finalized receipts and itemized expenses. The current READY Production deployment contains these changes; its final smoke check is pending the release-SHA correction described below.
 - Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
 
 The detailed findings below preserve older audit snapshots, including pre-Blitz and Blitz-only states. Read them as historical evidence, not as the current partner initialization status.
 
-## Current candidate follow-up — 17 December 2026
+## Production release check — 17 December 2026
 
-The current review branch adds the following changes; they remain a candidate until CI passes and the protected Production release is run:
+Vercel deployment `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD` reached READY and was assigned to `welpup.fun`. Deployment metadata confirms merged Main SHA `1a11e2aa78f1ce88c1c84ba0bd78186cf923a108`. The build log reports successful Next.js compilation, TypeScript checking and static page generation.
 
-- Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy MAINNET_DBC_CONFIG constants. The API reports the setup as immutable only when both accounts are live-read, decoded as Meteora DBC accounts and match their expected SDK profiles. It returns each finalized transaction link.
-- Config-account discovery and pool-account discovery use Helius getProgramAccountsV2 cursor pagination. The cursor is followed until it is null; repeated cursors and invalid page payloads fail visibly. The hard 250-pool response ceiling is removed.
-- The /coins UI limits the visible grid to 24 entries per page, with each mint retaining its own /token/[mint] detail route. The current API remains a stateless complete scan; at significantly larger scale, add an indexed, persistent read cache rather than weakening on-chain verification.
-- The Launch Studio receives a clearer type hierarchy, lighter card surfaces and shorter onboarding copy. Creator Mainnet launch remains enabled in code behind exact quotes, simulation, explicit wallet approval and post-transaction read-back. No successful real-device creator launch has yet been recorded.
+The protected workflow successfully synced the existing Helius and Pinata secrets, passed the Helius Mainnet health check, and completed deployment and alias assignment. Its final smoke check failed because `/api/status` reported the former SHA `9cdde04247c4884830ff4b371ed35dca1628d3`. Root cause: the status route preferred `VERCEL_GIT_COMMIT_SHA`, which still described the previous Git-linked context during a CLI source-upload deployment, over the exact `NEXT_PUBLIC_WELP_RELEASE_SHA` injected by the protected workflow. The hotfix makes the injected build SHA authoritative and marks the operational status response `private, no-store`; the workflow now reports all failed smoke predicates together. Do not mark the release fully smoke-verified until the fix is merged, redeployed through the protected workflow, and the public API returns the exact expected SHA.
+
+## Current deployed feature set
+
+- Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy config constants. It reports partner setup immutable only when both accounts are read from RPC, decoded as Meteora DBC accounts and match their expected SDK profiles; each finalized transaction link is included.
+- Config-account and VirtualPool discovery use Helius `getProgramAccountsV2` cursor pagination. The scan follows the cursor until null; repeated cursors and invalid pages fail visibly. The hard 250-pool response ceiling is removed.
+- The `/coins` UI renders 24 entries per page, and each mint retains its own `/token/[mint]` detail page. The server-side API still performs a stateless complete scan; at substantially larger scale, add an indexed persistent read cache rather than weakening on-chain verification.
+- The Launch Studio has updated typography, lighter card surfaces and shorter onboarding copy. Creator Mainnet launch remains enabled in code behind exact quotes, simulation, explicit wallet approval and post-transaction read-back. No successful real-device creator launch has yet been recorded.
 - Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. No new wallet signing capability is added to those paths.
 
-Helius documents getProgramAccountsV2 as cursor-paginated: its result includes accounts and paginationKey, and callers must continue until the cursor is null. This candidate follows that model. See the Helius SDK's current V2 RPC type definitions: https://github.com/helius-labs/helius-sdk/blob/main/src/types/types.ts.
+Helius documents `getProgramAccountsV2` as cursor-paginated: its result includes accounts and paginationKey, and callers continue until the cursor is null. See the Helius SDK V2 RPC types: https://github.com/helius-labs/helius-sdk/blob/main/src/types/types.ts.
 
 ## Historical executive result (original pre-Blitz audit snapshot)
 
