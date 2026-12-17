@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
 import { LaunchpadPortfolio } from '@/components/LaunchpadPortfolio';
+
+export const metadata: Metadata = {
+  title: 'Wallet portfolio',
+  description: 'View your connected wallet’s SOL and verified WELP launchpad token holdings. Wallet balances are read from Solana.',
+  alternates: { canonical: '/portfolio' },
+};
 
 export const dynamic = 'force-dynamic';
 
