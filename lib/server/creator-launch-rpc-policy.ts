@@ -367,8 +367,8 @@ function isAssociatedTokenCreate(instruction: Transaction['instructions'][number
 
 function validateCreatorPoolSimulation(transaction: Transaction, creator: PublicKey): string | null {
   const instructions = transaction.instructions;
-  if (instructions.length < 7 || instructions.length > 8 || !isFixedComputeLimit(instructions[0])) {
-    return 'Creator pool simulation accepts only the fixed compute limit and the SDK pool-plus-first-buy instruction sequence.';
+  if (instructions.length !== 8 || !isFixedComputeLimit(instructions[0])) {
+    return 'Creator pool simulation accepts only the exact eight-instruction SDK pool-plus-first-buy sequence.';
   }
 
   const dbcInstructions = instructions
@@ -379,8 +379,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   }
   const initEntry = dbcInstructions.find(({ instruction }) => instruction.data.subarray(0, 8).equals(INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN));
   const swapEntry = dbcInstructions.find(({ instruction }) => instruction.data.subarray(0, 8).equals(SWAP));
-  if (!initEntry || !swapEntry || initEntry.index !== 1 || swapEntry.index <= initEntry.index) {
-    return 'Creator pool simulation must use the SDK SPL-token pool initialization followed by one DBC first-buy swap.';
+  if (!initEntry || !swapEntry || initEntry.index !== 1 || swapEntry.index !== 6) {
+    return 'Creator pool simulation must use the SDK SPL-token pool initialization followed by the first-buy swap in the exact SDK instruction order.';
   }
 
   const init = initEntry.instruction;
@@ -466,6 +466,14 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   const systemInstructions = otherInstructions.filter((ix) => ix.programId.equals(SystemProgram.programId));
   const tokenInstructions = otherInstructions.filter((ix) => ix.programId.equals(TOKEN_PROGRAM_ID));
   if (
+    !isAssociatedTokenCreate(instructions[2], creator, mint, wrappedSolAta, baseAta)
+    || !instructions[2].keys[1].pubkey.equals(wrappedSolAta)
+    || !isAssociatedTokenCreate(instructions[3], creator, mint, wrappedSolAta, baseAta)
+    || !instructions[3].keys[1].pubkey.equals(baseAta)
+    || !instructions[4].programId.equals(SystemProgram.programId)
+    || !instructions[5].programId.equals(TOKEN_PROGRAM_ID)
+    || !instructions[6].programId.equals(DBC_PROGRAM)
+    || !instructions[7].programId.equals(TOKEN_PROGRAM_ID)
     otherInstructions.some((ix) => !ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)
       && !ix.programId.equals(SystemProgram.programId)
       && !ix.programId.equals(TOKEN_PROGRAM_ID)
