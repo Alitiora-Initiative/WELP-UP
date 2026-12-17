@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../components/launchpad-studio.css', import.meta.url), 'utf8');
-const theme = css.slice(css.lastIndexOf('/* Isolated dark-orange Token Launch theme. */'));
+const theme = css.slice(css.indexOf('/* Isolated dark-orange Token Launch theme.'));
 
 test('Token Launch has a page-scoped dark-orange visual palette', () => {
   assert.ok(theme.length > 0, 'The isolated Token Launch theme must exist.');
