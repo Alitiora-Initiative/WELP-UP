@@ -282,8 +282,8 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
       </section>
 
       <section className="wl-trade-status" aria-live="polite">
-        <div><ShieldCheck size={17} /><strong>Mainnet trading is not released</strong></div>
-        <p>The Buy and Sell interface is prepared, but order quotes, signing and broadcasting remain disabled until the Mainnet DBC and DAMM v2 transaction paths pass their separate security and wallet tests.</p>
+        <div><ShieldCheck size={17} /><strong>Mainnet buy quotes are available for review · wallet submission gated</strong></div>
+        <p>WELP verifies an active DBC pool, simulates the exact buy transaction and shows the minimum token output and network cost before any wallet prompt. Wallet signing remains disabled until a newly launched Mainnet coin passes the real-device purchase test. Graduated DAMM v2 buying remains a separate route.</p>
       </section>
 
       <div className="wl-trade-layout">
