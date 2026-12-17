@@ -34,6 +34,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
+      { label: 'Devnet charts', href: '/devnet/coins', description: 'View certified Solana Devnet test coins and on-chain charts', icon: Activity },
       { label: 'Trade', href: '/trade', description: 'Inspect verified pools; Mainnet order execution is still gated', icon: ArrowLeftRight },
       { label: 'Pool stages', href: '/pool-stages', description: 'Explore new, graduating and migrated pools', icon: Activity },
       { label: 'Launch a token', href: '/launch', description: 'Configure Blitz or Titan, publish metadata and launch a Meteora DBC coin', icon: Coins },
@@ -85,6 +86,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   const activeGroup = visibleNavGroups.find((group) =>
     group.items.some((item) => isActivePath(pathname, item.href)),
   )?.label;
+  const isDevnetMarketPage = pathname === '/devnet/coins' || pathname.startsWith('/devnet/token/');
   const pageTitle =
     visibleNavGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href))?.label ??
     (pathname === '/liquidity'
@@ -185,7 +187,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <Image src="/welp-up-logo.svg" alt="" width={38} height={38} priority />
             <span><strong>WELP UP!</strong><small>SOLANA DBC LAUNCHPAD</small></span>
           </Link>
-          <span className="command-network"><i /> {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
+          <span className="command-network"><i /> {isDevnetMarketPage ? 'DEVNET · READ ONLY' : ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
         </div>
 
         <nav className="command-nav" aria-label="Application navigation">
@@ -266,8 +268,14 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="command-header-actions">
-            <span className="command-header-network"><i /> SOLANA {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
-            <WalletConnectionControl />
+            {isDevnetMarketPage ? (
+              <span className="command-header-network"><i /> SOLANA DEVNET · READ ONLY</span>
+            ) : (
+              <>
+                <span className="command-header-network"><i /> SOLANA {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span>
+                <WalletConnectionControl />
+              </>
+            )}
           </div>
         </header>
 
