@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { PublicKey } from '@solana/web3.js';
+import { PublicKey, Transaction } from '@solana/web3.js';
 import { validateCreatorLaunchSimulationTransaction } from './creator-launch-simulation-policy.ts';
 
 const MAX_TRANSACTION_BYTES = 1_232;
@@ -224,6 +224,84 @@ function validateSimulation(params: unknown[]): string | null {
       return 'Simulation post-state reads are limited to 1–100 unique public keys with base64 encoding.';
     }
   }
+  return null;
+}
+
+/**
+ * A creator wallet may submit only a fully signed, exact SDK creator transaction.
+ * This is the sole write method exposed by the Helius proxy. It does not accept
+ * arbitrary signed Solana transactions, versioned transactions, raw write RPCs,
+ * priority fees or automatic retry options.
+ */
+export function validateCreatorLaunchBroadcastRequest(
+  params: unknown[],
+  partnerFeeClaimer = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr',
+  dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN',
+): string | null {
+  if (
+    params.length !== 2
+    || !validBase64(params[0], MAX_TRANSACTION_BYTES)
+    || (params[0] as string).length > MAX_ENCODED_TRANSACTION_LENGTH
+  ) {
+    return 'Creator broadcast accepts exactly one bounded, canonical base64 signed legacy transaction and RPC options.';
+  }
+
+  const options = params[1];
+  if (!isObject(options) || !hasOnlyKeys(options, [
+    'encoding',
+    'skipPreflight',
+    'preflightCommitment',
+    'maxRetries',
+    'minContextSlot',
+  ])) {
+    return 'Creator broadcast options contain an unsupported field.';
+  }
+  if (options.encoding !== 'base64') {
+    return 'Creator broadcast accepts base64 transaction encoding only.';
+  }
+  if (options.skipPreflight !== undefined && options.skipPreflight !== false) {
+    return 'Creator broadcast must keep Solana preflight simulation enabled.';
+  }
+  if (options.preflightCommitment !== 'confirmed') {
+    return 'Creator broadcast must use confirmed preflight commitment.';
+  }
+  if (options.maxRetries !== 3) {
+    return 'Creator broadcast must use the reviewed maximum of three RPC retries.';
+  }
+  if (options.minContextSlot !== undefined && !isNonNegativeSafeInteger(options.minContextSlot)) {
+    return 'Creator broadcast minContextSlot must be a non-negative safe integer.';
+  }
+
+  let transaction: Transaction;
+  try {
+    transaction = Transaction.from(Buffer.from(params[0] as string, 'base64'));
+  } catch {
+    return 'Creator broadcast accepts only a serialized legacy Solana transaction.';
+  }
+
+  if (!transaction.feePayer || !transaction.recentBlockhash
+    || transaction.recentBlockhash === PublicKey.default.toBase58()) {
+    return 'Creator broadcast transaction must contain a creator fee payer and a recent blockhash.';
+  }
+
+  const requiredSignatureCount = transaction.compileMessage().header.numRequiredSignatures;
+  if (
+    transaction.signatures.length !== requiredSignatureCount
+    || transaction.signatures.some((item) => !item.signature)
+    || !transaction.verifySignatures(true)
+  ) {
+    return 'Creator broadcast transaction must contain valid signatures for every required signer.';
+  }
+
+  const simulationShapeError = validateCreatorLaunchSimulationTransaction(
+    params[0],
+    partnerFeeClaimer,
+    dbcProgramId,
+  );
+  if (simulationShapeError) {
+    return 'Creator broadcast transaction failed the exact WELP SDK instruction policy: ' + simulationShapeError;
+  }
+
   return null;
 }
 
