@@ -195,6 +195,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
 
 test('current production-readiness docs distinguish the finalized Blitz and Titan receipts', () => {
   const readiness = read('docs/PRODUCTION_READINESS.md');
+  const releaseGates = read('docs/RELEASE_GATES.md');
   const security = read('docs/WEB3_SECURITY_AUDIT.md');
   const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
   const costs = read('docs/WELP_TWO_TIER_CONFIG_AND_CREATOR_LAUNCH_COST_BREAKDOWN_2026-12-16.md');
