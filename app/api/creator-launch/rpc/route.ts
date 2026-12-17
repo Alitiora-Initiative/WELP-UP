@@ -72,7 +72,7 @@ async function readBoundedBody(request: NextRequest): Promise<string | null> {
   const declaredLength = request.headers.get('content-length');
   if (
     declaredLength !== null
-    && (!/^\\d+$/.test(declaredLength)
+    && (!/^\d+$/.test(declaredLength)
       || !Number.isSafeInteger(Number(declaredLength))
       || Number(declaredLength) > MAX_REQUEST_BODY_BYTES)
   ) return null;
