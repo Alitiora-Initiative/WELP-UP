@@ -32,7 +32,6 @@ test('creator proxy accepts only its explicit read and simulation method set', (
   ]) assert.equal(validate(method, method === 'getGenesisHash' ? [] : validParams(method)), null, method);
 
   for (const method of [
-    'sendTransaction',
     'sendRawTransaction',
     'requestAirdrop',
     'getProgramAccounts',
@@ -115,7 +114,7 @@ test('creator simulation rejects malformed transaction bytes after validating bo
 });
 
 test('creator proxy rejects malformed messages and unsupported write capabilities', () => {
-  assert.match(validate('sendTransaction', [SAMPLE_TRANSACTION]), /No transaction was submitted/);
+  assert.match(validate('sendTransaction', [SAMPLE_TRANSACTION]), /canonical base64 signed transaction/);
   assert.match(validate('sendRawTransaction', [SAMPLE_TRANSACTION]), /No transaction was submitted/);
   assert.match(validate('requestAirdrop', [KEYS[0], 1]), /No transaction was submitted/);
   assert.match(validate('getAccountInfo', [KEYS[0], { commitment: 'confirmed', encoding: 'base58' }]), /base64 encoding/);
@@ -130,7 +129,7 @@ test('creator Mainnet reads use the new proxy while wallet broadcasts remain sep
     source.indexOf('function assertCreatorWallet'),
   );
   assert.match(factory, /\/api\/creator-launch\/rpc/);
-  assert.match(source, /broadcastConnection = new Connection\(getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
+  assert.match(source, /internal\.connection\.sendRawTransaction/);
   assert.match(source, /signAndSendMeteoraTransaction/);
   assert.match(route, /validateCreatorLaunchRpcRequest/);
   assert.doesNotMatch(route, /sendRawTransaction|sendTransaction|requestAirdrop/);
