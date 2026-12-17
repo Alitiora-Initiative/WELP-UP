@@ -1,28 +1,48 @@
 # WELP UP Production Readiness
 
-**Audit date:** 17 December 2026
+**Audit date:** 17 December 2026  
+**Production release verified:** 17 December 2026, 07:20 UTC / 10:20 EAT
 
 ## Current release state
 
-Current `main`: `0b102c6b9ae6e1413afa57eb99d24fab91f980bb` includes PR #125 (Creator Studio redesign), PR #126 (release documentation), PR #127 (removes the unused Helius webhook receiver and secret gate) and PR #129 (bounded retry for transient Helius `-32004` block-unavailable read errors). Main CI run `49998405142` passed, including lint, TypeScript, all regression tests, production build, dependency audit and secret scanning. The protected production workflow now requires only the existing Helius RPC and Pinata credentials.
+- **Source SHA:** `aa325e6caebc075b3031ffabc67cd2dfd342f309`.
+- **Vercel Production deployment:** `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ` (`welp-ilzr4g4uy-jolse.vercel.app`), state READY.
+- **Production alias:** `welpup.fun` points to the deployment above.
+- **Protected workflow:** [run #28 — 49999724441](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49999724441), conclusion success. The deploy step and final production verification step both completed successfully.
+- **Main CI:** [run 49998917596](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49998917596), conclusion success, including lint, typecheck, regression tests, build, dependency audit and secret scanning.
 
-Current Vercel Production deployment: `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (`welp-87m06q15o-jolse.vercel.app`), READY and aliased to `welpup.fun`, source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. This live deployment is behind current `main`; it does not include the Creator Studio redesign in PR #125 or the alias-retry production workflow changes from PR #122.
+The protected Production workflow synced only the existing server-side Helius RPC and Pinata credentials, verified Helius Mainnet connectivity, built the app, assigned the custom domain and checked the deployed release.
 
-Live production checks recorded for 17 December 2026:
-- `GET /api/status`: HTTP 200; Mainnet; 2 of 2 shared partner Blitz/Titan configs verified and immutable; Helius RPC and Pinata configured.
-- `GET /api/pools`: last rechecked at 17 December 2026 07:12 UTC, HTTP 200; `state: operational`; complete Helius pagination; `scanErrors: []`; both Blitz and Titan summaries are partner-owned and ready. A transient HTTP 502 containing Helius JSON-RPC `-32004: Block not available for slot` was observed shortly beforehand and recovered on the next request. PR #129 adds bounded retries for this specific read-only RPC response; that code is merged and CI-green but is not yet deployed.
-- The homepage partner-config display and pool-discovery fix from PR #118 are live.
-- Mainnet creator-launch code remains enabled but real-device end-to-end verification is pending; swaps, DBC fee claims and DAMM v2 migration remain disabled.
+### Production smoke results
 
-Protected Production workflow #27 (run `49991014334`) built and deployed the old checked-out SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557` and assigned it to `welpup.fun`. Its final smoke step failed the exact release-SHA assertion: the status endpoint returned `c9041d3194d1248c1c36639794cc2c86d4569938` while the workflow expected `1f0ae...`. The deployment itself reached READY; the workflow is correctly treated as failed because the smoke assertion did not pass. PR #122 subsequently added bounded alias-convergence polling (15 checks with 4-second intervals) and Mainnet pool-feed checks. The next deployment must be dispatched after current `main` is ready and must pass all smoke predicates before this release is called healthy.
+- `GET /api/status`: passed the workflow's HTTP, exact-release-SHA, Mainnet, configuration, feature-boundary and credential-presence assertions.
+- Both shared Blitz and Titan partner PoolConfigs: verified, ready and immutable (2 of 2).
+- Creator-owned launch code: enabled, but a successful real-device end-to-end Mainnet creator launch is not yet recorded.
+- Mainnet swaps, DBC fee claims and DAMM v2 migration: remain disabled.
+- `GET /api/pools`: HTTP success; operational state; complete cursor pagination; no scan errors; both Blitz and Titan tiers ready.
+- Helius uses direct cursor-paginated RPC for pool discovery. No webhook route, token or Helius Dashboard webhook registration is required.
 
-PR #122 adds bounded release polling and production assertions; PR #125 redesigns the Creator Studio launch profiles and adds the live draft coin preview; PR #126 refreshes release documentation; and PR #127 removes the unused webhook receiver and its secret requirement. WELP-UP continues using Helius RPC directly for cursor-based on-chain discovery. These newer changes are not included in the current Production alias.
+The release includes the Creator Studio card/preview improvements and a bounded retry for transient Helius JSON-RPC `-32004` block-unavailable read errors. The retry applies to eligible read methods; transaction submissions are not replayed.
 
-WELP-UP uses the existing server-side `HELIUS_API_KEY` to query Helius Mainnet RPC directly. The app does not require a Helius webhook, a webhook receiver endpoint, a separate webhook authentication token or Helius Dashboard webhook registration. Pool discovery remains based on complete, cursor-paginated on-chain RPC reads.
+### Partner PoolConfig receipts
 
-Neither partner PoolConfig should be initialized again. No wallet transaction, additional SOL, trade, fee claim or migration is part of these software changes.
+**Blitz** — PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; signature `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT).
 
-Earlier Production API snapshot:
+**Titan** — PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; signature `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`; finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT).
+
+Each recorded partner initialization debit was 0.0030382 SOL (0.0030282 SOL rent plus 0.0000100 SOL network fee). These two shared partner configurations are finalized and must never be initialized again. Creator-owned PoolConfig creation is a separate creator launch flow.
+
+### Work currently under review
+
+The navigation/accessibility refinement is being developed on `design/navigation-and-docs-audit-20261217`. It aligns the mobile drawer breakpoint with its interaction logic, removes the green hover tile behind navigation icons, adds keyboard focus containment and scroll locking, and adds regression coverage. This source work is not included in deployment `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ`; it needs its own reviewed merge and protected Production release.
+
+## Deployment policy
+
+WELP-UP uses GitHub Actions for lint, type checking, regression tests, dependency/security checks and production build validation. Git-triggered Vercel deployments remain disabled by the repository's deployment policy. A merge is not itself a production release.
+
+After a reviewed PR is merged, the operator intentionally starts the protected manual GitHub workflow `.github/workflows/sync-vercel-production-secrets.yml` from `main` with its explicit confirmation input. That workflow uses the pinned Vercel CLI to deploy once, waits for alias convergence, and checks the exact release SHA plus Mainnet status and pool-feed health. Do not bypass it with an ad-hoc Vercel CLI/dashboard deployment.
+
+## Historical Production API snapshot (retain as dated evidence)\n\nEarlier Production API snapshot:
 - GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
 - verifiedConfigCount: 1 in that earlier snapshot; it returned the verified partner-owned Blitz config at HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs. This is historical and predates the Titan receipt below;
 - the decoded Blitz profile is 18 SOL initial FDV, 35 SOL graduation FDV, 14.617236932 SOL quote-reserve threshold, 1,000,000,000 tokens and six base decimals;
