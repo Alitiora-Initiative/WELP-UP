@@ -4,7 +4,7 @@
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
 **Last observed Production deployment:** `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (READY, alias `welpup.fun`), source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. Live `/api/status` and `/api/pools` were verified on that deployed release.  
-**Current `main`:** `0ff74cbc73a778a4c074a05ce4d3ad911e8861c0` includes PR #120 (authenticated Raw Helius receiver), PR #122 (alias-convergence production smoke checks) and PR #125 (Creator Studio launch-profile redesign and live coin preview). Post-merge CI run `49996102541` passed. These post-`1f0ae...` changes are not yet deployed to Production. The next protected deployment requires the GitHub organization secret `HELIUS_WEBHOOK_AUTH_TOKEN` restricted to `WELP-UP`.
+**Current `main` before this cleanup:** `56a81debb5654c5a7cdfa5fc1ef76b31927ea66c` includes PR #125 (Creator Studio launch-profile redesign and live coin preview) and PR #126 (release-documentation refresh). PR #125 and #126 CI passed. This follow-up removes the unused Helius webhook receiver; production Helius RPC remains configured through `HELIUS_API_KEY`.
 
 ## Current follow-up status — 17 December 2026
 
@@ -31,13 +31,10 @@ The previous `/api/status` HTTP 500 from workflow #25 was a separate issue: the 
 
 No additional partner setup, wallet signing, SOL payment, swap, fee claim or DAMM v2 migration is required for this code fix.
 
-## Helius webhook state
+## Helius integration scope
 
-WELP-UP has an authenticated Raw Helius webhook receiver merged on main at POST /api/helius/webhook (PR #120). It requires the separate HELIUS_WEBHOOK_AUTH_TOKEN GitHub organization secret, which the updated protected Production workflow syncs to Vercel. The current Production deployment predates PR #120: a direct GET request to /api/helius/webhook returns HTTP 404, and the Vercel Production environment list does not contain HELIUS_WEBHOOK_AUTH_TOKEN. Therefore no Helius Dashboard webhook should be created yet. PR #122 also improves the production smoke check to wait for custom-domain alias convergence. The route only invalidates /api/pools; Solana RPC remains authoritative. The Helius account dashboard itself was not inspected, so this audit does not claim that the account has no independently created webhook.
+WELP-UP uses the server-side Helius Mainnet RPC credential for cursor-paginated pool and PoolConfig discovery. Solana RPC responses remain the source of truth. A push webhook is not required for this read path, so the optional Raw webhook receiver, its dedicated authentication secret and the dashboard registration workflow are being removed from the application. No Helius webhook should be created for WELP-UP. This does not affect Mainnet RPC health, the pool scanner, or the verified Blitz/Titan partner PoolConfigs.
 
-Do not create a Helius webhook pointing at an arbitrary or not-yet-deployed path. Helius requires a publicly reachable HTTPS receiver; an Authorization header should be set for delivery verification; the endpoint should acknowledge with HTTP 200 in under one second; and duplicate transaction deliveries must be handled safely. Helius bills 1 credit per event and 100 credits per webhook management request; repeatedly failing endpoints may be automatically disabled. The live application currently works by polling the on-chain feed, so a webhook is an optional event-driven improvement, not a prerequisite for partner PoolConfig verification or token launch.
-
-See the operational checklist in [HELIUS_WEBHOOK_READINESS.md](HELIUS_WEBHOOK_READINESS.md).
 ## Current deployed feature set
 
 - Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy config constants. It reports partner setup immutable only when both accounts are read from RPC, decoded as Meteora DBC accounts and match their expected SDK profiles; each finalized transaction link is included.
