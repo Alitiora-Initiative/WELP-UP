@@ -188,6 +188,14 @@ function activeChain(): string {
 }
 
 function connectionForActiveCluster(): Connection {
+  if (ACTIVE_CLUSTER === 'mainnet-beta' && typeof window !== 'undefined') {
+    // Creator quote, simulation, confirmation and account read-back use the
+    // same-origin server relay. The Helius credential never reaches the client.
+    return new Connection(
+      new URL('/api/creator-launch/rpc', window.location.origin).toString(),
+      'confirmed',
+    );
+  }
   return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
 }
 
@@ -291,7 +299,13 @@ async function submitPreparedTransaction(
     if (!signedTransaction.verifySignatures(true)) {
       throw new Error('The wallet returned a transaction with a missing or invalid signature. Nothing was broadcast.');
     }
-    signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
+    // The relay is intentionally read/simulation-only. Until a separate
+    // fully validated creator broadcast relay is reviewed, signed legacy
+    // transactions are broadcast through the official public cluster RPC.
+    const broadcastConnection = ACTIVE_CLUSTER === 'mainnet-beta'
+      ? new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed')
+      : internal.connection;
+    signature = await broadcastConnection.sendRawTransaction(signedTransaction.serialize(), {
       preflightCommitment: 'confirmed',
       skipPreflight: false,
       maxRetries: 3,
