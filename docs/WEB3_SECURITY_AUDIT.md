@@ -4,7 +4,7 @@
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
 **Last observed Production deployment:** `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD` (READY, alias `welpup.fun`), source SHA `1a11e2aa78f1ce88c1c84ba0bd78186cf923a108`; first smoke check exposed stale API-reported SHA `9cdde04247c4884830ff4b371ed35dca1628d3`.  
-**Current `main`:** `90dac9dfd93ec043c01933d7f2db8ef84d2820eb`. PR #114 and PR #115 are merged, and both passed CI. The current Production alias includes PR #114's feature release; PR #115's status-SHA/cache correction is now in `main` but still requires a protected Production deployment.
+**Current `main`:** includes PR #114's feature release and PR #115's release-SHA/cache correction (merge commit `90dac9dfd93ec043c01933d7f2db8ef84d2820eb`), followed by documentation-only updates. Both PRs and their CI passed. The current Production alias includes PR #114's release; the PR #115 correction still requires a protected Production deployment.
 
 ## Current follow-up status — 17 December 2026
 
