@@ -60,7 +60,7 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /mainnetPartnerConfigsImmutable !== true/);
   assert.match(workflow, /sharedPartnerConfigCount !== 2/);
   assert.match(workflow, /attempt <= 15/);
-  assert.match(workflow, /status\.releaseSha === expectedSha/);
+  assert.match(workflow, /candidate\?\.releaseSha === expectedSha/);
   assert.match(workflow, /pools\.state === 'operational'/);
   assert.match(workflow, /pools\.scanErrors.*length === 0/);
   assert.match(workflow, /Helius webhook receiver/);
