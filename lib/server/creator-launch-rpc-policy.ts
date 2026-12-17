@@ -359,7 +359,7 @@ function validateSimulation(params: unknown[], partnerFeeClaimer: string, dbcPro
       || (params[1].encoding !== undefined && params[1].encoding !== 'base64')
       || !validCommitment(params[1].commitment)
       || (params[1].sigVerify !== undefined && params[1].sigVerify !== false)
-      || (params[1].replaceRecentBlockhash !== undefined && params[1].replaceRecentBlockhash !== false)
+      || (params[1].replaceRecentBlockhash !== undefined && typeof params[1].replaceRecentBlockhash !== 'boolean')
       || (params[1].minContextSlot !== undefined && (!Number.isSafeInteger(params[1].minContextSlot) || Number(params[1].minContextSlot) < 0))) {
       return 'Creator-launch simulation options must preserve the reviewed blockhash, skip signature verification for the unsigned wallet portion and use bounded base64 options.';
     }
