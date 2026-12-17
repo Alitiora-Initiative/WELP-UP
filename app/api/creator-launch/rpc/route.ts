@@ -102,11 +102,11 @@ export async function POST(request: NextRequest) {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') {
     return jsonRpcError(null, -32000, 'The creator-launch RPC proxy is enabled only for Solana Mainnet.', 503);
   }
-  if (!isHeliusCredentialConfigured()) {
-    return jsonRpcError(null, -32000, 'The server-side Helius Mainnet RPC credential is not configured. Creator launch RPC is unavailable.', 503);
-  }
   if (!isSameOrigin(request)) {
     return jsonRpcError(null, -32001, 'This RPC endpoint accepts same-origin WELP creator-launch requests only.', 403);
+  }
+  if (!isHeliusCredentialConfigured()) {
+    return jsonRpcError(null, -32000, 'The server-side Helius Mainnet RPC credential is not configured. Creator launch RPC is unavailable.', 503);
   }
   if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
     return jsonRpcError(null, -32600, 'Content-Type must be application/json.', 415);
