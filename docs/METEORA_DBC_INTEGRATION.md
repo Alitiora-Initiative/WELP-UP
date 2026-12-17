@@ -70,11 +70,11 @@ Both tiers use immutable PoolConfigs encoding supply and decimals. Blitz accepts
 
 
 
-Stage 1's earlier archived record contains the default Blitz and Titan Devnet pool lifecycle receipts. The operator has since confirmed that the revised Blitz and Titan lifecycle tests using the 5% ending cap and the minimum-fee first-swap exception have both passed. The prior Titan-only workflow text below is historical and is not an outstanding task; do not rerun Devnet as part of the current Mainnet readiness work. The checked-in JSON archive still contains the older 14 December signatures, not the newer revised-profile signatures.
+The latest dual-tier Devnet certification record is dated 14 December 2026 at 15:18:16 UTC and references successful workflow run `49319651337` on source commit `bcd8147643306463bab684cd64a8cde4bea2cd25`. Its Blitz and Titan lifecycle signatures are preserved in `public/launchpad/devnet-certifications.json`. The exact run source also confirms that `client.migration.migrateToDammV2` was called for both below-threshold pools, each builder returned a non-empty instruction list, and both temporary position-NFT keypairs were zeroed. Neither migration transaction was signed or submitted. The archive now records that builder-only result and the run reference; the original workflow did not persist instruction counts, so those are left unknown. The prior Titan-only workflow text below is historical and is not an outstanding task. Do not repeat the funded lifecycle just to refresh documentation.
 
 
 
-The DAMM v2 fixed-fee setting uses `MigrationFeeOption.FixedBps100` (1.00%). DBC migration fee percentages remain zero. The workflow constructs but does not submit a DAMM v2 migration transaction; actual position/escrow state must be inspected before stating LP is permanently locked.
+The DAMM v2 fixed-fee setting uses `MigrationFeeOption.FixedBps100` (1.00%). DBC migration fee percentages remain zero. The successful Devnet E2E workflow passed the migration builder for both tiers without submitting either transaction. This does not prove migrated position/escrow accounts or a permanent LP lock; an actual graduated Devnet migration and independent position/escrow inspection remain open.
 
 
 
