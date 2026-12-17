@@ -5,7 +5,7 @@
 
 ## Current state
 
-The Helius RPC integration is already configured in Production using `HELIUS_API_KEY`. A separate authenticated Raw webhook receiver is merged on `main` in PR #120 at `POST /api/helius/webhook` (merge commit `23f2e19b0d2e5875db9193871a54427a47d115a6`). Main CI run `49992950483` passed. It is not live until the protected Production workflow deploys it. No Helius Dashboard webhook has been registered yet.
+The Helius RPC integration is already configured in Production using `HELIUS_API_KEY`. A separate authenticated Raw webhook receiver is merged on `main` in PR #120 at `POST /api/helius/webhook` (merge commit `23f2e19b0d2e5875db9193871a54427a47d115a6`). Main CI run `49992950483` passed. It is merged but not yet deployed: the current live `GET /api/helius/webhook` returns HTTP 404 and the Vercel Production environment does not yet list `HELIUS_WEBHOOK_AUTH_TOKEN`. No Helius Dashboard webhook has been registered yet.
 
 The receiver requires a separate Sensitive server secret named `HELIUS_WEBHOOK_AUTH_TOKEN`. Helius echoes the configured value in the HTTP `Authorization` header. The application compares it in constant time. Do not reuse `HELIUS_API_KEY`, expose the token to browser code, or paste it into chat. The protected Production workflow syncs this GitHub organization secret into Vercel Production.
 
@@ -29,7 +29,7 @@ Copy the generated value directly into a new **GitHub organization Actions secre
 - Name: `HELIUS_WEBHOOK_AUTH_TOKEN`
 - Repository access: allow `WELP-UP`
 
-Do not send the generated token in chat or commit it to the repository. The next protected Production workflow now requires this secret and copies it into Vercel as a Sensitive Production environment variable. Do not dispatch that workflow until the organization secret has been created. The live `/api/status` response also reports the webhook receiver state as “Receiver secured · Dashboard registration pending” when the secret is present.
+Do not send the generated token in chat or commit it to the repository. The next protected Production workflow requires this secret and copies it into Vercel as a Sensitive Production environment variable. Do not dispatch that workflow until the organization secret has been created. After dispatch, the updated smoke test waits for the exact release SHA to reach the custom-domain alias before checking the endpoint. The live `/api/status` response also reports the webhook receiver state as “Receiver secured · Dashboard registration pending” when the secret is present.
 
 ## Exact Helius Dashboard settings after the receiver is deployed
 
