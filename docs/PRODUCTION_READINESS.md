@@ -4,20 +4,17 @@
 
 ## Current release state
 
-The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). Protected Production workflow #26 (GitHub run 49987068524) completed successfully on 17 December 2026. Vercel deployment dpl_3Jb3r6nUN4CNSTwUuvrg17kB5fKc reached READY and welpup.fun was assigned to it. Deployment metadata confirms source SHA c9041d3194d1248c1c36639794cc2c86d4569938. The workflow synced the existing Helius and Pinata Production secrets, passed the Helius Mainnet health check, completed the production build and alias assignment, and passed the full production smoke check.
+The application is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). Protected Production workflow #26 (GitHub run `49987068524`) completed successfully on 17 December 2026. Vercel deployment `dpl_3Jb3r6nUN4CNSTwUuvrg17kB5fKc` reached READY and `welpup.fun` was assigned to it. The exact API release SHA matched `c9041d3194d1248c1c36639794cc2c86d4569938`. The workflow synced the existing Helius and Pinata Production secrets, passed Helius Mainnet health, built and deployed the app, and passed its complete status smoke test.
 
-Live GET /api/status returns HTTP 200 and reports:
-- cluster mainnet-beta and the exact release SHA c9041d3194d1248c1c36639794cc2c86d4569938;
-- Blitz and Titan PoolConfigs live-verified, sharedPartnerConfigCount = 2 and mainnetPartnerConfigsImmutable = true;
-- Helius and Pinata configured;
-- creator-owned Mainnet launch code enabled, but real-device end-to-end verification still pending;
-- Mainnet swaps, DBC fee claims and DAMM v2 migration disabled.
+Live `GET /api/status` returns HTTP 200, reports Solana Mainnet, exact release SHA, both shared partner PoolConfigs verified (2 of 2) and immutable, Helius and Pinata configured, creator launch code enabled with real-device verification pending, and Mainnet swaps, DBC fee claims and DAMM v2 migration disabled.
 
-A separate live probe of GET /api/pools returns HTTP 200 but state partial. Both Blitz and Titan VirtualPool scans report JSON-RPC -32602: the first Helius getProgramAccountsV2 page sends paginationKey null, which the RPC rejects. This is independent of the earlier PoolConfig-discovery cursor failure fixed by PR #116. PR #118 fixes this second scan by omitting the cursor on page one, and changes the homepage empty leader card so it reports verified partner configuration independently from whether any active pool has an observed swap.
+The independent `GET /api/pools` probe on that deployment returned HTTP 200 but `state: partial`: both Blitz and Titan VirtualPool discovery scans sent `paginationKey: null` on the first Helius V2 request. PR #118 fixed this and the homepage “Partner PoolConfig not initialized” fallback. PR #120 added an authenticated Raw Helius webhook receiver at `POST /api/helius/webhook`; it only invalidates the pool-feed cache and leaves Solana RPC as the source of truth. PR #118 and PR #120 are merged. Main CI run `49992950483` passed on source commit `23f2e19b0d2e5875db9193871a54427a47d115a6`.
 
-PR #118 merged to main as f022e4ab44c71cd66f944e8e0be81ef1a56b75e4; its CI run 49988302121 passed. The current live alias still points to the preceding c9041d3 deployment and does not yet include PR #118. Run the protected manual Production workflow once more from main, after checking the Vercel daily deployment allowance. Mark the homepage/pool-discovery fix live only after the new deployment passes its exact-SHA smoke check and /api/pools returns state operational with both tiers scanned and no scanErrors.
+The current Production alias still runs the preceding `c9041d3...` deployment and does not yet include PR #118 or PR #120. The next protected Production workflow must be run after adding a fresh GitHub organization Actions secret named `HELIUS_WEBHOOK_AUTH_TOKEN`, with access restricted to `WELP-UP`. The workflow now requires that secret and syncs it to Vercel as Sensitive. Check the Vercel daily deployment allowance before manually dispatching the workflow from `main`.
 
-Neither shared partner PoolConfig should be initialized again. No wallet transaction, additional SOL payment, trade, fee claim or migration is part of this code fix.
+After deployment, verify all of the following before creating the Helius Dashboard webhook: `/api/status` returns HTTP 200 with the exact deployed SHA and “Receiver secured · Dashboard registration pending”; `/api/pools` returns `state: operational` with both Blitz and Titan scans complete and no scan errors; `POST /api/helius/webhook` rejects an incorrect Authorization header with 403 and acknowledges an authenticated JSON batch with HTTP 200. Only then register the Mainnet Raw webhook using the exact endpoint, secret and three WELP addresses in `docs/HELIUS_WEBHOOK_READINESS.md`.
+
+Neither shared partner PoolConfig should be initialized again. No wallet transaction, additional SOL payment, trade, fee claim or migration is part of these software changes.
 
 Earlier Production API snapshot:
 - GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
