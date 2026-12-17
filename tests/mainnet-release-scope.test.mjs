@@ -59,6 +59,12 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /Creator launch path enabled · live device check pending/);
   assert.match(workflow, /mainnetPartnerConfigsImmutable !== true/);
   assert.match(workflow, /sharedPartnerConfigCount !== 2/);
+  assert.match(workflow, /attempt <= 15/);
+  assert.match(workflow, /candidate\?\.releaseSha === expectedSha/);
+  assert.match(workflow, /pools\.state === 'operational'/);
+  assert.match(workflow, /pools\.scanErrors.*length === 0/);
+  assert.match(workflow, /Helius webhook receiver/);
+  assert.match(workflow, /Receiver secured · Dashboard registration pending/);
 });
 
 test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
