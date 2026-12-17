@@ -21,7 +21,8 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(transactions, /Creator PoolConfig transaction was confirmed with signature/);
   assert.match(transactions, /Creator pool transaction was confirmed with signature/);
   assert.match(status, /creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED/);
-  assert.ok(status.indexOf('process.env.VERCEL_GIT_COMMIT_SHA') < status.indexOf('process.env.NEXT_PUBLIC_WELP_RELEASE_SHA'), 'the deployment-scoped commit SHA must take precedence over a potentially stale public build variable');
+  assert.ok(status.indexOf('process.env.NEXT_PUBLIC_WELP_RELEASE_SHA') < status.indexOf('process.env.VERCEL_GIT_COMMIT_SHA'), 'the protected CLI deployment SHA must take precedence over stale Git deployment context');
+  assert.match(status, /Cache-Control.*private, no-store/);
   assert.match(status, /creatorLaunchesEndToEndVerified: false/);
   assert.match(status, /tradingEnabled: false/);
   assert.match(status, /Creator launch path enabled · live device check pending/);
