@@ -33,10 +33,11 @@ export async function GET() {
     snapshot.config.leftoverReceiver !== PARTNER_FEE_CLAIMER,
   ).length;
   const isMainnet = ACTIVE_CLUSTER === 'mainnet-beta';
-  // Prefer Vercel's deployment-scoped commit SHA. A stale public build
-  // variable must never mask the commit actually serving this request.
-  const releaseSha = process.env.VERCEL_GIT_COMMIT_SHA?.trim()
-    || process.env.NEXT_PUBLIC_WELP_RELEASE_SHA?.trim()
+  // The protected CLI deployment injects the exact reviewed commit SHA at
+  // build time. Prefer it over VERCEL_GIT_COMMIT_SHA, which can describe the
+  // previously linked Git deployment context during source-upload deploys.
+  const releaseSha = process.env.NEXT_PUBLIC_WELP_RELEASE_SHA?.trim()
+    || process.env.VERCEL_GIT_COMMIT_SHA?.trim()
     || null;
   const heliusConfigured = isHeliusCredentialConfigured();
   const rpcAvailable = isLaunchpadRpcConfigured();
@@ -144,5 +145,5 @@ export async function GET() {
       : { tier: snapshot.tier, state: snapshot.state, address: snapshot.address, error: snapshot.error }),
     checks,
     updatedAt: new Date().toISOString(),
-  }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=45' } });
+  }, { headers: { 'Cache-Control': 'private, no-store, max-age=0, must-revalidate' } });
 }
