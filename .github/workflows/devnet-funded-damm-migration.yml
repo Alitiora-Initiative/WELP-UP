@@ -15,12 +15,12 @@ on:
         description: "Maximum SOL input to buys for this run (fees are additional)"
         required: true
         type: string
-        default: "16.5"
+        default: "0.25"
       chunk_sol:
         description: "SOL input per separately simulated buy (maximum 2 SOL)"
         required: true
         type: string
-        default: "1"
+        default: "0.05"
       confirm_devnet_execution:
         description: "I approve capped real Devnet buy transactions and a DAMM v2 migration when eligible."
         required: true
