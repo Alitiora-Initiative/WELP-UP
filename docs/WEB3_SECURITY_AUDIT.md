@@ -3,8 +3,8 @@
 **Review date:** 17 December 2026 (Mainnet discovery and creator-studio follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Last observed Production commit:** `9cdde04247c4884830ff4b371ed35dca1628d3cd` (`dpl_DXQYYyiAAZq9YJuM3NNQv7W6hds1`, READY)  
-**Current `main`:** `9cdde04247c4884830ff4b371ed35dca1628d3cd` contains both finalized partner receipts and permanent two-tier Admin locks. **Reviewed candidate:** `feat/mainnet-scale-status-launch-studio-20261217` adds receipt-address-based live verification, paginated Helius pool/config discovery, 24-card directory pagination and Launch Studio visual refinement. It is not in Production until CI, merge and the protected manual release complete.
+**Last observed Production deployment:** `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD` (READY, alias `welpup.fun`), source SHA `1a11e2aa78f1ce88c1c84ba0bd78186cf923a108`; first smoke check exposed stale API-reported SHA `9cdde04247c4884830ff4b371ed35dca1628d3`.  
+**Current `main`:** `90dac9dfd93ec043c01933d7f2db8ef84d2820eb`. PR #114 and PR #115 are merged, and both passed CI. The current Production alias includes PR #114's feature release; PR #115's status-SHA/cache correction is now in `main` but still requires a protected Production deployment.
 
 ## Current follow-up status — 17 December 2026
 
@@ -14,7 +14,7 @@ This section supersedes any older status below that describes either Blitz or Ti
 - **The earlier Admin wallet handoff and RPC send-policy issues have been fixed in merged source and reached Production.** Wallet Standard's omitted RPC-only options are normalized by the relay; the relay keeps preflight enabled, uses base64, and caps retries at three.
 - **Blockhash expiry is no longer treated as proof of failure.** After a submission signature is returned, the client checks historical signature status and the finalized transaction before showing an unknown outcome, then verifies the PoolConfig account against the selected profile.
 - **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`. Transaction: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Time: 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT). Actual debit: 0.0030382 SOL (0.0030282 rent + 0.0000100 fee). Recorded profile: 1,000,000,000 tokens, 6 decimals, exponential three-minute schedule and selected 1.00% ending-fee cap.
-- Both partner setup controls are permanently disabled. Admin displays both finalized receipts and itemized expenses. The current READY Production deployment contains these changes; its final smoke check is pending the release-SHA correction described below.
+- Both partner setup controls are permanently disabled. Admin displays both finalized receipts and itemized expenses. The current READY Production deployment contains these UI and discovery changes; its release-SHA smoke check remains pending the hotfix deployment.
 - Creator-owned Mainnet launch code is enabled, but a successful real-device creator launch is not recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. DAMM v2 position/escrow balances and permanent lock conditions are not independently verified.
 
 The detailed findings below preserve older audit snapshots, including pre-Blitz and Blitz-only states. Read them as historical evidence, not as the current partner initialization status.
@@ -23,7 +23,7 @@ The detailed findings below preserve older audit snapshots, including pre-Blitz 
 
 Vercel deployment `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD` reached READY and was assigned to `welpup.fun`. Deployment metadata confirms merged Main SHA `1a11e2aa78f1ce88c1c84ba0bd78186cf923a108`. The build log reports successful Next.js compilation, TypeScript checking and static page generation.
 
-The protected workflow successfully synced the existing Helius and Pinata secrets, passed the Helius Mainnet health check, and completed deployment and alias assignment. Its final smoke check failed because `/api/status` reported the former SHA `9cdde04247c4884830ff4b371ed35dca1628d3`. Root cause: the status route preferred `VERCEL_GIT_COMMIT_SHA`, which still described the previous Git-linked context during a CLI source-upload deployment, over the exact `NEXT_PUBLIC_WELP_RELEASE_SHA` injected by the protected workflow. The hotfix makes the injected build SHA authoritative and marks the operational status response `private, no-store`; the workflow now reports all failed smoke predicates together. Do not mark the release fully smoke-verified until the fix is merged, redeployed through the protected workflow, and the public API returns the exact expected SHA.
+The protected workflow successfully synced Helius and Pinata, passed the Helius Mainnet health check, and completed deployment and alias assignment for `dpl_8TrPArmKgQiSHEAFEaM47NB6PKfD`. Its final smoke check failed because `/api/status` reported former SHA `9cdde04247c4884830ff4b371ed35dca1628d3`. Root cause: the route preferred `VERCEL_GIT_COMMIT_SHA`, which described the previous Git-linked context during a CLI source-upload deployment, over the exact `NEXT_PUBLIC_WELP_RELEASE_SHA` injected by the protected workflow. PR #115 is now merged as `90dac9dfd93ec043c01933d7f2db8ef84d2820eb`; it makes the injected SHA authoritative, sets the operational status response to `private, no-store`, and reports all smoke predicates together. This fix is not yet deployed. Dispatch the protected workflow from `main` again, after checking the Vercel deployment allowance, and require a successful exact-SHA/API verification before declaring production fully healthy.
 
 ## Current deployed feature set
 
