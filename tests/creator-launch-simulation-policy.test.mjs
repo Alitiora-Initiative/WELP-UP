@@ -58,7 +58,7 @@ function instruction(programId, keys, data) {
   return new TransactionInstruction({ programId, keys, data });
 }
 
-function makeConfigSimulation({ wrongFeeClaimer = false } = {}) {
+function makeConfigSimulation({ wrongFeeClaimer = false, writableFeeClaimer = false } = {}) {
   const config = Keypair.generate();
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
@@ -68,7 +68,7 @@ function makeConfigSimulation({ wrongFeeClaimer = false } = {}) {
     ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
     instruction(DBC_PROGRAM, [
       { pubkey: config.publicKey, isSigner: true, isWritable: true },
-      { pubkey: wrongFeeClaimer ? Keypair.generate().publicKey : PARTNER, isSigner: false, isWritable: false },
+      { pubkey: wrongFeeClaimer ? Keypair.generate().publicKey : PARTNER, isSigner: false, isWritable: writableFeeClaimer },
       { pubkey: CREATOR.publicKey, isSigner: false, isWritable: false },
       { pubkey: NATIVE_MINT, isSigner: false, isWritable: false },
       { pubkey: CREATOR.publicKey, isSigner: true, isWritable: true },
@@ -92,6 +92,8 @@ function makePoolSimulation({
   includeWrappedSolAta = true,
   referralSentinel = DBC_PROGRAM,
   wrongMintMetadata = false,
+  writableSwapConfig = false,
+  extraReferralSigner = false,
 } = {}) {
   const mint = Keypair.generate();
   const config = Keypair.generate().publicKey;
@@ -127,7 +129,7 @@ function makePoolSimulation({
   swapData.writeBigUInt64LE(1n, 16);
   const swap = instruction(DBC_PROGRAM, [
     { pubkey: POOL_AUTHORITY, isSigner: false, isWritable: false },
-    { pubkey: config, isSigner: false, isWritable: false },
+    { pubkey: config, isSigner: false, isWritable: writableSwapConfig },
     { pubkey: pool, isSigner: false, isWritable: true },
     { pubkey: wrappedSolAta, isSigner: false, isWritable: true },
     { pubkey: baseAta, isSigner: false, isWritable: true },
@@ -138,7 +140,7 @@ function makePoolSimulation({
     { pubkey: CREATOR.publicKey, isSigner: true, isWritable: true },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-    { pubkey: referralSentinel, isSigner: false, isWritable: false },
+    { pubkey: extraReferralSigner ? Keypair.generate().publicKey : referralSentinel, isSigner: extraReferralSigner, isWritable: false },
     { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false },
     { pubkey: DBC_PROGRAM, isSigner: false, isWritable: false },
     { pubkey: SYSVAR_INSTRUCTIONS_PUBKEY, isSigner: false, isWritable: false },
@@ -199,6 +201,11 @@ test('creator PoolConfig simulation rejects a different WELP fee-claimer account
   assert.match(validate('simulateTransaction', [encode(tx)]), /fee-claimer/);
 });
 
+test('creator PoolConfig simulation rejects a fee-claimer with writable privileges', () => {
+  const tx = makeConfigSimulation({ writableFeeClaimer: true });
+  assert.match(validate('simulateTransaction', [encode(tx)]), /no additional writable accounts/);
+});
+
 test('creator PoolConfig simulation rejects an unexpected instruction', () => {
   const tx = makeConfigSimulation();
   tx.add(SystemProgram.transfer({
@@ -219,9 +226,9 @@ test('creator pool simulation accepts SDK pool plus first buy with a new WSOL AT
   }]), null);
 });
 
-test('creator pool simulation accepts SDK pool plus first buy when WSOL ATA already exists', () => {
+test('creator pool simulation rejects a missing idempotent WSOL ATA instruction', () => {
   const tx = makePoolSimulation({ includeWrappedSolAta: false });
-  assert.equal(validate('simulateTransaction', [encode(tx)]), null);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /exact eight-instruction/);
 });
 
 test('creator pool simulation rejects an invalid referral sentinel', () => {
@@ -234,6 +241,16 @@ test('creator pool simulation rejects a non-derived Metaplex metadata PDA', () =
   assert.match(validate('simulateTransaction', [encode(tx)]), /pool initialization accounts/);
 });
 
+test('creator pool simulation rejects an unexpected writable DBC config account', () => {
+  const tx = makePoolSimulation({ writableSwapConfig: true });
+  assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
+});
+
+test('creator pool simulation rejects an unexpected additional signer', () => {
+  const tx = makePoolSimulation({ extraReferralSigner: true });
+  assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
+});
+
 test('creator pool simulation rejects extra instructions outside the SDK bundle', () => {
   const tx = makePoolSimulation();
   tx.add(SystemProgram.transfer({
@@ -241,7 +258,7 @@ test('creator pool simulation rejects extra instructions outside the SDK bundle'
     toPubkey: Keypair.generate().publicKey,
     lamports: 1,
   }));
-  assert.match(validate('simulateTransaction', [encode(tx)]), /SDK pool-plus-first-buy instruction sequence/);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /exact eight-instruction/);
 });
 
 test('creator simulation rejects a different runtime protocol address', () => {
@@ -266,8 +283,11 @@ test('creator RPC route stays same-origin and broadcast-disabled', () => {
   assert.match(route, /validateCreatorLaunchRpcRequest/);
   assert.match(route, /PARTNER_FEE_CLAIMER/);
   assert.match(route, /METEORA_DBC_PROGRAM_ID/);
+  assert.match(route, /isHeliusCredentialConfigured/);
+  assert.match(route, /server-side Helius Mainnet RPC credential is not configured/);
   assert.doesNotMatch(route, /sendTransaction|sendRawTransaction|requestAirdrop/);
   assert.match(simulationPolicy, /deriveDbcPoolAddress/);
   assert.match(simulationPolicy, /validateCreatorPoolSimulation/);
   assert.match(simulationPolicy, /validateCreatorConfigSimulation/);
+  assert.match(simulationPolicy, /hasExactTransactionPrivileges/);
 });
