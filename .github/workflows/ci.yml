@@ -56,6 +56,7 @@ jobs:
       - run: npm run test:mainnet-rpc-policy
       - run: npm run test:creator-launch-rpc-policy
       - run: npm run test:creator-launch-simulation-policy
+      - run: npm run test:devnet-migration-evidence
       - run: npm run test:transaction-cost-quote
       - run: npm run test:launchpad-directory
       - run: npm run test:sol-usd
