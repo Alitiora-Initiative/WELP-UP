@@ -3,29 +3,26 @@
 **Review date:** 17 December 2026  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Verified Production deployment:** `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ` (READY; alias `welpup.fun`), source SHA `aa325e6caebc075b3031ffabc67cd2dfd342f309`.  
-**Protected Production workflow:** [run #28 — 49999724441](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49999724441), success.  
-**Main CI:** [run 49998917596](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49998917596), success.
+**Verified Production deployment:** `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C` (READY; alias `welpup.fun`), source SHA `92e2835732ddd87509c569e3bde300ba7cb9fde6`.  
+**Protected Production workflow:** [run #29 — 50004315283](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50004315283), success.  
+**Main CI:** [run 50003132002](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50003132002), success.
 
-## Current follow-up status — 17 December 2026
+## Current production verification — 17 December 2026
 
 The deployed release is the exact `main` SHA recorded above. The protected workflow synced the existing Helius RPC and Pinata Production secrets, passed the Helius Mainnet health check, built the Next.js application, assigned `welpup.fun` and passed its final production smoke tests.
 
-- `/api/status`: Mainnet and exact release SHA verified; both shared partner configs are verified and immutable (2 of 2); Creator launch code is enabled but end-to-end real-device verification is still pending; swaps, fee claims and DAMM v2 migration remain disabled.
-- `/api/pools`: operational; cursor pagination complete; no scan errors; Blitz and Titan summaries both report ready.
+- `/api/status`: Mainnet and exact release SHA verified; both shared partner configs are verified and immutable (2 of 2); Creator launch code is enabled but end-to-end real-device verification is pending; swaps, fee claims and DAMM v2 migration remain disabled.
+- `/api/pools`: operational; cursor pagination complete; no scan errors; Blitz and Titan summaries both report ready; zero real pools currently discovered.
 - Helius integration: direct server-side RPC only. No webhook endpoint, authentication token or Dashboard webhook registration is required.
 - Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts. Transaction submission methods are not replayed.
 - Creator Studio: production includes the revised Blitz/Titan profile cards, improved choice contrast and live draft coin preview.
+- The 15 major public HTML routes tested all returned HTTP 200 and exactly one H1. The Trade search field lacked an accessible name in this deployed snapshot; PR #133 corrects that issue. This was not a browser-rendered screenshot or a real-device test.
 
-- **Blitz is initialized and finalized.** PoolConfig: `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; signature: `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT).
-- **Titan is initialized and finalized.** PoolConfig: `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; signature: `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`; finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT).
-- **Titan partner initialization: COMPLETE.** Both shared partner configurations are closed to repeat setup.
+Both partner receipts remain finalized and closed to repeat initialization. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT), transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn` was finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT), transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`.
 
-Both partner receipts remain finalized. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT), transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn` was finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT), transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`. Neither shared partner config is eligible for repeat initialization.
+## Current UI audit follow-up — PR #133
 
-## Current UI audit follow-up
-
-PR #131 merged the navigation/accessibility refinement into `main` as `880b8118c0ba9359969bcc64445bb7a06ebd411b` after its PR CI passed. It resolves the desktop/mobile breakpoint mismatch, changes navigation hover to text-only lime feedback, prevents a closed mobile drawer from remaining keyboard-accessible, traps focus and locks background scrolling while the drawer is open, and adds regression tests. This source is merged but is not included in the Production deployment identified above; it remains pending the next protected Production release.
+PR #131's 980px drawer, inert closed navigation, focus containment, Escape behavior and scroll locking are deployed in workflow #29. The first text-only hover override was not strong enough to win against legacy `!important` declarations later in the stylesheet. PR #133 corrects the final cascade: the nav row stays transparent, the SVG icon stays neutral and the label alone receives the lime text glow; the active icon also loses its green background. The PR adds route-specific titles/descriptions/canonicals, an accessible name for Trade search and regression tests that inspect the final effective CSS override. CI passed on the current PR head; these fixes are not included in the Production deployment above until merged and protected release smoke checks pass.
 
 ## Historical audit snapshots
 
