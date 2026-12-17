@@ -28,7 +28,7 @@ test('Helius webhook receiver requires an isolated authorization secret and is i
 test('Helius Raw batches accept arrays and repeated deliveries only invalidate the pool feed', () => {
   const route = read('app/api/helius/webhook/route.ts');
   assert.match(route, /Array\.isArray\(payload\) \? payload : \[payload\]/);
-  assert.match(route, /duplicate Helius deliveries are safe and idempotent/);
+  assert.match(route, /duplicate Helius deliveries are safe and idempotent/i);
   assert.match(route, /poolFeedInvalidated: true/);
   assert.doesNotMatch(route, /writeFile|database|insert\(|upsert\(/i);
 });
