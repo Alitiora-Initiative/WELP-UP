@@ -35,7 +35,7 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(systemStatus, /Creator launch path enabled · first live-device proof pending/);
-  assert.match(systemStatus, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(systemStatus, /Swaps, fee claims and DAMM v2 migration remain disabled/);
   assert.match(whitepaper, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
   assert.match(whitepaper, /successful real-device Mainnet launch has not yet been recorded/);
 });
@@ -53,18 +53,19 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /confirm_production_deploy/);
   assert.match(workflow, /CONFIRM_PRODUCTION_DEPLOY/);
   assert.doesNotMatch(trigger, /push:/);
-  assert.match(workflow, /creatorLaunchesEnabled !== true/);
-  assert.match(workflow, /creatorLaunchesEndToEndVerified !== false/);
-  assert.match(workflow, /tradingEnabled !== false/);
+  assert.match(workflow, /expect\(status\.creatorLaunchesEnabled === true/);
+  assert.match(workflow, /expect\(status\.creatorLaunchesEndToEndVerified === false/);
+  assert.match(workflow, /expect\(status\.tradingEnabled === false/);
   assert.match(workflow, /Creator launch path enabled · live device check pending/);
-  assert.match(workflow, /mainnetPartnerConfigsImmutable !== true/);
-  assert.match(workflow, /sharedPartnerConfigCount !== 2/);
+  assert.match(workflow, /expect\(status\.mainnetPartnerConfigsImmutable === true/);
+  assert.match(workflow, /expect\(status\.sharedPartnerConfigCount === 2/);
   assert.match(workflow, /attempt <= 15/);
   assert.match(workflow, /candidate\?\.releaseSha === expectedSha/);
   assert.match(workflow, /pools\.state === 'operational'/);
   assert.match(workflow, /pools\.scanErrors.*length === 0/);
-  assert.match(workflow, /Helius webhook receiver/);
-  assert.match(workflow, /Receiver secured · Dashboard registration pending/);
+  const securityAudit = read('docs/WEB3_SECURITY_AUDIT.md');
+  assert.match(securityAudit, /A push webhook is not required for this read path/);
+  assert.match(securityAudit, /No Helius webhook should be created for WELP-UP/);
 });
 
 test('creator outreach and CLI help reflect the current Mainnet launch boundary', () => {
