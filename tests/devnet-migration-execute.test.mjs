@@ -24,6 +24,17 @@ test('funded migration requires explicit confirmation and enforces hard spend/ch
   assert.match(script, /maxBuyLamports < availableForBuys \? maxBuyLamports : availableForBuys/);
 });
 
+test('near-graduation buys use SDK PartialFill only on insufficient liquidity and budget actual input', () => {
+  assert.match(script, /SwapMode\.PartialFill/);
+  assert.match(script, /isInsufficientLiquidityError\(error\)/);
+  assert.match(script, /error instanceof DevnetSimulationError/);
+  assert.match(script, /quote\.includedTransferFeeAmountIn\.toString\(\)/);
+  assert.match(script, /spent \+= actualInputLamports/);
+  assert.doesNotMatch(script, /spent \+= amountInLamports/);
+  assert.match(script, /partial_fill_below_threshold/);
+  assert.match(script, /No migration was attempted/);
+});
+
 test('buys are simulated and individually confirmed; no sell, fee claims, config init or pool creation', () => {
   assert.match(script, /swapQuote2/);
   assert.match(script, /client\.pool\.swap2/);

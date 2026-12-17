@@ -122,6 +122,18 @@ function addComputeBudget(transaction: Transaction, units: number): Transaction 
   return transaction;
 }
 
+class DevnetSimulationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DevnetSimulationError';
+  }
+}
+
+function isInsufficientLiquidityError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /insufficient.?liquidity|liquidity in bonding curve is insufficient/i.test(message);
+}
+
 async function simulateAndSend(
   connection: Connection,
   payer: Keypair,
@@ -135,7 +147,7 @@ async function simulateAndSend(
   const simulation = await connection.simulateTransaction(transaction, signers);
   if (simulation.value.err) {
     const details = (simulation.value.logs ?? []).slice(-8).join(' | ');
-    throw new Error('Devnet transaction simulation failed: ' + JSON.stringify(simulation.value.err) + (details ? ' Logs: ' + details : ''));
+    throw new DevnetSimulationError('Devnet transaction simulation failed: ' + JSON.stringify(simulation.value.err) + (details ? ' Logs: ' + details : ''));
   }
   return sendAndConfirmTransaction(connection, transaction, signers, {
     commitment: 'confirmed',
@@ -334,44 +346,132 @@ async function run(): Promise<void> {
       const effectiveBudget = maxBuyLamports < availableForBuys ? maxBuyLamports : availableForBuys;
       let spent = 0n;
       const signatures: string[] = [];
-      const reserveHistory: Array<{ reserveSol: string; progressBps: number; signature: string }> = [];
+      const reserveHistory: Array<{
+        reserveSol: string;
+        progressBps: number;
+        signature: string;
+        fillMode: 'exact-in' | 'partial-fill';
+        requestedInputSol: string;
+        actualInputSol: string;
+      }> = [];
       while (current.telemetry.quoteReserveRaw < threshold && spent < effectiveBudget) {
         const remainingBudget = effectiveBudget - spent;
         const amountInLamports = remainingBudget < chunkLamports ? remainingBudget : chunkLamports;
         if (current.pool.poolState.isMigrated === 1) break;
-        const currentPoint = await getCurrentPoint(connection, config.activationType);
+        let currentPoint = await getCurrentPoint(connection, config.activationType);
         const amountIn = new BN(amountInLamports.toString());
-        const quote = client.pool.swapQuote2({
-          virtualPool: current.pool,
-          config,
-          swapBaseForQuote: false,
-          amountIn,
-          swapMode: SwapMode.ExactIn,
-          slippageBps: 500,
-          currentPoint,
-        });
+        let swapMode = SwapMode.ExactIn;
+        let quote: ReturnType<typeof client.pool.swapQuote2>;
+
+        // Use ExactIn for normal buys. Only the terminal curve buy may need
+        // PartialFill, where Meteora consumes the amount the remaining curve
+        // liquidity can actually support.
+        try {
+          quote = client.pool.swapQuote2({
+            virtualPool: current.pool,
+            config,
+            swapBaseForQuote: false,
+            amountIn,
+            swapMode,
+            slippageBps: 500,
+            currentPoint,
+          });
+        } catch (error) {
+          if (!isInsufficientLiquidityError(error)) throw error;
+          current = await readPool(connection, poolAddress, configAddress, mintAddress, payer.publicKey, threshold, config.tokenDecimal);
+          if (current.pool.poolState.isMigrated === 1 || current.telemetry.quoteReserveRaw >= threshold) break;
+          currentPoint = await getCurrentPoint(connection, config.activationType);
+          swapMode = SwapMode.PartialFill;
+          quote = client.pool.swapQuote2({
+            virtualPool: current.pool,
+            config,
+            swapBaseForQuote: false,
+            amountIn,
+            swapMode,
+            slippageBps: 500,
+            currentPoint,
+          });
+        }
+
         if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
           throw new Error('Meteora returned no positive WELP token output for the next Devnet buy.');
         }
-        const transaction = await client.pool.swap2({
+
+        let transaction = await client.pool.swap2({
           owner: payer.publicKey,
           payer: payer.publicKey,
           pool: poolAddress,
           swapBaseForQuote: false,
           amountIn,
           minimumAmountOut: quote.minimumAmountOut,
-          swapMode: SwapMode.ExactIn,
+          swapMode,
           referralTokenAccount: null,
         });
         addComputeBudget(transaction, 800_000);
-        const signature = await simulateAndSend(connection, payer, transaction);
-        spent += amountInLamports;
+
+        let signature: string;
+        try {
+          signature = await simulateAndSend(connection, payer, transaction);
+        } catch (error) {
+          // A simulation failure is safe to re-quote because the transaction
+          // has not been broadcast. Never retry an ambiguous send/confirmation
+          // failure, which could otherwise duplicate a buy.
+          if (
+            swapMode !== SwapMode.ExactIn
+            || !(error instanceof DevnetSimulationError)
+            || !isInsufficientLiquidityError(error)
+          ) {
+            throw error;
+          }
+          current = await readPool(connection, poolAddress, configAddress, mintAddress, payer.publicKey, threshold, config.tokenDecimal);
+          if (current.pool.poolState.isMigrated === 1 || current.telemetry.quoteReserveRaw >= threshold) break;
+          currentPoint = await getCurrentPoint(connection, config.activationType);
+          swapMode = SwapMode.PartialFill;
+          quote = client.pool.swapQuote2({
+            virtualPool: current.pool,
+            config,
+            swapBaseForQuote: false,
+            amountIn,
+            swapMode,
+            slippageBps: 500,
+            currentPoint,
+          });
+          if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+            throw new Error('Meteora returned no positive WELP token output for the final partial-fill Devnet buy.');
+          }
+          transaction = await client.pool.swap2({
+            owner: payer.publicKey,
+            payer: payer.publicKey,
+            pool: poolAddress,
+            swapBaseForQuote: false,
+            amountIn,
+            minimumAmountOut: quote.minimumAmountOut,
+            swapMode,
+            referralTokenAccount: null,
+          });
+          addComputeBudget(transaction, 800_000);
+          signature = await simulateAndSend(connection, payer, transaction);
+        }
+
+        // The PartialFill quote reports the input actually consumed, not the
+        // requested maximum. Account the funded budget against that exact
+        // amount so an unfilled SOL remainder is never counted as spent.
+        const actualInputLamports = BigInt(quote.includedTransferFeeAmountIn.toString());
+        if (actualInputLamports <= 0n || actualInputLamports > amountInLamports) {
+          throw new Error('Meteora returned an invalid actual input amount for the confirmed Devnet buy.');
+        }
+
+        spent += actualInputLamports;
         signatures.push(signature);
         current = await readPool(connection, poolAddress, configAddress, mintAddress, payer.publicKey, threshold, config.tokenDecimal);
+        const fillMode = swapMode === SwapMode.PartialFill ? 'partial-fill' : 'exact-in';
         reserveHistory.push({
           reserveSol: current.telemetry.quoteReserve,
           progressBps: current.telemetry.progressBps,
           signature,
+          fillMode,
+          requestedInputSol: solString(amountInLamports),
+          actualInputSol: solString(actualInputLamports),
         });
         report.buyInputLamports = spent.toString();
         report.buySpentSol = solString(spent);
@@ -379,10 +479,28 @@ async function run(): Promise<void> {
         report.reserveHistory = reserveHistory;
         await writeFile(reportPath, JSON.stringify({ ...report, status: 'buying' }, null, 2) + '\n', 'utf8');
         process.stdout.write(
-          'Confirmed Devnet buy: ' + signature + '\n' +
+          'Confirmed Devnet buy (' + fillMode + '; actual input ' + solString(actualInputLamports) +
+          ' SOL, requested max ' + solString(amountInLamports) + ' SOL): ' + signature + '\n' +
           'Pool reserve: ' + current.telemetry.quoteReserve + ' / ' + solString(threshold) +
           ' SOL (' + current.telemetry.progressBps + ' bps)\n',
         );
+
+        // A partial fill that cannot bring the live reserve to the migration
+        // threshold is a hard stop. Do not repeatedly probe an exhausted curve.
+        if (
+          swapMode === SwapMode.PartialFill
+          && actualInputLamports < amountInLamports
+          && current.telemetry.quoteReserveRaw < threshold
+        ) {
+          report.status = 'partial_fill_below_threshold';
+          report.finalQuoteReserveSol = current.telemetry.quoteReserve;
+          report.finalProgressBps = current.telemetry.progressBps;
+          report.migrationThresholdReached = false;
+          report.note = 'Meteora completed a partial fill but the refreshed on-chain reserve remained below the configured threshold. No migration transaction was attempted; stop and inspect live pool state.';
+          await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+          throw new Error('PartialFill consumed the remaining executable curve liquidity but the live quote reserve is still below the migration threshold. No migration was attempted.');
+        }
+
         if (current.pool.poolState.isMigrated === 1) break;
       }
       report.buyInputLamports = spent.toString();
@@ -449,7 +567,12 @@ async function run(): Promise<void> {
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
   } catch (error) {
-    report.status = report.status === 'budget_exhausted_below_threshold' ? report.status : 'failed';
+    if (
+      report.status !== 'budget_exhausted_below_threshold'
+      && report.status !== 'partial_fill_below_threshold'
+    ) {
+      report.status = 'failed';
+    }
     report.error = safeErrorMessage(error);
     report.checkedAt = new Date().toISOString();
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
