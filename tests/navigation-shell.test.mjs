@@ -10,16 +10,20 @@ test('sidebar hover highlights only the navigation label, not the icon tile', ()
   const hover = finalOverrides.match(/\.command-site \.command-nav-link:hover\s*\{([^}]*)\}/);
   const icon = finalOverrides.match(/\.command-site \.command-nav-link:hover svg\s*\{([^}]*)\}/);
   const label = finalOverrides.match(/\.command-site \.command-nav-link:hover span\s*\{([^}]*)\}/);
+  const activeIcon = finalOverrides.match(/\.command-site \.command-nav-link\.is-active svg\s*\{([^}]*)\}/);
 
   assert.ok(hover, 'navigation hover rule exists');
   assert.ok(icon, 'navigation icon hover rule exists');
   assert.ok(label, 'navigation label hover rule exists');
+  assert.ok(activeIcon, 'active navigation icon rule exists');
   assert.match(hover[1], /background:\s*transparent\s*!important/);
   assert.match(hover[1], /border-color:\s*transparent\s*!important/);
   assert.match(icon[1], /color:\s*#87927f\s*!important/i);
   assert.match(icon[1], /background:\s*transparent\s*!important/);
   assert.match(label[1], /color:\s*#c7f36b\s*!important/i);
   assert.match(label[1], /text-shadow:.*!important/);
+  assert.match(activeIcon[1], /background:\\s*transparent\\s*!important/);
+  assert.match(activeIcon[1], /box-shadow:\\s*none\\s*!important/);
 });
 
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
