@@ -197,7 +197,7 @@ test('creator PoolConfig simulation rejects a non-WELP fee claimer', () => {
 
 test('creator PoolConfig simulation rejects widened fee-claimer privileges', () => {
   const tx = makeConfigSimulation({ writableFeeClaimer: true });
-  assert.match(validate('simulateTransaction', [encode(tx)]), /accounts must match/);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /additional writable accounts/);
 });
 
 test('creator pool simulation accepts the SDK pool-plus-first-buy shape', () => {
@@ -212,7 +212,7 @@ test('creator pool simulation accepts the SDK pool-plus-first-buy shape', () => 
 
 test('creator pool simulation rejects a transaction that omits the SDK WSOL ATA setup', () => {
   const tx = makePoolSimulation({ includeWrappedSolAta: false });
-  assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected program or token-account instruction/);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /exact eight-instruction/);
 });
 
 test('creator pool simulation rejects a missing-referral sentinel that does not equal the DBC program id', () => {
@@ -227,7 +227,7 @@ test('creator pool simulation rejects a non-derived Metaplex metadata PDA', () =
 
 test('creator pool simulation rejects widened DBC swap account privileges', () => {
   const tx = makePoolSimulation({ widenSwapConfig: true });
-  assert.match(validate('simulateTransaction', [encode(tx)]), /first-buy accounts/);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
 });
 
 test('creator pool simulation rejects an extra instruction outside the SDK launch sequence', () => {
@@ -237,7 +237,7 @@ test('creator pool simulation rejects an extra instruction outside the SDK launc
     toPubkey: Keypair.generate().publicKey,
     lamports: 1,
   }));
-  assert.match(validate('simulateTransaction', [encode(tx)]), /instruction sequence/);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /exact eight-instruction/);
 });
 
 test('creator-launch RPC refuses any transaction broadcast method', () => {
@@ -283,6 +283,7 @@ test('creator-launch route stays same-origin, server-keyed and broadcast-disable
   assert.doesNotMatch(route, /sendTransaction|sendRawTransaction|requestAirdrop/);
   assert.match(policy, /validateCreatorPoolSimulation/);
   assert.match(policy, /validateCreatorConfigSimulation/);
+  assert.match(policy, /hasExactTransactionPrivileges/);
   assert.match(policy, /is not enabled by the WELP creator-launch read\/simulation proxy/);
   assert.match(browser, /\/api\/creator-launch\/rpc/);
   assert.match(browser, /async function waitForConfirmedSignature/);
