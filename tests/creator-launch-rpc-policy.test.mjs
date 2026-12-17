@@ -220,6 +220,16 @@ test('creator pool simulation rejects a non-derived Metaplex metadata PDA', () =
   assert.match(validate('simulateTransaction', [encode(tx)]), /pool initialization accounts/);
 });
 
+test('creator pool simulation rejects an extra instruction outside the SDK launch sequence', () => {
+  const tx = makePoolSimulation();
+  tx.add(SystemProgram.transfer({
+    fromPubkey: CREATOR.publicKey,
+    toPubkey: Keypair.generate().publicKey,
+    lamports: 1,
+  }));
+  assert.match(validate('simulateTransaction', [encode(tx)]), /instruction sequence/);
+});
+
 test('creator-launch RPC refuses any transaction broadcast method', () => {
   const tx = makeConfigSimulation();
   assert.match(validate('sendTransaction', [encode(tx)]), /not enabled/);
