@@ -237,6 +237,10 @@ jobs:
           TITAN_SELL_SIGNATURE: ${{ steps.e2e.outputs.titan_sell_signature }}
           TITAN_PARTNER_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.titan_partner_claim_signature }}
           TITAN_CREATOR_CLAIM_SIGNATURE: ${{ steps.e2e.outputs.titan_creator_claim_signature }}
+          MIGRATION_BUILDER_READY: ${{ steps.e2e.outputs.migration_builder_ready }}
+          MIGRATION_INSTRUCTION_COUNT: ${{ steps.e2e.outputs.migration_instruction_count }}
+          TITAN_MIGRATION_BUILDER_READY: ${{ steps.e2e.outputs.titan_migration_builder_ready }}
+          TITAN_MIGRATION_INSTRUCTION_COUNT: ${{ steps.e2e.outputs.titan_migration_instruction_count }}
         run: |
           set -euo pipefail
           if [[ -z "${TARGET_BRANCH:-}" ]]; then
@@ -271,9 +275,26 @@ jobs:
             'TITAN_SELL_SIGNATURE',
             'TITAN_PARTNER_CLAIM_SIGNATURE',
             'TITAN_CREATOR_CLAIM_SIGNATURE',
+            'MIGRATION_BUILDER_READY',
+            'MIGRATION_INSTRUCTION_COUNT',
+            'TITAN_MIGRATION_BUILDER_READY',
+            'TITAN_MIGRATION_INSTRUCTION_COUNT',
           ];
           for (const key of required) {
             if (!process.env[key]) throw new Error('Missing verified Stage 1 output: ' + key);
+          }
+          for (const [readyKey, countKey] of [
+            ['MIGRATION_BUILDER_READY', 'MIGRATION_INSTRUCTION_COUNT'],
+            ['TITAN_MIGRATION_BUILDER_READY', 'TITAN_MIGRATION_INSTRUCTION_COUNT'],
+          ]) {
+            const instructionCount = Number(process.env[countKey]);
+            if (
+              process.env[readyKey] !== 'true'
+              || !Number.isSafeInteger(instructionCount)
+              || instructionCount < 1
+            ) {
+              throw new Error('The ' + readyKey + ' result must prove a ready, non-empty DAMM v2 migration builder.');
+            }
           }
           const base58Address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
           const base58Signature = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
@@ -309,6 +330,24 @@ jobs:
               mint: process.env.TITAN_MINT,
             },
             titanPoolAddress: process.env.TITAN_POOL,
+            certificationRun: {
+              workflow: 'WELP Stage 1 Devnet E2E',
+              runId: Number(process.env.GITHUB_RUN_ID),
+              sourceCommit: process.env.GITHUB_SHA,
+            },
+            migrationBuilder: {
+              status: 'passed',
+              blitz: {
+                ready: true,
+                instructionCount: Number(process.env.MIGRATION_INSTRUCTION_COUNT),
+                submitted: false,
+              },
+              titan: {
+                ready: true,
+                instructionCount: Number(process.env.TITAN_MIGRATION_INSTRUCTION_COUNT),
+                submitted: false,
+              },
+            },
             transactions: {
               configCreation: process.env.CONFIG_SIGNATURE || null,
               titanConfigCreation: process.env.TITAN_CONFIG_SIGNATURE || null,
