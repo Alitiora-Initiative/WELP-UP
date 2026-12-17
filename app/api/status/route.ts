@@ -4,6 +4,7 @@ import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, PARTNER_FEE_CLAIMER }
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '@/src/config/mainnet-initialization-history';
+import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,17 @@ export async function GET() {
     || null;
   const heliusConfigured = isHeliusCredentialConfigured();
   const rpcAvailable = isLaunchpadRpcConfigured();
+  const latestDevnetMigration = [...devnetCertificationArchive.forcedMigrationTests]
+    .filter((record) => record.status === 'passed' && record.network === 'devnet' && record.migrationSubmitted === true)
+    .sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt))[0];
+  const devnetMigrationVerified = Boolean(
+    latestDevnetMigration?.permanentLockVerified === true
+    && latestDevnetMigration.dammV2.poolExists === true
+    && latestDevnetMigration.dammV2.permanentLockObserved === true
+    && latestDevnetMigration.dammV2.positionCount > 0
+    && latestDevnetMigration.dammV2.unlockedLiquidity === '0'
+    && latestDevnetMigration.dammV2.vestedLiquidity === '0',
+  );
   const checks = [
     {
       name: 'Solana RPC',
@@ -99,8 +111,10 @@ export async function GET() {
     },
     {
       name: 'DAMM v2 migration and LP lock',
-      state: 'Not submitted / unverified',
-      detail: 'Migration transactions are build-checked only. Position NFTs, escrow accounts and permanent lock conditions still require a separate Devnet migration test.',
+      state: devnetMigrationVerified ? 'Devnet Blitz verified · Mainnet gated' : 'Not submitted / unverified',
+      detail: devnetMigrationVerified && latestDevnetMigration
+        ? 'A live Blitz migration passed on Solana Devnet in GitHub Actions run #' + latestDevnetMigration.workflowRunId + '. The existing pool already held ' + latestDevnetMigration.finalQuoteReserveSol + ' SOL against the ' + latestDevnetMigration.migrationThresholdSol + ' SOL threshold, so this run required no additional buy. DAMM v2 pool ' + latestDevnetMigration.dammV2.dammPoolAddress + ' exists with ' + latestDevnetMigration.dammV2.positionCount + ' positions; permanent-lock fields were observed with zero unlocked and zero vested liquidity. This proves only the tested Blitz Devnet path. Titan migration and all Mainnet migration/LP-lock claims remain unverified; Mainnet migration remains disabled.'
+        : 'Migration transaction evidence is not yet recorded. Position NFTs, escrow accounts and permanent lock conditions must be verified from the resulting DAMM v2 accounts before claiming a lock.',
     },
   ];
   const unavailable = checks.some((item) => item.state === 'Unavailable');
@@ -112,12 +126,28 @@ export async function GET() {
     creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEndToEndVerified: false,
     mainnetConfigInitializationEnabled: false,
+    mainnetMigrationEnabled: false,
+    devnetMigration: devnetMigrationVerified && latestDevnetMigration ? {
+      verified: true,
+      network: 'devnet',
+      tier: latestDevnetMigration.tier,
+      workflowRunId: latestDevnetMigration.workflowRunId,
+      workflowRunUrl: latestDevnetMigration.workflowRunUrl,
+      migrationSignature: latestDevnetMigration.migrationSignature,
+      dbcPoolAddress: latestDevnetMigration.poolAddress,
+      dammV2PoolAddress: latestDevnetMigration.dammV2.dammPoolAddress,
+      positionCount: latestDevnetMigration.dammV2.positionCount,
+      permanentLockVerified: true,
+      unlockedLiquidity: latestDevnetMigration.dammV2.unlockedLiquidity,
+      vestedLiquidity: latestDevnetMigration.dammV2.vestedLiquidity,
+      checkedAt: latestDevnetMigration.checkedAt,
+    } : { verified: false, network: 'devnet' },
     mainnetPartnerConfigsImmutable: isMainnet && verifiedSharedTierCount === 2,
     releaseSha,
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; swaps, fee claims and DAMM v2 migration remain disabled'
+        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet swaps, fee claims and DAMM v2 migration remain disabled; Blitz DAMM v2 migration has separate Devnet-only proof'
         : 'Devnet launchpad configuration checks complete',
     tiers: tierSnapshots.map((snapshot) => snapshot.ok
       ? {

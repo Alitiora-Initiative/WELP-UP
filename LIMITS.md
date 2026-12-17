@@ -13,6 +13,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Create or exactly reuse a creator-owned immutable PoolConfig, then create a Meteora DBC pool with an atomic first buy from `/launch`; both transactions have separate live cost quotes and explicit wallet approvals.
 - Use the historical Devnet DBC buy/sell and fee-claim receipts as test evidence; those transaction actions are not enabled in the current Mainnet release.
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
+- View the completed funded Blitz Devnet-to-DAMM v2 migration record, including the resulting pool and two position lock-field read-backs. This certifies one Devnet test pool only.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
 - Read connected-wallet SOL and configured DBC token holdings.
 - Open the WELP trading terminal preview, which lists only pools discovered from verified WELP DBC configurations and links back to token detail pages.
@@ -20,11 +21,11 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 ## Not enabled
 
-- Mainnet DBC swaps, creator/partner trading-fee claims and DAMM v2 migration. These remain separate disabled features.
+- Mainnet DBC swaps, creator/partner trading-fee claims and DAMM v2 migration. These remain separate disabled features; successful Devnet Blitz migration does not change these Mainnet gates.
 - Live order quotes, buy/sell signing and transaction broadcasting from `/trade`. The Buy/Sell tabs are interface controls only; no order is submitted.
 - The creator's PoolConfig setup and DBC pool-plus-first-buy are separate wallet-approved steps; the pool creation and first buy are one atomic Meteora transaction.
 - DAMM v2 migration submission from the current workflow.
-- A claim that migrated liquidity is permanently locked without independently decoded position/escrow proof.
+- Any Mainnet permanent-LP-lock claim: only the tested Blitz Devnet pool currently has recorded two-position permanent-lock fields, with zero unlocked and zero vested liquidity.
 - DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.
 
 ## Data and safety limits
@@ -38,7 +39,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Parsed trade history is limited by available signatures and parsed transaction responses. No synthetic candles or fills are generated.
 - Largest token accounts are not necessarily unique beneficial owners.
 - Mint/freeze authority status remains unknown when the mint account cannot be read or decoded.
-- DBC migration state alone does not verify DAMM v2 position ownership or a permanent LP lock.
+- DBC migration state alone does not verify DAMM v2 position ownership or a permanent LP lock. The one successful Blitz Devnet migration has separate position-field evidence; no equivalent Titan or Mainnet evidence is recorded.
 - Pinata metadata publication creates public IPFS content. Do not include private information in names, descriptions, images or social links.
 
 ## Wallet and operator boundaries

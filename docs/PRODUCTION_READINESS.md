@@ -138,3 +138,8 @@ The existing-pool Devnet check completed successfully in GitHub Actions run [#50
 
 Both SDK builder checks passed, but neither pool was at its migration threshold. No PoolConfig or pool was created, no buy/sell/fee claim occurred, and no migration transaction was signed, simulated or submitted. This is not a successful on-chain graduation and does not verify DAMM v2 position NFTs, escrow accounts, LP amounts or lock conditions. The migration and LP-lock release gate therefore remains open.
 
+## Latest Devnet migration proof — 17 December 2026
+
+Funded Devnet workflow [#50061480027](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027) completed the Blitz DBC-to-DAMM v2 migration and read back the resulting pool plus two position accounts. The permanent-lock fields were observed with zero unlocked and zero vested liquidity. The original Blitz pool was already at 14.617236933 SOL against a 14.617236932 SOL threshold, so the run required no additional buy. This is one Devnet Blitz test only; Titan migration and Mainnet migration remain unverified.
+
+This successful Devnet migration does not alter the Mainnet release checklist. Mainnet creator-launch end-to-end proof is still pending on a real device, and Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. Keep the protected Production workflow's checks requiring `tradingEnabled === false` and no creator Mainnet end-to-end proof until the corresponding independent gates have actually passed.

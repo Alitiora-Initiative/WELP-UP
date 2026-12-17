@@ -29,9 +29,10 @@ The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and 
 - [x] Complete the Titan-only funded Devnet lifecycle: create/recover Titan pool, buy, sell, creator/partner claims, and both-tier APIs/candles. Reuse the passed Blitz evidence; do not repeat Blitz transactions.
 - [ ] Verify other creator-selected Blitz supply and supported-decimal combinations with matching immutable PoolConfigs.
 - [x] Recheck both existing Devnet pools against live on-chain config, pool ownership, quote reserve and graduation progress; run non-empty Meteora DAMM v2 migration builder checks without creating configs/pools or submitting transactions.
-- [ ] Submit a real DAMM v2 migration on Devnet only after a test pool reaches its reserve threshold, then decode the resulting DAMM pool, position NFTs, escrow accounts, LP amounts and lock conditions. Do not claim LP lock from builder output.
+- [x] Submit the funded Blitz DAMM v2 migration on Devnet after its existing pool reached the reserve threshold; read back the resulting DAMM v2 pool and both positions, and verify permanent-lock fields with zero unlocked and zero vested liquidity (workflow #50061480027).
+- [ ] Run the same funded migration and position/escrow verification for Titan on Devnet; do not infer Titan's result from Blitz.
 
-The passed certification archive now records the complete funded Blitz and Titan Devnet lifecycles. These operator-run test receipts do not enable Mainnet wallet signing. Browser/device validation and DAMM v2 migration/position-escrow verification remain separate release gates.
+The archive records the Blitz and Titan Devnet launch/trade/fee-claim lifecycle, plus a completed funded Blitz-to-DAMM v2 migration. The migration produced an on-chain DAMM v2 pool with two positions whose permanent-lock fields were read back; unlocked and vested liquidity were both zero. This closes the Devnet migration proof for the tested Blitz pool only. Titan migration and all Mainnet swap, fee-claim and migration execution remain separate open release gates.
 
 ## Interface polish and accessibility
 
@@ -82,3 +83,9 @@ The current `/trade` page is a staged interface. Buy/Sell tabs are selectable fo
 - Confirm RPC rate limits, provider failures, stale data handling and service alerts.
 - Publish release evidence and update all user-facing limits before enabling any action.
 
+## Latest Devnet migration result — 17 December 2026
+
+- [x] Blitz Devnet migration submitted and confirmed in workflow [#50061480027](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027).
+- [x] Resulting DAMM v2 pool `FLYnwzaCB6cJfxYQC33sbNKvQ35ddndXT59hBGKckZEz` and two position accounts were read back; permanent-lock fields were observed, with zero unlocked and zero vested liquidity.
+- [ ] Titan funded migration remains untested.
+- [ ] Mainnet DBC/DAMM swaps, trading-fee claims and DAMM v2 migration remain disabled until each independent path is implemented, reviewed, tested and released.

@@ -54,6 +54,39 @@ type Certification = (typeof archive.certifications)[number] & {
   };
 };
 
+type ForcedMigrationTest = {
+  status: string;
+  network: string;
+  tier: string;
+  checkedAt: string;
+  workflowRunId?: number;
+  workflowRunNumber?: number;
+  workflowRunUrl?: string;
+  maxBuySol: string;
+  buySpentSol: string;
+  migrationThresholdSol: string;
+  finalQuoteReserveSol: string;
+  finalProgressBps: number;
+  migrationSubmitted: boolean;
+  migrationSignature: string;
+  permanentLockVerified: boolean;
+  poolAddress: string;
+  dammV2: {
+    dammPoolAddress: string;
+    poolExists: boolean;
+    positionCount: number;
+    permanentLockedLiquidity: string;
+    unlockedLiquidity: string;
+    vestedLiquidity: string;
+    permanentLockObserved: boolean;
+    positions: Array<{
+      position: string;
+      permanentLockedLiquidity: string;
+      unlockedLiquidity: string;
+      vestedLiquidity: string;
+    }>;
+  };
+};
 type EvidenceLink = { label: string; signature: string | null | undefined };
 
 function shorten(value: string) {
@@ -212,6 +245,58 @@ function CertificationCard({ record }: { record: Certification }) {
   );
 }
 
+function ForcedMigrationCard({ record }: { record: ForcedMigrationTest }) {
+  const checkedAt = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(record.checkedAt));
+
+  return (
+    <article className="evidence-certification-card">
+      <header className="evidence-card-heading">
+        <div>
+          <span className="evidence-kicker">DEVNET · FUNDED MIGRATION TEST</span>
+          <h2>Blitz graduated to DAMM v2</h2>
+          <p>Existing Blitz test pool · Solana Devnet only</p>
+        </div>
+        <span className="evidence-pass"><ShieldCheck size={14} /> Migration verified</span>
+      </header>
+
+      <div className="evidence-certification-meta">
+        <div><span>Checked</span><strong>{checkedAt} UTC</strong></div>
+        <div><span>Workflow</span><strong>#{record.workflowRunNumber ?? 4}</strong></div>
+        <div><span>Curve reserve</span><strong>{record.finalQuoteReserveSol} SOL</strong></div>
+        <div><span>Threshold progress</span><strong>{(record.finalProgressBps / 100).toFixed(2)}%</strong></div>
+      </div>
+
+      <section className="evidence-address-grid" aria-label="Migrated Devnet accounts">
+        <AddressField label="Original Blitz DBC pool" value={record.poolAddress} />
+        <AddressField label="DAMM v2 pool" value={record.dammV2.dammPoolAddress} />
+        {record.dammV2.positions.map((position, index) => (
+          <AddressField key={position.position} label={'DAMM v2 position ' + (index + 1)} value={position.position} />
+        ))}
+      </section>
+
+      <div className="evidence-explorer-links">
+        <a href={explorerTransaction(record.migrationSignature)} target="_blank" rel="noreferrer">View migration transaction <ArrowUpRight size={14} /></a>
+        <a href={explorerAccount(record.dammV2.dammPoolAddress)} target="_blank" rel="noreferrer">View DAMM v2 pool <ArrowUpRight size={14} /></a>
+        {record.workflowRunUrl ? <a href={record.workflowRunUrl} target="_blank" rel="noreferrer">Open GitHub workflow <ArrowUpRight size={14} /></a> : null}
+      </div>
+
+      <div className="evidence-certification-meta">
+        <div><span>Permanent lock</span><strong>{record.permanentLockVerified && record.dammV2.permanentLockObserved ? 'Verified on Devnet' : 'Unverified'}</strong></div>
+        <div><span>Positions observed</span><strong>{record.dammV2.positionCount}</strong></div>
+        <div><span>Unlocked liquidity</span><strong>{record.dammV2.unlockedLiquidity}</strong></div>
+        <div><span>Vested liquidity</span><strong>{record.dammV2.vestedLiquidity}</strong></div>
+      </div>
+
+      <p className="evidence-disclaimer">
+        The pool already held {record.finalQuoteReserveSol} SOL against the {record.migrationThresholdSol} SOL threshold, so this run made no additional buy (actual buy spend: {record.buySpentSol} SOL; maximum cap: {record.maxBuySol} SOL). The migration and two-position permanent-lock fields were verified on Devnet. This certifies the Blitz test pool only—not Titan or any Mainnet pool. Mainnet swaps, fee claims and DAMM v2 migration remain disabled.
+      </p>
+    </article>
+  );
+}
 export function DevnetEvidencePage() {
   const records = [...archive.certifications].sort((a, b) => Date.parse(b.certifiedAt) - Date.parse(a.certifiedAt));
 
@@ -227,9 +312,17 @@ export function DevnetEvidencePage() {
       </header>
 
       <div className="evidence-summary-bar">
-        <span><i /> {records.length} independently certified {records.length === 1 ? 'record' : 'records'}</span>
+        <span><i /> {records.length} independently certified {records.length === 1 ? 'record' : 'records'} · {archive.forcedMigrationTests.length} funded migration proof</span>
         <strong>Solana · Devnet only</strong>
       </div>
+
+      {archive.forcedMigrationTests.length ? (
+        <section className="evidence-record-list" aria-label="Funded DAMM v2 migration evidence">
+          {archive.forcedMigrationTests.map((record) => (
+            <ForcedMigrationCard key={record.migrationSignature} record={record as ForcedMigrationTest} />
+          ))}
+        </section>
+      ) : null}
 
       <section className="evidence-record-list" aria-label="Certified Devnet launch records">
         {records.map((record) => <CertificationCard key={record.transactions.sell} record={record} />)}

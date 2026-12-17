@@ -35,7 +35,7 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(systemStatus, /Creator launch path enabled · first live-device proof pending/);
-  assert.match(systemStatus, /Swaps, fee claims and DAMM v2 migration remain disabled/);
+  assert.match(systemStatus, /Mainnet swaps, fee claims and DAMM v2 migration remain disabled pending their own implementation and release checks/);
   assert.match(whitepaper, /Creator launches are enabled; trading remains gated/);
   assert.match(whitepaper, /The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction/);
   assert.match(whitepaper, /first real-device launch must be confirmed on-chain/);

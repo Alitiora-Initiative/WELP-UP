@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { classifyDevnetMigrationEvidence } from '../lib/launchpad/devnet-migration-evidence.ts';
 
@@ -65,4 +66,32 @@ test('migration evidence rejects invalid reserves, thresholds and progress', () 
   assert.throws(() => classifyDevnetMigrationEvidence(evidence({
     progressBps: 10_001,
   })), /progress/);
+});
+
+test('funded Blitz migration is recorded publicly without enabling Mainnet transaction gates', () => {
+  const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const archive = JSON.parse(read('public/launchpad/devnet-certifications.json'));
+  const record = archive.forcedMigrationTests.find((item) => item.workflowRunId === 50061480027);
+  const page = read('components/DevnetEvidencePage.tsx');
+  const status = read('app/api/status/route.ts');
+  const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
+
+  assert.ok(record, 'successful funded Blitz migration must be archived');
+  assert.equal(record.network, 'devnet');
+  assert.equal(record.tier, 'blitz');
+  assert.equal(record.migrationSubmitted, true);
+  assert.equal(record.buySpentSol, '0');
+  assert.equal(record.finalQuoteReserveSol, '14.617236933');
+  assert.equal(record.migrationThresholdSol, '14.617236932');
+  assert.equal(record.dammV2.positionCount, 2);
+  assert.equal(record.dammV2.unlockedLiquidity, '0');
+  assert.equal(record.dammV2.vestedLiquidity, '0');
+  assert.match(page, /ForcedMigrationCard/);
+  assert.match(page, /DEVNET · FUNDED MIGRATION TEST/);
+  assert.match(page, /This certifies the Blitz test pool only—not Titan or any Mainnet pool/);
+  assert.match(status, /mainnetMigrationEnabled: false/);
+  assert.match(status, /devnetMigrationVerified/);
+  assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
+  assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
+  assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
 });

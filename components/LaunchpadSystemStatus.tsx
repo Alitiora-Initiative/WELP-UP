@@ -13,6 +13,7 @@ type Status = {
   checks?: Check[];
   creatorLaunchesEnabled?: boolean;
   creatorLaunchesEndToEndVerified?: boolean;
+  devnetMigration?: { verified?: boolean; network?: string; tier?: string; workflowRunId?: number; workflowRunUrl?: string; dammV2PoolAddress?: string; positionCount?: number; permanentLockVerified?: boolean; unlockedLiquidity?: string; vestedLiquidity?: string };
   tradingEnabled?: boolean;
   mainnetConfigInitializationEnabled?: boolean;
   mainnetPartnerConfigsImmutable?: boolean;
@@ -21,7 +22,7 @@ type Status = {
 };
 
 function tone(state: string) {
-  if (/unavailable|not configured|disabled|unverified|awaiting/i.test(state)) return 'is-warning';
+  if (/unavailable|not configured|disabled|unverified|awaiting|gated/i.test(state)) return 'is-warning';
   if (/operational|configured|verified/i.test(state)) return 'is-good';
   return 'is-neutral';
 }
@@ -98,7 +99,7 @@ export function LaunchpadSystemStatus() {
         <div>
           <strong>{status?.creatorLaunchesEnabled ? 'Creator launch path enabled · first live-device proof pending' : 'Transaction scope'}</strong>
           <p>{status?.creatorLaunchesEnabled
-            ? 'You can prepare a creator-owned PoolConfig, review its live rent and network-fee quote, pin token metadata, then simulate and approve one atomic DBC pool + first-buy transaction in your wallet. WELP checks the confirmed mint and pool after submission. The partner-owned Blitz and Titan setup accounts are already initialized; those setup actions are closed. Swaps, fee claims and DAMM v2 migration remain disabled.'
+            ? 'You can prepare a creator-owned PoolConfig, review its live rent and network-fee quote, pin token metadata, then simulate and approve one atomic DBC pool + first-buy transaction in your wallet. WELP checks the confirmed mint and pool after submission. The partner-owned Blitz and Titan setup accounts are already initialized; those setup actions are closed. A Blitz DAMM v2 migration and two permanent-lock positions have now been verified on Devnet only. This does not enable Mainnet graduation: Mainnet swaps, fee claims and DAMM v2 migration remain disabled pending their own implementation and release checks.'
             : 'This status page is read-only. Check the current API response for the enabled transaction scope; no wallet transaction is authorized here.'}</p>
         </div>
       </section>

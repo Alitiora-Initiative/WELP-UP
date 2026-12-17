@@ -13,7 +13,7 @@ const chapters = [
   ['04', 'Creator metadata', 'Image validation, short-lived Pinata signed uploads and Metaplex-style IPFS metadata.'],
   ['05', 'Target economics', 'Blitz 18→35 SOL FDV and Titan 28→85 SOL FDV, exact quote-reserve thresholds and creator-selected anti-sniper schedules.'],
   ['06', 'Graduation and liquidity', 'DAMM v2 migration state is distinct from verified permanent LP locking.'],
-  ['07', 'Transaction release gates', 'Creator-owned Mainnet launches are enabled in code; swaps, claims and DAMM v2 migration remain disabled pending separate verification.'],
+  ['07', 'Transaction release gates', 'Creator-owned Mainnet launches are enabled in code; Blitz migration is verified on Devnet; Mainnet swaps, claims and migration remain gated.'],
   ['08', 'Risks', 'Smart-contract, liquidity, token, RPC, wallet and irreversible transaction risks.'],
 ];
 
@@ -23,7 +23,7 @@ export default function WhitepaperPage() {
       <article className="editorial-article">
         <header className="editorial-hero">
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 2.0</span><span>14 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
+          <div className="editorial-meta"><span>VERSION 2.1</span><span>17 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
           <h1>WELP UP<span>!</span></h1>
           <p className="editorial-deck">A non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve state and staged DAMM v2 verification.</p>
         </header>
@@ -97,14 +97,15 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-06">
           <span className="editorial-section-number">06 / GRADUATION AND LIQUIDITY</span>
           <h2>Migration is not proof of a permanent lock.</h2>
-          <p>The DBC account&apos;s migrated flag indicates curve migration. It does not prove who owns the resulting DAMM v2 positions, how much LP is locked, the escrow address, the lock duration or withdrawal conditions. WELP shows the LP-lock state as unverified until DAMM v2 position and escrow accounts are independently decoded. No “100% LP locked” badge is inferred from DBC state alone.</p>
+          <p>WELP completed one funded Blitz migration on Solana Devnet in GitHub Actions run <a href="https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027" target="_blank" rel="noreferrer">#50061480027</a>. The resulting DAMM v2 pool exists and two positions were read back; their permanent-lock fields were observed with zero unlocked and zero vested liquidity. This confirms the tested Blitz Devnet migration path only. Titan has not been migrated in this test, and no Mainnet DAMM v2 migration or LP lock is verified.</p>
+          <p>A DBC migrated flag is not by itself proof of a permanent liquidity lock. Each resulting DAMM v2 pool, position and escrow account must be independently decoded before network-specific ownership or lock claims are made.</p>
         </section>
 
         <section className="editorial-section" id="chapter-07">
           <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
           <h2>Creator launches are enabled; trading remains gated.</h2>
           <p>The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction after a live cost quote, exact-message simulation and explicit wallet approval. The partner-only Admin page displays both finalized receipts, exact timestamps and itemized setup expenses; both setup controls are permanently disabled. Admin does not launch tokens. This code enablement is not proof of a successful Mainnet transaction: the first real-device launch must be confirmed on-chain and its pool, mint supply, decimals and revoked mint/freeze authorities independently read back.</p>
-          <p>Mainnet DBC swaps, creator/partner fee claims and DAMM v2 migration submission remain disabled. Devnet lifecycle receipts are test-network evidence only. DAMM v2 permanent liquidity locking must not be claimed until the resulting position and escrow accounts, amounts and unlock conditions are independently decoded.</p>
+          <p>Mainnet DBC swaps, creator/partner fee claims and DAMM v2 migration submission remain disabled. The successful Blitz Devnet migration is test-network evidence only and does not enable any Mainnet transaction. A successful Mainnet creator launch, Mainnet swap, fee claim or Mainnet DAMM v2 migration must each be independently verified before it is described as production-proven.</p>
         </section>
 
         <section className="editorial-section" id="chapter-08">

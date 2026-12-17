@@ -202,7 +202,12 @@
       "checkedAt": "2026-12-17T13:15:28.102Z",
       "migrationThresholdReached": true,
       "finalQuoteReserveSol": "14.617236933",
-      "finalProgressBps": 10000
+      "finalProgressBps": 10000,
+      "workflow": "WELP funded Devnet DAMM v2 migration",
+      "workflowRunId": 50061480027,
+      "workflowRunNumber": 4,
+      "workflowRunUrl": "https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027",
+      "sourceCommit": "56c7c020ee2a265d39bf9ced6fbd8c0c2db3d456"
     }
   ]
 }
