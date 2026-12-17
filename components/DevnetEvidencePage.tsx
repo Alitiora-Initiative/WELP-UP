@@ -17,6 +17,39 @@ type Certification = (typeof archive.certifications)[number] & {
     titan?: { ready?: boolean; instructionCount?: number | null; submitted?: boolean };
     notes?: string;
   };
+  migrationChecks?: {
+    status?: string;
+    scope?: string;
+    checkedAt?: string;
+    workflowRunId?: number;
+    sourceCommit?: string;
+    existingConfigsReused?: boolean;
+    configInitializationAttempted?: boolean;
+    poolCreationAttempted?: boolean;
+    buySellOrClaimAttempted?: boolean;
+    migrationSubmitted?: boolean;
+    note?: string;
+    tiers?: {
+      blitz?: {
+        status?: string;
+        quoteReserveSol?: string;
+        migrationThresholdSol?: string;
+        progressBps?: number;
+        migrationInstructionCount?: number;
+        dbcMigrationInstructionCount?: number;
+        migrationSubmitted?: boolean;
+      };
+      titan?: {
+        status?: string;
+        quoteReserveSol?: string;
+        migrationThresholdSol?: string;
+        progressBps?: number;
+        migrationInstructionCount?: number;
+        dbcMigrationInstructionCount?: number;
+        migrationSubmitted?: boolean;
+      };
+    };
+  };
 };
 
 type EvidenceLink = { label: string; signature: string | null | undefined };
@@ -146,6 +179,32 @@ function CertificationCard({ record }: { record: Certification }) {
       ) : (
         <p className="evidence-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. This certification does not record a DAMM v2 migration submission or migrated LP lock.</p>
       )}
+      {record.migrationChecks?.status === 'passed' ? (
+        <details className="evidence-transaction-group">
+          <summary>
+            <span>Live Devnet migration check</span>
+            <span>Run #{record.migrationChecks.workflowRunId ?? 'recorded'} <ChevronDown size={15} /></span>
+          </summary>
+          <div className="evidence-transaction-links">
+            {(['blitz', 'titan'] as const).map((tier) => {
+              const evidence = record.migrationChecks?.tiers?.[tier];
+              if (!evidence) return null;
+              return (
+                <div key={tier}>
+                  <span>{tier.toUpperCase()} · {evidence.status?.replaceAll('_', ' ')}</span>
+                  <code>{evidence.quoteReserveSol ?? 'unknown'} / {evidence.migrationThresholdSol ?? 'unknown'} SOL</code>
+                  <span>{typeof evidence.progressBps === 'number' ? (evidence.progressBps / 100).toFixed(2) + '% reserve progress' : 'Progress unavailable'}</span>
+                  <span>{evidence.migrationInstructionCount ?? 0} SDK instructions · {evidence.migrationSubmitted ? 'submitted' : 'not submitted'}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="evidence-disclaimer">
+            This check reused the existing Blitz and Titan configs and pools. It did not initialize a config, create a pool, buy, sell, claim fees or submit a migration.
+          </p>
+        </details>
+      ) : null}
+
     </article>
   );
 }
