@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import type { ReactNode } from 'react';
 import {
@@ -58,11 +58,6 @@ function isActivePath(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 }
 
-function subscribeToRouteChanges(onChange: () => void) {
-  window.addEventListener('popstate', onChange);
-  return () => window.removeEventListener('popstate', onChange);
-}
-
 export function TerminalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const connected = useConnectedWallet(mainnetClient);
@@ -90,26 +85,24 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   const activeGroup = visibleNavGroups.find((group) =>
     group.items.some((item) => isActivePath(pathname, item.href)),
   )?.label;
-  const pageTitle = useSyncExternalStore(
-    subscribeToRouteChanges,
-    () => {
-      const page = visibleNavGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href));
-      return page?.label ?? (pathname === '/liquidity'
-        ? 'Liquidity and locks'
-        : pathname === '/devnet-evidence'
-          ? 'Devnet evidence'
-          : pathname === '/admin'
-            ? 'Partner administration'
-            : pathname.startsWith('/token/')
-              ? 'Token details'
-              : 'WELP UP');
-    },
-    () => 'WELP UP',
-  );
+  const pageTitle =
+    visibleNavGroups.flatMap((group) => group.items).find((item) => isActivePath(pathname, item.href))?.label ??
+    (pathname === '/liquidity'
+      ? 'Liquidity and locks'
+      : pathname === '/devnet-evidence'
+        ? 'Devnet evidence'
+        : pathname === '/admin'
+          ? 'Partner administration'
+          : pathname.startsWith('/token/')
+            ? 'Token details'
+            : 'WELP UP');
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 900px)');
-    const updateMobileLayout = () => setIsMobile(media.matches);
+    const media = window.matchMedia('(max-width: 980px)');
+    const updateMobileLayout = () => {
+      setIsMobile(media.matches);
+      if (!media.matches) setMobileOpen(false);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
@@ -122,8 +115,49 @@ export function TerminalShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen || !isMobile) return;
+
+    const sidebar = document.getElementById('welp-app-navigation');
+    if (!sidebar) return;
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    const getFocusable = () =>
+      Array.from(sidebar.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter((element) => !element.hasAttribute('hidden') && element.getClientRects().length > 0);
+
+    document.body.style.overflow = 'hidden';
+    getFocusable()[0]?.focus();
+
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', trapFocus);
+    return () => {
+      window.removeEventListener('keydown', trapFocus);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [mobileOpen, isMobile]);
+
   function toggleSidebar() {
-    if (window.matchMedia('(max-width: 900px)').matches) {
+    if (window.matchMedia('(max-width: 980px)').matches) {
       setMobileOpen((value) => !value);
       return;
     }
@@ -139,7 +173,13 @@ export function TerminalShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={'terminal-site command-site' + (collapsed ? ' sidebar-collapsed' : '')}>
-      <aside className={'command-sidebar' + (mobileOpen ? ' is-open' : '')} id="welp-app-navigation">
+      <aside
+        className={'command-sidebar' + (mobileOpen ? ' is-open' : '')}
+        id="welp-app-navigation"
+        aria-label="Main application navigation"
+        aria-hidden={isMobile && !mobileOpen}
+        inert={isMobile && !mobileOpen}
+      >
         <div className="command-brand">
           <Link href="/" className="command-brand-link" aria-label="WELP UP overview">
             <Image src="/welp-up-logo.svg" alt="" width={38} height={38} priority />
