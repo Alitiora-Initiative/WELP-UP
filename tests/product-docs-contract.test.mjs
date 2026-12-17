@@ -209,7 +209,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /PR #138 adds the same-origin creator-launch RPC preparation\/read endpoint, and PR #141 tightens its simulation policy and HTTP confirmation polling in source/i);
   assert.match(readiness, /Neither source change is present in this verified Production deployment/i);
   assert.match(readiness, /Creator-launch RPC boundary \(PR #138 and PR #141 source; not yet in Production\)/);
-  assert.match(readiness, /does not introduce a server-side creator broadcast relay/i);
+  assert.match(readiness, /neither change introduces a server-side creator broadcast relay/i);
   assert.match(readiness, /\x60POST \/api\/creator-launch\/rpc\x60/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
   assert.match(readiness, /atomic SPL-token pool-initialization plus first-buy instruction bundle/i);
