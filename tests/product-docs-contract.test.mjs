@@ -214,6 +214,9 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC/);
   assert.match(readiness, /none of these changes introduces a server-side creator broadcast relay/i);
   assert.match(readiness, /\x60POST \/api\/creator-launch\/rpc\x60/);
+  assert.match(readiness, /50042653844/);
+  assert.match(readiness, /0\.007759872 SOL/);
+  assert.match(releaseGates, /30\.983605565 SOL/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
   assert.match(readiness, /exact eight-instruction atomic SPL-token pool-initialization plus first-buy bundle/i);
   assert.match(readiness, /confirmation polls \x60getSignatureStatuses\x60/i);
