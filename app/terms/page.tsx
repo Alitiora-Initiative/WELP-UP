@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Terms of use',
+  description: 'Read the service terms and risk disclosures for the WELP UP Meteora DBC launchpad interface.',
+  alternates: { canonical: '/terms' },
+};
 
 type Block =
   | { kind: 'heading'; text: string; level: number }
