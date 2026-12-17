@@ -1,28 +1,29 @@
 # WELP UP Production Readiness
 
 **Audit date:** 17 December 2026  
-**Production release verified:** 17 December 2026, 07:54 UTC / 10:54 EAT
+**Production release verified:** 17 December 2026, 09:11 UTC / 12:11 EAT
 
 ## Current release state
 
-- **Source SHA:** `92e2835732ddd87509c569e3bde300ba7cb9fde6`.
-- **Vercel Production deployment:** `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C` (`welp-qwk7t2jam-jolse.vercel.app`), READY.
+- **Source SHA:** `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`.
+- **Vercel Production deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` (`welp-3j5pw8eg0-jolse.vercel.app`), READY.
 - **Production alias:** `welpup.fun` points to that deployment.
-- **Protected workflow:** [run #29 — 50004315283](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50004315283), conclusion success. Deployment and final smoke checks both completed.
-- **Main CI:** [run 50003132002](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50003132002), conclusion success, including lint, typecheck, regression tests, production build, dependency audit and secret scanning.
+- **Protected workflow:** [run #30 — 50011563798](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50011563798), conclusion success. Deployment and final Mainnet pool-feed smoke checks both completed.
+- **Main CI:** [run 50007332987](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50007332987), conclusion success, including lint, typecheck, regression tests, production build, dependency audit and secret scanning.
 
-The protected Production workflow synced only the existing Helius RPC and Pinata Production credentials, passed the Helius Mainnet health check, deployed the exact `main` SHA, assigned the custom domain and checked the live release.
+The protected Production workflow synced the existing Helius RPC and Pinata Production credentials, passed the Helius Mainnet health check, deployed the exact `main` SHA, assigned `welpup.fun` and checked the live release.
 
 ### Production API verification
 
-- `GET /api/status` at 17 December 2026 07:54 UTC: HTTP 200; `releaseSha` exactly matches `92e2835732ddd87509c569e3bde300ba7cb9fde6`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
-- `GET /api/pools` at 07:54 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools currently discovered. The directory must show a genuine empty state, not sample coins.
+- `GET /api/status` at 17 December 2026 09:11 UTC: HTTP 200; `releaseSha` exactly matches `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
+- `GET /api/pools` at 09:11 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools discovered; `truncated: false`. The directory must show a genuine empty state, not sample coins.
 - Helius integration: direct server-side RPC only. No webhook endpoint, token or Dashboard registration is required.
-- Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts; transaction submissions are not replayed.
+- Runtime logs for deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` contained no error or fatal entries in the checked 30-minute window.
+- The served main stylesheet contains the final high-specificity navigation override: the label alone receives lime text glow while the row and icon remain neutral.
 
 ### Rendered-route audit
 
-The Production deployment's major public routes were fetched from the deployed Vercel host: `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All returned HTTP 200, each rendered exactly one H1, and the server-rendered audit found no unnamed buttons or empty links. The live Trade search field was the one identified control missing an accessible name; PR #133 adds it in `main`. Most routes also inherited a generic page title; PR #133 adds route-specific titles, descriptions and canonical URLs in `main`. These are not yet visible on the current Production deployment.
+The Production route crawl covered `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All returned HTTP 200 and exactly one H1 in the server-rendered HTML. The launch and trade pages expose route-specific titles, descriptions and canonical URLs; the Trade search field has the accessible name added in PR #133. The route and HTML checks do not constitute a browser screenshot, mobile-device, keyboard-only or wallet-browser certification.
 
 This was a server-rendered HTML audit, not a visual screenshot or real-device usability certification. Mobile device, keyboard-only and wallet browser tests remain separate checks.
 
