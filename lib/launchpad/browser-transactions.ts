@@ -20,6 +20,7 @@ import {
 } from '@solana/web3.js';
 import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
 import { formatRawUnits } from '@/lib/launchpad-economics';
+import { encodeBase58 } from '@/lib/meteora-dbc';
 import {
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
@@ -370,15 +371,45 @@ async function submitPreparedTransaction(
     if (!signedTransaction.verifySignatures(true)) {
       throw new Error('The wallet returned a transaction with a missing or invalid signature. Nothing was broadcast.');
     }
-    // Keep broadcasting on the public RPC after the wallet's exact message
-    // and all required signatures have been verified. The same-origin creator
-    // proxy is deliberately read/simulation-only and never relays transactions.
-    const broadcastConnection = new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
-    signature = await broadcastConnection.sendRawTransaction(signedTransaction.serialize(), {
-      preflightCommitment: 'confirmed',
-      skipPreflight: false,
-      maxRetries: 3,
-    });
+    // The creator RPC accepts only this fully signed, exact SDK transaction
+    // shape. Mainnet bytes are forwarded to Helius by the same-origin server;
+    // the wallet still owns the signing step and WELP never receives a secret.
+    const expectedSignature = signedTransaction.signature
+      ? encodeBase58(new Uint8Array(signedTransaction.signature))
+      : null;
+    if (!expectedSignature) {
+      throw new Error('The signed transaction did not contain a fee-payer signature. Nothing was submitted.');
+    }
+    try {
+      signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
+        preflightCommitment: 'confirmed',
+        skipPreflight: false,
+        maxRetries: 3,
+      });
+    } catch (error) {
+      // A response can be lost after RPC acceptance. Check this exact signed
+      // signature once; never automatically replay the transaction.
+      const status = await internal.connection.getSignatureStatuses(
+        [expectedSignature],
+        { searchTransactionHistory: true },
+      ).catch(() => null);
+      if (status?.value[0]) {
+        signature = expectedSignature;
+      } else {
+        const detail = error instanceof Error ? error.message : 'The RPC did not return a submission response.';
+        throw new Error(
+          'The signed transaction may have reached the Solana RPC, but its submission result is unknown. '
+          + 'Do not retry before inspecting this signature: ' + expectedSignature + '. ' + detail,
+        );
+      }
+    }
+    if (signature !== expectedSignature) {
+      throw new Error(
+        'The RPC returned a signature that does not match the signed transaction. '
+        + 'Inspect both signatures before taking any further action. Expected: ' + expectedSignature
+        + '; returned: ' + signature,
+      );
+    }
   } else {
     const submitted = await signAndSendMeteoraTransaction({
       wallet: session.wallet,
