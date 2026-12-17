@@ -208,7 +208,10 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(security, /Current follow-up status — 17 December 2026/);
   assert.match(readiness, /PR #138 adds the same-origin creator-launch RPC preparation\/read endpoint, and PR #141 tightens its simulation policy and HTTP confirmation polling in source/i);
   assert.match(readiness, /Neither source change is present in this verified Production deployment/i);
-  assert.match(readiness, /Creator-launch RPC boundary \(PR #138 and PR #141 source; not yet in Production\)/);
+  assert.match(readiness, /Creator-launch RPC boundary \(PR #138, PR #141 and follow-up hardening source; not yet in Production\)/);
+  assert.match(readiness, /follow-up source change further requires an explicit existing server-side Helius credential/);
+  assert.match(readiness, /complete transaction-wide signer and writable-account sets/);
+  assert.match(readiness, /fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC/);
   assert.match(readiness, /neither change introduces a server-side creator broadcast relay/i);
   assert.match(readiness, /\x60POST \/api\/creator-launch\/rpc\x60/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
