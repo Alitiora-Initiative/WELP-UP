@@ -1,0 +1,140 @@
+name: WELP existing-pool Devnet migration check
+
+on:
+  push:
+    branches:
+      - feat/creator-helius-broadcast-devnet-migration-record
+
+permissions:
+  contents: write
+
+concurrency:
+  group: welp-existing-pool-devnet-migration-check
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify existing Blitz and Titan Devnet migration builders
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the existing-pool verification branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Verify the existing Devnet test signer secret is available
+        env:
+          DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DEVNET_TEST_KEYPAIR:-}" ]]; then
+            echo "DEVNET_TEST_KEYPAIR is required for the existing Devnet evidence check." >&2
+            exit 1
+          fi
+          echo "Persistent Devnet signer secret is present; key material will remain in process memory."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Read existing Blitz and Titan pools and verify migration builders
+        id: check
+        env:
+          DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          npm run launchpad:devnet-migration-check
+
+      - name: Record live Devnet migration-check evidence
+        env:
+          MIGRATION_RESULT: ${{ steps.check.outputs.migration_result }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET_BRANCH" != "feat/creator-helius-broadcast-devnet-migration-record" ]]; then
+            echo "This verification workflow is pinned to its reviewed feature branch." >&2
+            exit 1
+          fi
+          if [[ -z "${MIGRATION_RESULT:-}" ]]; then
+            echo "The live Devnet migration check did not return a result." >&2
+            exit 1
+          fi
+          node <<'NODE'
+          const fs = require('node:fs');
+          const result = JSON.parse(process.env.MIGRATION_RESULT);
+          if (
+            result.status !== 'passed'
+            || result.network !== 'devnet'
+            || result.existingConfigsReused !== true
+            || result.configInitializationAttempted !== false
+            || result.poolCreationAttempted !== false
+            || result.buySellOrClaimAttempted !== false
+            || result.migrationSubmitted !== false
+            || !result.tiers?.blitz
+            || !result.tiers?.titan
+          ) {
+            throw new Error('The live Devnet evidence did not prove a read-only check of both pre-existing tiers.');
+          }
+          const path = 'public/launchpad/devnet-certifications.json';
+          const archive = JSON.parse(fs.readFileSync(path, 'utf8'));
+          if (archive.schemaVersion !== 1 || !Array.isArray(archive.certifications)) {
+            throw new Error('The existing Devnet certification archive is invalid.');
+          }
+          const record = archive.certifications.find((item) =>
+            item?.status === 'passed'
+            && item?.network === 'devnet'
+            && item?.poolAddress === result.tiers.blitz.poolAddress
+            && item?.titanPoolAddress === result.tiers.titan.poolAddress
+          );
+          if (!record) throw new Error('The live check did not match the existing archived Blitz and Titan pools.');
+          record.migrationChecks = {
+            status: 'passed',
+            scope: 'read-only live-account verification and SDK builder validation',
+            checkedAt: result.checkedAt,
+            workflowRunId: Number(process.env.WORKFLOW_RUN_ID),
+            sourceCommit: process.env.SOURCE_COMMIT,
+            existingConfigsReused: true,
+            configInitializationAttempted: false,
+            poolCreationAttempted: false,
+            buySellOrClaimAttempted: false,
+            migrationSubmitted: false,
+            note: result.note,
+            tiers: {
+              blitz: result.tiers.blitz,
+              titan: result.tiers.titan,
+            },
+          };
+          fs.writeFileSync(path, JSON.stringify(archive, null, 2) + '\n');
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/launchpad/devnet-certifications.json
+          if git diff --cached --quiet; then
+            echo "The existing Devnet migration evidence is already current."
+          else
+            git commit -m "chore(devnet): record existing-pool migration checks"
+            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          fi
+
+      - name: Summarize read-only scope
+        env:
+          MIGRATION_RESULT: ${{ steps.check.outputs.migration_result }}
+        run: |
+          node -e 'const r=JSON.parse(process.env.MIGRATION_RESULT); for (const tier of ["blitz","titan"]) { const x=r.tiers[tier]; console.log(tier.toUpperCase()+": "+x.status+"; "+x.progressBps+" bps; "+x.quoteReserveSol+"/"+x.migrationThresholdSol+" SOL; builder instructions="+x.migrationInstructionCount+"; submitted="+x.migrationSubmitted); }'
+          echo "No PoolConfig was initialized, no DBC pool was created, and no buy, sell, fee claim or migration transaction was signed, simulated or submitted."
