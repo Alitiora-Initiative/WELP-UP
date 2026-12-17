@@ -233,6 +233,15 @@ function connectionForActiveCluster(): Connection {
   return new Connection(endpoint, 'confirmed');
 }
 
+/** Mainnet DBC swaps use the public cluster RPC, not the creator-launch
+ * proxy, whose server policy intentionally accepts launch instructions only. */
+function connectionForMainnetTrade(): Connection {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    throw new Error('Mainnet DBC trading requires the active Mainnet cluster.');
+  }
+  return new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
+}
+
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
   if (session.chain !== activeChain()) {
     throw new Error('Connect a wallet on ' + (ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet') + ' before preparing this launch.');
@@ -1039,7 +1048,7 @@ export async function prepareWelpMainnetBuy(
     throw new Error('The WELP pool has an unsupported SPL token decimal count.');
   }
 
-  const connection = connectionForActiveCluster();
+  const connection = connectionForMainnetTrade();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const poolAddress = new PublicKey(input.poolAddress);
   const configAddress = new PublicKey(input.configAddress);
