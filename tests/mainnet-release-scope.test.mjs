@@ -71,6 +71,7 @@ test('creator outreach and CLI help reflect the current Mainnet launch boundary'
   const outreach = read('docs/CREATOR_OUTREACH_PLAYBOOK.md');
   const referral = read('docs/REFERRAL_PARTNER_PROGRAM.md');
   const cli = read('scripts/mainnet-config.ts');
+  const whitepaper = read('WHITEPAPER.md');
   assert.match(outreach, /ending-fee cap.*1% to 5%/);
   assert.doesNotMatch(outreach, /1%[–-]15%|1\.\.15/);
   assert.match(outreach, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
@@ -79,6 +80,8 @@ test('creator outreach and CLI help reflect the current Mainnet launch boundary'
   assert.match(referral, /first successful real-device Mainnet end-to-end launch is not yet recorded/);
   assert.doesNotMatch(referral, /public Mainnet token creation, swaps and fee claims are disabled/);
   assert.match(cli, /anti-sniper-ending-fee 1\\.\\.5/);
+  assert.match(whitepaper, /partner-only `\\/admin` route is now a read-only receipt and expense record/);
+  assert.doesNotMatch(whitepaper, /separately initializes partner-owned Blitz\\/Titan PoolConfigs/);
 });
 
 test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
