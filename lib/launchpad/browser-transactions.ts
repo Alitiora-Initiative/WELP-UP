@@ -260,6 +260,78 @@ function assertSameMessage(expected: Uint8Array, actual: Uint8Array): void {
   }
 }
 
+async function waitForConfirmedSignature(params: {
+  connection: Connection;
+  signature: string;
+  lastValidBlockHeight: number;
+}): Promise<void> {
+  const maxAttempts = 45;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    let statuses: Awaited<ReturnType<Connection['getSignatureStatuses']>>;
+    try {
+      statuses = await params.connection.getSignatureStatuses(
+        [params.signature],
+        { searchTransactionHistory: true },
+      );
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'The RPC could not read the signature status.';
+      throw new Error(
+        'Transaction was submitted with signature ' + params.signature
+        + ', but confirmation could not be established. Do not retry; inspect this signature first. '
+        + detail,
+      );
+    }
+
+    const status = statuses.value[0];
+    if (status?.err) {
+      throw new Error(
+        'Solana confirmed an on-chain failure: ' + JSON.stringify(status.err)
+        + '. Transaction signature: ' + params.signature,
+      );
+    }
+    if (
+      status
+      && (
+        status.confirmationStatus === 'confirmed'
+        || status.confirmationStatus === 'finalized'
+        || status.confirmations === null
+      )
+    ) {
+      return;
+    }
+
+    // Check blockhash expiry less frequently than signature status. Once the
+    // blockhash expires and the signature is still absent from history, never
+    // replay the transaction; report the signature for inspection instead.
+    if (!status && attempt % 5 === 4) {
+      let blockHeight: number;
+      try {
+        blockHeight = await params.connection.getBlockHeight('confirmed');
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'The RPC could not read the current block height.';
+        throw new Error(
+          'Transaction was submitted with signature ' + params.signature
+          + ', but confirmation could not be established. Do not retry; inspect this signature first. '
+          + detail,
+        );
+      }
+      if (blockHeight > params.lastValidBlockHeight) {
+        throw new Error(
+          'Transaction was submitted with signature ' + params.signature
+          + ', but it was not found before its blockhash expired. Do not retry; inspect this signature first.',
+        );
+      }
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+
+  throw new Error(
+    'Transaction was submitted with signature ' + params.signature
+    + ', but confirmation was still not established after 45 seconds. Do not retry; inspect this signature first.',
+  );
+}
+
 async function submitPreparedTransaction(
   session: WelpWalletSession,
   internal: InternalPreparedTransaction,
@@ -320,24 +392,11 @@ async function submitPreparedTransaction(
     signature = submitted.signature;
   }
 
-  let confirmation: Awaited<ReturnType<Connection['confirmTransaction']>>;
-  try {
-    confirmation = await internal.connection.confirmTransaction({
-      signature,
-      blockhash: internal.blockhash,
-      lastValidBlockHeight: internal.lastValidBlockHeight,
-    }, 'confirmed');
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : 'The RPC did not return a confirmation result.';
-    throw new Error(
-      'Transaction was submitted with signature ' + signature
-      + ', but confirmation could not be established. Do not retry yet; inspect this signature first. '
-      + detail,
-    );
-  }
-  if (confirmation.value.err) {
-    throw new Error('Solana confirmed an on-chain failure: ' + JSON.stringify(confirmation.value.err) + '. Transaction signature: ' + signature);
-  }
+  await waitForConfirmedSignature({
+    connection: internal.connection,
+    signature,
+    lastValidBlockHeight: internal.lastValidBlockHeight,
+  });
 
   if (capability.method === 'sign-and-send') {
     const landed = await internal.connection.getTransaction(signature, {
