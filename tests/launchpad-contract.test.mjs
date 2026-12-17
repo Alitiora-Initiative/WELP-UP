@@ -467,16 +467,28 @@ test('corrected Blitz and Titan tiers use exact Meteora SDK market-cap pairs and
 });
 
 
-test('creator studio exposes the two immutable launch configs and configurable supply/decimals before metadata', () => {
+test('creator studio presents compact launch profile buttons, grouped settings and a clear launch path', () => {
   const studio = read('components/LaunchpadCreateCoin.tsx');
+  const css = read('components/launchpad-studio.css');
   const configIndex = studio.indexOf('01 / LAUNCH CONFIGURATION');
   const identityIndex = studio.indexOf('02 / TOKEN IDENTITY');
   assert.ok(configIndex >= 0 && identityIndex > configIndex, 'configuration selector must appear before token metadata');
-  assert.ok(studio.includes('CONFIG 1') && studio.includes('BLITZ'));
-  assert.ok(studio.includes('CONFIG 2') && studio.includes('TITAN'));
+  assert.match(studio, /aria-label="Choose immutable launch configuration"/);
+  assert.match(studio, /aria-pressed=\{tier === 'blitz'\}/);
+  assert.match(studio, /aria-pressed=\{tier === 'titan'\}/);
+  assert.match(studio, /BLITZ[\\s\\S]*18 → 35 SOL FDV[\\s\\S]*Creator-selected supply/);
+  assert.match(studio, /TITAN[\\s\\S]*28 → 85 SOL FDV[\\s\\S]*Fixed supply/);
+  assert.doesNotMatch(studio, /CONFIG 1|CONFIG 2/);
   assert.ok(studio.includes('Base-token decimals'));
   assert.ok(studio.includes('Whole-token supply'));
   assert.ok(studio.includes('Titan always uses exactly 1,000,000,000 tokens.'));
+  assert.ok(studio.includes('Anti-sniper schedule'));
+  assert.ok(studio.includes('Continue to launch review'));
+  assert.ok(studio.includes('Launch token · '));
+  assert.match(studio, /poolDraft \?\s*\(/);
+  assert.match(css, /\.wl-studio-page select option/);
+  assert.match(css, /background:#f1843f !important/);
+  assert.match(css, /\.wl-config-summary-grid/);
 });
 
 test('mobile wallet picker supports multiple dApp-browser handoffs and active-network discovery', () => {
