@@ -43,10 +43,10 @@ test('Devnet pages use only Devnet APIs and explicitly disclose migrated DBC cha
   const shell = read('components/TerminalShell.tsx');
   const evidence = read('components/DevnetEvidencePage.tsx');
   assert.match(directory, /\/api\/devnet\/pools/);
-  assert.match(directory, /DEVNET · TEST ONLY/);
+  assert.match(directory, /SOLANA DEVNET · TEST NETWORK ONLY/);
   assert.match(chart, /\/api\/devnet\/pools\//);
   assert.match(chart, /\?cluster=devnet/);
-  assert.match(chart, /Post-graduation DAMM v2 trading history is not included/);
+  assert.match(chart, /post-graduation DAMM v2 trading history is not included/);
   assert.match(chart, /WELP will not draw sample candles/);
   assert.match(shell, /isDevnetMarketPage/);
   assert.match(shell, /DEVNET · READ ONLY/);
