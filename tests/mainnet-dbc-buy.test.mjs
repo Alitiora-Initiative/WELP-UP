@@ -67,5 +67,5 @@ test('Mainnet automatic discovery includes creator configs and pool accounts thr
   assert.match(pools, /discoverWelpLaunchpadConfigs/);
   assert.match(pools, /getProgramAccountsV2/);
   assert.match(pools, /paginationKey/);
-  assert.match(pools, /pagination\.complete/);
+  assert.match(pools, /complete: true/);
 });
