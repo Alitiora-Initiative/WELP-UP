@@ -11,8 +11,8 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://welpup.fun'),
-  title: { default: 'WELP UP! — Solana Launch Studio', template: '%s · WELP UP!' },
-  description: 'Discover on-chain launches, prepare token metadata and explore Meteora Dynamic Bonding Curve pools with WELP UP!',
+  title: { default: 'WELP UP! — Solana Meteora DBC Launchpad', template: '%s · WELP UP!' },
+  description: 'Discover verified Meteora Dynamic Bonding Curve pools, prepare creator token launches and inspect live Solana on-chain data with WELP UP.',
   applicationName: 'WELP UP!',
   keywords: ['Solana', 'Meteora', 'Dynamic Bonding Curve', 'token launchpad', 'on-chain token discovery'],
   alternates: { canonical: 'https://welpup.fun' },
@@ -20,18 +20,17 @@ export const metadata: Metadata = {
     type: 'website',
     url: 'https://welpup.fun',
     siteName: 'WELP UP!',
-    title: 'WELP UP! — Solana DBC Launchpad',
-    description: 'Explore Meteora DBC pools, inspect on-chain token activity and prepare creator metadata on Solana.',
+    title: 'WELP UP! — Solana Meteora DBC Launchpad',
+    description: 'Discover verified Meteora DBC pools, inspect on-chain token activity and prepare creator launches on Solana.',
     images: [{ url: '/welp-up-logo.svg', width: 512, height: 512, alt: 'WELP UP! logo' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'WELP UP! — Solana DBC Launchpad',
-    description: 'Explore Meteora DBC pools, inspect on-chain token activity and prepare creator metadata on Solana.',
+    title: 'WELP UP! — Solana Meteora DBC Launchpad',
+    description: 'Discover verified Meteora DBC pools, inspect on-chain token activity and prepare creator launches on Solana.',
   },
   robots: { index: true, follow: true },
   icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: [{ url: '/icon.svg', type: 'image/svg+xml' }] },
-
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
