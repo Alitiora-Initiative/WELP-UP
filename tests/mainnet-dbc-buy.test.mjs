@@ -18,6 +18,9 @@ test('Mainnet DBC buy signing has a separate default-off release gate', () => {
 test('Mainnet DBC buy preparation checks pool, config, mint, decimals and graduation state', () => {
   const browser = read('lib/launchpad/browser-transactions.ts');
   assert.match(browser, /prepareWelpMainnetBuy/);
+  assert.match(browser, /function connectionForMainnetTrade\(\)/);
+  assert.match(browser, /const connection = connectionForMainnetTrade\(\)/);
+  assert.match(browser, /getPublicRpcUrl\('mainnet-beta'\)/);
   assert.match(browser, /ACTIVE_CLUSTER !== 'mainnet-beta'/);
   assert.match(browser, /assertCreatorWallet\(session\)/);
   assert.match(browser, /pool\.poolState\.config\.equals\(configAddress\)/);
