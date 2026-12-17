@@ -124,8 +124,8 @@ export function DevnetCoinDirectory() {
                 <span>{coin.hasSwap ? 'On-chain swap history' : 'No swap observed'}</span>
               </div>
               <div className="wl-devnet-coin-stats">
-                <div><small>DBC SPOT PRICE</small><strong>{amount(coin.spotPriceSol, ' SOL')}</strong></div>
-                <div><small>MARKET CAP ESTIMATE</small><strong>{amount(coin.marketCapSol, ' SOL')}</strong></div>
+                <div><small>{coin.migrated ? 'LAST DBC PRICE' : 'DBC SPOT PRICE'}</small><strong>{amount(coin.spotPriceSol, ' SOL')}</strong></div>
+                <div><small>{coin.migrated ? 'LAST DBC FDV ESTIMATE' : 'MARKET CAP ESTIMATE'}</small><strong>{amount(coin.marketCapSol, ' SOL')}</strong></div>
                 <div><small>QUOTE RESERVE</small><strong>{amount(coin.quoteReserveSol, ' SOL')}</strong></div>
                 <div><small>CURVE PROGRESS</small><strong>{coin.migrated ? '100%' : coin.progressPercent + '%'}</strong></div>
               </div>
