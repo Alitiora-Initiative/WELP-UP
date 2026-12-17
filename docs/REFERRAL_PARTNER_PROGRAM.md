@@ -63,7 +63,7 @@ First documented, creator-confirmed introduction is the proposed default. Existi
 Partners must:
 - Disclose that they may earn referral compensation.
 - Make only approved, truthful product claims.
-- Disclose that public Mainnet token creation, swaps and fee claims are disabled until the release gates pass.
+- Describe the product boundary accurately: creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code after live quotes, simulation and explicit wallet approval, but the first successful real-device Mainnet end-to-end launch is not yet recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
 - Explain token and trading risks.
 - Follow X, Telegram, Discord and other platform rules.
 - Respect opt-outs and community moderation rules.
