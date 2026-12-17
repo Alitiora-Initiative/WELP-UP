@@ -119,11 +119,23 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(null, -32600, 'RPC request body is missing or exceeds 32 KiB.', 413);
   }
 
-  let body: JsonRpcRequest;
+  let parsedBody: unknown;
   try {
-    body = JSON.parse(rawBody) as JsonRpcRequest;
+    parsedBody = JSON.parse(rawBody) as unknown;
   } catch {
     return jsonRpcError(null, -32700, 'Invalid JSON-RPC request body.', 400);
+  }
+  if (
+    typeof parsedBody !== 'object'
+    || parsedBody === null
+    || Array.isArray(parsedBody)
+  ) {
+    return jsonRpcError(null, -32600, 'A single JSON-RPC request object is required; batches and non-object payloads are not accepted.', 400);
+  }
+
+  const body = parsedBody as JsonRpcRequest;
+  if (Object.keys(parsedBody).some((key) => !['jsonrpc', 'id', 'method', 'params'].includes(key))) {
+    return jsonRpcError(null, -32600, 'The JSON-RPC request contains an unsupported top-level field.', 400);
   }
 
   const id = typeof body.id === 'string' && body.id.length <= 128
