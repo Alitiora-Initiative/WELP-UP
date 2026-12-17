@@ -43,7 +43,8 @@
     "test:trade-terminal": "node --test tests/trade-terminal-contract.test.mjs",
     "test:transaction-cost-quote": "node --experimental-strip-types --test tests/transaction-cost-quote.test.mjs",
     "test:site-metadata-a11y": "node --test tests/site-metadata-a11y.test.mjs",
-    "launchpad:devnet-migration-execute": "node --experimental-strip-types scripts/devnet-migration-execute.ts"
+    "launchpad:devnet-migration-execute": "node --experimental-strip-types scripts/devnet-migration-execute.ts",
+    "test:devnet-migration-execute": "node --test tests/devnet-migration-execute.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",
