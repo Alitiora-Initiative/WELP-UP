@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - feat/creator-helius-broadcast-devnet-migration-record
+    paths:
+      - .github/workflows/devnet-migration-check.yml
+      - scripts/devnet-migration-check.ts
+      - lib/launchpad/devnet-migration-evidence.ts
+      - lib/meteora-dbc.ts
+      - src/config/launchpad.ts
 
 permissions:
   contents: write
