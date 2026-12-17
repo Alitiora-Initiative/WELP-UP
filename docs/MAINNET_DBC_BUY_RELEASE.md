@@ -18,7 +18,7 @@ The /trade route now prepares a buy only for a coin already present in the verif
 - The config uses the published partner fee-claimer, WSOL quote mint, standard SPL token and expected pool-creation fee.
 - The mint decimals match the verified directory and the mint/freeze authorities are revoked.
 
-The builder obtains a Meteora ExactIn quote with a 1% slippage bound, builds swap2, prepares a simulation-backed transaction-cost quote and returns the minimum token output plus network fee and rent details. This preparation phase does not ask for a wallet signature.
+The builder obtains a Meteora ExactIn quote with a 1% slippage bound, builds swap2, prepares a simulation-backed transaction-cost quote and returns the minimum token output plus network fee and rent details. It uses the public Solana Mainnet RPC for the DBC trade path; it does not reuse the creator-launch proxy, which intentionally restricts broadcasts to creator-launch instructions. This preparation phase does not ask for a wallet signature.
 
 ## Execution and remaining proof
 
