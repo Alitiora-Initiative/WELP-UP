@@ -421,7 +421,7 @@ function validateReadRequest(method: string, params: unknown[]): string | null {
     if (!Number.isSafeInteger(params[0]) || Number(params[0]) < 0 || Number(params[0]) > 1_000_000) {
       return 'Rent-exemption queries are limited to account sizes from 0 to 1,000,000 bytes.';
     }
-    return params[1] === undefined || validCommitment(params[1])
+    return params[1] === undefined || validCommitment(params[1]) || validateMessageOptions(params[1]) === null
       ? null
       : 'Rent-exemption commitment is invalid.';
   }
