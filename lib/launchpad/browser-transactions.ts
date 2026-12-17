@@ -1173,7 +1173,7 @@ export async function submitWelpMainnetBuy(
       balances?.find((balance) => balance.accountIndex === accountIndex && balance.mint === draft.baseMint)?.uiTokenAmount.amount ?? '0',
     );
     const receivedRaw = readAmount(landed.meta.postTokenBalances) - readAmount(landed.meta.preTokenBalances);
-    if (receivedRaw < internal.minimumAmountOut.toBigInt()) {
+    if (receivedRaw < BigInt(internal.minimumAmountOut.toString())) {
       throw new Error('The buy was confirmed, but the wallet token-balance delta did not meet the quoted minimum. Do not retry; inspect signature: ' + receipt.signature);
     }
 
