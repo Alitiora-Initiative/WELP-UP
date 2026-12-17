@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { PublicKey } from '@solana/web3.js';
-import { validateCreatorLaunchSimulationTransaction } from './creator-launch-simulation-policy';
+import { validateCreatorLaunchSimulationTransaction } from './creator-launch-simulation-policy.ts';
 
 const MAX_TRANSACTION_BYTES = 1_232;
 const MAX_ENCODED_TRANSACTION_LENGTH = 1_644;
