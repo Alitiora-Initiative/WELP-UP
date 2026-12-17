@@ -18,6 +18,172 @@ import {
   deriveDbcTokenVaultAddress,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 
+const MAX_TRANSACTION_BYTES = 1_232;
+const MAX_ENCODED_TRANSACTION_LENGTH = 1_644;
+const MAX_ACCOUNT_KEYS = 100;
+const MAX_RENT_SPACE_BYTES = 1_048_576;
+const BASE58_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
+const COMMITMENTS = new Set(['processed', 'confirmed', 'finalized']);
+const READ_ONLY_METHODS = new Set([
+  'getGenesisHash',
+  'getVersion',
+  'getAccountInfo',
+  'getMultipleAccounts',
+  'getLatestBlockhash',
+  'getSlot',
+  'getEpochInfo',
+  'getBlockTime',
+  'getMinimumBalanceForRentExemption',
+  'getFeeForMessage',
+  'getBalance',
+  'getBlockHeight',
+  'getSignatureStatuses',
+  'getTransaction',
+  'simulateTransaction',
+]);
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) >= 0;
+}
+
+function validPublicKey(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const key = new PublicKey(value);
+    return key.toBase58() === value;
+  } catch {
+    return false;
+  }
+}
+
+function validBase64(value: unknown, maxBytes: number): value is string {
+  if (
+    typeof value !== 'string'
+    || value.length === 0
+    || value.length > Math.ceil(maxBytes / 3) * 4
+    || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)
+  ) return false;
+  const decoded = Buffer.from(value, 'base64');
+  return decoded.length > 0 && decoded.length <= maxBytes && decoded.toString('base64') === value;
+}
+
+function validateCommitment(value: unknown): string | null {
+  return value === undefined || (typeof value === 'string' && COMMITMENTS.has(value))
+    ? null
+    : 'RPC commitment must be processed, confirmed or finalized.';
+}
+
+function validateConfig(
+  value: unknown,
+  allowedKeys: readonly string[],
+  allowStringCommitment = false,
+): string | null {
+  if (value === undefined) return null;
+  if (allowStringCommitment && typeof value === 'string') return validateCommitment(value);
+  if (!isObject(value) || !hasOnlyKeys(value, allowedKeys)) {
+    return 'RPC options contain an unsupported field or are not a JSON object.';
+  }
+  const commitmentError = validateCommitment(value.commitment);
+  if (commitmentError) return commitmentError;
+  if (value.minContextSlot !== undefined && !isNonNegativeSafeInteger(value.minContextSlot)) {
+    return 'RPC minContextSlot must be a non-negative safe integer.';
+  }
+  if (value.encoding !== undefined && value.encoding !== 'base64') {
+    return 'Creator RPC reads support base64 encoding only.';
+  }
+  return null;
+}
+
+function validateAccountRead(params: unknown[], multiple: boolean): string | null {
+  if (params.length < 1 || params.length > 2) {
+    return 'Account reads require a public key or public-key array and optional read options.';
+  }
+  const addresses = multiple ? params[0] : [params[0]];
+  if (
+    !Array.isArray(addresses)
+    || addresses.length < 1
+    || addresses.length > MAX_ACCOUNT_KEYS
+    || addresses.some((address) => !validPublicKey(address))
+  ) {
+    return 'Account reads are limited to 1–100 valid Solana public keys.';
+  }
+  if (multiple && new Set(addresses).size !== addresses.length) {
+    return 'Multiple-account reads must not contain duplicate public keys.';
+  }
+  return validateConfig(params[1], ['commitment', 'encoding', 'minContextSlot']);
+}
+
+function validateBalance(params: unknown[]): string | null {
+  if (params.length < 1 || params.length > 2 || !validPublicKey(params[0])) {
+    return 'Balance reads require one valid Solana public key and optional read options.';
+  }
+  return validateConfig(params[1], ['commitment', 'minContextSlot']);
+}
+
+function validateReadOptions(params: unknown[], allowedKeys: readonly string[]): string | null {
+  if (params.length > 1) return 'This RPC method accepts only one optional configuration object.';
+  return validateConfig(params[0], allowedKeys, true);
+}
+
+function validateSignatureStatuses(params: unknown[]): string | null {
+  if (params.length < 1 || params.length > 2) {
+    return 'Signature-status reads require a bounded signature array and optional history setting.';
+  }
+  const signatures = params[0];
+  if (
+    !Array.isArray(signatures)
+    || signatures.length < 1
+    || signatures.length > 10
+    || signatures.some((signature) => typeof signature !== 'string' || !BASE58_SIGNATURE.test(signature))
+  ) {
+    return 'Signature-status reads are limited to 1–10 base58 transaction signatures.';
+  }
+  if (new Set(signatures).size !== signatures.length) {
+    return 'Signature-status reads must not contain duplicate signatures.';
+  }
+  const options = params[1];
+  if (options === undefined) return null;
+  if (!isObject(options) || !hasOnlyKeys(options, ['searchTransactionHistory'])) {
+    return 'Signature-status options support only searchTransactionHistory.';
+  }
+  return options.searchTransactionHistory === undefined || typeof options.searchTransactionHistory === 'boolean'
+    ? null
+    : 'searchTransactionHistory must be a boolean.';
+}
+
+function validateTransactionRead(params: unknown[]): string | null {
+  if (params.length < 1 || params.length > 2 || typeof params[0] !== 'string' || !BASE58_SIGNATURE.test(params[0])) {
+    return 'Transaction reads require one base58 transaction signature and optional read options.';
+  }
+  const options = params[1];
+  if (options === undefined) return null;
+  if (!isObject(options) || !hasOnlyKeys(options, ['commitment', 'maxSupportedTransactionVersion', 'encoding'])) {
+    return 'Transaction read options contain an unsupported field.';
+  }
+  const commitmentError = validateCommitment(options.commitment);
+  if (commitmentError) return commitmentError;
+  if (
+    options.maxSupportedTransactionVersion !== undefined
+    && options.maxSupportedTransactionVersion !== 0
+  ) {
+    return 'Transaction reads support legacy and version-0 transactions only.';
+  }
+  if (options.encoding !== undefined && !['json', 'base64'].includes(String(options.encoding))) {
+    return 'Transaction reads support json or base64 encoding only.';
+  }
+  return null;
+}
+
+
+
 const MAX_COMPUTE_UNITS = 1_000_000;
 const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
 const PARTNER_FEE_CLAIMER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
@@ -30,13 +196,6 @@ const EVENT_AUTHORITY = PublicKey.findProgramAddressSync(
 const CREATE_CONFIG2 = Buffer.from([9, 202, 24, 203, 143, 212, 252, 81]);
 const INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN = Buffer.from([140, 85, 215, 176, 102, 54, 104, 79]);
 const SWAP = Buffer.from([248, 198, 158, 145, 225, 117, 135, 200]);
-
-
-const MAX_COMPUTE_UNITS = 1_000_000;
-const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
-const PARTNER_FEE_CLAIMER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
-const POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
-const METAPLEX_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 
 function validateSimulationOptions(params: unknown[]): string | null {
   if (
@@ -394,6 +553,8 @@ function validateCreatorSimulation(params: unknown[], partnerFeeClaimer: string,
   }
   return 'Creator-launch simulation accepts only a WELP create_config2 or atomic SPL pool-plus-first-buy transaction.';
 }
+
+
 
 
 /**
