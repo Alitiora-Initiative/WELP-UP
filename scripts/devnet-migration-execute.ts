@@ -149,6 +149,7 @@ async function readPool(
   poolAddress: PublicKey,
   configAddress: PublicKey,
   mintAddress: PublicKey,
+  payerAddress: PublicKey,
   threshold: bigint,
   tokenDecimals: number,
 ) {
@@ -162,6 +163,7 @@ async function readPool(
   }
   if (!pool.poolState.config.equals(configAddress)) throw new Error('Existing pool no longer references the archived immutable PoolConfig.');
   if (!pool.poolState.baseMint.equals(mintAddress)) throw new Error('Existing pool mint does not match the archived Devnet mint.');
+  if (!pool.poolState.creator.equals(payerAddress)) throw new Error('Existing pool creator does not match DEVNET_TEST_KEYPAIR.');
   const telemetry = decodeMeteoraPoolTelemetry(
     poolAddress.toBase58(),
     account.owner.toBase58(),
@@ -303,14 +305,8 @@ async function run(): Promise<void> {
 
     const balanceBefore = BigInt(await connection.getBalance(payer.publicKey, 'confirmed'));
     report.walletBalanceBeforeSol = solString(balanceBefore);
-    if (balanceBefore < maxBuyLamports + SAFETY_RESERVE_LAMPORTS) {
-      throw new Error(
-        'Wallet balance is below the chosen buy cap plus 0.5 SOL reserved for migration account rent/network fees. Balance=' +
-        solString(balanceBefore) + ' SOL, buy cap=' + solString(maxBuyLamports) + ' SOL.',
-      );
-    }
 
-    let current = await readPool(connection, poolAddress, configAddress, mintAddress, threshold, config.tokenDecimal);
+    let current = await readPool(connection, poolAddress, configAddress, mintAddress, payer.publicKey, threshold, config.tokenDecimal);
     report.initialQuoteReserveSol = current.telemetry.quoteReserve;
     if (current.pool.poolState.isMigrated !== 1) {
       if (current.telemetry.quoteReserveRaw >= threshold) {
@@ -318,16 +314,28 @@ async function run(): Promise<void> {
       } else {
         const deficit = threshold - current.telemetry.quoteReserveRaw;
         report.initialReserveDeficitSol = solString(deficit);
-        if (maxBuyLamports < deficit) {
-          throw new Error('Chosen buy cap is smaller than the live reserve shortfall; no buys were sent. Shortfall=' + solString(deficit) + ' SOL, cap=' + solString(maxBuyLamports) + ' SOL.');
+        const availableForBuys = balanceBefore > SAFETY_RESERVE_LAMPORTS
+          ? balanceBefore - SAFETY_RESERVE_LAMPORTS
+          : 0n;
+        const effectiveBudget = maxBuyLamports < availableForBuys ? maxBuyLamports : availableForBuys;
+        report.effectiveBuyBudgetSol = solString(effectiveBudget);
+        if (effectiveBudget <= 0n) {
+          throw new Error('Wallet balance cannot preserve the 0.5 SOL migration/network safety reserve; no buys were sent.');
+        }
+        if (effectiveBudget < deficit) {
+          throw new Error('Available capped buy budget is smaller than the live reserve shortfall; no buys were sent. Shortfall=' + solString(deficit) + ' SOL, available buy budget=' + solString(effectiveBudget) + ' SOL.');
         }
       }
 
+      const availableForBuys = balanceBefore > SAFETY_RESERVE_LAMPORTS
+        ? balanceBefore - SAFETY_RESERVE_LAMPORTS
+        : 0n;
+      const effectiveBudget = maxBuyLamports < availableForBuys ? maxBuyLamports : availableForBuys;
       let spent = 0n;
       const signatures: string[] = [];
       const reserveHistory: Array<{ reserveSol: string; progressBps: number; signature: string }> = [];
-      while (current.telemetry.quoteReserveRaw < threshold && spent < maxBuyLamports) {
-        const remainingBudget = maxBuyLamports - spent;
+      while (current.telemetry.quoteReserveRaw < threshold && spent < effectiveBudget) {
+        const remainingBudget = effectiveBudget - spent;
         const amountInLamports = remainingBudget < chunkLamports ? remainingBudget : chunkLamports;
         if (current.pool.poolState.isMigrated === 1) break;
         const currentPoint = await getCurrentPoint(connection, config.activationType);
@@ -358,7 +366,7 @@ async function run(): Promise<void> {
         const signature = await simulateAndSend(connection, payer, transaction);
         spent += amountInLamports;
         signatures.push(signature);
-        current = await readPool(connection, poolAddress, configAddress, mintAddress, threshold, config.tokenDecimal);
+        current = await readPool(connection, poolAddress, configAddress, mintAddress, payer.publicKey, threshold, config.tokenDecimal);
         reserveHistory.push({
           reserveSol: current.telemetry.quoteReserve,
           progressBps: current.telemetry.progressBps,
