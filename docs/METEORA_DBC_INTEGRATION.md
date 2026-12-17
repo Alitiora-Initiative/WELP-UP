@@ -76,6 +76,8 @@ The latest dual-tier Devnet certification record is dated 14 December 2026 at 15
 
 The DAMM v2 fixed-fee setting uses `MigrationFeeOption.FixedBps100` (1.00%). DBC migration fee percentages remain zero. The successful Devnet E2E workflow passed the migration builder for both tiers without submitting either transaction. This does not prove migrated position/escrow accounts or a permanent LP lock; an actual graduated Devnet migration and independent position/escrow inspection remain open.
 
+The subsequent live existing-pool check passed in workflow `50042653844` on 17 December 2026. Blitz had 0.007759872 SOL of 14.617236932 SOL reserve (5 bps) and Titan had 0.011933242 SOL of 30.995538807 SOL (3 bps). The Meteora SDK returned two instructions per builder, including one DBC migration instruction per tier. Both pools remained below threshold, so the check did not sign, simulate or submit a migration. The exact live readings and run reference are stored under `migrationChecks` in `public/launchpad/devnet-certifications.json` and displayed on `/devnet-evidence`.
+
 
 
 Blitz and Titan are both finalized, partner-owned and dynamically verified on Mainnet; neither can be initialized again. Do not change `ACTIVE_CLUSTER`, add fixed Mainnet config addresses or enable Mainnet actions as part of Devnet certification.
