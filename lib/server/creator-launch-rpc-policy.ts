@@ -18,11 +18,7 @@ import {
   deriveDbcTokenVaultAddress,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 
-const MAX_TRANSACTION_BYTES = 1_232;
-const MAX_ENCODED_TRANSACTION_LENGTH = 2_000;
 const MAX_COMPUTE_UNITS = 1_000_000;
-const MAX_MULTIPLE_ACCOUNT_READS = 16;
-const MAX_READ_ACCOUNT_DATA_SLICE = 4_096;
 const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
 const PARTNER_FEE_CLAIMER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
 const POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
@@ -35,67 +31,79 @@ const CREATE_CONFIG2 = Buffer.from([9, 202, 24, 203, 143, 212, 252, 81]);
 const INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN = Buffer.from([140, 85, 215, 176, 102, 54, 104, 79]);
 const SWAP = Buffer.from([248, 198, 158, 145, 225, 117, 135, 200]);
 
-type JsonObject = Record<string, unknown>;
 
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const MAX_COMPUTE_UNITS = 1_000_000;
+const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
+const PARTNER_FEE_CLAIMER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
+const POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
+const METAPLEX_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 
-function validPublicKey(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  try {
-    return new PublicKey(value).toBase58() === value;
-  } catch {
-    return false;
+function validateSimulationOptions(params: unknown[]): string | null {
+  if (
+    params.length < 1
+    || params.length > 2
+    || !validBase64(params[0], MAX_TRANSACTION_BYTES)
+    || (params[0] as string).length > MAX_ENCODED_TRANSACTION_LENGTH
+  ) {
+    return 'Simulation accepts one bounded, canonical base64 transaction and optional simulation settings.';
   }
-}
-
-function validSignature(value: unknown): value is string {
-  return typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(value);
-}
-
-function validCommitment(value: unknown): boolean {
-  return value === undefined || value === 'processed' || value === 'confirmed' || value === 'finalized';
-}
-
-function validateReadOptions(value: unknown, allowDataSlice = false): string | null {
-  if (value === undefined) return null;
-  if (!isObject(value)) return 'RPC read options must be a JSON object.';
-  if (value.encoding !== undefined && value.encoding !== 'base64') {
-    return 'Creator-launch RPC reads support base64 encoding only.';
+  const options = params[1];
+  if (options === undefined) return null;
+  const allowed = [
+    'commitment',
+    'encoding',
+    'sigVerify',
+    'replaceRecentBlockhash',
+    'accounts',
+    'innerInstructions',
+    'minContextSlot',
+  ] as const;
+  if (!isObject(options) || !hasOnlyKeys(options, allowed)) {
+    return 'Simulation options contain an unsupported field.';
   }
-  if (!validCommitment(value.commitment)) return 'Creator-launch RPC reads require a supported Solana commitment.';
-  if (value.dataSlice !== undefined) {
-    if (!allowDataSlice || !isObject(value.dataSlice)) return 'This creator-launch RPC method does not allow an account data slice.';
-    const { offset, length } = value.dataSlice;
+  const commitmentError = validateCommitment(options.commitment);
+  if (commitmentError) return commitmentError;
+  if (options.encoding !== undefined && options.encoding !== 'base64') {
+    return 'Simulation supports base64 encoding only.';
+  }
+  if (options.sigVerify === true) {
+    return 'Creator launch simulation must not verify signatures before the wallet approval step.';
+  }
+  if (options.sigVerify !== undefined && typeof options.sigVerify !== 'boolean') {
+    return 'Simulation sigVerify must be a boolean.';
+  }
+  if (options.replaceRecentBlockhash !== undefined && typeof options.replaceRecentBlockhash !== 'boolean') {
+    return 'Simulation replaceRecentBlockhash must be a boolean.';
+  }
+  if (options.innerInstructions !== undefined && typeof options.innerInstructions !== 'boolean') {
+    return 'Simulation innerInstructions must be a boolean.';
+  }
+  if (options.minContextSlot !== undefined && !isNonNegativeSafeInteger(options.minContextSlot)) {
+    return 'Simulation minContextSlot must be a non-negative safe integer.';
+  }
+  if (options.accounts !== undefined) {
+    const accounts = options.accounts;
     if (
-      !Number.isSafeInteger(offset)
-      || Number(offset) < 0
-      || !Number.isSafeInteger(length)
-      || Number(length) < 0
-      || Number(length) > MAX_READ_ACCOUNT_DATA_SLICE
+      !isObject(accounts)
+      || !hasOnlyKeys(accounts, ['encoding', 'addresses'])
+      || accounts.encoding !== 'base64'
+      || !Array.isArray(accounts.addresses)
+      || accounts.addresses.length < 1
+      || accounts.addresses.length > MAX_ACCOUNT_KEYS
+      || accounts.addresses.some((address) => !validPublicKey(address))
+      || new Set(accounts.addresses).size !== accounts.addresses.length
     ) {
-      return 'Account data slices are limited to 4,096 bytes with a non-negative offset.';
+      return 'Simulation post-state reads are limited to 1–100 unique public keys with base64 encoding.';
     }
   }
   return null;
 }
 
-function validateBoundedMultipleAccountRead(params: unknown[]): string | null {
-  const addresses = params[0];
-  if (
-    !Array.isArray(addresses)
-    || addresses.length < 1
-    || addresses.length > MAX_MULTIPLE_ACCOUNT_READS
-    || addresses.some((address) => !validPublicKey(address))
-  ) {
-    return 'Multiple-account reads are limited to 1–16 explicitly supplied Solana public keys.';
-  }
-  if (new Set(addresses).size !== addresses.length) {
-    return 'Multiple-account reads must not contain duplicate public keys.';
-  }
-  return validateReadOptions(params[1], true);
+
+function validCommitment(value: unknown): boolean {
+  return validateCommitment(value) === null;
 }
+
 
 function requiredSignerKeys(transaction: Transaction): PublicKey[] {
   const message = transaction.compileMessage();
@@ -351,18 +359,9 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   return null;
 }
 
-function validateSimulation(params: unknown[], partnerFeeClaimer: string, dbcProgramId: string): string | null {
-  if (params.length > 2) return 'Creator-launch simulation accepts only a transaction and bounded options.';
-  if (params[1] !== undefined) {
-    if (!isObject(params[1])
-      || (params[1].encoding !== undefined && params[1].encoding !== 'base64')
-      || !validCommitment(params[1].commitment)
-      || (params[1].sigVerify !== undefined && params[1].sigVerify !== false)
-      || (params[1].replaceRecentBlockhash !== undefined && typeof params[1].replaceRecentBlockhash !== 'boolean')
-      || (params[1].minContextSlot !== undefined && (!Number.isSafeInteger(params[1].minContextSlot) || Number(params[1].minContextSlot) < 0))) {
-      return 'Creator-launch simulation options must use bounded base64 settings and leave signature verification disabled for the unsigned wallet portion.';
-    }
-  }
+function validateCreatorSimulation(params: unknown[], partnerFeeClaimer: string, dbcProgramId: string): string | null {
+  const optionsError = validateSimulationOptions(params);
+  if (optionsError) return optionsError;
   const transaction = decodeBoundedTransaction(params[0]);
   if (!transaction?.feePayer || !validPublicKey(transaction.feePayer.toBase58())) {
     return 'Only a bounded serialized legacy Solana launch transaction can be simulated.';
@@ -396,87 +395,62 @@ function validateSimulation(params: unknown[], partnerFeeClaimer: string, dbcPro
   return 'Creator-launch simulation accepts only a WELP create_config2 or atomic SPL pool-plus-first-buy transaction.';
 }
 
-function validateMessageOptions(value: unknown): string | null {
-  if (value === undefined) return null;
-  if (!isObject(value)) return 'RPC request options must be a JSON object.';
-  return validCommitment(value.commitment) ? null : 'RPC request commitment is invalid.';
-}
-
-function validateReadRequest(method: string, params: unknown[]): string | null {
-  if (method === 'getGenesisHash') return params.length === 0 ? null : 'getGenesisHash does not accept parameters.';
-  if (method === 'getAccountInfo') {
-    if (!validPublicKey(params[0])) return 'getAccountInfo requires one valid Solana public key.';
-    return validateReadOptions(params[1], true);
-  }
-  if (method === 'getMultipleAccounts') return validateBoundedMultipleAccountRead(params);
-  if (method === 'getBalance') {
-    if (!validPublicKey(params[0])) return 'getBalance requires one valid Solana public key.';
-    return validateMessageOptions(params[1]);
-  }
-  if (method === 'getLatestBlockhash' || method === 'getEpochInfo' || method === 'getSlot'
-    || method === 'getBlockHeight' || method === 'getVersion') {
-    return validateMessageOptions(params[0]);
-  }
-  if (method === 'getMinimumBalanceForRentExemption') {
-    if (!Number.isSafeInteger(params[0]) || Number(params[0]) < 0 || Number(params[0]) > 1_000_000) {
-      return 'Rent-exemption queries are limited to account sizes from 0 to 1,000,000 bytes.';
-    }
-    return params[1] === undefined || validCommitment(params[1]) || validateMessageOptions(params[1]) === null
-      ? null
-      : 'Rent-exemption commitment is invalid.';
-  }
-  if (method === 'getFeeForMessage') {
-    const encoded = params[0];
-    if (
-      typeof encoded !== 'string'
-      || encoded.length > MAX_ENCODED_TRANSACTION_LENGTH
-      || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
-      || Buffer.from(encoded, 'base64').toString('base64') !== encoded
-      || Buffer.from(encoded, 'base64').length > MAX_TRANSACTION_BYTES
-    ) return 'getFeeForMessage accepts only a bounded base64 Solana message.';
-    return validateMessageOptions(params[1]);
-  }
-  if (method === 'getSignatureStatuses') {
-    const signatures = params[0];
-    if (!Array.isArray(signatures) || signatures.length < 1 || signatures.length > 10
-      || signatures.some((signature) => !validSignature(signature))) {
-      return 'Signature-status reads are limited to 1–10 valid transaction signatures.';
-    }
-    if (params[1] === undefined) return null;
-    if (!isObject(params[1]) || (params[1].searchTransactionHistory !== undefined
-      && typeof params[1].searchTransactionHistory !== 'boolean')) {
-      return 'Signature-status options are invalid.';
-    }
-    return null;
-  }
-  if (method === 'getTransaction') {
-    if (!validSignature(params[0])) return 'getTransaction requires one valid transaction signature.';
-    if (params[1] !== undefined && (!isObject(params[1])
-      || !validCommitment(params[1].commitment)
-      || (params[1].maxSupportedTransactionVersion !== undefined
-        && params[1].maxSupportedTransactionVersion !== 0))) {
-      return 'getTransaction options must use a supported commitment and transaction version 0.';
-    }
-    return null;
-  }
-  return 'This RPC method is not enabled for creator-launch requests.';
-}
 
 /**
- * Creator launch proxy is deliberately read/simulation-only. It does not
- * accept sendTransaction, sendRawTransaction, requestAirdrop or arbitrary CPI.
- * A wallet or a separately reviewed broadcast path remains responsible for
- * submitting user-approved bytes.
+ * Strict policy for the creator-launch RPC boundary. It permits bounded
+ * account reads, fee/blockhash/status lookups and transaction simulation only.
+ * It deliberately rejects every transaction-broadcast or account-write RPC.
  */
 export function validateCreatorLaunchRpcRequest(
   method: string,
   params: unknown[],
-  partnerFeeClaimer: string,
-  dbcProgramId: string,
+  partnerFeeClaimer: string = PARTNER_FEE_CLAIMER.toBase58(),
+  dbcProgramId: string = DBC_PROGRAM.toBase58(),
 ): string | null {
-  if (method === 'simulateTransaction') {
-    return validateSimulation(params, partnerFeeClaimer, dbcProgramId);
+  if (!READ_ONLY_METHODS.has(method)) {
+    return 'RPC method "' + method + '" is not enabled by the WELP creator-launch read/simulation proxy. No transaction was submitted.';
   }
-  return validateReadRequest(method, params);
+  switch (method) {
+    case 'getGenesisHash':
+      return params.length === 0 ? null : 'getGenesisHash does not accept parameters.';
+    case 'getAccountInfo':
+      return validateAccountRead(params, false);
+    case 'getMultipleAccounts':
+      return validateAccountRead(params, true);
+    case 'getBalance':
+      return validateBalance(params);
+    case 'getLatestBlockhash':
+    case 'getSlot':
+    case 'getBlockHeight':
+      return validateReadOptions(params, ['commitment', 'minContextSlot']);
+    case 'getEpochInfo':
+      return validateReadOptions(params, ['commitment']);
+    case 'getMinimumBalanceForRentExemption':
+      if (
+        params.length < 1
+        || params.length > 2
+        || !isNonNegativeSafeInteger(params[0])
+        || Number(params[0]) > MAX_RENT_SPACE_BYTES
+      ) return 'Rent quotes require a bounded account size from 0 to 1 MiB.';
+      return validateReadOptions(params.slice(1), ['commitment']);
+    case 'getBlockTime':
+      return params.length === 1 && isNonNegativeSafeInteger(params[0])
+        ? null
+        : 'Block-time reads require one non-negative slot number.';
+    case 'getFeeForMessage':
+      if (params.length < 1 || params.length > 2 || !validBase64(params[0], MAX_TRANSACTION_BYTES)) {
+        return 'Fee quotes require one bounded, canonical base64 message and optional commitment.';
+      }
+      return validateReadOptions(params.slice(1), ['commitment', 'encoding']);
+    case 'getSignatureStatuses':
+      return validateSignatureStatuses(params);
+    case 'getTransaction':
+      return validateTransactionRead(params);
+    case 'simulateTransaction':
+      return validateCreatorSimulation(params, partnerFeeClaimer, dbcProgramId);
+    case 'getVersion':
+      return validateReadOptions(params, ['commitment']);
+    default:
+      return 'This RPC method is not enabled by the WELP creator-launch proxy.';
+  }
 }
-
