@@ -70,6 +70,7 @@ jobs:
       - run: npm run test:product-contract
       - run: npm run test:trade-terminal
       - run: npm run test:site-metadata-a11y
+      - run: node --test tests/launchpad-dark-orange-theme.test.mjs
       - run: npm run test:vercel-deploy-gate
       - run: npm run build
       - name: Report dependency audit findings
