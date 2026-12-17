@@ -7,7 +7,9 @@
 **Protected Production workflow:** [run #29 — 50004315283](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50004315283), success.  
 **Main CI:** [run 50003132002](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50003132002), success.
 
-## Current production verification — 17 December 2026
+## Current follow-up status — 17 December 2026
+
+### Verified Production release — workflow #29
 
 The deployed release is the exact `main` SHA recorded above. The protected workflow synced the existing Helius RPC and Pinata Production secrets, passed the Helius Mainnet health check, built the Next.js application, assigned `welpup.fun` and passed its final production smoke tests.
 
