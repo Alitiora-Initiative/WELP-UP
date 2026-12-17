@@ -54,6 +54,13 @@ test('migration only executes after the live reserve threshold and verifies DAMM
   assert.match(script, /archive\.forcedMigrationTests/);
 });
 
+
+test('DAMM v2 migration keeps the Meteora SDK compute-unit limit without adding a duplicate', () => {
+  assert.match(script, /client\.migration\.migrateToDammV2/);
+  assert.doesNotMatch(script, /addComputeBudget\(migrationBuild\.transaction/);
+  assert.match(script, /migrationSimulationAttempted = true/);
+});
+
 test('manual workflow is main-only, explicit, Devnet-secret-backed, and never deploys Vercel', () => {
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
