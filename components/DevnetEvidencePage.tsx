@@ -3,7 +3,21 @@ import { ArrowUpRight, Check, ChevronDown, ExternalLink, ShieldCheck } from 'luc
 import archive from '@/public/launchpad/devnet-certifications.json';
 import { CopyAddressButton } from '@/components/CopyAddressButton';
 
-type Certification = (typeof archive.certifications)[number];
+type Certification = (typeof archive.certifications)[number] & {
+  certificationRun?: {
+    workflow?: string;
+    runId?: number;
+    sourceCommit?: string;
+    conclusion?: string;
+  };
+  migrationBuilder?: {
+    status?: string;
+    scope?: string;
+    blitz?: { ready?: boolean; instructionCount?: number | null; submitted?: boolean };
+    titan?: { ready?: boolean; instructionCount?: number | null; submitted?: boolean };
+    notes?: string;
+  };
+};
 
 type EvidenceLink = { label: string; signature: string | null | undefined };
 
@@ -71,7 +85,10 @@ function CertificationCard({ record }: { record: Certification }) {
       <div className="evidence-certification-meta">
         <div><span>Certified</span><strong>{certifiedAt} UTC</strong></div>
         <div><span>Network</span><strong>Solana Devnet</strong></div>
-        <div><span>Migration</span><strong>Not submitted</strong></div>
+        <div><span>Migration</span><strong>{record.migrationBuilder?.status === 'passed' ? 'Builder passed · not submitted' : 'Not submitted'}</strong></div>
+        {record.certificationRun?.runId ? (
+          <div><span>GitHub run</span><strong>#{record.certificationRun.runId} · {record.certificationRun.conclusion ?? 'recorded'}</strong></div>
+        ) : null}
       </div>
 
       <section className="evidence-address-grid" aria-label="Public on-chain addresses">
@@ -115,7 +132,20 @@ function CertificationCard({ record }: { record: Certification }) {
         ) : null}
       </div>
 
-      <p className="evidence-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. DAMM v2 migration was build-checked only and was not submitted.</p>
+      {record.migrationBuilder?.status === 'passed' ? (
+        <p className="evidence-disclaimer">
+          DAMM v2 migration builder passed for Blitz and Titan using non-empty SDK instruction bundles.
+          {record.migrationBuilder.blitz?.instructionCount !== null && record.migrationBuilder.blitz?.instructionCount !== undefined
+            ? ' Blitz: ' + record.migrationBuilder.blitz.instructionCount + ' instructions.'
+            : ''}
+          {record.migrationBuilder.titan?.instructionCount !== null && record.migrationBuilder.titan?.instructionCount !== undefined
+            ? ' Titan: ' + record.migrationBuilder.titan.instructionCount + ' instructions.'
+            : ''}
+          {' '}Neither migration was submitted. No migrated position, escrow or LP lock is claimed. Devnet assets have no Mainnet status or assumed monetary value.
+        </p>
+      ) : (
+        <p className="evidence-disclaimer">Devnet assets have no Mainnet status or assumed monetary value. This certification does not record a DAMM v2 migration submission or migrated LP lock.</p>
+      )}
     </article>
   );
 }
