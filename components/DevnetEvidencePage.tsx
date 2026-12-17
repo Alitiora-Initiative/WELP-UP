@@ -37,6 +37,8 @@ type Certification = (typeof archive.certifications)[number] & {
         progressBps?: number;
         migrationInstructionCount?: number;
         dbcMigrationInstructionCount?: number;
+        signed?: boolean;
+        simulated?: boolean;
         migrationSubmitted?: boolean;
       };
       titan?: {
@@ -194,7 +196,8 @@ function CertificationCard({ record }: { record: Certification }) {
                   <span>{tier.toUpperCase()} · {evidence.status?.replaceAll('_', ' ')}</span>
                   <code>{evidence.quoteReserveSol ?? 'unknown'} / {evidence.migrationThresholdSol ?? 'unknown'} SOL</code>
                   <span>{typeof evidence.progressBps === 'number' ? (evidence.progressBps / 100).toFixed(2) + '% reserve progress' : 'Progress unavailable'}</span>
-                  <span>{evidence.migrationInstructionCount ?? 0} SDK instructions · {evidence.migrationSubmitted ? 'submitted' : 'not submitted'}</span>
+                  <span>{evidence.migrationInstructionCount ?? 0} SDK instructions ({evidence.dbcMigrationInstructionCount ?? 0} DBC migration)</span>
+                  <span>{evidence.signed ? 'signed' : 'not signed'} · {evidence.simulated ? 'simulated' : 'not simulated'} · {evidence.migrationSubmitted ? 'submitted' : 'not submitted'}</span>
                 </div>
               );
             })}
