@@ -21,7 +21,6 @@ import { formatBaseUnits } from '../lib/launchpad-economics.ts';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import { classifyDevnetMigrationEvidence } from '../lib/launchpad/devnet-migration-evidence.ts';
 
-const LAMPORTS_PER_SOL = 1_000_000_000n;
 const ARCHIVE_PATH = new URL('../public/launchpad/devnet-certifications.json', import.meta.url);
 const CONFIG_PATH = new URL('../src/config/launchpad.ts', import.meta.url);
 const DBC_PROGRAM = new PublicKey(METEORA_DBC_PROGRAM_ID);
