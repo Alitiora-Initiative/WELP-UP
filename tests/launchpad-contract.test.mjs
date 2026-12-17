@@ -477,6 +477,17 @@ test('creator studio exposes the two immutable launch configs and configurable s
   assert.ok(studio.includes('Base-token decimals'));
   assert.ok(studio.includes('Whole-token supply'));
   assert.ok(studio.includes('Titan always uses exactly 1,000,000,000 tokens.'));
+  assert.match(studio, /wl-tier-option--blitz/);
+  assert.match(studio, /wl-tier-option--titan/);
+  assert.match(studio, /wl-tier-avatar" aria-hidden="true">😎/);
+  assert.match(studio, /wl-tier-arrow" aria-hidden="true"/);
+  assert.match(studio, /aria-pressed=\{tier === 'blitz'\}/);
+  assert.match(studio, /aria-pressed=\{tier === 'titan'\}/);
+  const studioCss = read('components/launchpad-studio.css');
+  assert.match(studioCss, /--tier-edge: #ff7a00/);
+  assert.match(studioCss, /--tier-edge: #00eb45/);
+  assert.match(studioCss, /@media \(max-width: 560px\)[\s\S]*\.wl-tier-option/);
+  assert.match(studioCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.wl-tier-option/);
 });
 
 test('mobile wallet picker supports multiple dApp-browser handoffs and active-network discovery', () => {

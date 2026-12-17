@@ -803,3 +803,217 @@
   .wl-tier-option.is-selected { padding:9px; }
   .wl-live-coin-specs { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Neon Blitz / Titan launch selector — visual language from the supplied duel reference. */
+.wl-tier-picker {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 13px;
+  margin-bottom: 20px;
+}
+.wl-tier-option {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 44px;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 11px;
+  min-width: 0;
+  min-height: 154px;
+  padding: 15px 16px;
+  overflow: hidden;
+  border: 2px solid var(--tier-edge);
+  border-radius: 25px;
+  background:
+    radial-gradient(ellipse at 15% 50%, var(--tier-glow), transparent 51%),
+    linear-gradient(120deg, #160f0b 0%, #080a09 53%, #020504 100%);
+  color: #fff;
+  text-align: left;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tier-edge) 45%, transparent),
+    inset 0 0 25px color-mix(in srgb, var(--tier-edge) 12%, transparent),
+    0 0 13px color-mix(in srgb, var(--tier-edge) 30%, transparent),
+    0 8px 18px rgb(0 0 0 / 18%);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, filter .18s ease;
+  --tier-edge: #ff7a00;
+  --tier-glow: rgb(255 104 0 / 24%);
+  --tier-hot: #ff8b00;
+}
+.wl-tier-option--titan {
+  --tier-edge: #00eb45;
+  --tier-glow: rgb(0 241 68 / 22%);
+  --tier-hot: #37ff65;
+  background:
+    radial-gradient(ellipse at 15% 50%, var(--tier-glow), transparent 51%),
+    linear-gradient(120deg, #07160b 0%, #080b09 53%, #020504 100%);
+}
+.wl-tier-option::before {
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--tier-edge) 72%, transparent);
+  border-radius: 19px;
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--tier-edge) 11%, transparent);
+  content: "";
+  pointer-events: none;
+}
+.wl-tier-option::after {
+  position: absolute;
+  z-index: -1;
+  top: 9px;
+  right: 63px;
+  width: 66px;
+  height: 15px;
+  background: repeating-linear-gradient(58deg, transparent 0 13px, color-mix(in srgb, var(--tier-edge) 88%, transparent) 13px 24px);
+  opacity: .75;
+  content: "";
+  pointer-events: none;
+}
+.wl-tier-option:hover {
+  transform: translateY(-2px);
+  border-color: var(--tier-hot);
+  background:
+    radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--tier-glow) 145%, transparent), transparent 54%),
+    linear-gradient(120deg, #1c120c 0%, #080a09 53%, #020504 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tier-edge) 70%, transparent),
+    0 0 21px color-mix(in srgb, var(--tier-edge) 48%, transparent),
+    0 10px 24px rgb(0 0 0 / 22%);
+}
+.wl-tier-option--titan:hover {
+  background:
+    radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--tier-glow) 145%, transparent), transparent 54%),
+    linear-gradient(120deg, #0b1b10 0%, #080b09 53%, #020504 100%);
+}
+.wl-tier-config {
+  grid-column: 1 / -1;
+  align-self: end;
+  min-width: 0;
+  color: color-mix(in srgb, var(--tier-hot) 76%, white);
+  font: 800 8px/1.2 var(--font-geist-mono), ui-monospace, monospace;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.wl-tier-avatar {
+  grid-row: 2;
+  grid-column: 1;
+  display: grid;
+  width: 66px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--tier-hot) 90%, white);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff6a4 0%, #ffd62f 48%, #d78b06 100%);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--tier-edge) 25%, transparent),
+    0 0 17px color-mix(in srgb, var(--tier-edge) 58%, transparent),
+    inset 0 2px 8px rgb(255 255 255 / 65%);
+  font-size: 43px;
+  line-height: 1;
+}
+.wl-tier-copy {
+  grid-row: 2;
+  grid-column: 2;
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 5px;
+}
+.wl-tier-copy strong {
+  color: #fff;
+  font: 950 clamp(22px, 2.25vw, 34px)/.96 var(--font-geist), Geist, Arial, sans-serif;
+  letter-spacing: .025em;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 65%), 0 0 11px color-mix(in srgb, var(--tier-edge) 38%, transparent);
+}
+.wl-tier-copy .wl-tier-fdv {
+  color: #f3f4ef;
+  font: 850 clamp(11px, 1.2vw, 16px)/1.15 var(--font-geist), Geist, Arial, sans-serif;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.wl-tier-copy .wl-tier-fdv b {
+  color: var(--tier-hot);
+  font-size: 1.08em;
+  font-weight: 950;
+}
+.wl-tier-copy .wl-tier-detail {
+  color: #c0c7c0;
+  font-size: 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.wl-tier-arrow {
+  grid-row: 2;
+  grid-column: 3;
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border: 2px solid var(--tier-hot);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 42%);
+  color: #fff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tier-edge) 58%, transparent), inset 0 0 8px color-mix(in srgb, var(--tier-edge) 18%, transparent);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.wl-tier-option:hover .wl-tier-arrow,
+.wl-tier-option.is-selected .wl-tier-arrow {
+  transform: translateX(2px);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tier-edge) 78%, transparent), inset 0 0 10px color-mix(in srgb, var(--tier-edge) 28%, transparent);
+}
+.wl-tier-option.is-selected {
+  border-color: var(--tier-hot);
+  background:
+    radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--tier-glow) 155%, transparent), transparent 54%),
+    linear-gradient(120deg, #21140b 0%, #090b09 53%, #020504 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tier-edge) 82%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--tier-edge) 42%, transparent),
+    0 0 23px color-mix(in srgb, var(--tier-edge) 54%, transparent),
+    0 10px 24px rgb(0 0 0 / 24%);
+}
+.wl-tier-option--titan.is-selected {
+  background:
+    radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--tier-glow) 155%, transparent), transparent 54%),
+    linear-gradient(120deg, #092011 0%, #090b09 53%, #020504 100%);
+}
+.wl-tier-option.is-selected .wl-tier-config { color: var(--tier-hot); }
+.wl-tier-option:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--tier-edge) 48%, transparent), 0 0 24px color-mix(in srgb, var(--tier-edge) 55%, transparent);
+}
+@media (max-width: 560px) {
+  .wl-tier-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wl-tier-option {
+    grid-template-columns: 42px minmax(0, 1fr) 30px;
+    gap: 9px 7px;
+    min-height: 130px;
+    padding: 11px 9px;
+    border-radius: 19px;
+  }
+  .wl-tier-option::before { inset: 4px; border-radius: 14px; }
+  .wl-tier-option::after { right: 45px; width: 44px; height: 11px; }
+  .wl-tier-config { font-size: 6.5px; letter-spacing: .09em; }
+  .wl-tier-avatar { width: 40px; font-size: 26px; border-width: 1.5px; }
+  .wl-tier-copy { gap: 4px; }
+  .wl-tier-copy strong { font-size: clamp(17px, 4.5vw, 23px); }
+  .wl-tier-copy .wl-tier-fdv { font-size: clamp(9px, 2.6vw, 12px); }
+  .wl-tier-copy .wl-tier-detail { font-size: 8px; }
+  .wl-tier-arrow { width: 29px; height: 29px; border-width: 1.5px; }
+  .wl-tier-arrow svg { width: 18px; height: 18px; }
+}
+@media (max-width: 380px) {
+  .wl-tier-option { grid-template-columns: 34px minmax(0, 1fr) 25px; min-height: 122px; padding: 9px 7px; gap: 8px 5px; }
+  .wl-tier-avatar { width: 33px; font-size: 22px; }
+  .wl-tier-copy strong { font-size: 17px; }
+  .wl-tier-copy .wl-tier-fdv { font-size: 9px; }
+  .wl-tier-copy .wl-tier-detail { font-size: 7.25px; }
+  .wl-tier-arrow { width: 25px; height: 25px; }
+  .wl-tier-arrow svg { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-tier-option, .wl-tier-arrow { transition: none; }
+  .wl-tier-option:hover { transform: none; }
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
@@ -358,11 +358,35 @@ export function LaunchpadCreateCoin() {
             <div className="wl-studio-panel-head"><div><span>01 / LAUNCH CONFIGURATION</span><h2>Choose your launch config</h2></div><LockKeyhole size={18} /></div>
             <div className="wl-studio-fields">
               <div className="wl-tier-picker" role="group" aria-label="Choose immutable launch configuration">
-                <button type="button" className={'wl-tier-option' + (tier === 'blitz' ? ' is-selected' : '')} aria-pressed={tier === 'blitz'} onClick={() => { if (tier !== 'blitz') { setTier('blitz'); clearLaunchState(); } }}>
-                  <span>CONFIG 1 · FAST GRADUATION</span><strong>BLITZ</strong><small>18 → 35 SOL FDV</small><small className="wl-tier-detail">Creator-selected supply · 6–9 decimals · 1–5 min anti-sniper</small><span className="wl-tier-action">Selected launch profile <ArrowUpRight size={13} /></span>
+                <button
+                  type="button"
+                  className={'wl-tier-option wl-tier-option--blitz' + (tier === 'blitz' ? ' is-selected' : '')}
+                  aria-pressed={tier === 'blitz'}
+                  onClick={() => { if (tier !== 'blitz') { setTier('blitz'); clearLaunchState(); } }}
+                >
+                  <span className="wl-tier-config">CONFIG 1 · FAST GRADUATION</span>
+                  <span className="wl-tier-avatar" aria-hidden="true">😎</span>
+                  <span className="wl-tier-copy">
+                    <strong>BLITZ</strong>
+                    <small className="wl-tier-fdv">18 → 35 <b>SOL</b> FDV</small>
+                    <small className="wl-tier-detail">Creator-selected supply · 6–9 decimals · 1–5 min anti-sniper</small>
+                  </span>
+                  <span className="wl-tier-arrow" aria-hidden="true"><ArrowRight size={25} strokeWidth={3} /></span>
                 </button>
-                <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
-                  <span>CONFIG 2 · HIGHER TARGET</span><strong>TITAN</strong><small>28 → 85 SOL FDV</small><small className="wl-tier-detail">Fixed 1,000,000,000 supply · 6–9 decimals</small><span className="wl-tier-action">Select Titan <ArrowUpRight size={13} /></span>
+                <button
+                  type="button"
+                  className={'wl-tier-option wl-tier-option--titan' + (tier === 'titan' ? ' is-selected' : '')}
+                  aria-pressed={tier === 'titan'}
+                  onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}
+                >
+                  <span className="wl-tier-config">CONFIG 2 · HIGHER TARGET</span>
+                  <span className="wl-tier-avatar" aria-hidden="true">😎</span>
+                  <span className="wl-tier-copy">
+                    <strong>TITAN</strong>
+                    <small className="wl-tier-fdv">28 → 85 <b>SOL</b> FDV</small>
+                    <small className="wl-tier-detail">Fixed 1,000,000,000 supply · 6–9 decimals</small>
+                  </span>
+                  <span className="wl-tier-arrow" aria-hidden="true"><ArrowRight size={25} strokeWidth={3} /></span>
                 </button>
               </div>
               <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
