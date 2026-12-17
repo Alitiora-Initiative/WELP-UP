@@ -394,7 +394,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     return [...candidates].sort((a, b) => b.progressBps - a.progressBps)[0] ?? null;
   }, [allPools]);
 
-  const configured = Boolean(feed?.configAddress || feed?.launchpadConfig?.address || feed?.tiers?.length);
+  const verifiedPartnerTierCount = (['blitz', 'titan'] as const).filter((tier) =>
+    feed?.tiers?.some((item) => item.tier === tier && Boolean(item.configAddress)),
+  ).length;
+  const partnerConfigStatusAvailable = Boolean(feed && (Array.isArray(feed.launchpadConfigs) || Array.isArray(feed.tiers)));
+  const partnerConfigsVerified = verifiedPartnerTierCount === 2;
   const activeLiquidityPools = [...(feed?.new ?? []), ...(feed?.graduating ?? [])];
   const migratedPools = (feed?.graduated ?? []).filter((pool) => pool.migrated);
 
@@ -555,7 +559,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
 
       {!directory && !stages ? (
       <section className="wl-king-card">
-        <div className="wl-king-label"><Activity size={14} /> LEADING ACTIVE CURVE <span>LIVE POOL DATA</span></div>
+        <div className="wl-king-label">
+          <Activity size={14} />
+          {leader ? 'LEADING ACTIVE CURVE' : 'SHARED PARTNER CONFIG STATUS'}
+          <span>{partnerConfigsVerified ? '2 OF 2 VERIFIED' : partnerConfigStatusAvailable ? verifiedPartnerTierCount + ' OF 2 VERIFIED' : 'LIVE CHECK'}</span>
+        </div>
         {leader ? (
           <>
             <div className="wl-king-main">
@@ -578,10 +586,28 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           <div className="wl-king-empty">
             <Activity size={18} />
             <div>
-              <strong>{configured ? 'No active curve with an observed swap yet' : 'Partner PoolConfig not initialized'}</strong>
-              <span>{configured
-                ? 'The leader card will appear once RPC shows a real DBC swap and usable pool price.'
-                : 'Set the verified PoolConfig and fee-claimer public keys in src/config/launchpad.ts after initialization. No sample pools are shown.'}</span>
+              <strong>
+                {loading && !feed
+                  ? 'Verifying shared partner PoolConfigs'
+                  : partnerConfigsVerified
+                    ? 'Blitz and Titan partner configs verified'
+                    : partnerConfigStatusAvailable
+                      ? 'Partner config verification incomplete'
+                      : 'Partner config status unavailable'}
+              </strong>
+              <span>
+                {loading && !feed
+                  ? 'Checking the two recorded Mainnet PoolConfig accounts against live Solana state. This is not an initialization action.'
+                  : partnerConfigsVerified
+                    ? feed?.state === 'partial'
+                      ? 'Both shared Mainnet PoolConfigs are live-verified and permanently closed to repeat setup. Pool discovery is temporarily incomplete; the active-curve card will appear when a pool with an observed swap is returned.'
+                      : 'Both shared Mainnet PoolConfigs are live-verified and permanently closed to repeat setup. No active curve with an observed swap is available yet.'
+                    : partnerConfigStatusAvailable
+                      ? verifiedPartnerTierCount + ' of 2 shared partner PoolConfigs are currently verified. Review live status before taking any action; never reinitialize an existing config.'
+                      : error
+                        ? 'Live status could not be checked. WELP will not label a partner config uninitialized when RPC status is unavailable.'
+                        : 'Waiting for live Solana status. No partner setup transaction is prepared from this homepage.'}
+              </span>
             </div>
           </div>
         )}
