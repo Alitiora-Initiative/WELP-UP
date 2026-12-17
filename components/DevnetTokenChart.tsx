@@ -128,7 +128,7 @@ export function DevnetTokenChart({ mint }: { mint: string }) {
           </section>
 
           <section className="wl-devnet-detail-stats">
-            <div><small>DBC SPOT PRICE</small><strong>{num(coin.spotPriceSol, ' SOL')}</strong></div>
+            <div><small>{coin.migrated ? 'LAST DBC PRICE' : 'DBC SPOT PRICE'}</small><strong>{num(coin.spotPriceSol, ' SOL')}</strong></div>
             <div><small>DBC QUOTE RESERVE</small><strong>{num(coin.quoteReserveSol, ' SOL')}</strong></div>
             <div><small>CURVE PROGRESS</small><strong>{coin.migrated ? 'Graduated' : coin.progressPercent + '%'}</strong></div>
             <div><small>ONE-MINUTE CANDLES</small><strong>{candles.length}</strong></div>
