@@ -501,7 +501,7 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !isReadonlySigner(swapKeys[9])
     || !isReadonlyNonSigner(swapKeys[10])
     || !isReadonlyNonSigner(swapKeys[11])
-    || !isReadonlyNonSigner(swapKeys[12])
+    || swapKeys[12].isSigner
     || !isReadonlyNonSigner(swapKeys[13])
     || !isReadonlyNonSigner(swapKeys[14])
     || !isReadonlyNonSigner(swapKeys[15])
