@@ -257,7 +257,9 @@ export async function GET() {
               commitment: 'confirmed',
               encoding: 'base64',
               limit: 1000,
-              paginationKey,
+              // The first Helius V2 page must omit the cursor. Only include
+              // paginationKey after the server returns a non-null cursor.
+              ...(paginationKey === null ? {} : { paginationKey }),
               filters: [
                 { dataSize: METEORA_DBC_VIRTUAL_POOL_DATA_SIZE },
                 { memcmp: { offset: METEORA_DBC_VIRTUAL_POOL_CONFIG_OFFSET, bytes: snapshot.address } },
