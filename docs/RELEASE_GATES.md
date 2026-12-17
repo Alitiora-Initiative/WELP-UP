@@ -21,7 +21,8 @@
 ## RPC and configuration
 
 - Server RPC uses HTTPS and targets Mainnet. Helius credentials remain server-only; never expose them through `NEXT_PUBLIC_` variables or browser bundles.
-- The browser uses the same-origin `/api/mainnet-config/rpc` route for the partner admin flow, not the public browser RPC endpoint.
+- The browser uses the same-origin `/api/mainnet-config/rpc` route for the partner Admin flow, not the public browser RPC endpoint.
+- Creator launch preparation, simulation, confirmation and read-back use the separate same-origin `/api/creator-launch/rpc` route, backed by the existing server-only Helius credential. This route is read/simulation-only: it must reject `sendTransaction`, `sendRawTransaction`, `requestAirdrop` and any unrecognized method. It must never forward the Helius key to the browser.
 - The proxy must require a valid same-origin `Origin`, bounded JSON bodies, an explicit JSON-RPC method allowlist and a request rate limit.
 - The partner Admin RPC relay remains limited to its exact partner wallet and Meteora DBC read/transaction allowlist. The public read model verifies the two immutable receipt addresses and discovers creator-owned configs/pools through Helius `getProgramAccountsV2` with a 1,000-account page size, carrying `paginationKey` until the RPC returns null. It rejects invalid page payloads and repeated cursors; the ordinary Solana public RPC is not a fallback for this Helius-only pagination method.
 - Transaction simulation and broadcast must accept only the exact SDK-built transaction shape: fixed compute-unit limit followed by exactly one Meteora DBC `create_config2` instruction; exact partner payer/fee-claimer/leftover receiver; WSOL quote mint; expected System Program, event-authority PDA and DBC program accounts; only partner and ephemeral config signers; valid signatures before broadcast; preflight enabled; no priority-fee or extra instructions.
