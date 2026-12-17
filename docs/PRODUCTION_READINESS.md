@@ -15,17 +15,17 @@ The protected Production workflow synced the existing Helius RPC and Pinata Prod
 
 ### Production API verification
 
-- `GET /api/status` at 17 December 2026 09:11 UTC: HTTP 200; `releaseSha` exactly matches `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
-- `GET /api/pools` at 09:11 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools discovered; `truncated: false`. The directory must show a genuine empty state, not sample coins.
-- Helius integration: direct server-side RPC only. No webhook endpoint, token or Dashboard registration is required.
+- `GET /api/status` at 17 December 2026 09:47 UTC: HTTP 200; `releaseSha` exactly matches `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
+- `GET /api/pools` at 09:51 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools discovered; `truncated: false`. The directory must show a genuine empty state, not sample coins.
+- Helius integration: server-side Helius RPC powers pool discovery and the partner Admin relay. Creator-owned browser launch transactions currently use the official public Solana Mainnet RPC; the Helius capacity check does not guarantee browser-RPC throughput. No Helius webhook endpoint, token or Dashboard registration is required.
 - Runtime logs for deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` contained no error or fatal entries in the checked 30-minute window.
 - The served main stylesheet contains the final high-specificity navigation override: the label alone receives lime text glow while the row and icon remain neutral.
 
-### Rendered-route audit
+### Rendered-route and accessibility audit
 
-The Production route crawl covered `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All returned HTTP 200 and exactly one H1 in the server-rendered HTML. The launch and trade pages expose route-specific titles, descriptions and canonical URLs; the Trade search field has the accessible name added in PR #133. The route and HTML checks do not constitute a browser screenshot, mobile-device, keyboard-only or wallet-browser certification.
+At 17 December 2026, 12:51 EAT / 09:51 UTC, the Production HTML audit covered `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All 15 returned HTTP 200 and exactly one H1. The check found no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links. Route-specific titles, descriptions and canonical URLs are present on the audited public routes; the Trade search field exposes its accessible name.
 
-This was a server-rendered HTML audit, not a visual screenshot or real-device usability certification. Mobile device, keyboard-only and wallet browser tests remain separate checks.
+These are server-rendered HTML, API and served-CSS checks. They are not a browser screenshot, computed-style audit across viewport widths, mobile-device, keyboard-only or wallet-browser certification. Those interaction and device checks remain open.
 
 ### Partner PoolConfig receipts
 
