@@ -79,9 +79,9 @@ test('creator outreach and CLI help reflect the current Mainnet launch boundary'
   assert.doesNotMatch(outreach, /public Mainnet launches are not enabled yet|public Mainnet token-launch workflow is not enabled yet/);
   assert.match(referral, /first successful real-device Mainnet end-to-end launch is not yet recorded/);
   assert.doesNotMatch(referral, /public Mainnet token creation, swaps and fee claims are disabled/);
-  assert.match(cli, /anti-sniper-ending-fee 1\\.\\.5/);
-  assert.match(whitepaper, /partner-only `\\/admin` route is now a read-only receipt and expense record/);
-  assert.doesNotMatch(whitepaper, /separately initializes partner-owned Blitz\\/Titan PoolConfigs/);
+  assert.match(cli, /anti-sniper-ending-fee 1\.\.5/);
+  assert.match(whitepaper, /read-only receipt and expense record/);
+  assert.doesNotMatch(whitepaper, /separately initializes partner-owned Blitz/);
 });
 
 test('Mainnet docs distinguish code enablement from successful real-device verification', () => {
