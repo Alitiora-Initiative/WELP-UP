@@ -44,6 +44,9 @@ test('creator config discovery only exposes independently verified configs owned
   assert.match(route, /Cache-Control.*no-store/);
   assert.match(discovery, /METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET/);
   assert.match(discovery, /METEORA_DBC_CONFIG_QUOTE_MINT_OFFSET/);
+  const poolRoute = read('app/api/pools/route.ts');
+  assert.match(poolRoute, /paginationKey === null \\? \\{\\} : \\{ paginationKey \\}/,
+    'the first Helius VirtualPool page must omit a null cursor as well as PoolConfig discovery');
   assert.match(discovery, /paginationKey === null \? \{\} : \{ paginationKey \}/,
     'the initial Helius V2 page must omit a null cursor and subsequent pages must send only a real cursor');
   assert.match(discovery, /getSdkConfigMismatches\(decoded, 'blitz', entry\.pubkey\)/);
