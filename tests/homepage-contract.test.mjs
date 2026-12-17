@@ -15,6 +15,8 @@ test('the homepage renders the Meteora DBC discovery terminal', () => {
   assert.match(discovery, /Blitz and Titan partner configs verified/);
   assert.match(discovery, /Verifying shared partner PoolConfigs/);
   assert.doesNotMatch(discovery, /Partner PoolConfig not initialized/);
+  assert.match(discovery, /isPartnerOwned === true/);
+  assert.match(discovery, /Both shared Mainnet PoolConfigs are live-verified/);
   assert.doesNotMatch(discovery, /QUICK_BUY_PRESETS|wl-quickbuy|buySize|MarketAnalyst|AutonomousPage|Webacy/);
   assert.match(readme, /Solana Meteora DBC Launchpad/);
   assert.doesNotMatch(readme, /Jupiter Swap API|AI analyst|market screener|vault custody/i);
