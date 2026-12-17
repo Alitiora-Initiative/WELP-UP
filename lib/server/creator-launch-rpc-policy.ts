@@ -34,7 +34,6 @@ const EVENT_AUTHORITY = PublicKey.findProgramAddressSync(
 const CREATE_CONFIG2 = Buffer.from([9, 202, 24, 203, 143, 212, 252, 81]);
 const INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN = Buffer.from([140, 85, 215, 176, 102, 54, 104, 79]);
 const SWAP = Buffer.from([248, 198, 158, 145, 225, 117, 135, 200]);
-const ZERO_PUBLIC_KEY = new PublicKey(new Uint8Array(32));
 
 type JsonObject = Record<string, unknown>;
 
@@ -214,7 +213,9 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     initKeys.length !== 16
     || init.data.length < 9
     || init.data.length > 1_100
-    || !initKeys[0].pubkey.equals(initKeys[0].pubkey)
+    || initKeys[0].pubkey.equals(PublicKey.default)
+    || initKeys[0].isSigner
+    || initKeys[0].isWritable
     || !initKeys[1].pubkey.equals(POOL_AUTHORITY)
     || !initKeys[2].pubkey.equals(creator)
     || !initKeys[2].isSigner
@@ -224,6 +225,10 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !initKeys[5].pubkey.equals(deriveDbcPoolAddress(NATIVE_MINT, initKeys[3].pubkey, initKeys[0].pubkey))
     || !initKeys[6].pubkey.equals(deriveDbcTokenVaultAddress(initKeys[5].pubkey, initKeys[3].pubkey))
     || !initKeys[7].pubkey.equals(deriveDbcTokenVaultAddress(initKeys[5].pubkey, NATIVE_MINT))
+    || !initKeys[8].pubkey.equals(PublicKey.findProgramAddressSync(
+      [Buffer.from('metadata'), METAPLEX_PROGRAM.toBuffer(), initKeys[3].pubkey.toBuffer()],
+      METAPLEX_PROGRAM,
+    )[0])
     || !initKeys[8].isWritable
     || !initKeys[9].pubkey.equals(METAPLEX_PROGRAM)
     || !initKeys[10].pubkey.equals(creator)
@@ -248,12 +253,11 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
 
   const swap = swapEntry.instruction;
   const swapKeys = swap.keys;
-  const hasOptionalReferral = swapKeys.length === 16;
-  const eventAuthorityIndex = hasOptionalReferral ? 13 : 12;
-  const programIndex = hasOptionalReferral ? 14 : 13;
-  const instructionSysvarIndex = hasOptionalReferral ? 15 : 14;
+  const eventAuthorityIndex = 13;
+  const programIndex = 14;
+  const instructionSysvarIndex = 15;
   if (
-    (swapKeys.length !== 15 && swapKeys.length !== 16)
+    swapKeys.length !== 16
     || swap.data.length !== 24
     || !swapKeys[0].pubkey.equals(POOL_AUTHORITY)
     || !swapKeys[1].pubkey.equals(config)
@@ -268,7 +272,7 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !swapKeys[9].isSigner
     || !swapKeys[10].pubkey.equals(TOKEN_PROGRAM_ID)
     || !swapKeys[11].pubkey.equals(TOKEN_PROGRAM_ID)
-    || (hasOptionalReferral && !swapKeys[12].pubkey.equals(ZERO_PUBLIC_KEY))
+    || !swapKeys[12].pubkey.equals(DBC_PROGRAM)
     || !swapKeys[eventAuthorityIndex].pubkey.equals(EVENT_AUTHORITY)
     || !swapKeys[programIndex].pubkey.equals(DBC_PROGRAM)
     || !swapKeys[instructionSysvarIndex].pubkey.equals(SYSVAR_INSTRUCTIONS_PUBKEY)
@@ -306,12 +310,14 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     return 'Creator pool simulation must contain only the SDK wrapped-SOL transfer.';
   }
   const amountIn = swap.data.readBigUInt64LE(8);
+  const minimumAmountOut = swap.data.readBigUInt64LE(16);
   if (
     !transfer.fromPubkey.equals(creator)
     || !transfer.toPubkey.equals(wrappedSolAta)
     || !Number.isSafeInteger(transfer.lamports)
     || transfer.lamports <= 0
     || BigInt(transfer.lamports) !== amountIn
+    || minimumAmountOut <= 0n
   ) {
     return 'Creator pool simulation wrapped-SOL funding must match the DBC first-buy input amount.';
   }
@@ -332,18 +338,12 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     return 'Creator pool simulation must wrap and close only the creator temporary WSOL account.';
   }
 
-  if (systemInstructions[0] !== instructions[swapEntry.index - 2]
-    && systemInstructions[0] !== instructions[swapEntry.index - 3]) {
-    // The exact index depends on whether one or two associated-token
-    // accounts had to be created. The ordered position is checked below.
-    return 'Creator pool simulation has an unexpected wrapped-SOL transfer position.';
-  }
   const transferIndex = instructions.indexOf(systemInstructions[0]);
   const syncIndex = instructions.indexOf(sync);
   const closeIndex = instructions.indexOf(close);
   if (
-    transferIndex >= syncIndex
-    || syncIndex >= swapEntry.index
+    transferIndex !== swapEntry.index - 2
+    || syncIndex !== swapEntry.index - 1
     || closeIndex <= swapEntry.index
     || closeIndex !== instructions.length - 1
   ) {
@@ -353,6 +353,17 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
 }
 
 function validateSimulation(params: unknown[], partnerFeeClaimer: string, dbcProgramId: string): string | null {
+  if (params.length > 2) return 'Creator-launch simulation accepts only a transaction and bounded options.';
+  if (params[1] !== undefined) {
+    if (!isObject(params[1])
+      || (params[1].encoding !== undefined && params[1].encoding !== 'base64')
+      || !validCommitment(params[1].commitment)
+      || (params[1].sigVerify !== undefined && params[1].sigVerify !== false)
+      || (params[1].replaceRecentBlockhash !== undefined && params[1].replaceRecentBlockhash !== false)
+      || (params[1].minContextSlot !== undefined && (!Number.isSafeInteger(params[1].minContextSlot) || Number(params[1].minContextSlot) < 0))) {
+      return 'Creator-launch simulation options must preserve the reviewed blockhash, skip signature verification for the unsigned wallet portion and use bounded base64 options.';
+    }
+  }
   const transaction = decodeBoundedTransaction(params[0]);
   if (!transaction?.feePayer || !validPublicKey(transaction.feePayer.toBase58())) {
     return 'Only a bounded serialized legacy Solana launch transaction can be simulated.';
