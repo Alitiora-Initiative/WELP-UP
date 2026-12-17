@@ -239,6 +239,12 @@ test('creator-launch RPC refuses any transaction broadcast method', () => {
 
 test('creator-launch RPC allows bounded same-origin preparation and read methods only', () => {
   assert.equal(validate('getGenesisHash', []), null);
+  assert.equal(validate('getMinimumBalanceForRentExemption', [165, {
+    commitment: 'confirmed',
+  }]), null);
+  assert.match(validate('getMinimumBalanceForRentExemption', [165, {
+    commitment: 'unsafe',
+  }]), /Rent-exemption commitment/);
   assert.equal(validate('getAccountInfo', [CREATOR.publicKey.toBase58(), {
     encoding: 'base64',
     commitment: 'confirmed',
