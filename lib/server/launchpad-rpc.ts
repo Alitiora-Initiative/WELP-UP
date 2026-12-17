@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { ACTIVE_CLUSTER, getRpcUrl } from '@/src/config/launchpad';
-import { defaultRpcRetryDelayMs, parseRetryAfterMs } from '@/lib/server/rpc-retry';
+import { defaultRpcRetryDelayMs, isRetryableRpcErrorCode, parseRetryAfterMs } from '@/lib/server/rpc-retry';
 
 export class LaunchpadRpcError extends Error {
   readonly status: number;
@@ -145,6 +145,14 @@ export async function launchpadRpc<T>(
     }
 
     if (payload.error) {
+      // Helius can briefly lack the block data for a recent slot while its
+      // Mainnet RPC backends converge. Retry this read-only response a small,
+      // bounded number of times. Transaction submission methods are excluded
+      // by retryableMethod above and are never automatically replayed.
+      if (retryableMethod && isRetryableRpcErrorCode(payload.error.code) && attempt < MAX_RPC_ATTEMPTS - 1) {
+        await sleep(defaultRpcRetryDelayMs(attempt));
+        continue;
+      }
       throw new LaunchpadRpcError(
         payload.error.message
           ? ('Solana RPC error ' + (payload.error.code ?? '') + ': ' + payload.error.message).trim()

@@ -10,3 +10,13 @@ export function parseRetryAfterMs(value: string | null, now = Date.now()): numbe
 export function defaultRpcRetryDelayMs(attempt: number): number {
   return Math.min(2_000, 400 * (2 ** Math.max(0, attempt)));
 }
+
+
+/**
+ * Helius may temporarily return -32004 when the block for a recent read slot
+ * is not yet available on the serving backend. This is safe to retry only for
+ * read-only RPC methods; callers enforce that transaction methods are excluded.
+ */
+export function isRetryableRpcErrorCode(code: number | undefined): boolean {
+  return code === -32004;
+}

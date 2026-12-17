@@ -43,3 +43,13 @@ test('legacy Solana web3.js RPC calls work with the patched Jayson browser clien
     await closed;
   }
 });
+
+
+import { isRetryableRpcErrorCode } from '../lib/server/rpc-retry.ts';
+
+test('only transient block-unavailable JSON-RPC errors are marked retryable', () => {
+  assert.equal(isRetryableRpcErrorCode(-32004), true);
+  assert.equal(isRetryableRpcErrorCode(-32602), false);
+  assert.equal(isRetryableRpcErrorCode(-32000), false);
+  assert.equal(isRetryableRpcErrorCode(undefined), false);
+});
