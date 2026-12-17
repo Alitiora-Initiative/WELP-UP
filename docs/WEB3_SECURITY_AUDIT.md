@@ -3,8 +3,8 @@
 **Review date:** 17 December 2026 (Mainnet discovery and creator-studio follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Last observed Production deployment:** `dpl_3Jb3r6nUN4CNSTwUuvrg17kB5fKc` (READY, alias `welpup.fun`), source SHA `c9041d3194d1248c1c36639794cc2c86d4569938`; protected workflow #26 passed its smoke check and verified both partner configs. A separate `/api/pools` probe still reports `state: partial` because the VirtualPool scan's first Helius V2 page sends `paginationKey: null`.  
-**Current `main`:** includes PR #114's features, PR #115's release-SHA/cache correction, PR #116's PoolConfig discovery cursor fix, PR #117's audit/README update and PR #118's VirtualPool cursor + homepage state fix (merge commit `f022e4ab44c71cd66f944e8e0be81ef1a56b75e4`). PR #118 and main CI run `49988302121` passed. The current Production alias does not yet include PR #118; another protected Production deployment is required.
+**Last observed Production deployment:** `dpl_3Jb3r6nUN4CNSTwUuvrg17kB5fKc` (READY, alias `welpup.fun`), source SHA `c9041d3194d1248c1c36639794cc2c86d4569938`; workflow #26 passed its status smoke check and verified both shared partner configs. A separate `/api/pools` probe showed a VirtualPool pagination cursor failure, corrected in merged PR #118.  
+**Current `main`:** includes PR #118's VirtualPool cursor and homepage state fix and PR #120's authenticated Raw Helius webhook receiver (merge commit `23f2e19b0d2e5875db9193871a54427a47d115a6`). Main CI run `49992950483` passed. Production still needs the protected deploy; that workflow now requires the new GitHub organization secret `HELIUS_WEBHOOK_AUTH_TOKEN`.
 
 ## Current follow-up status — 17 December 2026
 
@@ -31,7 +31,7 @@ No additional partner setup, wallet signing, SOL payment, swap, fee claim or DAM
 
 ## Helius webhook state
 
-WELP-UP has an authenticated Raw Helius webhook receiver in review branch feat/helius-raw-webhook-receiver-20261217 at POST /api/helius/webhook. It requires a separate HELIUS_WEBHOOK_AUTH_TOKEN GitHub organization secret, which the protected Production workflow syncs to Vercel. The route only invalidates the /api/pools response; Solana RPC remains authoritative. The receiver is not live until its PR is merged and deployed, and no Helius Dashboard webhook has been registered yet. The Helius account dashboard itself was not inspected, so this audit does not claim that the account has no independently created webhook.
+WELP-UP has an authenticated Raw Helius webhook receiver merged on main at POST /api/helius/webhook (PR #120). It requires the separate HELIUS_WEBHOOK_AUTH_TOKEN GitHub organization secret, which the updated protected Production workflow syncs to Vercel. The route only invalidates the /api/pools response; Solana RPC remains authoritative. The receiver is not live until the next protected deployment, and no Helius Dashboard webhook has been registered yet. The Helius account dashboard itself was not inspected, so this audit does not claim that the account has no independently created webhook.
 
 Do not create a Helius webhook pointing at an arbitrary or not-yet-deployed path. Helius requires a publicly reachable HTTPS receiver; an Authorization header should be set for delivery verification; the endpoint should acknowledge with HTTP 200 in under one second; and duplicate transaction deliveries must be handled safely. Helius bills 1 credit per event and 100 credits per webhook management request; repeatedly failing endpoints may be automatically disabled. The live application currently works by polling the on-chain feed, so a webhook is an optional event-driven improvement, not a prerequisite for partner PoolConfig verification or token launch.
 
