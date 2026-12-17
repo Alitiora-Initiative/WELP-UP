@@ -191,7 +191,7 @@ function isAssociatedTokenCreate(instruction: Transaction['instructions'][number
 
 function validateCreatorPoolSimulation(transaction: Transaction, creator: PublicKey): string | null {
   const instructions = transaction.instructions;
-  if (instructions.length < 7 || instructions.length > 9 || !isFixedComputeLimit(instructions[0])) {
+  if (instructions.length < 7 || instructions.length > 8 || !isFixedComputeLimit(instructions[0])) {
     return 'Creator pool simulation accepts only the fixed compute limit and the SDK pool-plus-first-buy instruction sequence.';
   }
 
@@ -361,7 +361,7 @@ function validateSimulation(params: unknown[], partnerFeeClaimer: string, dbcPro
       || (params[1].sigVerify !== undefined && params[1].sigVerify !== false)
       || (params[1].replaceRecentBlockhash !== undefined && typeof params[1].replaceRecentBlockhash !== 'boolean')
       || (params[1].minContextSlot !== undefined && (!Number.isSafeInteger(params[1].minContextSlot) || Number(params[1].minContextSlot) < 0))) {
-      return 'Creator-launch simulation options must preserve the reviewed blockhash, skip signature verification for the unsigned wallet portion and use bounded base64 options.';
+      return 'Creator-launch simulation options must use bounded base64 settings and leave signature verification disabled for the unsigned wallet portion.';
     }
   }
   const transaction = decodeBoundedTransaction(params[0]);
