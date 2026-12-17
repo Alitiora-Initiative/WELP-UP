@@ -188,7 +188,14 @@ function activeChain(): string {
 }
 
 function connectionForActiveCluster(): Connection {
-  return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
+  }
+  if (typeof window === 'undefined') {
+    throw new Error('Creator Mainnet RPC access requires the same-origin WELP launch service.');
+  }
+  const endpoint = new URL('/api/creator-launch/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
 }
 
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
@@ -291,7 +298,11 @@ async function submitPreparedTransaction(
     if (!signedTransaction.verifySignatures(true)) {
       throw new Error('The wallet returned a transaction with a missing or invalid signature. Nothing was broadcast.');
     }
-    signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
+    // Keep broadcasting on the public RPC after the wallet's exact message
+    // and all required signatures have been verified. The same-origin creator
+    // proxy is deliberately read/simulation-only and never relays transactions.
+    const broadcastConnection = new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
+    signature = await broadcastConnection.sendRawTransaction(signedTransaction.serialize(), {
       preflightCommitment: 'confirmed',
       skipPreflight: false,
       maxRetries: 3,
