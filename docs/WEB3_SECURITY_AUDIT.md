@@ -18,7 +18,7 @@ The deployed release is the exact `main` SHA recorded above. The protected workf
 - Helius integration: direct server-side RPC only. No webhook endpoint, authentication token or Dashboard webhook registration is required.
 - Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts. Transaction submission methods are not replayed.
 - Creator Studio: production includes the revised Blitz/Titan profile cards, improved choice contrast and live draft coin preview.
-- The 15 major public HTML routes tested all returned HTTP 200 and exactly one H1. The Trade search field lacked an accessible name in this deployed snapshot; PR #133 corrects that issue. This was not a browser-rendered screenshot or a real-device test.
+- The 15 major public HTML routes tested all returned HTTP 200 and exactly one H1. The Trade search field lacked an accessible name in this deployed snapshot; merged PR #133 corrects that issue in `main`, pending protected Production release. This was not a browser-rendered screenshot or a real-device test.
 
 **Blitz is initialized and finalized.** PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT).
 
@@ -30,7 +30,7 @@ Both partner receipts remain finalized and closed to repeat initialization. Blit
 
 ## Current UI audit follow-up — PR #133
 
-PR #131's 980px drawer, inert closed navigation, focus containment, Escape behavior and scroll locking are deployed in workflow #29. The first text-only hover override was not strong enough to win against legacy `!important` declarations later in the stylesheet. PR #133 corrects the final cascade: the nav row stays transparent, the SVG icon stays neutral and the label alone receives the lime text glow; the active icon also loses its green background. The PR adds route-specific titles/descriptions/canonicals, an accessible name for Trade search and regression tests that inspect the final effective CSS override. CI passed on the current PR head; these fixes are not included in the Production deployment above until merged and protected release smoke checks pass.
+PR #131's 980px drawer, inert closed navigation, focus containment, Escape behavior and scroll locking are deployed in workflow #29. The first text-only hover override was not strong enough to win against legacy `!important` declarations later in the stylesheet. PR #133 corrects the final cascade: the nav row stays transparent, the SVG icon stays neutral and the label alone receives the lime text glow; the active icon also loses its green background. The PR adds route-specific titles/descriptions/canonicals, an accessible name for Trade search and regression tests that inspect the final effective CSS override. PR #133 merged into `main` as `b61673d979255d5e2179344be0b247e1ee4f9bda` after CI run `50006654807` passed. These source fixes are not included in the Production deployment above until the next protected release and its smoke checks pass.
 
 ## Historical audit snapshots
 
