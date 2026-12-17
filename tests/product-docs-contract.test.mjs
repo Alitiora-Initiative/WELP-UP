@@ -209,7 +209,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /PR #138 adds a same-origin creator-launch read\/simulation\/confirmation\/read-back proxy in source/i);
   assert.match(readiness, /that code is not present in the verified Production deployment/i);
   assert.match(readiness, /Creator-launch RPC boundary \(PR #138 source; not yet in Production\)/);
-  assert.match(readiness, /No server-side creator broadcast relay/i);
+  assert.match(readiness, /does not introduce a server-side creator broadcast relay/i);
   assert.match(readiness, /\x60POST \/api\/creator-launch\/rpc\x60 endpoint/i);
   assert.match(readiness, /rejects \x60sendTransaction\x60, \x60sendRawTransaction\x60/i);
   assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
