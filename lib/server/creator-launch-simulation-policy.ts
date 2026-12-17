@@ -97,15 +97,11 @@ function validateCreatorConfigSimulation(transaction: Transaction, creator: Publ
   const keys = instruction.keys;
   if (
     keys.length !== 8
-    || !keys[0].isSigner
-    || !keys[0].isWritable
     || keys[0].pubkey.equals(creator)
     || !keys[1].pubkey.equals(WELP_PARTNER_FEE_CLAIMER)
     || !keys[2].pubkey.equals(creator)
     || !keys[3].pubkey.equals(NATIVE_MINT)
     || !keys[4].pubkey.equals(creator)
-    || !keys[4].isSigner
-    || !keys[4].isWritable
     || !keys[5].pubkey.equals(SystemProgram.programId)
     || !keys[6].pubkey.equals(EVENT_AUTHORITY)
     || !keys[7].pubkey.equals(DBC_PROGRAM)
@@ -138,8 +134,6 @@ function isAssociatedTokenCreate(
   ) return false;
   const [payer, ata, owner, mint, systemProgram, tokenProgram] = instruction.keys;
   return payer.pubkey.equals(creator)
-    && payer.isSigner
-    && payer.isWritable
     && owner.pubkey.equals(creator)
     && systemProgram.pubkey.equals(SystemProgram.programId)
     && tokenProgram.pubkey.equals(TOKEN_PROGRAM_ID)
@@ -174,13 +168,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || init.data.length < 9
     || init.data.length > 1_100
     || initKeys[0].pubkey.equals(PublicKey.default)
-    || initKeys[0].isSigner
-    || initKeys[0].isWritable
     || !initKeys[1].pubkey.equals(POOL_AUTHORITY)
     || !initKeys[2].pubkey.equals(creator)
-    || !initKeys[2].isSigner
-    || !initKeys[3].isSigner
-    || !initKeys[3].isWritable
     || !initKeys[4].pubkey.equals(NATIVE_MINT)
     || !initKeys[5].pubkey.equals(deriveDbcPoolAddress(NATIVE_MINT, initKeys[3].pubkey, initKeys[0].pubkey))
     || !initKeys[6].pubkey.equals(deriveDbcTokenVaultAddress(initKeys[5].pubkey, initKeys[3].pubkey))
@@ -189,11 +178,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
       [Buffer.from('metadata'), METAPLEX_PROGRAM.toBuffer(), initKeys[3].pubkey.toBuffer()],
       METAPLEX_PROGRAM,
     )[0])
-    || !initKeys[8].isWritable
     || !initKeys[9].pubkey.equals(METAPLEX_PROGRAM)
     || !initKeys[10].pubkey.equals(creator)
-    || !initKeys[10].isSigner
-    || !initKeys[10].isWritable
     || !initKeys[11].pubkey.equals(TOKEN_PROGRAM_ID)
     || !initKeys[12].pubkey.equals(TOKEN_PROGRAM_ID)
     || !initKeys[13].pubkey.equals(SystemProgram.programId)
@@ -234,7 +220,6 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !swapKeys[7].pubkey.equals(mint)
     || !swapKeys[8].pubkey.equals(NATIVE_MINT)
     || !swapKeys[9].pubkey.equals(creator)
-    || !swapKeys[9].isSigner
     || !swapKeys[10].pubkey.equals(TOKEN_PROGRAM_ID)
     || !swapKeys[11].pubkey.equals(TOKEN_PROGRAM_ID)
     || !swapKeys[12].pubkey.equals(DBC_PROGRAM)
