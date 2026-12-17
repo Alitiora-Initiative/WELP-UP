@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Mainnet DBC buy signing has a separate default-off release gate', () => {
+  const config = read('src/config/launchpad.ts');
+  const status = read('app/api/status/route.ts');
+  const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
+  const browser = read('lib/launchpad/browser-transactions.ts');
+  assert.match(config, /MAINNET_DBC_BUYS_ENABLED = false/);
+  assert.match(browser, /if \(!MAINNET_DBC_BUYS_ENABLED\)/);
+  assert.match(status, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
+  assert.match(dbcStatus, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
+});
+
+test('Mainnet DBC buy preparation checks pool, config, mint, decimals and graduation state', () => {
+  const browser = read('lib/launchpad/browser-transactions.ts');
+  assert.match(browser, /prepareWelpMainnetBuy/);
+  assert.match(browser, /ACTIVE_CLUSTER !== 'mainnet-beta'/);
+  assert.match(browser, /assertCreatorWallet\(session\)/);
+  assert.match(browser, /pool\.poolState\.config\.equals\(configAddress\)/);
+  assert.match(browser, /pool\.poolState\.baseMint\.equals\(baseMint\)/);
+  assert.match(browser, /pool\.poolState\.isMigrated === 1/);
+  assert.match(browser, /config\.feeClaimer\.equals\(new PublicKey\(PARTNER_FEE_CLAIMER\)\)/);
+  assert.match(browser, /getMint\(connection, baseMint, 'confirmed', TOKEN_PROGRAM_ID\)/);
+  assert.match(browser, /config\.tokenDecimal !== input\.tokenDecimals/);
+});
+
+test('Mainnet DBC buy is ExactIn, 1% slippage, simulated and minimum-output protected', () => {
+  const browser = read('lib/launchpad/browser-transactions.ts');
+  assert.match(browser, /swapQuote2\(\{[\s\S]*?swapMode: SwapMode\.ExactIn,[\s\S]*?slippageBps: 100/);
+  assert.match(browser, /quote\.minimumAmountOut/);
+  assert.match(browser, /minimumAmountOut: quote\.minimumAmountOut/);
+  assert.match(browser, /preparePricedTransaction\(\{[\s\S]*?computeUnits: 800_000/);
+  assert.match(browser, /submitPreparedTransaction\(session, internal\)/);
+  assert.match(browser, /getParsedTransaction\(receipt\.signature/);
+  assert.match(browser, /receivedRaw < BigInt\(internal\.minimumAmountOut\.toString\(\)\)/);
+  assert.match(browser, /Do not retry; inspect signature/);
+});
+
+test('trade UI presents quote and simulated cost before any wallet submission', () => {
+  const trade = read('components/LaunchpadTradeDesk.tsx');
+  const css = read('components/launchpad-trade.css');
+  assert.match(trade, /prepareWelpMainnetBuy/);
+  assert.match(trade, /Minimum tokens received/);
+  assert.match(trade, /Maximum slippage/);
+  assert.match(trade, /Network fee/);
+  assert.match(trade, /Exact transaction simulated at slot/);
+  assert.match(trade, /disabled=\{buyBusy \|\| !MAINNET_DBC_BUYS_ENABLED\}/);
+  assert.match(trade, /Wallet signing locked · real-device test pending/);
+  assert.match(trade, /selected\.migrated/);
+  assert.match(css, /\.wl-trade-buy-quote/);
+});
+
+test('Mainnet automatic discovery includes creator configs and pool accounts through Helius cursor pagination', () => {
+  const configs = read('lib/server/launchpad-config.ts');
+  const pools = read('app/api/pools/route.ts');
+  assert.match(configs, /getProgramAccountsV2/);
+  assert.match(configs, /paginationKey/);
+  assert.match(configs, /PARTNER_FEE_CLAIMER/);
+  assert.match(configs, /getSdkConfigMismatches/);
+  assert.match(pools, /discoverWelpLaunchpadConfigs/);
+  assert.match(pools, /getProgramAccountsV2/);
+  assert.match(pools, /paginationKey/);
+  assert.match(pools, /pagination\.complete/);
+});
