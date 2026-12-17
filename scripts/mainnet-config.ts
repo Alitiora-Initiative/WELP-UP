@@ -275,7 +275,7 @@ async function main(): Promise<void> {
   }
 
   throw new Error(
-    'Supported commands: status | plan --tier blitz [--supply N] [--decimals 6|7|8|9] [--anti-sniper-duration 60|120|180|240|300] [--anti-sniper-decay linear|exponential] [--anti-sniper-ending-fee 1..15] | plan --tier titan (supply fixed at 1B). Mainnet transaction execution is not implemented in this step.',
+    'Supported commands: status | plan --tier blitz [--supply N] [--decimals 6|7|8|9] [--anti-sniper-duration 60|120|180|240|300] [--anti-sniper-decay linear|exponential] [--anti-sniper-ending-fee 1..5] | plan --tier titan (supply fixed at 1B). Mainnet transaction execution is not implemented in this step.',
   );
 }
 
