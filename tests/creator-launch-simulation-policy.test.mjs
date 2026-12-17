@@ -93,7 +93,7 @@ function makePoolSimulation({
   referralSentinel = DBC_PROGRAM,
   wrongMintMetadata = false,
   writableSwapConfig = false,
-  extraReferralSigner = false,
+  extraProgramSigner = false,
 } = {}) {
   const mint = Keypair.generate();
   const config = Keypair.generate().publicKey;
@@ -140,9 +140,9 @@ function makePoolSimulation({
     { pubkey: CREATOR.publicKey, isSigner: true, isWritable: true },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-    { pubkey: extraReferralSigner ? Keypair.generate().publicKey : referralSentinel, isSigner: extraReferralSigner, isWritable: false },
+    { pubkey: referralSentinel, isSigner: false, isWritable: false },
     { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false },
-    { pubkey: DBC_PROGRAM, isSigner: false, isWritable: false },
+    { pubkey: DBC_PROGRAM, isSigner: extraProgramSigner, isWritable: false },
     { pubkey: SYSVAR_INSTRUCTIONS_PUBKEY, isSigner: false, isWritable: false },
   ], swapData);
 
@@ -247,7 +247,7 @@ test('creator pool simulation rejects an unexpected writable DBC config account'
 });
 
 test('creator pool simulation rejects an unexpected additional signer', () => {
-  const tx = makePoolSimulation({ extraReferralSigner: true });
+  const tx = makePoolSimulation({ extraProgramSigner: true });
   assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
 });
 
