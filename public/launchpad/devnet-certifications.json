@@ -152,5 +152,57 @@
       },
       "migrationSubmitted": false
     }
+  ],
+  "forcedMigrationTests": [
+    {
+      "status": "passed",
+      "network": "devnet",
+      "tier": "blitz",
+      "payerAddress": "GhCXCeZN1PyaEdCr7TJSrjy1UGds5PzHy94WzbHs3mxr",
+      "maxBuySol": "0.25",
+      "chunkSol": "0.05",
+      "buyInputLamports": "0",
+      "buySignatures": [],
+      "migrationSubmitted": true,
+      "permanentLockVerified": true,
+      "poolConfigAddress": "B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84",
+      "poolAddress": "CeaKsrWvQUbmrhLF7gNLGefGYxjSEy1sLMLN1vQaZciQ",
+      "tokenMint": "4KGNdXZy33gzHWEgD5zFdnEFoBoi5nrTUug7HZSQVr5G",
+      "migrationThresholdSol": "14.617236932",
+      "walletBalanceBeforeSol": "2.717138579",
+      "initialQuoteReserveSol": "14.617236933",
+      "note": "Funded live Devnet DBC migration verified against the resulting DAMM v2 pool and on-chain position lock fields. This is Devnet-only evidence, not Mainnet readiness.",
+      "buySpentSol": "0",
+      "reserveHistory": [],
+      "migrationSimulationAttempted": true,
+      "migrationSignature": "3WGp2HTAhGCPvGmDFsSuJXoUQvr26QmxPy2vWSneK6RoWmQWGZ4QDZGBs62FCGP8snc8G6FnA1h9hdh25uRueff8",
+      "dammV2": {
+        "dammPoolAddress": "FLYnwzaCB6cJfxYQC33sbNKvQ35ddndXT59hBGKckZEz",
+        "poolExists": true,
+        "positionCount": 2,
+        "permanentLockedLiquidity": "45486397809941500412578210625592",
+        "unlockedLiquidity": "0",
+        "vestedLiquidity": "0",
+        "positions": [
+          {
+            "position": "mXbpC9JxgV7gpLRHysWMNiayFkSJfNn4ryms8RDwsmu",
+            "permanentLockedLiquidity": "22743198904191232963621005915783",
+            "unlockedLiquidity": "0",
+            "vestedLiquidity": "0"
+          },
+          {
+            "position": "E3CRuMoqzxhoaaUDZpY2sMP8iMWhaz2qzv2xhHMJR4su",
+            "permanentLockedLiquidity": "22743198905750267448957204709809",
+            "unlockedLiquidity": "0",
+            "vestedLiquidity": "0"
+          }
+        ],
+        "permanentLockObserved": true
+      },
+      "checkedAt": "2026-12-17T13:15:28.102Z",
+      "migrationThresholdReached": true,
+      "finalQuoteReserveSol": "14.617236933",
+      "finalProgressBps": 10000
+    }
   ]
 }
