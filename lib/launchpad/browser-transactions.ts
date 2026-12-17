@@ -188,15 +188,16 @@ function activeChain(): string {
 }
 
 function connectionForActiveCluster(): Connection {
-  if (ACTIVE_CLUSTER === 'mainnet-beta' && typeof window !== 'undefined') {
-    // Creator quote, simulation, confirmation and account read-back use the
-    // same-origin server relay. The Helius credential never reaches the client.
-    return new Connection(
-      new URL('/api/creator-launch/rpc', window.location.origin).toString(),
-      'confirmed',
-    );
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
   }
-  return new Connection(getPublicRpcUrl(ACTIVE_CLUSTER), 'confirmed');
+  if (typeof window === 'undefined') {
+    throw new Error('Creator Mainnet RPC access requires the same-origin WELP launch service.');
+  }
+  // Creator quote, simulation, confirmation and account read-back use the
+  // same-origin server relay. The Helius credential never reaches the client.
+  const endpoint = new URL('/api/creator-launch/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
 }
 
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
