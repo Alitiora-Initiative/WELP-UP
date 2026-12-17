@@ -27,7 +27,7 @@ test('the existing passed Devnet lifecycle archive remains test-only evidence', 
   const evidence = read('components/DevnetEvidencePage.tsx');
   assert.match(archive, /"network": "devnet"/);
   assert.match(archive, /"status": "passed"/);
-  assert.match(evidence, /DEVNET · TEST ONLY/);
+  assert.match(evidence, /record\.network\.toUpperCase\(\)\}\s*· TEST ONLY/);
   assert.doesNotMatch(read('src/config/launchpad.ts'), /export const ACTIVE_CLUSTER: SolanaCluster = 'devnet'/);
 
 });
