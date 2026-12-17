@@ -26,3 +26,16 @@ test('the visual override stays scoped to the Token Launch page', () => {
   assert.doesNotMatch(theme, /(^|\n):root\s*\{/);
   assert.match(theme, /\.wl-studio-page/);
 });
+
+
+test('the application shell inherits the dark-orange theme only on Token Launch', () => {
+  const css = readFileSync(new URL('../components/launchpad-studio.css', import.meta.url), 'utf8');
+  const shell = css.slice(css.indexOf('/* Match the shared application shell to Token Launch'));
+  assert.ok(shell.length > 0, 'The Token Launch shell theme must exist.');
+  assert.match(shell, /html:has\(\.wl-studio-page\)/);
+  assert.match(shell, /body:has\(\.wl-studio-page\) \.command-site\s*\{[\s\S]*?--command-accent:\s*#e8782d/);
+  assert.match(shell, /body:has\(\.wl-studio-page\) \.command-site \.command-sidebar,[\s\S]*?background:\s*#2b1207 !important/);
+  assert.match(shell, /body:has\(\.wl-studio-page\) \.command-site \.command-header,[\s\S]*?background:\s*#2b1207 !important/);
+  assert.match(shell, /body:has\(\.wl-studio-page\) \.command-site \.command-footer/);
+  assert.match(shell, /body:has\(\.wl-studio-page\) \.command-site \*,[\s\S]*?font-weight:\s*400 !important/);
+});
