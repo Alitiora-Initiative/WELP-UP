@@ -4,13 +4,13 @@
 
 ## Current release state
 
-Current `main`: `4fc429d5d55bcf61bd62e19aad4c92c9ae046464` (PR #127 removes the unused Helius webhook receiver and secret gate; PRs #125 and #126 are also merged). Main CI run `49997540925` passed, including lint, TypeScript, all regression tests, the production build, dependency audit and secret scanning. The production workflow now requires only the existing Helius RPC and Pinata credentials.
+Current `main`: `0b102c6b9ae6e1413afa57eb99d24fab91f980bb` includes PR #125 (Creator Studio redesign), PR #126 (release documentation), PR #127 (removes the unused Helius webhook receiver and secret gate) and PR #129 (bounded retry for transient Helius `-32004` block-unavailable read errors). Main CI run `49998405142` passed, including lint, TypeScript, all regression tests, production build, dependency audit and secret scanning. The protected production workflow now requires only the existing Helius RPC and Pinata credentials.
 
 Current Vercel Production deployment: `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (`welp-87m06q15o-jolse.vercel.app`), READY and aliased to `welpup.fun`, source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. This live deployment is behind current `main`; it does not include the Creator Studio redesign in PR #125 or the alias-retry production workflow changes from PR #122.
 
 Live production checks recorded for 17 December 2026:
 - `GET /api/status`: HTTP 200; Mainnet; 2 of 2 shared partner Blitz/Titan configs verified and immutable; Helius RPC and Pinata configured.
-- `GET /api/pools`: HTTP 200; `state: operational`; complete Helius pagination; `scanErrors: []`; both Blitz and Titan summaries are partner-owned and ready.
+- `GET /api/pools`: last rechecked at 17 December 2026 07:12 UTC, HTTP 200; `state: operational`; complete Helius pagination; `scanErrors: []`; both Blitz and Titan summaries are partner-owned and ready. A transient HTTP 502 containing Helius JSON-RPC `-32004: Block not available for slot` was observed shortly beforehand and recovered on the next request. PR #129 adds bounded retries for this specific read-only RPC response; that code is merged and CI-green but is not yet deployed.
 - The homepage partner-config display and pool-discovery fix from PR #118 are live.
 - Mainnet creator-launch code remains enabled but real-device end-to-end verification is pending; swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
