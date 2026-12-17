@@ -52,6 +52,13 @@ export async function GET() {
         : 'A server-side Helius credential is present. The credential value is never returned.',
     },
     {
+      name: 'Helius webhook receiver',
+      state: process.env.HELIUS_WEBHOOK_AUTH_TOKEN?.trim() ? 'Receiver secured · Dashboard registration pending' : 'Not configured',
+      detail: process.env.HELIUS_WEBHOOK_AUTH_TOKEN?.trim()
+        ? 'The Raw transaction receiver is protected by a dedicated Authorization header secret and can invalidate the pool-feed cache. A Helius Dashboard webhook must still be created and test-delivered before this integration is operational.'
+        : 'No webhook delivery authentication secret is configured. The Helius Dashboard webhook must not be created until the receiver is protected and deployed.',
+    },
+    {
       name: 'Mainnet Helius RPC capacity',
       state: heliusConfigured ? 'Configured' : 'Optional fallback active',
       detail: heliusConfigured
