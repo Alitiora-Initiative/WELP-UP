@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { Keypair } from '@solana/web3.js';
 import { validateCreatorLaunchRpcRequest } from '../lib/server/creator-launch-rpc-policy.ts';
 
@@ -118,4 +119,18 @@ test('creator proxy rejects malformed messages and unsupported write capabilitie
   assert.match(validate('requestAirdrop', [KEYS[0], 1]), /No transaction was submitted/);
   assert.match(validate('getAccountInfo', [KEYS[0], { commitment: 'confirmed', encoding: 'base58' }]), /base64 encoding/);
   assert.match(validate('simulateTransaction', [SAMPLE_TRANSACTION, { minContextSlot: -1 }]), /minContextSlot/);
+});
+
+test('creator Mainnet reads use the new proxy while wallet broadcasts remain separate', () => {
+  const source = readFileSync(new URL('../lib/launchpad/browser-transactions.ts', import.meta.url), 'utf8');
+  const route = readFileSync(new URL('../app/api/creator-launch/rpc/route.ts', import.meta.url), 'utf8');
+  const factory = source.slice(
+    source.indexOf('function connectionForActiveCluster'),
+    source.indexOf('function assertCreatorWallet'),
+  );
+  assert.match(factory, /\/api\/creator-launch\/rpc/);
+  assert.match(source, /broadcastConnection = new Connection\(getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
+  assert.match(source, /signAndSendMeteoraTransaction/);
+  assert.match(route, /validateCreatorLaunchRpcRequest/);
+  assert.doesNotMatch(route, /sendRawTransaction|sendTransaction|requestAirdrop/);
 });
