@@ -16,6 +16,7 @@ function validate(method, params = []) {
 test('creator proxy accepts only its explicit read and simulation method set', () => {
   for (const method of [
     'getGenesisHash',
+    'getVersion',
     'getAccountInfo',
     'getMultipleAccounts',
     'getLatestBlockhash',
@@ -28,7 +29,6 @@ test('creator proxy accepts only its explicit read and simulation method set', (
     'getBlockHeight',
     'getSignatureStatuses',
     'getTransaction',
-    'simulateTransaction',
   ]) assert.equal(validate(method, method === 'getGenesisHash' ? [] : validParams(method)), null, method);
 
   for (const method of [
@@ -44,6 +44,7 @@ test('creator proxy accepts only its explicit read and simulation method set', (
 
 function validParams(method) {
   switch (method) {
+    case 'getVersion': return [{ commitment: 'confirmed' }];
     case 'getAccountInfo': return [KEYS[0], { commitment: 'confirmed', encoding: 'base64' }];
     case 'getMultipleAccounts': return [[KEYS[0], KEYS[1]], { commitment: 'confirmed', encoding: 'base64' }];
     case 'getLatestBlockhash':
@@ -97,12 +98,12 @@ test('creator confirmation reads accept bounded signatures and reject malformed 
   assert.match(validate('getTransaction', [SIGNATURE, { maxSupportedTransactionVersion: 1 }]), /version-0/);
 });
 
-test('creator simulation is read-only, bounded and supports quoted post-state account reads', () => {
-  assert.equal(validate('simulateTransaction', [SAMPLE_TRANSACTION, {
+test('creator simulation rejects malformed transaction bytes after validating bounded options', () => {
+  assert.match(validate('simulateTransaction', [SAMPLE_TRANSACTION, {
     replaceRecentBlockhash: true,
     commitment: 'confirmed',
     accounts: { encoding: 'base64', addresses: KEYS.slice(0, 100) },
-  }]), null);
+  }]), /bounded serialized legacy Solana creator-launch transaction/);
   assert.match(validate('simulateTransaction', [SAMPLE_TRANSACTION, { sigVerify: true }]), /must not verify signatures/);
   assert.match(validate('simulateTransaction', [SAMPLE_TRANSACTION, {
     accounts: { encoding: 'base64', addresses: KEYS },

@@ -555,3 +555,20 @@ test('Mainnet pool and config discovery use Helius cursor pagination without a h
   assert.match(directory, /visibleDirectoryPools/);
   assert.match(directory, /wl-directory-pagination/);
 });
+
+
+test('creator Mainnet confirmation polls the private HTTP RPC and checks exact DBC simulation shapes', () => {
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const rpcPolicy = read('lib/server/creator-launch-rpc-policy.ts');
+  const simulationPolicy = read('lib/server/creator-launch-simulation-policy.ts');
+  assert.match(transactions, /async function waitForConfirmedSignature/);
+  assert.match(transactions, /getSignatureStatuses\(/);
+  assert.match(transactions, /getBlockHeight\('confirmed'\)/);
+  assert.doesNotMatch(transactions, /internal\.connection\.confirmTransaction/);
+  assert.match(transactions, /Do not retry; inspect this signature first/);
+  assert.match(rpcPolicy, /validateCreatorLaunchSimulationTransaction/);
+  assert.match(simulationPolicy, /validateCreatorConfigSimulation/);
+  assert.match(simulationPolicy, /validateCreatorPoolSimulation/);
+  assert.match(simulationPolicy, /deriveDbcPoolAddress/);
+  assert.match(simulationPolicy, /minimumAmountOut/);
+});

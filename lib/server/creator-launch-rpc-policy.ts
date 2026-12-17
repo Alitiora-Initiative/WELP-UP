@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { PublicKey } from '@solana/web3.js';
+import { validateCreatorLaunchSimulationTransaction } from './creator-launch-simulation-policy.ts';
 
 const MAX_TRANSACTION_BYTES = 1_232;
 const MAX_ENCODED_TRANSACTION_LENGTH = 1_644;
@@ -9,6 +10,7 @@ const BASE58_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 const COMMITMENTS = new Set(['processed', 'confirmed', 'finalized']);
 const READ_ONLY_METHODS = new Set([
   'getGenesisHash',
+  'getVersion',
   'getAccountInfo',
   'getMultipleAccounts',
   'getLatestBlockhash',
@@ -230,13 +232,20 @@ function validateSimulation(params: unknown[]): string | null {
  * account reads, fee/blockhash/status lookups and transaction simulation only.
  * It deliberately rejects every transaction-broadcast or account-write RPC.
  */
-export function validateCreatorLaunchRpcRequest(method: string, params: unknown[]): string | null {
+export function validateCreatorLaunchRpcRequest(
+  method: string,
+  params: unknown[],
+  partnerFeeClaimer = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr',
+  dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN',
+): string | null {
   if (!READ_ONLY_METHODS.has(method)) {
     return 'RPC method "' + method + '" is not enabled by the WELP creator-launch read/simulation proxy. No transaction was submitted.';
   }
   switch (method) {
     case 'getGenesisHash':
       return params.length === 0 ? null : 'getGenesisHash does not accept parameters.';
+    case 'getVersion':
+      return validateReadOptions(params, ['commitment']);
     case 'getAccountInfo':
       return validateAccountRead(params, false);
     case 'getMultipleAccounts':
@@ -270,8 +279,11 @@ export function validateCreatorLaunchRpcRequest(method: string, params: unknown[
       return validateSignatureStatuses(params);
     case 'getTransaction':
       return validateTransactionRead(params);
-    case 'simulateTransaction':
-      return validateSimulation(params);
+    case 'simulateTransaction': {
+      const optionsError = validateSimulation(params);
+      if (optionsError) return optionsError;
+      return validateCreatorLaunchSimulationTransaction(params[0], partnerFeeClaimer, dbcProgramId);
+    }
     default:
       return 'This RPC method is not enabled by the WELP creator-launch proxy.';
   }
