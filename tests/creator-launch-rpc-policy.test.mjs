@@ -132,7 +132,7 @@ test('creator Mainnet reads use the new proxy while wallet broadcasts remain sep
   assert.match(factory, /\/api\/creator-launch\/rpc/);
   assert.match(source, /internal\.connection\.sendRawTransaction/);
   assert.match(source, /encodeBase58/);
-  assert.match(source, /Do not automatically replay the transaction/);
+  assert.match(source, /never automatically replay the transaction/);
   assert.match(source, /signAndSendMeteoraTransaction/);
   assert.match(route, /body\.method === 'sendTransaction'/);
   assert.match(route, /validateCreatorLaunchBroadcastRequest/);
