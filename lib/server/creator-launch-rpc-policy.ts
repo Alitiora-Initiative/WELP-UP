@@ -10,6 +10,7 @@ const BASE58_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 const COMMITMENTS = new Set(['processed', 'confirmed', 'finalized']);
 const READ_ONLY_METHODS = new Set([
   'getGenesisHash',
+  'getVersion',
   'getAccountInfo',
   'getMultipleAccounts',
   'getLatestBlockhash',
@@ -243,6 +244,8 @@ export function validateCreatorLaunchRpcRequest(
   switch (method) {
     case 'getGenesisHash':
       return params.length === 0 ? null : 'getGenesisHash does not accept parameters.';
+    case 'getVersion':
+      return validateReadOptions(params, ['commitment']);
     case 'getAccountInfo':
       return validateAccountRead(params, false);
     case 'getMultipleAccounts':
