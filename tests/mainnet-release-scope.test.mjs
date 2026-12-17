@@ -98,6 +98,6 @@ test('Mainnet docs distinguish code enablement from successful real-device verif
   assert.match(readiness, /manual-only/);
   assert.match(founder, /ending-fee cap is 1%–5%/);
   assert.doesNotMatch(founder, /1%–15%/);
-  assert.match(productAudit, /follow-up status \\(17 December 2026\\)/i);
+  assert.match(productAudit, /follow-up status \(17 December 2026\)/i);
   assert.match(productAudit, /Production workflow #30 published source SHA/);
 });
