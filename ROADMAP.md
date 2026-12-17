@@ -28,7 +28,8 @@ The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and 
 - [x] Preserve the Devnet certification record and keep its assets labelled as test-only.
 - [x] Complete the Titan-only funded Devnet lifecycle: create/recover Titan pool, buy, sell, creator/partner claims, and both-tier APIs/candles. Reuse the passed Blitz evidence; do not repeat Blitz transactions.
 - [ ] Verify other creator-selected Blitz supply and supported-decimal combinations with matching immutable PoolConfigs.
-- [ ] Exercise DAMM v2 migration on Devnet and inspect actual position/escrow lock state.
+- [x] Recheck both existing Devnet pools against live on-chain config, pool ownership, quote reserve and graduation progress; run non-empty Meteora DAMM v2 migration builder checks without creating configs/pools or submitting transactions.
+- [ ] Submit a real DAMM v2 migration on Devnet only after a test pool reaches its reserve threshold, then decode the resulting DAMM pool, position NFTs, escrow accounts, LP amounts and lock conditions. Do not claim LP lock from builder output.
 
 The passed certification archive now records the complete funded Blitz and Titan Devnet lifecycles. These operator-run test receipts do not enable Mainnet wallet signing. Browser/device validation and DAMM v2 migration/position-escrow verification remain separate release gates.
 
