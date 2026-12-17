@@ -7,7 +7,7 @@
 
 WELP UP is a focused interface for discovering and inspecting Meteora Dynamic Bonding Curve (DBC) pools. It exposes pool state, reserves, price data, parsed swap history, token authorities, accrued fee telemetry and wallet-owned token balances. Creator metadata can be prepared and published to public IPFS.
 
-Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code after live cost quotes, exact-message simulation and explicit Wallet Standard approval. The partner-only `/admin` route separately initializes partner-owned Blitz/Titan PoolConfigs; it does not launch tokens. The first successful real-device Mainnet launch has not yet been independently recorded. The `/trade` route remains an interface preview: it does not fetch executable swap quotes or submit Mainnet trades. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
+Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code after live cost quotes, exact-message simulation and explicit Wallet Standard approval. The partner-only `/admin` route is now a read-only receipt and expense record for the finalized, immutable shared Blitz/Titan PoolConfigs; it does not initialize configs or launch tokens. The first successful real-device Mainnet launch has not yet been independently recorded. The `/trade` route remains an interface preview: it does not fetch executable swap quotes or submit Mainnet trades. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
 
 ## 2. Protocol relationship
 
