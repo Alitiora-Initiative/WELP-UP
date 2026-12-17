@@ -1,0 +1,92 @@
+name: WELP funded Devnet DAMM v2 migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Run one existing Devnet pool only"
+        required: true
+        type: choice
+        options:
+          - blitz
+          - titan
+        default: blitz
+      max_buy_sol:
+        description: "Maximum SOL input to buys for this run (fees are additional)"
+        required: true
+        type: string
+        default: "16.5"
+      chunk_sol:
+        description: "SOL input per separately simulated buy (maximum 2 SOL)"
+        required: true
+        type: string
+        default: "1"
+      confirm_devnet_execution:
+        description: "I approve capped real Devnet buy transactions and a DAMM v2 migration when eligible."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: welp-devnet-funded-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_devnet_execution == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run approved Devnet buys and DAMM v2 migration
+        env:
+          DEVNET_TEST_KEYPAIR: \${{ secrets.DEVNET_TEST_KEYPAIR }}
+          HELIUS_API_KEY: \${{ secrets.HELIUS_API_KEY }}
+          WELP_TIER: \${{ inputs.tier }}
+          MAX_BUY_SOL: \${{ inputs.max_buy_sol }}
+          BUY_CHUNK_SOL: \${{ inputs.chunk_sol }}
+          CONFIRM_DEVNET_EXECUTION: \${{ inputs.confirm_devnet_execution }}
+        run: npm run launchpad:devnet-migration-execute
+
+      - name: Commit successful public Devnet migration evidence
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- public/launchpad/devnet-certifications.json; then
+            echo "No new certification archive change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/launchpad/devnet-certifications.json
+          git commit -m "Record funded Devnet DAMM v2 migration evidence"
+          git push origin HEAD:main
+
+      - name: Upload execution report (including partial/failed runs)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: welp-devnet-\${{ inputs.tier }}-migration-\${{ github.run_id }}
+          path: devnet-migration-execution-report.json
+          if-no-files-found: warn
+          retention-days: 30
