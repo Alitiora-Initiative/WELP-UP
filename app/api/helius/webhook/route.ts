@@ -78,8 +78,8 @@ export async function POST(request: Request) {
     );
   }
 
-  // The webhook is only a cache-invalidation signal. Solana RPC remains the
-  // source of truth; duplicate Helius deliveries are safe and idempotent.
+  // The webhook is only a cache-invalidation signal; Solana RPC remains the source of truth.
+  // Duplicate Helius deliveries are safe and idempotent.
   revalidatePath('/api/pools');
 
   return NextResponse.json(
