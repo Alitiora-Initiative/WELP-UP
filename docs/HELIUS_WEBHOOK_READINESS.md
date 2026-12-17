@@ -5,9 +5,9 @@
 
 ## Current state: not configured in WELP-UP
 
-The repository currently uses the existing `HELIUS_API_KEY` and optional `HELIUS_RPC_URL` for server-side JSON-RPC. The homepage refreshes its live pool feed and the server scans verified Blitz/Titan PoolConfigs through Helius RPC.
+The repository uses `HELIUS_API_KEY` and optional `HELIUS_RPC_URL` for server-side JSON-RPC. The webhook receiver is being added at `POST /api/helius/webhook`; it requires the separate `HELIUS_WEBHOOK_AUTH_TOKEN` secret and only invalidates the cached pool feed. No Helius Dashboard webhook is registered yet.
 
-This repository has no Helius webhook receiver route, no webhook event handler, no event-processing/storage pipeline, and no `HELIUS_WEBHOOK_*` environment variable. The protected Production workflow syncs only the existing `HELIUS_API_KEY` and `PINATA_JWT`. Therefore WELP-UP has not integrated a Helius webhook in code. The Helius account dashboard was not inspected, so an independently created dashboard webhook cannot be ruled out from repository evidence alone.
+The webhook receiver is implemented in the current review branch but is not live until merged and deployed. The protected Production workflow will sync the separate `HELIUS_WEBHOOK_AUTH_TOKEN` secret into Vercel Production. Therefore WELP-UP has not yet registered or received a production Helius webhook. The Helius account dashboard was not inspected, so an independently created dashboard webhook cannot be ruled out from repository evidence alone.
 
 **Do not create a webhook against `welpup.fun` until a receiver route has been implemented and deployed.** A webhook is an HTTP POST delivery. Without a real receiver it will fail, consume webhook credits, and may eventually be automatically disabled by Helius. Webhooks are optional for the current read-only discovery path; RPC polling already supplies the data used by the homepage.
 
