@@ -460,9 +460,9 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
       && !ix.programId.equals(SystemProgram.programId)
       && !ix.programId.equals(TOKEN_PROGRAM_ID)
       && !ix.programId.equals(DBC_PROGRAM))
-    || associatedInstructions.length < 1
-    || associatedInstructions.length > 2
+    || associatedInstructions.length !== 2
     || associatedInstructions.some((ix) => !isAssociatedTokenCreate(ix, creator, mint, wrappedSolAta, baseAta))
+    || !associatedInstructions.some((ix) => ix.keys[1].pubkey.equals(wrappedSolAta))
     || !associatedInstructions.some((ix) => ix.keys[1].pubkey.equals(baseAta))
     || systemInstructions.length !== 1
     || tokenInstructions.length !== 2
