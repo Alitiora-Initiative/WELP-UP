@@ -31,7 +31,6 @@ type Detail = {
   recentTrades?: Trade[];
 };
 
-function short(value: string) { return value.length > 18 ? value.slice(0, 8) + '…' + value.slice(-6) : value; }
 function num(value: string | null | undefined, suffix = '') {
   if (value == null) return 'Unavailable';
   const parsed = Number(value);
@@ -137,7 +136,7 @@ export function DevnetTokenChart({ mint }: { mint: string }) {
 
           {coin.migrated ? (
             <div className="wl-devnet-partial">
-              **Graduated coin — historical DBC chart only.** This coin's Blitz DBC pool has migrated to DAMM v2. These candles stop at the DBC graduation point; post-graduation DAMM v2 trading history is not included in this chart yet.
+              <strong>Graduated coin — historical DBC chart only.</strong> This coin&apos;s Blitz DBC pool has migrated to DAMM v2. These candles stop at the DBC graduation point; post-graduation DAMM v2 trading history is not included in this chart yet.
             </div>
           ) : null}
 
@@ -174,7 +173,7 @@ export function DevnetTokenChart({ mint }: { mint: string }) {
             </article>
           </section>
 
-          <p className="wl-devnet-disclaimer">Devnet coin pages are read-only. WELP's Mainnet trading routes are not used here and this page does not create quotes, ask for signatures or submit transactions.</p>
+          <p className="wl-devnet-disclaimer">Devnet coin pages are read-only. WELP&apos;s Mainnet trading routes are not used here and this page does not create quotes, ask for signatures or submit transactions.</p>
         </>
       ) : null}
     </main>
