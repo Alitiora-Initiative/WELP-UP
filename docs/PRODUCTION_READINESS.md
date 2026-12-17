@@ -4,13 +4,20 @@
 
 ## Current release state
 
-The application is pinned to Solana Mainnet (`ACTIVE_CLUSTER = mainnet-beta`). The latest protected Production workflow was run #25 on 17 December 2026. Vercel deployment `dpl_CHzJ61MSMrwDKreBApiMKRT96Gay` reached READY and `welpup.fun` was assigned to it. Deployment metadata confirms source commit `3c73c58b6288e360a74b655d5cabdc54d2c51425`. The build completed, the existing Helius and Pinata Production secrets were synced, and the Helius Mainnet health check passed.
+The application is pinned to Solana Mainnet (ACTIVE_CLUSTER = mainnet-beta). Protected Production workflow #26 (GitHub run 49987068524) completed successfully on 17 December 2026. Vercel deployment dpl_3Jb3r6nUN4CNSTwUuvrg17kB5fKc reached READY and welpup.fun was assigned to it. Deployment metadata confirms source SHA c9041d3194d1248c1c36639794cc2c86d4569938. The workflow synced the existing Helius and Pinata Production secrets, passed the Helius Mainnet health check, completed the production build and alias assignment, and passed the full production smoke check.
 
-The final smoke check failed because `GET /api/status` returned HTTP 500. `GET /api/health` returned HTTP 200. Vercel runtime logs identify the status failure as Solana JSON-RPC error `-32602` in the optional Helius `getProgramAccountsV2` discovery scan: the first request sent `paginationKey: null`, and the RPC rejected the null value where a string cursor is expected. This is a different failure from the earlier stale release-SHA report. The current deployment metadata identifies the expected dispatched commit, but the status handler cannot return its JSON while discovery throws.
+Live GET /api/status returns HTTP 200 and reports:
+- cluster mainnet-beta and the exact release SHA c9041d3194d1248c1c36639794cc2c86d4569938;
+- Blitz and Titan PoolConfigs live-verified, sharedPartnerConfigCount = 2 and mainnetPartnerConfigsImmutable = true;
+- Helius and Pinata configured;
+- creator-owned Mainnet launch code enabled, but real-device end-to-end verification still pending;
+- Mainnet swaps, DBC fee claims and DAMM v2 migration disabled.
 
-The stale-SHA issue was fixed by merged PR #115: `/api/status` now prefers the exact `NEXT_PUBLIC_WELP_RELEASE_SHA` injected by the protected workflow and returns `private, no-store`. The Helius cursor issue was fixed by merged PR #116 (merge commit `1afcf4f2a980ffb9e7ddc9f205f48791660f03d1`): the initial Helius page omits the cursor, and subsequent requests include only a non-null cursor returned by the preceding page. The change retains full cursor pagination, repeated-cursor checks and strict account decoding/SDK verification. PR CI and main-branch CI run `49986263184` passed. This fix is merged on `main` but is not yet included in the current Production deployment.
+A separate live probe of GET /api/pools returns HTTP 200 but state partial. Both Blitz and Titan VirtualPool scans report JSON-RPC -32602: the first Helius getProgramAccountsV2 page sends paginationKey null, which the RPC rejects. This is independent of the earlier PoolConfig-discovery cursor failure fixed by PR #116. PR #118 fixes this second scan by omitting the cursor on page one, and changes the homepage empty leader card so it reports verified partner configuration independently from whether any active pool has an observed swap.
 
-Dispatch the protected Production workflow once more from `main), after checking the Vercel daily deployment allowance. Mark the release healthy only after `/api/status` returns HTTP 200 with the exact deployed SHA, both shared partner configs verified and all workflow smoke predicates passing. Do not initialize Blitz or Titan again; both partner configs are finalized and permanently closed to repeat setup. No wallet transaction, trade, fee claim or migration is required for this software fix.
+PR #118 merged to main as f022e4ab44c71cd66f944e8e0be81ef1a56b75e4; its CI run 49988302121 passed. The current live alias still points to the preceding c9041d3 deployment and does not yet include PR #118. Run the protected manual Production workflow once more from main, after checking the Vercel daily deployment allowance. Mark the homepage/pool-discovery fix live only after the new deployment passes its exact-SHA smoke check and /api/pools returns state operational with both tiers scanned and no scanErrors.
+
+Neither shared partner PoolConfig should be initialized again. No wallet transaction, additional SOL payment, trade, fee claim or migration is part of this code fix.
 
 Earlier Production API snapshot:
 - GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
