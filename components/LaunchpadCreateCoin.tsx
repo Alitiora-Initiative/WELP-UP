@@ -359,10 +359,10 @@ export function LaunchpadCreateCoin() {
             <div className="wl-studio-fields">
               <div className="wl-tier-picker" role="group" aria-label="Choose immutable launch configuration">
                 <button type="button" className={'wl-tier-option' + (tier === 'blitz' ? ' is-selected' : '')} aria-pressed={tier === 'blitz'} onClick={() => { if (tier !== 'blitz') { setTier('blitz'); clearLaunchState(); } }}>
-                  <span>CONFIG 1</span><strong>BLITZ</strong><small>18 → 35 SOL · Custom supply up to 1B</small>
+                  <span>CONFIG 1 · FAST GRADUATION</span><strong>BLITZ</strong><small>18 → 35 SOL FDV</small><small className="wl-tier-detail">Creator-selected supply · 6–9 decimals · 1–5 min anti-sniper</small><span className="wl-tier-action">Selected launch profile <ArrowUpRight size={13} /></span>
                 </button>
                 <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
-                  <span>CONFIG 2</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
+                  <span>CONFIG 2 · HIGHER TARGET</span><strong>TITAN</strong><small>28 → 85 SOL FDV</small><small className="wl-tier-detail">Fixed 1,000,000,000 supply · 6–9 decimals</small><span className="wl-tier-action">Select Titan <ArrowUpRight size={13} /></span>
                 </button>
               </div>
               <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
@@ -426,8 +426,8 @@ export function LaunchpadCreateCoin() {
 
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
-          <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
-            {uploading ? (uploadStage || 'Uploading…') : 'Pin image and metadata'} <UploadCloud size={15} />
+          <button className="wl-pin-button wl-continue-launch-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
+            {uploading ? (uploadStage || 'Uploading…') : 'Save details & continue to launch'} <ArrowUpRight size={16} />
           </button>
           {pinned ? (
             <section className="wl-studio-panel wl-studio-launch-panel" id="wl-launch-review">
@@ -550,6 +550,35 @@ export function LaunchpadCreateCoin() {
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
             <p>The selected schedule is timestamp-based and decays once per second from 99% to the creator-selected 1%–5% ending fee. The launch’s bundled first buy uses Meteora’s minimum-fee first-swap exception; subsequent DBC trades follow the 99% decay schedule. The DBC anti-sniper fee is separate from the 1.00% DAMM v2 graduated-pool fee. These settings are immutable in the PoolConfig.</p>
+          </section>
+
+          <section className="wl-studio-panel wl-live-coin-preview" aria-live="polite" aria-label="Live token appearance preview">
+            <div className="wl-studio-panel-head"><div><span>LIVE PREVIEW · UPDATES AS YOU EDIT</span><h2>How your coin will appear</h2></div><FileImage size={18} /></div>
+            <div className="wl-live-coin-card">
+              <div className="wl-live-coin-identity">
+                <div className="wl-live-coin-avatar">
+                  {preview ? <Image src={preview} alt="Selected token logo" width={76} height={76} unoptimized /> : <FileImage size={27} />}
+                </div>
+                <div className="wl-live-coin-title"><strong>{name.trim() || 'Your token name'}</strong><span>{symbol.trim() || 'TICKER'} · Solana</span></div>
+              </div>
+              <p className="wl-live-coin-description">{description.trim() || 'Your token description will appear here once you add it.'}</p>
+              <div className="wl-live-coin-socials">
+                {twitter ? <span>X linked</span> : null}{telegram ? <span>Telegram linked</span> : null}{website ? <span>Website linked</span> : null}
+                {!twitter && !telegram && !website ? <span>Add social links to show them here</span> : null}
+              </div>
+              <div className="wl-live-coin-specs">
+                <div><span>Launch profile</span><strong>{tier.toUpperCase()}</strong></div>
+                <div><span>FDV target</span><strong>{tier === 'blitz' ? '18 → 35 SOL' : '28 → 85 SOL'}</strong></div>
+                <div><span>Total supply</span><strong>{(tier === 'titan' ? 1_000_000_000 : Number(tokenSupply) || 0).toLocaleString('en-US')}</strong></div>
+                <div><span>Token decimals</span><strong>{tokenDecimals}</strong></div>
+                <div><span>Anti-sniper</span><strong>99% → {endingFeePreset === 'custom' ? customEndingFeePercent : endingFeePreset}%</strong></div>
+                <div><span>Fee decay</span><strong>{antiSniperDecayMode} · {Number(antiSniperDurationSeconds) / 60} min</strong></div>
+                <div><span>Graduation</span><strong>DAMM v2</strong></div>
+                <div><span>WELP launch fee</span><strong>0.01 SOL</strong></div>
+              </div>
+              <div className="wl-live-coin-preview-footer"><span>METEORA DBC · SOLANA</span><span>{pinned ? 'METADATA PINNED' : 'DRAFT PREVIEW'}</span></div>
+            </div>
+            <p className="wl-live-coin-preview-note">This is a live design preview of the details you entered, not a live market listing. Final on-chain values are rechecked against the transaction quote before you approve in your wallet.</p>
           </section>
 
           <section className="wl-studio-panel wl-studio-result">
