@@ -20,6 +20,12 @@ The deployed release is the exact `main` SHA recorded above. The protected workf
 - Creator Studio: production includes the revised Blitz/Titan profile cards, improved choice contrast and live draft coin preview.
 - The 15 major public HTML routes tested all returned HTTP 200 and exactly one H1. The Trade search field lacked an accessible name in this deployed snapshot; PR #133 corrects that issue. This was not a browser-rendered screenshot or a real-device test.
 
+**Blitz is initialized and finalized.** PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs`; finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT).
+
+**Titan is initialized and finalized.** PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT).
+
+**Titan partner initialization: COMPLETE.** Both shared partner-owned PoolConfigs are closed to repeat setup.
+
 Both partner receipts remain finalized and closed to repeat initialization. Blitz PoolConfig `HNbn71h1dSbhC4Xuv9cvUDezb9BxDeFY2wo6D2euJvFs` was finalized 16 December 2026 at 19:46:56 UTC (22:46:56 EAT), transaction `CtZ7wTs4j1YBSMejihyrsATyvbchjxGXQ45RSRQjXWJYE8SrRZcr1CVb6eUNuc6GBcNSpRckL5Vbd6WJCHyhSsm`. Titan PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn` was finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT), transaction `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`.
 
 ## Current UI audit follow-up — PR #133
