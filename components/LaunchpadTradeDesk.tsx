@@ -178,11 +178,6 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   const selected = pools.find((pool) => pool.baseMint === selectedMint) ?? null;
   const verifiedSelectedMint = selected?.baseMint ?? '';
 
-  useEffect(() => {
-    setBuyDraft(null);
-    setBuyReceipt(null);
-    setBuyError('');
-  }, [verifiedSelectedMint]);
   const selectedDetail = priceDetail?.mint === verifiedSelectedMint ? priceDetail.data : null;
   const selectedDetailError = detailError;
   const walletAddress = connected?.account.address ?? '';
@@ -219,6 +214,9 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
 
   function selectPool(mint: string) {
     setSelectedMint(mint);
+    setBuyDraft(null);
+    setBuyReceipt(null);
+    setBuyError('');
   }
 
   function createWalletSession() {
