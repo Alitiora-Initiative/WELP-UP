@@ -4,7 +4,7 @@
 
 ## Current release state
 
-Current `main` before this cleanup: `56a81debb5654c5a7cdfa5fc1ef76b31927ea66c` (PR #125 Creator Studio and PR #126 release-documentation updates merged). PR #125 post-merge CI run `49996102541` passed; PR #126 CI run `49996653446` passed. This follow-up removes the unused webhook receiver and its secret gate; the current PR will run the full suite again.
+Current `main`: `4fc429d5d55bcf61bd62e19aad4c92c9ae046464` (PR #127 removes the unused Helius webhook receiver and secret gate; PRs #125 and #126 are also merged). Main CI run `49997540925` passed, including lint, TypeScript, all regression tests, the production build, dependency audit and secret scanning. The production workflow now requires only the existing Helius RPC and Pinata credentials.
 
 Current Vercel Production deployment: `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (`welp-87m06q15o-jolse.vercel.app`), READY and aliased to `welpup.fun`, source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. This live deployment is behind current `main`; it does not include the Creator Studio redesign in PR #125 or the alias-retry production workflow changes from PR #122.
 
@@ -14,9 +14,9 @@ Live production checks recorded for 17 December 2026:
 - The homepage partner-config display and pool-discovery fix from PR #118 are live.
 - Mainnet creator-launch code remains enabled but real-device end-to-end verification is pending; swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
-Protected Production workflow #27 (run `49991014334`) built and deployed the old checked-out SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557` and assigned it to `welpup.fun`. Its final smoke step failed the exact release-SHA assertion: the status endpoint returned `c9041d3194d1248c1c36639794cc2c86d4569938` while the workflow expected `1f0ae...`. The deployment itself reached READY; the workflow is correctly treated as failed because the smoke assertion did not pass. PR #122 subsequently added bounded alias-convergence polling (15 checks with 4-second intervals) and pool-feed plus receiver checks. The next deployment must be dispatched after current `main` is ready and must pass all smoke predicates before this release is called healthy.
+Protected Production workflow #27 (run `49991014334`) built and deployed the old checked-out SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557` and assigned it to `welpup.fun`. Its final smoke step failed the exact release-SHA assertion: the status endpoint returned `c9041d3194d1248c1c36639794cc2c86d4569938` while the workflow expected `1f0ae...`. The deployment itself reached READY; the workflow is correctly treated as failed because the smoke assertion did not pass. PR #122 subsequently added bounded alias-convergence polling (15 checks with 4-second intervals) and Mainnet pool-feed checks. The next deployment must be dispatched after current `main` is ready and must pass all smoke predicates before this release is called healthy.
 
-PR #122 adds bounded release polling and production assertions; PR #125 redesigns the Creator Studio launch profiles and adds the live draft coin preview. PR #126 refreshes the release documentation. The current follow-up removes the unused webhook receiver; WELP-UP will continue using Helius RPC directly for cursor-based on-chain discovery. These newer changes are not included in the current Production alias.
+PR #122 adds bounded release polling and production assertions; PR #125 redesigns the Creator Studio launch profiles and adds the live draft coin preview; PR #126 refreshes release documentation; and PR #127 removes the unused webhook receiver and its secret requirement. WELP-UP continues using Helius RPC directly for cursor-based on-chain discovery. These newer changes are not included in the current Production alias.
 
 WELP-UP uses the existing server-side `HELIUS_API_KEY` to query Helius Mainnet RPC directly. The app does not require a Helius webhook, a webhook receiver endpoint, a separate webhook authentication token or Helius Dashboard webhook registration. Pool discovery remains based on complete, cursor-paginated on-chain RPC reads.
 
