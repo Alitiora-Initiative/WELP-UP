@@ -356,34 +356,62 @@ export function LaunchpadCreateCoin() {
         <form className="wl-studio-form" onSubmit={pinMetadata}>
           <section className="wl-studio-panel" id="launch-configuration">
             <div className="wl-studio-panel-head"><div><span>01 / LAUNCH CONFIGURATION</span><h2>Choose your launch config</h2></div><LockKeyhole size={18} /></div>
-            <div className="wl-studio-fields">
-              <div className="wl-tier-picker" role="group" aria-label="Choose immutable launch configuration">
-                <button type="button" className={'wl-tier-option' + (tier === 'blitz' ? ' is-selected' : '')} aria-pressed={tier === 'blitz'} onClick={() => { if (tier !== 'blitz') { setTier('blitz'); clearLaunchState(); } }}>
-                  <span>CONFIG 1</span><strong>BLITZ</strong><small>18 → 35 SOL · Custom supply up to 1B</small>
-                </button>
-                <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
-                  <span>CONFIG 2</span><strong>TITAN</strong><small>28 → 85 SOL · Fixed 1B supply</small>
-                </button>
-              </div>
-              <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
-              <label className="is-wide"><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
-              <label><span>Anti-sniper duration</span><select value={antiSniperDurationSeconds} onChange={(event) => { setAntiSniperDurationSeconds(event.target.value); clearLaunchState(); }}><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option></select><small>Fee decay uses real elapsed time, not trading volume.</small></label>
-              <label><span>Fee decay method</span><select value={antiSniperDecayMode} onChange={(event) => { setAntiSniperDecayMode(event.target.value as WelpAntiSniperDecayMode); clearLaunchState(); }}><option value="exponential">Exponential</option><option value="linear">Linear</option></select><small>Choose how the fee falls from 99% to your ending fee.</small></label>
-              <label><span>Ending anti-sniper fee</span><select value={endingFeePreset} onChange={(event) => { setEndingFeePreset(event.target.value); clearLaunchState(); }}><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option><option value="custom">Custom (1%–5%)</option></select></label>
-              {endingFeePreset === 'custom' ? <label><span>Custom ending fee (%)</span><input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={customEndingFeePercent} onChange={(event) => { setCustomEndingFeePercent(event.target.value); clearLaunchState(); }} /><small>Maximum custom ending fee: 5%.</small></label> : null}
+            <div className="wl-tier-picker" role="group" aria-label="Choose immutable launch configuration">
+              <button type="button" className={'wl-tier-option' + (tier === 'blitz' ? ' is-selected' : '')} aria-pressed={tier === 'blitz'} onClick={() => { if (tier !== 'blitz') { setTier('blitz'); clearLaunchState(); } }}>
+                <span className="wl-tier-state">{tier === 'blitz' ? 'SELECTED PROFILE' : 'CHOOSE PROFILE'}</span>
+                <strong>BLITZ</strong>
+                <small>18 → 35 SOL FDV</small>
+                <em>Creator-selected supply · up to 1 billion</em>
+              </button>
+              <button type="button" className={'wl-tier-option' + (tier === 'titan' ? ' is-selected' : '')} aria-pressed={tier === 'titan'} onClick={() => { if (tier !== 'titan') { setTier('titan'); setTokenSupply('1000000000'); clearLaunchState(); } }}>
+                <span className="wl-tier-state">{tier === 'titan' ? 'SELECTED PROFILE' : 'CHOOSE PROFILE'}</span>
+                <strong>TITAN</strong>
+                <small>28 → 85 SOL FDV</small>
+                <em>Fixed supply · 1 billion</em>
+              </button>
             </div>
-            <div className="wl-cost-summary">
-              <div><span>Anti-sniper starting DBC fee</span><b>99%</b></div>
-              <div><span>Anti-sniper ending DBC fee</span><b>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</b></div>
-              <div><span>Fee decay</span><b>{antiSniperDecayMode === 'linear' ? 'Linear' : 'Exponential'}</b></div>
-              <div><span>Anti-sniper duration</span><b>{Number(antiSniperDurationSeconds) / 60} minutes</b></div>
-              <div><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
-              <div><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
-              <div><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
-              <div><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
-              <div><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
-              <div><span>WELP partner shared-config setup</span><b>Platform-funded · not charged to creators</b></div>
-              <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The setup quote simulates the exact SDK transaction and shows each funded account&apos;s current rent and network fee. Creator-owned configs are separate from WELP&apos;s partner configs. WELP&apos;s paid Blitz and Titan setup costs are platform expenses, not creator charges. A successful partner setup does not prove a creator wallet has completed its own launch. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
+
+            <div className="wl-config-field-groups">
+              <div className="wl-config-field-group">
+                <div className="wl-config-field-group-heading">
+                  <strong>Token settings</strong>
+                  <span>Set token precision and the available supply.</span>
+                </div>
+                <div className="wl-studio-fields wl-config-core-fields">
+                  <label><span>Base-token decimals</span><select value={tokenDecimals} onChange={(event) => { setTokenDecimals(event.target.value); clearLaunchState(); }}><option value="6">6 decimals</option><option value="7">7 decimals</option><option value="8">8 decimals</option><option value="9">9 decimals</option></select></label>
+                  <label><span>Whole-token supply</span><input type="number" inputMode="numeric" min="1" max="1000000000" step="1" value={tokenSupply} disabled={tier === 'titan'} onChange={(event) => { setTokenSupply(event.target.value); clearLaunchState(); }} /><small>{tier === 'titan' ? 'Titan always uses exactly 1,000,000,000 tokens.' : 'Blitz accepts a positive whole-token supply up to 1,000,000,000.'}</small></label>
+                </div>
+              </div>
+
+              <div className="wl-config-field-group">
+                <div className="wl-config-field-group-heading">
+                  <strong>Anti-sniper schedule</strong>
+                  <span>Choose how the opening fee decays over real elapsed time.</span>
+                </div>
+                <div className="wl-studio-fields wl-config-anti-fields">
+                  <label><span>Duration</span><select value={antiSniperDurationSeconds} onChange={(event) => { setAntiSniperDurationSeconds(event.target.value); clearLaunchState(); }}><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option></select><small>Time-based, not volume-based.</small></label>
+                  <label><span>Fee decay method</span><select value={antiSniperDecayMode} onChange={(event) => { setAntiSniperDecayMode(event.target.value as WelpAntiSniperDecayMode); clearLaunchState(); }}><option value="exponential">Exponential</option><option value="linear">Linear</option></select><small>From 99% to your chosen ending fee.</small></label>
+                  <label><span>Ending anti-sniper fee</span><select value={endingFeePreset} onChange={(event) => { setEndingFeePreset(event.target.value); clearLaunchState(); }}><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option><option value="custom">Custom (1%–5%)</option></select></label>
+                  {endingFeePreset === 'custom' ? <label><span>Custom ending fee (%)</span><input type="number" inputMode="decimal" min="1" max="5" step="0.01" value={customEndingFeePercent} onChange={(event) => { setCustomEndingFeePercent(event.target.value); clearLaunchState(); }} /><small>Maximum custom ending fee: 5%.</small></label> : null}
+                </div>
+              </div>
+            </div>
+
+            <div className="wl-cost-summary wl-config-summary-grid" aria-label="Selected launch profile summary">
+              <div className="wl-cost-stat"><span>Starting DBC fee</span><b>99%</b></div>
+              <div className="wl-cost-stat"><span>Ending DBC fee</span><b>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</b></div>
+              <div className="wl-cost-stat"><span>Fee decay</span><b>{antiSniperDecayMode === 'linear' ? 'Linear' : 'Exponential'}</b></div>
+              <div className="wl-cost-stat"><span>Duration</span><b>{Number(antiSniperDurationSeconds) / 60} minutes</b></div>
+              <div className="wl-cost-stat"><span>Initial FDV target</span><b>{tier === 'blitz' ? '18 SOL' : '28 SOL'}</b></div>
+              <div className="wl-cost-stat"><span>Migration FDV target</span><b>{tier === 'blitz' ? '35 SOL' : '85 SOL'}</b></div>
+              <div className="wl-cost-stat"><span>Quote reserve to graduate</span><b>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</b></div>
+              <div className="wl-cost-stat"><span>SDK migration supply share</span><b>{tier === 'blitz' ? '41.7635%' : '36.4653%'}</b></div>
+              <div className="wl-cost-stat"><span>Curve-sale supply share</span><b>{tier === 'blitz' ? '58.2365%' : '63.5347%'}</b></div>
+              <div className="wl-cost-stat"><span>WELP partner config setup</span><b>Platform-funded</b></div>
+              <details className="wl-creator-config-details">
+                <summary>How creator configs, ownership and setup costs work</summary>
+                <p>Choose the profile first. A creator-specific immutable PoolConfig records the creator as payer and leftover receiver, while the configured WELP wallet remains the partner fee claimer. WELP’s partner-owned admin PoolConfigs are not universal creator configs and cannot be reused by an unrelated creator wallet. A creator may reuse an existing config only when the same creator owns it and every immutable field, including supply, decimals and anti-sniper schedule, matches the new launch exactly. The setup quote simulates the exact SDK transaction and shows each funded account&apos;s current rent and network fee. Creator-owned configs are separate from WELP&apos;s partner configs. WELP&apos;s paid Blitz and Titan setup costs are platform expenses, not creator charges. A successful partner setup does not prove a creator wallet has completed its own launch. Meteora DBC supports 6–9 base decimals, and the SDK/on-chain validation checks the selected supply.</p>
+              </details>
             </div>
           </section>
 
@@ -427,8 +455,9 @@ export function LaunchpadCreateCoin() {
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
           <button className="wl-pin-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
-            {uploading ? (uploadStage || 'Uploading…') : 'Pin image and metadata'} <UploadCloud size={15} />
+            {uploading ? (uploadStage || 'Publishing metadata…') : 'Continue to launch review'} <ArrowUpRight size={15} />
           </button>
+          <p className="wl-continue-hint">Your logo and token details are published first. The next screen shows the creator setup cost and full launch quote before any wallet approval.</p>
           {pinned ? (
             <section className="wl-studio-panel wl-studio-launch-panel" id="wl-launch-review">
               <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'SOLANA MAINNET'}</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>
@@ -514,17 +543,17 @@ export function LaunchpadCreateCoin() {
                 <>
                   {!configReceipt && !reusedConfigAddress && !configDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected} onClick={() => void initializeLaunchConfig()}>
-                      {launching ? (launchStage || 'Preparing live quote…') : '1. Prepare creator PoolConfig + live cost quote'} <LockKeyhole size={15} />
+                      {launching ? (launchStage || 'Preparing live quote…') : 'Prepare creator setup quote'} <LockKeyhole size={15} />
                     </button>
                   ) : null}
                   {!configReceipt && configDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void approveLaunchConfig()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : '1. Approve PoolConfig setup (' + (configDraft.costQuote?.netWalletDebitSol ?? '—') + ' SOL)'} <LockKeyhole size={15} />
+                      {launching ? (launchStage || 'Waiting for wallet…') : 'Review & approve PoolConfig setup (' + (configDraft.costQuote?.netWalletDebitSol ?? '—') + ' SOL)'} <LockKeyhole size={15} />
                     </button>
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
+                      {launching ? (launchStage || 'Waiting for wallet…') : 'Launch token · ' + poolDraft.costQuote.netWalletDebitSol + ' SOL estimated debit'} <ArrowUpRight size={15} />
                     </button>
                   ) : null}
                 </>
