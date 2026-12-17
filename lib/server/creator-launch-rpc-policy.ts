@@ -426,7 +426,6 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   }
 
   const config = initKeys[0].pubkey;
-  const mint = initKeys[3].pubkey;
   const pool = initKeys[5].pubkey;
   const baseVault = initKeys[6].pubkey;
   const quoteVault = initKeys[7].pubkey;
@@ -474,7 +473,7 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !instructions[5].programId.equals(TOKEN_PROGRAM_ID)
     || !instructions[6].programId.equals(DBC_PROGRAM)
     || !instructions[7].programId.equals(TOKEN_PROGRAM_ID)
-    otherInstructions.some((ix) => !ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)
+    || otherInstructions.some((ix) => !ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)
       && !ix.programId.equals(SystemProgram.programId)
       && !ix.programId.equals(TOKEN_PROGRAM_ID)
       && !ix.programId.equals(DBC_PROGRAM))
