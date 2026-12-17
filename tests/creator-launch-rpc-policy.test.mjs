@@ -88,7 +88,7 @@ function deriveMintMetadata(mint) {
   )[0];
 }
 
-function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DBC_PROGRAM, wrongMintMetadata = false, widenSwapConfig = false } = {}) {
+function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DBC_PROGRAM, wrongMintMetadata = false, widenSwapConfig = false, extraReferralSigner = false } = {}) {
   const mint = Keypair.generate();
   const config = Keypair.generate().publicKey;
   const pool = deriveDbcPoolAddress(NATIVE_MINT, mint.publicKey, config);
@@ -134,7 +134,7 @@ function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DB
     { pubkey: CREATOR.publicKey, isSigner: true, isWritable: false },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-    { pubkey: referralSentinel, isSigner: false, isWritable: false },
+    { pubkey: extraReferralSigner ? Keypair.generate().publicKey : referralSentinel, isSigner: extraReferralSigner, isWritable: false },
     { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false },
     { pubkey: DBC_PROGRAM, isSigner: false, isWritable: false },
     { pubkey: SYSVAR_INSTRUCTIONS_PUBKEY, isSigner: false, isWritable: false },
@@ -230,6 +230,11 @@ test('creator pool simulation rejects widened DBC swap account privileges', () =
   assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
 });
 
+test('creator pool simulation rejects an unexpected extra signer', () => {
+  const tx = makePoolSimulation({ extraReferralSigner: true });
+  assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
+});
+
 test('creator pool simulation rejects an extra instruction outside the SDK launch sequence', () => {
   const tx = makePoolSimulation();
   tx.add(SystemProgram.transfer({
@@ -286,6 +291,7 @@ test('creator-launch route stays same-origin, server-keyed and broadcast-disable
   assert.match(policy, /hasExactTransactionPrivileges/);
   assert.match(policy, /is not enabled by the WELP creator-launch read\/simulation proxy/);
   assert.match(browser, /\/api\/creator-launch\/rpc/);
+  assert.match(browser, /Creator Mainnet RPC access requires the same-origin WELP launch service/);
   assert.match(browser, /async function waitForConfirmedSignature/);
   assert.match(browser, /getSignatureStatuses\(/);
   assert.doesNotMatch(browser, /internal\.connection\.confirmTransaction/);
