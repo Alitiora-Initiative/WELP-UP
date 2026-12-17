@@ -27,17 +27,17 @@ test('buy and sell controls are present but cannot sign or broadcast a Mainnet t
   const trade = read('components/LaunchpadTradeDesk.tsx');
   assert.match(trade, /'buy' \| 'sell'/);
   assert.match(trade, />Buy<\/button>/);
-  assert.match(trade, />Sell<\/button>/);
-  assert.match(trade, /type="button" disabled/);
-  assert.match(trade, /Mainnet trading is not released/);
-  assert.match(trade, /No order is quoted, signed or sent/);
+  assert.match(trade, /Sell · not released/);
+  assert.match(trade, /type="button"[^>]*disabled/);
+  assert.match(trade, /Mainnet buy quotes are available for review · wallet submission gated/);
+  assert.match(trade, /Wallet signing locked · real-device test pending/);
   assert.doesNotMatch(trade, /executeWelpSwap|sendRawTransaction|signTransaction|signAndSendTransaction|\/swap\/v2/);
 });
 
 test('the trade desk differentiates DBC curve pools from graduated DAMM v2 pools', () => {
   const trade = read('components/LaunchpadTradeDesk.tsx');
   const detail = read('components/LaunchpadTokenWarRoom.tsx');
-  assert.match(trade, /selected\.migrated \? 'DAMM v2 \/ pending review' : 'Meteora DBC \/ pending review'/);
+  assert.match(trade, /selected\.migrated \? 'DAMM v2 · separate route pending' : 'Meteora DBC · exact-input'/);
   assert.match(trade, /Graduated/);
   assert.match(detail, /\/trade\?mint=/);
   assert.match(detail, /The DAMM v2 transaction path and any Jupiter fallback must pass separate quote, simulation, signing and accounting checks/);

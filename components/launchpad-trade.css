@@ -84,3 +84,45 @@
 .wl-trade-recent-row b.is-sell{color:#e7857b}
 .wl-trade-recent-row strong{color:#d9e5d6;font-size:10px}
 @media(max-width:650px){.wl-trade-chart-panel,.wl-trade-recent{padding-left:12px;padding-right:12px}}
+
+
+/* Quote-first Mainnet DBC purchase review */
+
+.wl-trade-buy-quote,
+.wl-trade-buy-receipt {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 15px;
+  border: 1px solid #607a43;
+  border-radius: 10px;
+  background: #101a11;
+  color: #edf4e8;
+}
+.wl-trade-buy-quote > strong,
+.wl-trade-buy-receipt > strong {
+  color: #b9e67a;
+  font-size: 13px;
+  font-weight: 900;
+}
+.wl-trade-buy-quote > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #29382c;
+  font-size: 12px;
+}
+.wl-trade-buy-quote > div span { color: #9eaf9d; }
+.wl-trade-buy-quote > div b { color: #fff; text-align: right; font-weight: 850; }
+.wl-trade-buy-quote small { color: #9eae9a; font-size: 10px; line-height: 1.6; }
+.wl-trade-buy-quote .wl-trade-submit:disabled {
+  opacity: 1;
+  border: 1px solid #59664a;
+  background: #252f21;
+  color: #d5e3c5;
+  cursor: not-allowed;
+}
+.wl-trade-buy-receipt { border-color: #5c8840; }
+.wl-trade-buy-receipt span { color: #eef7e6; font-size: 12px; font-weight: 800; }
+.wl-trade-buy-receipt a { color: #b9e67a; font-size: 12px; font-weight: 800; text-decoration: none; }

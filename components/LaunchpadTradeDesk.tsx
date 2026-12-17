@@ -5,6 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, ArrowUpRight, RefreshCw, Search, ShieldCheck, Wallet } from 'lucide-react';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
+import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
+import {
+  prepareWelpMainnetBuy,
+  submitWelpMainnetBuy,
+  type WelpMainnetBuyDraft,
+  type WelpMainnetBuyReceipt,
+} from '@/lib/launchpad/browser-transactions';
+import { MAINNET_DBC_BUYS_ENABLED } from '@/src/config/launchpad';
 import './launchpad-trade.css';
 
 type Pool = {
@@ -13,6 +21,7 @@ type Pool = {
   launchTier: 'blitz' | 'titan';
   creator: string;
   baseMint: string;
+  tokenDecimals: number;
   tokenName: string | null;
   tokenSymbol: string | null;
   tokenImage: string | null;
@@ -113,6 +122,10 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
   const [amount, setAmount] = useState('0.1');
   const [priceDetail, setPriceDetail] = useState<{ mint: string; data: TradeDetail } | null>(null);
   const [detailError, setDetailError] = useState('');
+  const [buyDraft, setBuyDraft] = useState<WelpMainnetBuyDraft | null>(null);
+  const [buyBusy, setBuyBusy] = useState(false);
+  const [buyError, setBuyError] = useState('');
+  const [buyReceipt, setBuyReceipt] = useState<WelpMainnetBuyReceipt | null>(null);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -164,6 +177,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
 
   const selected = pools.find((pool) => pool.baseMint === selectedMint) ?? null;
   const verifiedSelectedMint = selected?.baseMint ?? '';
+
   const selectedDetail = priceDetail?.mint === verifiedSelectedMint ? priceDetail.data : null;
   const selectedDetailError = detailError;
   const walletAddress = connected?.account.address ?? '';
@@ -200,6 +214,57 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
 
   function selectPool(mint: string) {
     setSelectedMint(mint);
+    setBuyDraft(null);
+    setBuyReceipt(null);
+    setBuyError('');
+  }
+
+  function createWalletSession() {
+    if (!connected?.wallet || !connected.account) {
+      throw new Error('Connect a Solana Mainnet wallet before preparing a purchase quote.');
+    }
+    return createMeteoraWalletSession(connected.wallet, connected.account, 'solana:mainnet');
+  }
+
+  async function prepareBuyQuote() {
+    if (!selected) return;
+    setBuyError('');
+    setBuyReceipt(null);
+    setBuyBusy(true);
+    try {
+      if (selected.migrated) {
+        throw new Error('This coin has graduated. DBC buys stop at graduation; the separate DAMM v2 buy route is not released yet.');
+      }
+      const draft = await prepareWelpMainnetBuy(createWalletSession(), {
+        poolAddress: selected.poolAddress,
+        configAddress: selected.configAddress,
+        baseMint: selected.baseMint,
+        tokenDecimals: selected.tokenDecimals,
+        amountSol: amount,
+      });
+      setBuyDraft(draft);
+    } catch (caught) {
+      setBuyDraft(null);
+      setBuyError(caught instanceof Error ? caught.message : 'A Mainnet DBC buy quote could not be prepared.');
+    } finally {
+      setBuyBusy(false);
+    }
+  }
+
+  async function confirmBuy() {
+    if (!buyDraft) return;
+    setBuyError('');
+    setBuyBusy(true);
+    try {
+      const receipt = await submitWelpMainnetBuy(createWalletSession(), buyDraft);
+      setBuyReceipt(receipt);
+      setBuyDraft(null);
+      await refresh();
+    } catch (caught) {
+      setBuyError(caught instanceof Error ? caught.message : 'The Mainnet purchase could not be completed.');
+    } finally {
+      setBuyBusy(false);
+    }
   }
 
   return (
@@ -217,8 +282,8 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
       </section>
 
       <section className="wl-trade-status" aria-live="polite">
-        <div><ShieldCheck size={17} /><strong>Mainnet trading is not released</strong></div>
-        <p>The Buy and Sell interface is prepared, but order quotes, signing and broadcasting remain disabled until the Mainnet DBC and DAMM v2 transaction paths pass their separate security and wallet tests.</p>
+        <div><ShieldCheck size={17} /><strong>Mainnet buy quotes are available for review · wallet submission gated</strong></div>
+        <p>WELP verifies an active DBC pool, simulates the exact buy transaction and shows the minimum token output and network cost before any wallet prompt. Wallet signing remains disabled until a newly launched Mainnet coin passes the real-device purchase test. Graduated DAMM v2 buying remains a separate route.</p>
       </section>
 
       <div className="wl-trade-layout">
@@ -313,33 +378,62 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
                 )) : <div className="wl-trade-recent-empty">No parsed trades for this pool yet.</div>}
               </section>
               <div className="wl-trade-tabs" role="group" aria-label="Trade direction">
-                <button type="button" className={side === 'buy' ? 'is-active is-buy' : ''} onClick={() => setSide('buy')} aria-pressed={side === 'buy'}>Buy</button>
-                <button type="button" className={side === 'sell' ? 'is-active is-sell' : ''} onClick={() => setSide('sell')} aria-pressed={side === 'sell'}>Sell</button>
+                <button type="button" className={side === 'buy' ? 'is-active is-buy' : ''} onClick={() => { setSide('buy'); setBuyDraft(null); setBuyReceipt(null); }} aria-pressed={side === 'buy'}>Buy</button>
+                <button type="button" className={side === 'sell' ? 'is-active is-sell' : ''} disabled title="Sell execution has not passed its separate release review." aria-disabled="true">Sell · not released</button>
               </div>
               <label className="wl-trade-amount">
                 <span>{side === 'buy' ? 'You pay · SOL' : 'You sell · tokens'}</span>
                 <input
                   inputMode="decimal"
                   value={amount}
-                  onChange={(event) => setAmount(event.target.value.replace(/[^0-9.]/g, '').slice(0, 32))}
+                  onChange={(event) => { setAmount(event.target.value.replace(/[^0-9.]/g, '').slice(0, 32)); setBuyDraft(null); setBuyReceipt(null); }}
                   aria-label={side === 'buy' ? 'SOL amount to buy with' : 'Token amount to sell'}
                 />
               </label>
               <div className="wl-trade-quick">
                 {(side === 'buy' ? ['0.05', '0.1', '0.25', '0.5'] : ['25%', '50%', '75%', '100%']).map((value) => (
-                  <button type="button" key={value} onClick={() => setAmount(value)}>{value}</button>
+                  <button type="button" key={value} onClick={() => { setAmount(value); setBuyDraft(null); setBuyReceipt(null); }}>{value}</button>
                 ))}
               </div>
               <div className="wl-trade-order-facts">
-                <div><span>Execution venue</span><strong>{selected.migrated ? 'DAMM v2 / pending review' : 'Meteora DBC / pending review'}</strong></div>
-                <div><span>Live quote</span><strong>Unavailable until enabled</strong></div>
-                <div><span>Price impact</span><strong>Not calculated</strong></div>
-                <div><span>Wallet transaction</span><strong>Disabled on Mainnet</strong></div>
+                <div><span>Execution venue</span><strong>{selected.migrated ? 'DAMM v2 · separate route pending' : 'Meteora DBC · exact-input'}</strong></div>
+                <div><span>Current anti-sniper fee</span><strong>{selectedDetail?.pool?.currentFeePercent ?? 'Loading on-chain fee'}</strong></div>
+                <div><span>Maximum slippage</span><strong>1.00% · enforced on-chain</strong></div>
+                <div><span>Wallet transaction</span><strong>{MAINNET_DBC_BUYS_ENABLED ? 'Wallet approval required' : 'Signing gated pending real-device test'}</strong></div>
               </div>
-              <button className={'wl-trade-submit ' + (side === 'buy' ? 'is-buy' : 'is-sell')} type="button" disabled>
-                {side === 'buy' ? 'Buy' : 'Sell'} unavailable on Mainnet
-              </button>
-              <p className="wl-trade-order-note">No order is quoted, signed or sent. Do not transfer SOL to a token creator or a displayed address to simulate a trade.</p>
+              {selected.migrated ? (
+                <p className="wl-trade-order-note">This pool has graduated. WELP will not build a DBC swap against a migrated pool. DAMM v2 buys require their own audited transaction path.</p>
+              ) : (
+                <button className={'wl-trade-submit is-buy'} type="button" onClick={() => void prepareBuyQuote()} disabled={buyBusy || !connected || side !== 'buy'}>
+                  {buyBusy ? 'Preparing quote…' : buyDraft ? 'Refresh live buy quote' : 'Get live buy quote'}
+                </button>
+              )}
+              {buyError ? <p className="wl-trade-error" role="alert">{buyError}</p> : null}
+              {buyDraft ? (
+                <section className="wl-trade-buy-quote" aria-live="polite">
+                  <strong>Verified Mainnet buy quote</strong>
+                  <div><span>You pay</span><b>{buyDraft.amountSol} SOL</b></div>
+                  <div><span>Minimum tokens received</span><b>{buyDraft.minimumTokenAmount}</b></div>
+                  <div><span>Maximum slippage</span><b>1.00%</b></div>
+                  <div><span>Network fee</span><b>{buyDraft.costQuote.transactionFeeSol} SOL</b></div>
+                  <div><span>Account rent</span><b>{buyDraft.costQuote.permanentAccountRentSol} SOL</b></div>
+                  <div><span>Wallet balance at quote</span><b>{buyDraft.costQuote.payerBalanceSol} SOL</b></div>
+                  <div><span>Funding gap</span><b>{buyDraft.costQuote.fundingGapSol} SOL</b></div>
+                  <small>Exact transaction simulated at slot {buyDraft.costQuote.simulationSlot}. No wallet signature has been requested. Quote expires after block height {buyDraft.expiresAtBlockHeight}.</small>
+                  <button className="wl-trade-submit is-buy" type="button" onClick={() => void confirmBuy()} disabled={buyBusy || !MAINNET_DBC_BUYS_ENABLED}>
+                    {MAINNET_DBC_BUYS_ENABLED ? 'Confirm buy in wallet' : 'Wallet signing locked · real-device test pending'}
+                  </button>
+                  {!MAINNET_DBC_BUYS_ENABLED ? <small>Nothing can be signed or sent from this page until the Mainnet DBC buy release gate is opened.</small> : null}
+                </section>
+              ) : null}
+              {buyReceipt ? (
+                <div className="wl-trade-buy-receipt" role="status">
+                  <strong>Buy confirmed</strong>
+                  <span>{buyReceipt.receivedTokenAmount} tokens received</span>
+                  <a href={buyReceipt.explorerUrl} target="_blank" rel="noreferrer">View confirmed transaction <ArrowUpRight size={13} /></a>
+                </div>
+              ) : null}
+              <p className="wl-trade-order-note">Never send SOL to a creator address to imitate a buy. All future purchases must use a quoted Meteora pool transaction approved in your connected wallet.</p>
             </>
           ) : (
             <div className="wl-trade-order-placeholder">

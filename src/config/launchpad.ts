@@ -22,6 +22,10 @@ export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr
 // against the active Mainnet wallet, and explicitly approved by that wallet.
 export const MAINNET_CREATOR_LAUNCHES_ENABLED = true;
 
+// Mainnet DBC buy signing remains disabled until a newly launched coin has
+// passed the real-device quote, wallet approval, confirmation and read-back test.
+export const MAINNET_DBC_BUYS_ENABLED = false;
+
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
     return tier === 'blitz' ? DEVNET_DBC_CONFIG : DEVNET_TITAN_DBC_CONFIG;

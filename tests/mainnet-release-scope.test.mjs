@@ -25,6 +25,7 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(status, /Cache-Control.*private, no-store/);
   assert.match(status, /creatorLaunchesEndToEndVerified: false/);
   assert.match(status, /tradingEnabled: false/);
+  assert.match(status, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
   assert.match(status, /Creator launch path enabled · live device check pending/);
   assert.match(status, /mainnetConfigInitializationEnabled: false/);
   assert.match(status, /mainnetPartnerConfigsImmutable/);
