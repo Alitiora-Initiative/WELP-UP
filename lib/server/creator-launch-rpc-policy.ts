@@ -461,10 +461,6 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     return 'Creator first-buy accounts must use the matching creator ATAs, DBC pool, vaults, WSOL mint and instruction sysvar.';
   }
 
-  if (!hasExactRequiredSigners(transaction, [creator, mint])) {
-    return 'Creator pool simulation may require only the creator wallet and the temporary token-mint account to sign.';
-  }
-
   const otherInstructions = instructions.slice(2);
   const associatedInstructions = otherInstructions.filter((ix) => ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID));
   const systemInstructions = otherInstructions.filter((ix) => ix.programId.equals(SystemProgram.programId));
