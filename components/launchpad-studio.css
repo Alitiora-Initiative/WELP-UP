@@ -1356,3 +1356,148 @@
     animation: none !important;
   }
 }
+
+
+/* Match the shared application shell to Token Launch without recoloring other routes. */
+html:has(.wl-studio-page),
+body:has(.wl-studio-page) {
+  background: #1f0d04 !important;
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-site {
+  --command-bg: #1f0d04;
+  --command-panel: #2b1207;
+  --command-panel-raised: #351808;
+  --command-border: #713616;
+  --command-border-soft: #5d2b12;
+  --command-text: #f3bd98;
+  --command-muted: #d08b60;
+  --command-accent: #e8782d;
+  --command-green: #d08b60;
+  background: #1f0d04 !important;
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-site *,
+body:has(.wl-studio-page) .command-site *::before,
+body:has(.wl-studio-page) .command-site *::after {
+  font-weight: 400 !important;
+  text-shadow: none !important;
+}
+
+body:has(.wl-studio-page) .command-site .command-sidebar,
+body:has(.wl-studio-page) .command-site .command-header,
+body:has(.wl-studio-page) .command-site .command-footer {
+  border-color: #713616 !important;
+  background: #2b1207 !important;
+}
+
+body:has(.wl-studio-page) .command-brand,
+body:has(.wl-studio-page) .command-sidebar-bottom {
+  border-color: #713616 !important;
+}
+
+body:has(.wl-studio-page) .command-brand-link strong,
+body:has(.wl-studio-page) .command-brand-link small,
+body:has(.wl-studio-page) .command-network,
+body:has(.wl-studio-page) .command-header-network,
+body:has(.wl-studio-page) .command-breadcrumb,
+body:has(.wl-studio-page) .command-breadcrumb i,
+body:has(.wl-studio-page) .command-breadcrumb strong,
+body:has(.wl-studio-page) .command-footer-brand strong,
+body:has(.wl-studio-page) .command-footer-brand span,
+body:has(.wl-studio-page) .command-footer small,
+body:has(.wl-studio-page) .command-footer-links a,
+body:has(.wl-studio-page) .command-sidebar-status,
+body:has(.wl-studio-page) .command-nav-label {
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-network,
+body:has(.wl-studio-page) .command-security-card {
+  border-color: #713616 !important;
+  background: #351808 !important;
+}
+
+body:has(.wl-studio-page) .command-network i,
+body:has(.wl-studio-page) .command-header-network i,
+body:has(.wl-studio-page) .command-status-dot,
+body:has(.wl-studio-page) .command-nav-active-indicator {
+  background: #e8782d !important;
+  box-shadow: none !important;
+}
+
+body:has(.wl-studio-page) .command-nav {
+  scrollbar-color: #713616 #2b1207;
+}
+
+body:has(.wl-studio-page) .command-nav-link,
+body:has(.wl-studio-page) .command-nav-link svg,
+body:has(.wl-studio-page) .command-nav-toggle,
+body:has(.wl-studio-page) .command-nav-toggle svg {
+  color: #d08b60 !important;
+}
+
+body:has(.wl-studio-page) .command-nav-link:hover,
+body:has(.wl-studio-page) .command-nav-link.is-active,
+body:has(.wl-studio-page) .command-nav-toggle:hover,
+body:has(.wl-studio-page) .command-nav-toggle.has-active {
+  border-color: #a84e1b !important;
+  background: #421d0b !important;
+  color: #ffd5b8 !important;
+}
+
+body:has(.wl-studio-page) .command-nav-link:hover svg,
+body:has(.wl-studio-page) .command-nav-link.is-active svg {
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-security-icon {
+  background: #4a200b !important;
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-security-card strong,
+body:has(.wl-studio-page) .command-security-card small {
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-menu-button {
+  border-color: #a84e1b !important;
+  background: #351808 !important;
+  color: #f3bd98 !important;
+}
+
+body:has(.wl-studio-page) .command-menu-button:hover {
+  border-color: #e8782d !important;
+  background: #421d0b !important;
+  color: #ffd5b8 !important;
+}
+
+body:has(.wl-studio-page) .command-header .connect-button,
+body:has(.wl-studio-page) .command-header .wallet-connected {
+  border-color: #e8782d !important;
+  background: #b84c13 !important;
+  color: #ffe0c9 !important;
+  -webkit-text-fill-color: #ffe0c9 !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+
+body:has(.wl-studio-page) .command-header .wallet-name,
+body:has(.wl-studio-page) .command-header .wallet-address,
+body:has(.wl-studio-page) .command-header .wallet-pip {
+  color: #ffe0c9 !important;
+  background-color: transparent !important;
+}
+
+body:has(.wl-studio-page) .command-scrim {
+  background: rgb(31 13 4 / 86%) !important;
+}
+
+body:has(.wl-studio-page) .command-footer-links a:hover,
+body:has(.wl-studio-page) .command-sidebar-status:hover {
+  color: #e8782d !important;
+}
+
