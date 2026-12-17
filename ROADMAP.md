@@ -37,14 +37,14 @@ The passed certification archive now records the complete funded Blitz and Titan
 - [x] Align the mobile drawer and React interaction breakpoint at 980px.
 - [x] Make the closed drawer inert and hidden from assistive technology; trap focus, lock background scrolling, close with Escape and restore focus on close.
 - [x] Deploy the responsive drawer and keyboard-focus behavior in protected Production workflow #29.
-- [ ] Complete the text-only navigation hover and active-icon background correction; PR #133 addresses the legacy `!important` CSS cascade.
+- [x] Correct the final navigation cascade so hover glow applies to the text label only; the navigation row and icon remain neutral.
 - [x] Add page-specific title, description and canonical metadata to the core public routes.
 - [x] Give the Trade market search an accessible name and type=`search`.
 - [x] Add regression coverage for the final navigation cascade, route metadata and Trade search.
 - [x] Merge PR #133 into `main` at `b61673d979255d5e2179344be0b247e1ee4f9bda` after CI run `50006654807` passed.
-- [ ] Publish the CSS/SEO/search refinements through the protected Production workflow and verify the exact release SHA.
+- [x] Publish the CSS/SEO/search refinements in protected Production workflow #30 and verify source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7` on `welpup.fun`.
 
-The responsive drawer is in Production. The text-only hover and route metadata refinements are merged into `main` by PR #133 but must not be described as live until the protected Production smoke check confirms their release.
+The responsive drawer and final text-only navigation hover correction are in Production. The served stylesheet confirms the label-only lime glow; route-specific metadata and the Trade search accessibility update are also deployed.
 
 ## Added: WELP trading terminal interface
 
