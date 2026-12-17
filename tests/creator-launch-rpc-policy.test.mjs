@@ -44,6 +44,7 @@ test('creator proxy accepts only its explicit read and simulation method set', (
 
 function validParams(method) {
   switch (method) {
+    case 'getVersion': return [{ commitment: 'confirmed' }];
     case 'getAccountInfo': return [KEYS[0], { commitment: 'confirmed', encoding: 'base64' }];
     case 'getMultipleAccounts': return [[KEYS[0], KEYS[1]], { commitment: 'confirmed', encoding: 'base64' }];
     case 'getLatestBlockhash':
