@@ -41,9 +41,10 @@ The passed certification archive now records the complete funded Blitz and Titan
 - [x] Add page-specific title, description and canonical metadata to the core public routes.
 - [x] Give the Trade market search an accessible name and type=`search`.
 - [x] Add regression coverage for the final navigation cascade, route metadata and Trade search.
-- [ ] Merge PR #133 and publish the CSS/SEO/search refinements through the protected Production workflow.
+- [x] Merge PR #133 into `main` at `b61673d979255d5e2179344be0b247e1ee4f9bda` after CI run `50006654807` passed.
+- [ ] Publish the CSS/SEO/search refinements through the protected Production workflow and verify the exact release SHA.
 
-The responsive drawer is in Production. The text-only hover and route metadata refinements are in PR #133 and must not be described as live until the protected Production smoke check confirms their release.
+The responsive drawer is in Production. The text-only hover and route metadata refinements are merged into `main` by PR #133 but must not be described as live until the protected Production smoke check confirms their release.
 
 ## Added: WELP trading terminal interface
 
