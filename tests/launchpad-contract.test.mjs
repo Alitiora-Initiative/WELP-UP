@@ -575,35 +575,36 @@ test('creator Mainnet confirmation polls the private HTTP RPC and checks exact D
 
 
 
-test('creator launch controls keep black bold text in every state', () => {
+test('creator launch controls use isolated dark-orange colors and regular-weight text in every state', () => {
   const css = read('components/launchpad-studio.css');
+  const themeStart = css.indexOf('/* Isolated dark-orange Token Launch theme.');
+  assert.notEqual(themeStart, -1, 'Missing isolated dark-orange Token Launch theme.');
+  const theme = css.slice(themeStart);
 
   function rule(selector) {
-    const start = css.lastIndexOf(selector);
-    assert.notEqual(start, -1, 'Missing accessibility rule: ' + selector);
-    const end = css.indexOf('}', start);
-    assert.notEqual(end, -1, 'Unclosed accessibility rule: ' + selector);
-    return css.slice(start, end);
+    const start = theme.lastIndexOf(selector);
+    assert.notEqual(start, -1, 'Missing Token Launch theme rule: ' + selector);
+    const end = theme.indexOf('}', start);
+    assert.notEqual(end, -1, 'Unclosed Token Launch theme rule: ' + selector);
+    return theme.slice(start, end);
   }
 
-  const label = rule('.wl-studio-page .wl-studio-fields label > span');
-  assert.ok(label.includes('color: #000 !important;'));
-  assert.ok(label.includes('font-weight: 850 !important;'));
+  const label = rule('.wl-studio-page .wl-studio-fields label > span,');
+  assert.ok(label.includes('color: var(--wl-launch-text-muted) !important;'));
 
   const controls = rule('.wl-studio-page .wl-studio-fields input,');
-  assert.ok(controls.includes('-webkit-text-fill-color: #000 !important;'));
-  assert.ok(controls.includes('background-color: #fff !important;'));
-  assert.ok(controls.includes('font-weight: 850 !important;'));
+  assert.ok(controls.includes('-webkit-text-fill-color: #ffd5b8 !important;'));
+  assert.ok(controls.includes('background: var(--wl-launch-surface-raised) !important;'));
+  assert.ok(controls.includes('font-weight: 400 !important;'));
 
   const options = rule('.wl-studio-page .wl-studio-fields select option');
-  assert.ok(options.includes('color: #000 !important;'));
-  assert.ok(options.includes('background: #fff !important;'));
+  assert.ok(options.includes('color: #ffd5b8;'));
+  assert.ok(options.includes('background: var(--wl-launch-surface-raised);'));
 
   const disabled = rule('.wl-studio-page .wl-studio-fields input:disabled,');
-  assert.ok(disabled.includes('color: #000 !important;'));
-  assert.ok(disabled.includes('opacity: 1 !important;'));
+  assert.ok(disabled.includes('color: #c77b4b !important;'));
+  assert.ok(disabled.includes('opacity: 1;'));
 
-  const summary = rule('.wl-studio-page .wl-cost-summary div,');
-  assert.ok(summary.includes('color: #000 !important;'));
-  assert.ok(summary.includes('font-weight: 850 !important;'));
+  const textWeight = rule('.wl-studio-page *,');
+  assert.ok(textWeight.includes('font-weight: 400 !important;'));
 });
