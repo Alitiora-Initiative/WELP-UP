@@ -127,3 +127,12 @@ The behavior below describes merged PRs #138 and #141 plus the fail-closed and t
 - The creator-launch route has an active Vercel WAF rate limit of 120 requests per source IP per 60 seconds. The Admin RPC keeps its existing in-memory per-instance limiter. The creator WAF protects against per-IP bursts, not distributed multi-IP abuse; monitor request volume and Helius usage.
 - This repository review is not an independent audit of Meteora's deployed on-chain program or a formal penetration test.
 - The intended 50/50 partner/creator DAMM v2 LP allocation is a configuration target. Do not claim LP tokens are locked until the migrated position and escrow accounts, amounts and unlock conditions have been decoded from Mainnet.
+
+## Live Devnet migration builder recheck · 17 December 2026
+The existing-pool Devnet check completed successfully in GitHub Actions run [#50042653844](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50042653844) at 11:30:55 UTC. It used the existing `DEVNET_TEST_KEYPAIR` secret in process memory and reused the archived Blitz/Titan PoolConfigs and pools. The signer matched the certified payer; the configs and pools were fetched from Devnet and checked against their expected owners, associations, quote mint, migration option, fee option and Meteora SDK threshold.
+
+- **Blitz:** 0.007759872 SOL quote reserve against 14.617236932 SOL required (5 bps progress; reserve shortfall 14.609477060 SOL). The SDK builder returned 2 instructions, including 1 Meteora DBC migration instruction.
+- **Titan:** 0.011933242 SOL quote reserve against 30.995538807 SOL required (3 bps progress; reserve shortfall 30.983605565 SOL). The SDK builder returned 2 instructions, including 1 Meteora DBC migration instruction.
+
+Both SDK builder checks passed, but neither pool was at its migration threshold. No PoolConfig or pool was created, no buy/sell/fee claim occurred, and no migration transaction was signed, simulated or submitted. This is not a successful on-chain graduation and does not verify DAMM v2 position NFTs, escrow accounts, LP amounts or lock conditions. The migration and LP-lock release gate therefore remains open.
+
