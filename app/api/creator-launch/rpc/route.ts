@@ -53,7 +53,7 @@ function isSameOrigin(request: NextRequest): boolean {
 async function readBoundedJsonBody(request: NextRequest): Promise<string | null> {
   const contentLength = request.headers.get('content-length');
   if (contentLength !== null) {
-    if (!/^\\d+$/.test(contentLength) || Number(contentLength) > MAX_REQUEST_BODY_BYTES) {
+    if (!/^\d+$/.test(contentLength) || Number(contentLength) > MAX_REQUEST_BODY_BYTES) {
       return null;
     }
   }
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return jsonRpcError(null, -32001, 'This RPC endpoint accepts same-origin WELP creator-launch requests only.', 403);
   }
-  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+  if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
     return jsonRpcError(null, -32600, 'Content-Type must be application/json.', 415);
   }
   if (!checkRateLimit(request)) {
@@ -129,16 +129,37 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(null, -32600, 'RPC request body is too large or could not be read safely.', 413);
   }
 
-  let body: JsonRpcRequest;
+  let parsedBody: unknown;
   try {
-    body = JSON.parse(rawBody) as JsonRpcRequest;
+    parsedBody = JSON.parse(rawBody) as unknown;
   } catch {
     return jsonRpcError(null, -32700, 'Invalid JSON-RPC request body.', 400);
   }
 
-  const id = typeof body.id === 'string' || typeof body.id === 'number' ? body.id : null;
-  if (body.jsonrpc !== '2.0' || id === null || typeof body.method !== 'string' || !Array.isArray(body.params ?? [])) {
-    return jsonRpcError(id, -32600, 'A valid JSON-RPC 2.0 request is required.', 400);
+  if (
+    typeof parsedBody !== 'object'
+    || parsedBody === null
+    || Array.isArray(parsedBody)
+  ) {
+    return jsonRpcError(null, -32600, 'A single JSON-RPC request object is required.', 400);
+  }
+  const body = parsedBody as JsonRpcRequest;
+  if (Object.keys(parsedBody).some((key) => !['jsonrpc', 'id', 'method', 'params'].includes(key))) {
+    return jsonRpcError(null, -32600, 'The JSON-RPC request contains an unsupported top-level field.', 400);
+  }
+
+  const id = typeof body.id === 'string' && body.id.length <= 128
+    ? body.id
+    : typeof body.id === 'number' && Number.isSafeInteger(body.id)
+      ? body.id
+      : null;
+  if (
+    body.jsonrpc !== '2.0'
+    || id === null
+    || typeof body.method !== 'string'
+    || (body.params !== undefined && !Array.isArray(body.params))
+  ) {
+    return jsonRpcError(id, -32600, 'A valid single-request JSON-RPC 2.0 body is required.', 400);
   }
 
   const params = (body.params ?? []) as unknown[];
