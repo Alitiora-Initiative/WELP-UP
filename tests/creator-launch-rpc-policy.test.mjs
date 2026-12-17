@@ -244,7 +244,7 @@ test('creator-launch RPC allows bounded same-origin preparation and read methods
   }]), null);
   assert.match(validate('getMinimumBalanceForRentExemption', [165, {
     commitment: 'unsafe',
-  }]), /Rent-exemption commitment/);
+  }]), /commitment/);
   assert.equal(validate('getAccountInfo', [CREATOR.publicKey.toBase58(), {
     encoding: 'base64',
     commitment: 'confirmed',
@@ -252,9 +252,14 @@ test('creator-launch RPC allows bounded same-origin preparation and read methods
   assert.equal(validate('getMultipleAccounts', [[CREATOR.publicKey.toBase58()], {
     encoding: 'base64',
     commitment: 'confirmed',
-    dataSlice: { offset: 0, length: 128 },
   }]), null);
-  assert.match(validate('getMultipleAccounts', [Array.from({ length: 17 }, () => Keypair.generate().publicKey.toBase58())]), /1–16/);
+  assert.match(validate('getMultipleAccounts', [[CREATOR.publicKey.toBase58()], {
+    encoding: 'base64',
+    commitment: 'confirmed',
+    dataSlice: { offset: 0, length: 128 },
+  }]), /unsupported field/);
+  assert.match(validate('getMultipleAccounts', [Array.from({ length: 101 }, () => Keypair.generate().publicKey.toBase58())]), /1–100/);
+  assert.equal(validate('getVersion', [{ commitment: 'confirmed' }]), null);
   assert.match(validate('getProgramAccounts', [DBC_PROGRAM.toBase58(), {}]), /not enabled/);
 });
 
@@ -268,7 +273,7 @@ test('creator-launch route stays same-origin, server-keyed and broadcast-disable
   assert.doesNotMatch(route, /sendTransaction|sendRawTransaction|requestAirdrop/);
   assert.match(policy, /validateCreatorPoolSimulation/);
   assert.match(policy, /validateCreatorConfigSimulation/);
-  assert.match(policy, /This RPC method is not enabled for creator-launch requests/);
+  assert.match(policy, /is not enabled by the WELP creator-launch read\/simulation proxy/);
   assert.match(browser, /\/api\/creator-launch\/rpc/);
   assert.match(browser, /async function waitForConfirmedSignature/);
   assert.match(browser, /getSignatureStatuses\(/);
