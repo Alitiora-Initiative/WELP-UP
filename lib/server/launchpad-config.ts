@@ -551,7 +551,9 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
         commitment: 'confirmed',
         encoding: 'base64',
         limit: 1000,
-        paginationKey,
+        // Helius expects the cursor to be absent on the first page. Only send
+        // paginationKey after the server returns a non-null cursor string.
+        ...(paginationKey === null ? {} : { paginationKey }),
         filters: [
           { dataSize: METEORA_DBC_POOL_CONFIG_DATA_SIZE },
           { memcmp: { offset: METEORA_DBC_CONFIG_FEE_CLAIMER_OFFSET, bytes: discoveryFeeClaimer } },
