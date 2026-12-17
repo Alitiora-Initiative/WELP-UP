@@ -157,7 +157,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
   }, [mobileOpen, isMobile]);
 
   function toggleSidebar() {
-    if (window.matchMedia('(max-width: 900px)').matches) {
+    if (window.matchMedia('(max-width: 980px)').matches) {
       setMobileOpen((value) => !value);
       return;
     }
