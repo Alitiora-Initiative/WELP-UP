@@ -21,7 +21,7 @@ import {
 } from '@/lib/server/launchpad-config';
 import { getSolUsd } from '@/lib/server/sol-usd';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured, launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
-import { ACTIVE_CLUSTER, type WelpLaunchTier } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, PARTNER_FEE_CLAIMER, type WelpLaunchTier } from '@/src/config/launchpad';
 import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
 import { getDevnetCertifiedTokenMetadata } from '@/lib/launchpad/devnet-certified-metadata';
 
@@ -149,6 +149,7 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
       tier: snapshot.tier,
       state: snapshot.state,
       address: snapshot.address,
+      isPartnerOwned: snapshot.leftoverReceiver === PARTNER_FEE_CLAIMER,
       error: snapshot.error,
       launchTransactionsEnabled: false as const,
       blockers: snapshot.blockers,
@@ -158,6 +159,7 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
     tier: snapshot.tier,
     state: snapshot.state,
     address: snapshot.address,
+    isPartnerOwned: snapshot.config.leftoverReceiver === PARTNER_FEE_CLAIMER,
     partnerFeeClaimer: snapshot.partnerFeeClaimer,
     migrationQuoteThresholdSol: snapshot.migrationQuoteThresholdSol,
     initialVirtualMarketCapSol: snapshot.initialVirtualMarketCapSol,
