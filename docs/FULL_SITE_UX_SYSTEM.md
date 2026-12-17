@@ -9,7 +9,7 @@ WELP UP lets a user discover Meteora DBC pools, inspect real on-chain state and 
 1. **Discover:** homepage shows configured DBC pool groups and live data.
 2. **Explore:** `/coins` offers search, filters and sorting for discovered pools.
 3. **Inspect:** `/token/[mint]` shows reserves, price, migration state, parsed swaps, holders, authorities and fee telemetry.
-4. **Prepare:** `/launch` collects a token identity and publishes image/metadata to IPFS. It does not mint or create a pool.
+4. **Launch:** `/launch` collects token identity, publishes image/metadata to IPFS, prepares or reuses the creator-owned immutable PoolConfig, then builds a Meteora DBC pool with an atomic first buy after live quoting, simulation and explicit wallet approval.
 5. **Track:** `/rewards` shows DBC fee telemetry and `/portfolio` shows wallet-owned DBC holdings.
 6. **Understand:** `/system-status`, `/safety`, `/docs` and `/whitepaper` explain service status, boundaries and protocol behavior.
 
@@ -32,11 +32,16 @@ WELP UP lets a user discover Meteora DBC pools, inspect real on-chain state and 
 - Monospaced presentation for addresses, signatures and raw values.
 - Desktop card grids, tablet reductions and mobile single-column layouts.
 - Visible keyboard focus, semantic headings and accessible names.
-- Respect `prefers-reduced-motion`.
+- Respect `prefers-reduced-motion` and maintain visible focus indicators.
+- The desktop sidebar collapses on demand. At the shared 980px breakpoint and below, use the off-canvas drawer rather than a collapsed desktop rail.
+- Keep sidebar hover feedback on the label text only. Do not tint the entire row or recolour/glow the navigation icon; keep the brand/logo visually steady.
+- The active link uses a subtle neutral surface and a small status indicator; avoid a large lime-filled block behind the icon.
+- A closed mobile drawer must be inert and hidden from assistive technology. An open drawer traps keyboard focus, locks background scrolling, closes with Escape, and restores focus to its menu button when closed.
 
 ## Interaction rules
 
 - One primary task per page. Do not duplicate the same navigation in the sidebar and header.
+- Use one 980px responsive breakpoint for both drawer styling and the interaction logic that opens/closes it.
 - Do not show disabled Buy/Sell/Claim forms that look actionable. Explain the read-only boundary in plain language.
 - Show the source and freshness of dynamic data.
 - Keep loading, empty, stale and unavailable states distinct.
