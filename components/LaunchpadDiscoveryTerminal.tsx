@@ -73,6 +73,15 @@ type PoolFeed = {
     graduationMarketCapSol?: string;
     migrationQuoteThresholdSol?: string;
   };
+  launchpadConfigs?: Array<{
+    tier: 'blitz' | 'titan';
+    state: string;
+    address: string;
+    isPartnerOwned?: boolean;
+    partnerFeeClaimer?: string;
+    error?: string;
+  }>;
+  scanErrors?: Array<{ tier: 'blitz' | 'titan'; error: string }>;
   tiers?: Array<{
     tier: 'blitz' | 'titan';
     configAddress: string;
@@ -394,11 +403,14 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     return [...candidates].sort((a, b) => b.progressBps - a.progressBps)[0] ?? null;
   }, [allPools]);
 
-  const verifiedPartnerTierCount = (['blitz', 'titan'] as const).filter((tier) =>
-    feed?.tiers?.some((item) => item.tier === tier && Boolean(item.configAddress)),
-  ).length;
-  const partnerConfigStatusAvailable = Boolean(feed && (Array.isArray(feed.launchpadConfigs) || Array.isArray(feed.tiers)));
-  const partnerConfigsVerified = verifiedPartnerTierCount === 2;
+  const verifiedPartnerTiers = new Set(
+    (feed?.launchpadConfigs ?? [])
+      .filter((item) => item.isPartnerOwned === true && item.state === 'ready' && Boolean(item.address))
+      .map((item) => item.tier),
+  );
+  const verifiedPartnerTierCount = verifiedPartnerTiers.size;
+  const partnerConfigStatusAvailable = Array.isArray(feed?.launchpadConfigs);
+  const partnerConfigsVerified = verifiedPartnerTiers.has('blitz') && verifiedPartnerTiers.has('titan');
   const activeLiquidityPools = [...(feed?.new ?? []), ...(feed?.graduating ?? [])];
   const migratedPools = (feed?.graduated ?? []).filter((pool) => pool.migrated);
 
