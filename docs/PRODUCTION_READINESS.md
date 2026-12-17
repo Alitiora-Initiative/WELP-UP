@@ -1,28 +1,30 @@
 # WELP UP Production Readiness
 
 **Audit date:** 17 December 2026  
-**Production release verified:** 17 December 2026, 07:20 UTC / 10:20 EAT
+**Production release verified:** 17 December 2026, 07:54 UTC / 10:54 EAT
 
 ## Current release state
 
-- **Source SHA:** `aa325e6caebc075b3031ffabc67cd2dfd342f309`.
-- **Vercel Production deployment:** `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ` (`welp-ilzr4g4uy-jolse.vercel.app`), state READY.
-- **Production alias:** `welpup.fun` points to the deployment above.
-- **Protected workflow:** [run #28 — 49999724441](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49999724441), conclusion success. The deploy step and final production verification step both completed successfully.
-- **Main CI:** [run 49998917596](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/49998917596), conclusion success, including lint, typecheck, regression tests, build, dependency audit and secret scanning.
+- **Source SHA:** `92e2835732ddd87509c569e3bde300ba7cb9fde6`.
+- **Vercel Production deployment:** `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C` (`welp-qwk7t2jam-jolse.vercel.app`), READY.
+- **Production alias:** `welpup.fun` points to that deployment.
+- **Protected workflow:** [run #29 — 50004315283](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50004315283), conclusion success. Deployment and final smoke checks both completed.
+- **Main CI:** [run 50003132002](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50003132002), conclusion success, including lint, typecheck, regression tests, production build, dependency audit and secret scanning.
 
-The protected Production workflow synced only the existing server-side Helius RPC and Pinata credentials, verified Helius Mainnet connectivity, built the app, assigned the custom domain and checked the deployed release.
+The protected Production workflow synced only the existing Helius RPC and Pinata Production credentials, passed the Helius Mainnet health check, deployed the exact `main` SHA, assigned the custom domain and checked the live release.
 
-### Production smoke results
+### Production API verification
 
-- `GET /api/status`: passed the workflow's HTTP, exact-release-SHA, Mainnet, configuration, feature-boundary and credential-presence assertions.
-- Both shared Blitz and Titan partner PoolConfigs: verified, ready and immutable (2 of 2).
-- Creator-owned launch code: enabled, but a successful real-device end-to-end Mainnet creator launch is not yet recorded.
-- Mainnet swaps, DBC fee claims and DAMM v2 migration: remain disabled.
-- `GET /api/pools`: HTTP success; operational state; complete cursor pagination; no scan errors; both Blitz and Titan tiers ready.
-- Helius uses direct cursor-paginated RPC for pool discovery. No webhook route, token or Helius Dashboard webhook registration is required.
+- `GET /api/status` at 17 December 2026 07:54 UTC: HTTP 200; `releaseSha` exactly matches `92e2835732ddd87509c569e3bde300ba7cb9fde6`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
+- `GET /api/pools` at 07:54 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools currently discovered. The directory must show a genuine empty state, not sample coins.
+- Helius integration: direct server-side RPC only. No webhook endpoint, token or Dashboard registration is required.
+- Retry safeguard: eligible read-only RPC calls retry transient JSON-RPC `-32004` block-unavailable responses with bounded attempts; transaction submissions are not replayed.
 
-The release includes the Creator Studio card/preview improvements and a bounded retry for transient Helius JSON-RPC `-32004` block-unavailable read errors. The retry applies to eligible read methods; transaction submissions are not replayed.
+### Rendered-route audit
+
+The Production deployment's major public routes were fetched from the deployed Vercel host: `/`, `/coins`, `/trade`, `/launch`, `/portfolio`, `/rewards`, `/system-status`, `/docs`, `/safety`, `/whitepaper`, `/privacy`, `/terms`, `/devnet-evidence`, `/liquidity` and `/pool-stages`. All returned HTTP 200, each rendered exactly one H1, and the server-rendered audit found no unnamed buttons or empty links. The live Trade search field was the one identified control missing an accessible name; PR #133 adds it. Most routes also inherited a generic page title; PR #133 adds route-specific titles, descriptions and canonical URLs.
+
+This was a server-rendered HTML audit, not a visual screenshot or real-device usability certification. Mobile device, keyboard-only and wallet browser tests remain separate checks.
 
 ### Partner PoolConfig receipts
 
@@ -30,17 +32,17 @@ The release includes the Creator Studio card/preview improvements and a bounded 
 
 **Titan** — PoolConfig `4FHAXx1HECeH8faXqPtnnbiv7mxnyUrBELyhF8ZaFsdn`; signature `3VyQdTW4H7gfue3v9SzdiwuZDLi4iTcnfhXyNvB7GrBv2gGPobrLtc1mjwsbvJsYyw7g6JbkySe2Ww856QVEEs7E`; finalized 16 December 2026 at 21:12:35 UTC (17 December 2026 at 00:12:35 EAT).
 
-Each recorded partner initialization debit was 0.0030382 SOL (0.0030282 SOL rent plus 0.0000100 SOL network fee). These two shared partner configurations are finalized and must never be initialized again. Creator-owned PoolConfig creation is a separate creator launch flow.
+Each recorded partner initialization debit was 0.0030382 SOL (0.0030282 SOL rent plus 0.0000100 SOL network fee). Both shared partner configurations are finalized and must never be initialized again. Creator-owned PoolConfig creation is a separate creator launch flow.
 
-### Work currently under review
+### Current UI follow-up — PR #133
 
-PR #131 was merged into `main` as `880b8118c0ba9359969bcc64445bb7a06ebd411b` after its PR CI passed. It aligns the mobile drawer breakpoint with its interaction logic, changes navigation hover to text-only lime feedback, makes the closed drawer inert, adds keyboard focus containment and scroll locking, and adds regression coverage. These source changes are not included in deployment `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ`; the next protected Production workflow must publish the newer `main` SHA before the UI changes are considered live.
+PR #131's responsive drawer, 980px breakpoint, inert closed drawer, focus containment and scroll locking are in Production from workflow #29. Further CSS cascade inspection found older `!important` theme rules that defeat the first label-only hover override. PR #133 fixes the final cascade so only the text glows lime, keeps the logo and icon neutral, and removes the active icon's green background. It also adds route-specific SEO metadata, an accessible Trade search and regression tests for the final CSS override. PR #133 CI has passed on its current head; its changes remain pending merge and a later protected Production release.
 
 ## Deployment policy
 
-WELP-UP uses GitHub Actions for lint, type checking, regression tests, dependency/security checks and production build validation. Git-triggered Vercel deployments remain disabled by the repository's deployment policy. A merge is not itself a production release.
+WELP-UP uses GitHub Actions for lint, type checking, regression tests, dependency/security checks and production build validation. Git-triggered Vercel deployments remain disabled. A merge is not itself a production release.
 
-After a reviewed PR is merged, the operator intentionally starts the protected manual GitHub workflow `.github/workflows/sync-vercel-production-secrets.yml` from `main` with its explicit confirmation input. That workflow uses the pinned Vercel CLI to deploy once, waits for alias convergence, and checks the exact release SHA plus Mainnet status and pool-feed health. Do not bypass it with an ad-hoc Vercel CLI/dashboard deployment.
+After a reviewed PR is merged, the operator starts the protected manual GitHub workflow `.github/workflows/sync-vercel-production-secrets.yml` from `main` with its explicit confirmation input. It uses the pinned Vercel CLI, deploys once, waits for alias convergence, and checks the exact release SHA plus Mainnet status and pool-feed health. Do not bypass it with an ad-hoc Vercel deployment.
 
 ## Historical Production API snapshot (retain as dated evidence)\n\nEarlier Production API snapshot:
 - GET /api/status: HTTP 200; cluster: mainnet-beta; releaseSha: 8b84ddf7104fe092ceed08b26719147572de58c3; mainnetConfigInitializationEnabled: true; creatorLaunchesEnabled: true; tradingEnabled: false;
