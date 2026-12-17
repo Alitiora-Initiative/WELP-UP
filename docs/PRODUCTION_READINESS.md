@@ -34,7 +34,7 @@ Each recorded partner initialization debit was 0.0030382 SOL (0.0030282 SOL rent
 
 ### Work currently under review
 
-The navigation/accessibility refinement is being developed on `design/navigation-and-docs-audit-20261217`. It aligns the mobile drawer breakpoint with its interaction logic, removes the green hover tile behind navigation icons, adds keyboard focus containment and scroll locking, and adds regression coverage. This source work is not included in deployment `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ`; it needs its own reviewed merge and protected Production release.
+PR #131 was merged into `main` as `880b8118c0ba9359969bcc64445bb7a06ebd411b` after its PR CI passed. It aligns the mobile drawer breakpoint with its interaction logic, changes navigation hover to text-only lime feedback, makes the closed drawer inert, adds keyboard focus containment and scroll locking, and adds regression coverage. These source changes are not included in deployment `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ`; the next protected Production workflow must publish the newer `main` SHA before the UI changes are considered live.
 
 ## Deployment policy
 
