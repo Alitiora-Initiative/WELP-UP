@@ -209,8 +209,8 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /current source bundle adds the same-origin creator RPC preparation\/read\/simulation\/confirmation path and a narrow `sendTransaction` relay/i);
   assert.match(readiness, /this feature-branch source is not live until the protected release workflow deploys it/i);
   assert.match(readiness, /Creator-launch RPC boundary \(current source; bundle awaiting merge and protected Production deployment\)/);
-  assert.match(readiness, /follow-up source change further requires an explicit existing server-side Helius credential/);
-  assert.match(readiness, /complete transaction-wide signer and writable-account sets/);
+  assert.match(readiness, /explicitly configured server-side Helius Mainnet credential/);
+  assert.match(readiness, /compiled transaction-wide signer\/writable-account sets/);
   assert.match(readiness, /fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC/);
   assert.match(readiness, /narrow `sendTransaction` relay that accepts only fully signed legacy transactions/i);
   assert.match(readiness, /\x60POST \/api\/creator-launch\/rpc\x60/);
@@ -219,7 +219,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(releaseGates, /30\.983605565 SOL/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
   assert.match(readiness, /exact eight-instruction atomic SPL-token pool-initialization plus first-buy bundle/i);
-  assert.match(readiness, /confirmation polls \x60getSignatureStatuses\x60/i);
+  assert.match(readiness, /HTTP `getSignatureStatuses` polling and blockhash-expiry checks/);
   assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
   assert.match(readiness, /These are server-rendered HTML, API and served-CSS checks/);
   assert.match(security, /Blitz is initialized and finalized/);
