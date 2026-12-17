@@ -104,7 +104,7 @@ The behavior below describes the source implementation proposed in PR #139. The 
 
 ## Read-service checks
 
-- Mainnet RPC must be HTTPS and resolve to the Helius Mainnet endpoint or the official Solana Mainnet RPC fallback.
+- Server-side Mainnet RPC endpoints must use HTTPS and be restricted to Helius Mainnet or the official Solana Mainnet RPC where a public fallback is explicitly permitted. The creator-launch proxy intentionally requires the existing Helius credential and fails closed; it does not use the public fallback.
 - The browser must never receive a Helius credential.
 - PoolConfig owner, discriminator, fee-claimer and all tier-specific fields must pass validation.
 - SOL/USD remains unavailable when no valid liquid WSOL pair is returned.
@@ -117,10 +117,11 @@ The behavior below describes the source implementation proposed in PR #139. The 
 3. Confirm the Production deployment commit equals the reviewed Git commit.
 4. Confirm `GET /api/status` reports the expected cluster and release SHA.
 5. Confirm same-origin `POST /api/mainnet-config/rpc` returns JSON-RPC (not a 404 HTML page) for `getGenesisHash`; verify the returned hash is Solana Mainnet.
-6. Confirm receipt-address and partner-filtered `getProgramAccountsV2` cursor discovery completes through a null cursor; verify account ownership, profile, account-size/rent quote, fee quote, simulation and read-back before wallet approval.
-7. Test Trust Wallet mobile handoff and the exact partner address on a real device. Connection approval and transaction approval must remain separate.
-8. Confirm creator Mainnet launch code is enabled and independently verify a successful real-device launch before declaring it production-proven. Confirm Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
-9. Record the previous Production deployment as rollback target and retain its commit SHA.
+6. After the creator-launch proxy is deployed, confirm same-origin `POST /api/creator-launch/rpc` returns the Mainnet genesis hash through Helius, and confirm broadcast methods are rejected. Verify the active WAF rule still matches only that route and POST method.
+7. Confirm receipt-address and partner-filtered `getProgramAccountsV2` cursor discovery completes through a null cursor; verify account ownership, profile, account-size/rent quote, fee quote, simulation and read-back before wallet approval.
+8. Test Trust Wallet mobile handoff and the exact partner address on a real device. Connection approval and transaction approval must remain separate.
+9. Confirm creator Mainnet launch code is enabled and independently verify a successful real-device launch before declaring it production-proven. Confirm Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
+10. Record the previous Production deployment as rollback target and retain its commit SHA.
 
 ## Residual review items
 
