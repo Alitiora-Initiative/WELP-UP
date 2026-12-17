@@ -204,10 +204,11 @@ async function verifyDammV2State(
     vestedLiquidity: item.account.vestedLiquidity.toString(),
   }));
   const permanentLocked = evidence.reduce((sum, item) => sum + BigInt(item.permanentLockedLiquidity), 0n);
+  const lockedPositionCount = evidence.filter((item) => BigInt(item.permanentLockedLiquidity) > 0n).length;
   const unlocked = evidence.reduce((sum, item) => sum + BigInt(item.unlockedLiquidity), 0n);
   const vested = evidence.reduce((sum, item) => sum + BigInt(item.vestedLiquidity), 0n);
-  if (positions.length < 2 || permanentLocked <= 0n) {
-    throw new Error('DAMM v2 verification is incomplete: expected the pool and both migration positions with permanent locked liquidity. Positions=' + positions.length + ', locked=' + permanentLocked.toString());
+  if (positions.length < 2 || lockedPositionCount < 2 || permanentLocked <= 0n || unlocked !== 0n || vested !== 0n) {
+    throw new Error('DAMM v2 verification is incomplete: expected two permanently locked migration positions and zero unlocked/vested liquidity. Positions=' + positions.length + ', lockedPositions=' + lockedPositionCount + ', permanentLocked=' + permanentLocked.toString() + ', unlocked=' + unlocked.toString() + ', vested=' + vested.toString());
   }
   return {
     dammPoolAddress: dammPoolAddress.toBase58(),
@@ -390,7 +391,7 @@ async function run(): Promise<void> {
       report.reserveHistory = reserveHistory;
     }
 
-    current = await readPool(connection, poolAddress, configAddress, mintAddress, threshold, config.tokenDecimal);
+    current = await readPool(connection, poolAddress, configAddress, mintAddress, payer.publicKey, threshold, config.tokenDecimal);
     if (current.pool.poolState.isMigrated !== 1 && current.telemetry.quoteReserveRaw < threshold) {
       report.status = 'budget_exhausted_below_threshold';
       report.finalQuoteReserveSol = current.telemetry.quoteReserve;
