@@ -59,12 +59,12 @@ jobs:
 
       - name: Run approved Devnet buys and DAMM v2 migration
         env:
-          DEVNET_TEST_KEYPAIR: \${{ secrets.DEVNET_TEST_KEYPAIR }}
-          HELIUS_API_KEY: \${{ secrets.HELIUS_API_KEY }}
-          WELP_TIER: \${{ inputs.tier }}
-          MAX_BUY_SOL: \${{ inputs.max_buy_sol }}
-          BUY_CHUNK_SOL: \${{ inputs.chunk_sol }}
-          CONFIRM_DEVNET_EXECUTION: \${{ inputs.confirm_devnet_execution }}
+          DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          WELP_TIER: ${{ inputs.tier }}
+          MAX_BUY_SOL: ${{ inputs.max_buy_sol }}
+          BUY_CHUNK_SOL: ${{ inputs.chunk_sol }}
+          CONFIRM_DEVNET_EXECUTION: ${{ inputs.confirm_devnet_execution }}
         run: npm run launchpad:devnet-migration-execute
 
       - name: Commit successful public Devnet migration evidence
@@ -86,7 +86,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: welp-devnet-\${{ inputs.tier }}-migration-\${{ github.run_id }}
+          name: welp-devnet-${{ inputs.tier }}-migration-${{ github.run_id }}
           path: devnet-migration-execution-report.json
           if-no-files-found: warn
           retention-days: 30
