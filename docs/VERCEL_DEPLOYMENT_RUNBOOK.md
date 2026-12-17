@@ -1,6 +1,6 @@
 # WELP UP — Vercel deployment runbook
 
-**Updated:** 16 December 2026.
+**Updated:** 17 December 2026.
 
 ## Project
 
@@ -19,14 +19,14 @@ WELP-UP uses a **bundle first, deploy later** release policy.
 1. All work is committed to a feature/release branch and reviewed in GitHub pull requests.
 2. `vercel.json` sets `git.deploymentEnabled: false`, which disables automatic Git deployments for all branches. The Ignored Build Step also returns exit code 0 as a second defence if an event reaches the build stage.
 3. GitHub Actions remains responsible for lint, type checking, regression tests, dependency audit, secret scanning and Next.js build validation.
-4. A GitHub merge is a source-code merge only. It is not permission to deploy. GitHub Git triggers are disabled; only a later manually initiated CLI release can be considered.
-5. A manual Vercel deployment may be considered only when the user explicitly declares the bundle ready, the production quota is available, and the release checklist passes.
-6. Never trigger repeated Vercel deployments to test a daily quota. Do not upgrade the plan solely to test a route.
+4. A GitHub merge is a source-code merge only. It is not permission to deploy. GitHub Git triggers are disabled; the protected manual workflow `.github/workflows/sync-vercel-production-secrets.yml` is the only supported Production release path.
+5. After review and the operator's explicit approval, dispatch that workflow from `main` with `confirm_production_deploy=true`. It syncs only the existing Helius/Pinata secrets, builds once with the pinned Vercel CLI, assigns the production alias and runs exact-SHA/API smoke checks.
+6. Never trigger repeated Vercel deployments to test a daily quota. Do not bypass the protected workflow with an ad-hoc Vercel CLI or dashboard deploy; do not upgrade the plan solely to test a route.
 7. If the ignore command cannot read Git metadata or the diff is empty, it still skips Git deployment. This project deliberately fails closed against accidental deployments.
 8. Do not add Vercel tokens to source, PR bodies or untrusted workflows.
 9. On the current Hobby team, the Vercel API rejected project-level deployment-source policy with `pro_plan_required`; do not upgrade just for this. The committed `git.deploymentEnabled: false` file policy is the available automatic-Git safeguard.
 
-**Important:** the ignore command controls Git-connected deployments. A later manual CLI/API deployment is a separate operator action and must not be run automatically by CI, scripts or an assistant without the user's explicit release instruction.
+**Verified 17 December 2026:** protected Production workflow #28 (run `49999724441`) successfully deployed source SHA `aa325e6caebc075b3031ffabc67cd2dfd342f309` as Vercel deployment `dpl_7NZCdxHw4TeufiwT9RVDdHLvWFnZ` and assigned `welpup.fun`. Its final smoke checks confirmed both shared configs and the operational, fully paginated pool feed. The protected workflow is the supported operator-controlled release mechanism.
 
 ## Environment configuration
 
@@ -48,7 +48,7 @@ A deliberate deployment must not happen until all of these gates pass:
 4. Production Helius/Pinata variables are verified without exposing their values.
 5. The user explicitly approves a manual deployment.
 6. Confirm the available deployment quota before the single planned release.
-7. Run one manual Production build/deployment; do not use stale previews as a substitute for a production build.
+7. Dispatch the protected GitHub Production workflow once from `main`; do not use a Vercel dashboard deployment, ad-hoc CLI deploy or stale Preview as a substitute.
 8. Verify the Production target, READY status and `welpup.fun` alias.
 9. Smoke-test `/`, `/trade`, `/coins`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
 10. Confirm API routes return sourced live data or honest unavailable/configuration states.
@@ -57,7 +57,7 @@ A deliberate deployment must not happen until all of these gates pass:
 
 ## Failure handling
 
-- If a manual deployment is not available, stop. Continue source, test and documentation work without retrying Vercel.
+- If the protected workflow is not available or quota blocks the run, stop. Continue source, test and documentation work without bypassing the workflow or retrying Vercel.
 - If a manual deployment fails, inspect its build/runtime logs and fix forward through GitHub and CI.
 - Do not promote an old preview or a preview built without Production secrets.
 - Preserve the previous Production deployment as rollback target. Verify compatibility with current DBC configuration and API model before rollback.
