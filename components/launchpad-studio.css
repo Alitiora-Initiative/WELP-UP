@@ -1089,3 +1089,270 @@
   color: #111 !important;
   font-weight: 700 !important;
 }
+
+
+/* Isolated dark-orange Token Launch theme. This intentionally does not use the shared WELP palette. */
+.wl-studio-page {
+  --wl-launch-bg: #1f0d04;
+  --wl-launch-surface: #2b1207;
+  --wl-launch-surface-raised: #351808;
+  --wl-launch-border: #713616;
+  --wl-launch-border-strong: #a84e1b;
+  --wl-launch-text: #f3bd98;
+  --wl-launch-text-muted: #d08b60;
+  --wl-launch-accent: #e8782d;
+  --wl-launch-accent-strong: #b84c13;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(24px, 3.5vw, 48px) clamp(14px, 4vw, 58px) 68px;
+  color: var(--wl-launch-text);
+  background: var(--wl-launch-bg);
+  font-family: var(--font-geist), Geist, sans-serif;
+}
+
+.wl-studio-page *,
+.wl-studio-page *::before,
+.wl-studio-page *::after {
+  font-weight: 400 !important;
+  text-shadow: none !important;
+}
+
+.wl-studio-page .wl-studio-head h1,
+.wl-studio-page .wl-studio-head h1 span,
+.wl-studio-page .wl-studio-panel-head h2,
+.wl-studio-page .wl-launch-review .wl-studio-panel-head h3,
+.wl-studio-page .wl-studio-eyebrow,
+.wl-studio-page .wl-studio-head p,
+.wl-studio-page .wl-studio-panel-head,
+.wl-studio-page .wl-studio-panel-head span,
+.wl-studio-page .wl-studio-panel-head svg,
+.wl-studio-page .wl-studio-back,
+.wl-studio-page .wl-studio-muted,
+.wl-studio-page .wl-studio-side .wl-studio-panel > p,
+.wl-studio-page .wl-live-coin-preview-note {
+  color: var(--wl-launch-text) !important;
+}
+
+.wl-studio-page .wl-studio-head h1 span,
+.wl-studio-page .wl-studio-back,
+.wl-studio-page .wl-studio-eyebrow,
+.wl-studio-page .wl-tier-config,
+.wl-studio-page .wl-studio-panel-head span {
+  color: var(--wl-launch-accent) !important;
+}
+
+.wl-studio-page .wl-studio-panel,
+.wl-studio-page .wl-launch-review,
+.wl-studio-page .wl-live-coin-card,
+.wl-studio-page .wl-cost-summary,
+.wl-studio-page .wl-first-buy-quote,
+.wl-studio-page .wl-studio-lock,
+.wl-studio-page .wl-studio-result,
+.wl-studio-page .wl-protocol-card,
+.wl-studio-page .wl-live-coin-preview {
+  border: 1px solid var(--wl-launch-border);
+  border-radius: 12px;
+  background: var(--wl-launch-surface);
+  color: var(--wl-launch-text);
+  box-shadow: none;
+}
+
+.wl-studio-page .wl-studio-panel-head {
+  border-color: var(--wl-launch-border);
+}
+
+.wl-studio-page .wl-studio-panel-head h2,
+.wl-studio-page .wl-launch-review .wl-studio-panel-head h3,
+.wl-studio-page .wl-live-coin-title strong,
+.wl-studio-page .wl-live-coin-specs strong,
+.wl-studio-page .wl-pinned-result strong,
+.wl-studio-page .wl-first-buy-quote strong,
+.wl-studio-page .wl-studio-lock strong {
+  color: var(--wl-launch-text) !important;
+}
+
+.wl-studio-page .wl-studio-fields label > span,
+.wl-studio-page .wl-studio-fields label > small,
+.wl-studio-page .wl-studio-fields label small,
+.wl-studio-page .wl-first-buy-field > span,
+.wl-studio-page .wl-first-buy-field small,
+.wl-studio-page .wl-cost-summary div,
+.wl-studio-page .wl-cost-summary div > span,
+.wl-studio-page .wl-cost-summary p,
+.wl-studio-page .wl-first-buy-quote span,
+.wl-studio-page .wl-first-buy-quote small,
+.wl-studio-page .wl-launch-review-table th,
+.wl-studio-page .wl-launch-review-table td,
+.wl-studio-page .wl-launch-review-note,
+.wl-studio-page .wl-live-coin-description,
+.wl-studio-page .wl-live-coin-socials,
+.wl-studio-page .wl-live-coin-specs span,
+.wl-studio-page .wl-live-coin-preview-footer,
+.wl-studio-page .wl-studio-lock span,
+.wl-studio-page .wl-pinned-result small,
+.wl-studio-page .wl-pinned-result code {
+  color: var(--wl-launch-text-muted) !important;
+}
+
+.wl-studio-page .wl-studio-fields input,
+.wl-studio-page .wl-studio-fields textarea,
+.wl-studio-page .wl-studio-fields select,
+.wl-studio-page .wl-first-buy-field input {
+  color: #ffd5b8 !important;
+  -webkit-text-fill-color: #ffd5b8 !important;
+  background: var(--wl-launch-surface-raised) !important;
+  border: 1px solid var(--wl-launch-border-strong) !important;
+  border-radius: 8px;
+  font-weight: 400 !important;
+  caret-color: #ffd5b8;
+  box-shadow: none !important;
+}
+
+.wl-studio-page .wl-studio-fields input::placeholder,
+.wl-studio-page .wl-studio-fields textarea::placeholder {
+  color: #c77b4b !important;
+  -webkit-text-fill-color: #c77b4b !important;
+  font-weight: 400 !important;
+  opacity: 1;
+}
+
+.wl-studio-page .wl-studio-fields select option {
+  color: #ffd5b8;
+  background: var(--wl-launch-surface-raised);
+  font-weight: 400;
+}
+
+.wl-studio-page .wl-studio-fields input:focus-visible,
+.wl-studio-page .wl-studio-fields textarea:focus-visible,
+.wl-studio-page .wl-studio-fields select:focus-visible,
+.wl-studio-page .wl-first-buy-field input:focus-visible {
+  outline: 2px solid var(--wl-launch-accent) !important;
+  outline-offset: 2px;
+  border-color: var(--wl-launch-accent) !important;
+}
+
+.wl-studio-page .wl-studio-fields input:disabled,
+.wl-studio-page .wl-studio-fields select:disabled,
+.wl-studio-page .wl-pin-button:disabled {
+  color: #c77b4b !important;
+  -webkit-text-fill-color: #c77b4b !important;
+  background: #2a1107 !important;
+  border-color: var(--wl-launch-border) !important;
+  opacity: 1;
+}
+
+.wl-studio-page .wl-tier-option,
+.wl-studio-page .wl-tier-option.is-selected,
+.wl-studio-page .wl-tier-option--titan.is-selected {
+  border: 1px solid var(--wl-launch-border-strong) !important;
+  border-radius: 10px;
+  background: var(--wl-launch-surface-raised) !important;
+  color: var(--wl-launch-text) !important;
+  box-shadow: none !important;
+}
+
+.wl-studio-page .wl-tier-option:hover,
+.wl-studio-page .wl-tier-option.is-selected:hover {
+  border-color: var(--wl-launch-accent) !important;
+  background: #421d0b !important;
+}
+
+.wl-studio-page .wl-tier-option > span,
+.wl-studio-page .wl-tier-option strong,
+.wl-studio-page .wl-tier-option small,
+.wl-studio-page .wl-tier-copy strong,
+.wl-studio-page .wl-tier-copy .wl-tier-fdv,
+.wl-studio-page .wl-tier-copy .wl-tier-fdv b,
+.wl-studio-page .wl-tier-copy .wl-tier-detail,
+.wl-studio-page .wl-tier-arrow {
+  color: var(--wl-launch-text) !important;
+}
+
+.wl-studio-page .wl-tier-arrow {
+  border-color: var(--wl-launch-border-strong);
+  background: #2b1207;
+  box-shadow: none;
+}
+
+.wl-studio-page .wl-pin-button,
+.wl-studio-page .wl-launch-token-cta,
+.wl-studio-page .wl-preview-buy-button {
+  min-height: 48px;
+  border: 1px solid var(--wl-launch-accent) !important;
+  border-radius: 8px;
+  background: var(--wl-launch-accent-strong) !important;
+  color: #ffe0c9 !important;
+  -webkit-text-fill-color: #ffe0c9;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+
+.wl-studio-page .wl-pin-button:hover:not(:disabled),
+.wl-studio-page .wl-launch-token-cta:hover {
+  background: #c85b1a !important;
+  border-color: #f18a46 !important;
+  transform: none;
+  box-shadow: none !important;
+}
+
+.wl-studio-page a,
+.wl-studio-page .wl-pinned-result a {
+  color: var(--wl-launch-accent) !important;
+  font-weight: 400 !important;
+}
+
+.wl-studio-page .wl-studio-error {
+  border: 1px solid #a84e1b;
+  border-radius: 8px;
+  background: #351309;
+  color: #ffc49e !important;
+  font-weight: 400 !important;
+}
+
+.wl-studio-page .wl-studio-lock {
+  border-color: var(--wl-launch-border);
+  background: #321608;
+}
+
+.wl-studio-page .wl-first-buy-quote {
+  border-color: var(--wl-launch-border-strong);
+  background: #351808;
+}
+
+.wl-studio-page .wl-live-coin-avatar {
+  border-color: var(--wl-launch-border-strong);
+  background: #351808;
+  color: var(--wl-launch-text);
+}
+
+.wl-studio-page .wl-live-coin-preview-footer,
+.wl-studio-page .wl-launch-review-note {
+  border-color: var(--wl-launch-border);
+}
+
+.wl-studio-page :focus-visible {
+  outline-color: var(--wl-launch-accent) !important;
+}
+
+.wl-studio-page ::selection {
+  color: #ffe0c9;
+  background: #9e4316;
+}
+
+@media (max-width: 560px) {
+  .wl-studio-page {
+    width: 100%;
+    padding: 22px 12px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-studio-page *,
+  .wl-studio-page *::before,
+  .wl-studio-page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
