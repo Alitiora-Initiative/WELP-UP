@@ -265,7 +265,7 @@ export function validateCreatorLaunchRpcRequest(method: string, params: unknown[
       if (params.length < 1 || params.length > 2 || !validBase64(params[0], MAX_TRANSACTION_BYTES)) {
         return 'Fee quotes require one bounded, canonical base64 message and optional commitment.';
       }
-      return validateReadOptions(params.slice(1), ['commitment']);
+      return validateReadOptions(params.slice(1), ['commitment', 'encoding']);
     case 'getSignatureStatuses':
       return validateSignatureStatuses(params);
     case 'getTransaction':

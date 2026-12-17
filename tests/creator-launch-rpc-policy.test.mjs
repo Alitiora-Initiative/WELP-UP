@@ -51,7 +51,7 @@ function validParams(method) {
     case 'getEpochInfo': return [{ commitment: 'confirmed' }];
     case 'getBlockTime': return [123];
     case 'getMinimumBalanceForRentExemption': return [165, { commitment: 'confirmed' }];
-    case 'getFeeForMessage': return [SAMPLE_MESSAGE, { commitment: 'confirmed' }];
+    case 'getFeeForMessage': return [SAMPLE_MESSAGE, { commitment: 'confirmed', encoding: 'base64' }];
     case 'getBalance': return [KEYS[0], { commitment: 'confirmed' }];
     case 'getSignatureStatuses': return [[SIGNATURE], { searchTransactionHistory: true }];
     case 'getTransaction': return [SIGNATURE, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }];
