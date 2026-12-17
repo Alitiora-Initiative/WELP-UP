@@ -1,12 +1,14 @@
 # WELP-UP Web3 and production security audit
 
-**Review date:** 17 December 2026 (Mainnet discovery and creator-studio follow-up)  
+**Review date:** 17 December 2026 (Mainnet release and Creator Studio follow-up)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Last observed Production deployment:** `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (READY, alias `welpup.fun`), source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. Live `/api/status` returns HTTP 200 and verifies both partner configs; live `/api/pools` is operational with no scan errors. Workflow #27 failed only because its immediate smoke check queried the custom-domain alias before the new SHA had propagated; later live requests confirmed the expected SHA.  
-**Current `main`:** includes PR #118's homepage/pool scan fix, PR #120's Raw webhook receiver and PR #122's alias-propagation smoke fix (latest merge commit `fa6836beba3c97a80f085818a7e14905755877e0`). Main CI run `49994685253` passed. The current Production deployment predates PRs #120 and #122. A new protected deployment requires `HELIUS_WEBHOOK_AUTH_TOKEN` first.
+**Last observed Production deployment:** `dpl_6FPgHDPt3ZJtinkScJpow6cswBES` (READY, alias `welpup.fun`), source SHA `1f0ae28aa86dc0ef7a9edac34830a7ca523bd557`. Live `/api/status` and `/api/pools` were verified on that deployed release.  
+**Current `main`:** `0ff74cbc73a778a4c074a05ce4d3ad911e8861c0` includes PR #120 (authenticated Raw Helius receiver), PR #122 (alias-convergence production smoke checks) and PR #125 (Creator Studio launch-profile redesign and live coin preview). Post-merge CI run `49996102541` passed. These post-`1f0ae...` changes are not yet deployed to Production. The next protected deployment requires the GitHub organization secret `HELIUS_WEBHOOK_AUTH_TOKEN` restricted to `WELP-UP`.
 
 ## Current follow-up status — 17 December 2026
+
+- **Creator Studio redesign is merged but not deployed.** PR #125 (merge commit `0ff74cbc73a778a4c074a05ce4d3ad911e8861c0`) changes the Blitz/Titan launch-profile cards, improves native dropdown contrast and adds a live coin draft preview for token identity, socials, profile, supply, decimals and anti-sniper settings. Main CI run `49996102541` passed, including build and secret scanning. The live domain still serves the older `1f0ae...` deployment until the protected Production workflow deploys the current `main` SHA.
 
 This section supersedes any older status below that describes either Blitz or Titan as pending, absent, or eligible for another partner setup transaction. Historical findings below are retained only as dated audit snapshots.
 
