@@ -574,11 +574,36 @@ test('creator Mainnet confirmation polls the private HTTP RPC and checks exact D
 });
 
 
+
 test('creator launch controls keep black bold text in every state', () => {
   const css = read('components/launchpad-studio.css');
-  assert.match(css, /\\.wl-studio-page \\.wl-studio-fields label > span\\s*\\{[^}]*color:\\s*#000\\s*!important;[^}]*font-weight:\\s*850\\s*!important;/s);
-  assert.match(css, /\\.wl-studio-page \\.wl-studio-fields input,[\\s\\S]*?\\.wl-studio-page \\.wl-studio-fields select\\s*\\{[^}]*-webkit-text-fill-color:\\s*#000\\s*!important;[^}]*background-color:\\s*#fff\\s*!important;[^}]*font-weight:\\s*850\\s*!important;/);
-  assert.match(css, /\\.wl-studio-page \\.wl-studio-fields select option\\s*\\{[^}]*color:\\s*#000\\s*!important;[^}]*background:\\s*#fff\\s*!important;/s);
-  assert.match(css, /\\.wl-studio-page \\.wl-studio-fields input:disabled,[\\s\\S]*?\\.wl-studio-page \\.wl-studio-fields select:disabled\\s*\\{[^}]*color:\\s*#000\\s*!important;[^}]*opacity:\\s*1\\s*!important;/s);
-  assert.match(css, /\\.wl-studio-page \\.wl-cost-summary div,[\\s\\S]*?\\.wl-studio-page \\.wl-cost-summary b\\s*\\{[^}]*color:\\s*#000\\s*!important;[^}]*font-weight:\\s*850\\s*!important;/s);
+
+  function rule(selector) {
+    const start = css.lastIndexOf(selector);
+    assert.notEqual(start, -1, 'Missing accessibility rule: ' + selector);
+    const end = css.indexOf('}', start);
+    assert.notEqual(end, -1, 'Unclosed accessibility rule: ' + selector);
+    return css.slice(start, end);
+  }
+
+  const label = rule('.wl-studio-page .wl-studio-fields label > span');
+  assert.ok(label.includes('color: #000 !important;'));
+  assert.ok(label.includes('font-weight: 850 !important;'));
+
+  const controls = rule('.wl-studio-page .wl-studio-fields input,');
+  assert.ok(controls.includes('-webkit-text-fill-color: #000 !important;'));
+  assert.ok(controls.includes('background-color: #fff !important;'));
+  assert.ok(controls.includes('font-weight: 850 !important;'));
+
+  const options = rule('.wl-studio-page .wl-studio-fields select option');
+  assert.ok(options.includes('color: #000 !important;'));
+  assert.ok(options.includes('background: #fff !important;'));
+
+  const disabled = rule('.wl-studio-page .wl-studio-fields input:disabled,');
+  assert.ok(disabled.includes('color: #000 !important;'));
+  assert.ok(disabled.includes('opacity: 1 !important;'));
+
+  const summary = rule('.wl-studio-page .wl-cost-summary div,');
+  assert.ok(summary.includes('color: #000 !important;'));
+  assert.ok(summary.includes('font-weight: 850 !important;'));
 });
