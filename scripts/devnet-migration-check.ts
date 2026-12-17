@@ -17,7 +17,6 @@ import {
 import { NATIVE_MINT } from '@solana/spl-token';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { decodeMeteoraPoolTelemetry, METEORA_DBC_PROGRAM_ID } from '../lib/meteora-dbc.ts';
-import { formatBaseUnits } from '../lib/launchpad-economics.ts';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import { classifyDevnetMigrationEvidence } from '../lib/launchpad/devnet-migration-evidence.ts';
 
@@ -36,6 +35,12 @@ type ArchivedRecord = {
   titanToken?: { mint?: string };
   titanPoolAddress?: string;
 };
+
+function solString(lamports: bigint): string {
+  const whole = lamports / 1_000_000_000n;
+  const fraction = (lamports % 1_000_000_000n).toString().padStart(9, '0').replace(/0+$/, '');
+  return fraction ? whole.toString() + '.' + fraction : whole.toString();
+}
 
 function safeErrorMessage(error: unknown): string {
   let message = error instanceof Error ? error.message : 'Unknown Devnet migration-check error.';
@@ -198,8 +203,8 @@ async function verifyTier(
     poolMint: mintKey.toBase58(),
     poolConfigAddress: configKey.toBase58(),
     spotPriceSol: decoded.spotPriceQuotePerToken,
-    quoteReserveSol: formatBaseUnits(decoded.quoteReserveRaw, 9),
-    migrationThresholdSol: formatBaseUnits(threshold, 9),
+    quoteReserveSol: solString(decoded.quoteReserveRaw),
+    migrationThresholdSol: solString(threshold),
     migrationSubmitted: false as const,
     signed: false,
     simulated: false,
