@@ -208,6 +208,11 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(security, /Current follow-up status — 17 December 2026/);
   assert.match(readiness, /`signTransaction` wallets still broadcast signed bytes through the official public Mainnet RPC/i);
   assert.match(readiness, /same-origin creator-launch preparation route/);
+  assert.match(readiness, /PR #139 proposes a separate same-origin creator-launch read\/simulation\/confirmation\/read-back proxy in source/);
+  assert.match(readiness, /not present in the verified Production deployment until the protected workflow deploys the reviewed merge/);
+  assert.match(readiness, /Creator-launch RPC boundary \(PR #139 source; not yet in Production\)/);
+  assert.match(readiness, /requires the existing server-side Helius credential/);
+  assert.match(readiness, /fixed-window 120 requests per 60 seconds per source IP/);
   assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
   assert.match(readiness, /These are server-rendered HTML, API and served-CSS checks/);
   assert.match(security, /Blitz is initialized and finalized/);
