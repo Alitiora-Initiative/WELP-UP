@@ -32,6 +32,16 @@ The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and 
 
 The passed certification archive now records the complete funded Blitz and Titan Devnet lifecycles. These operator-run test receipts do not enable Mainnet wallet signing. Browser/device validation and DAMM v2 migration/position-escrow verification remain separate release gates.
 
+## Interface polish and accessibility
+
+- [x] Keep navigation hover feedback on the label text only; the logo and icon remain visually steady.
+- [x] Align the mobile drawer and React interaction breakpoint at 980px.
+- [x] Make the closed drawer inert and hidden from assistive technology; trap focus, lock background scrolling, close with Escape and restore focus on close.
+- [x] Add regression tests and document responsive/accessibility behavior.
+- [ ] Publish the merged navigation/accessibility changes through the protected Production workflow and verify the deployed release.
+
+PR #131 is merged into `main` at `880b8118c0ba9359969bcc64445bb7a06ebd411b`. Do not describe the UI refinement as live until the protected Production release has deployed this SHA or a later one and its smoke checks pass.
+
 ## Added: WELP trading terminal interface
 
 - [x] Add a dedicated `/trade` route using the same terminal shell as the launchpad.
