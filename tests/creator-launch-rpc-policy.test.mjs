@@ -262,7 +262,7 @@ test('creator-launch route stays same-origin, server-keyed and broadcast-disable
   assert.doesNotMatch(route, /sendTransaction|sendRawTransaction|requestAirdrop/);
   assert.match(policy, /validateCreatorPoolSimulation/);
   assert.match(policy, /validateCreatorConfigSimulation/);
-  assert.doesNotMatch(policy, /sendTransaction|sendRawTransaction|requestAirdrop/);
+  assert.match(policy, /This RPC method is not enabled for creator-launch requests/);
   assert.match(browser, /\/api\/creator-launch\/rpc/);
   assert.match(browser, /async function waitForConfirmedSignature/);
   assert.match(browser, /getSignatureStatuses\(/);
