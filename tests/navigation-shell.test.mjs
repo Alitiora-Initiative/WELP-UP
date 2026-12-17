@@ -22,8 +22,8 @@ test('sidebar hover highlights only the navigation label, not the icon tile', ()
   assert.match(icon[1], /background:\s*transparent\s*!important/);
   assert.match(label[1], /color:\s*#c7f36b\s*!important/i);
   assert.match(label[1], /text-shadow:.*!important/);
-  assert.match(activeIcon[1], /background:\\s*transparent\\s*!important/);
-  assert.match(activeIcon[1], /box-shadow:\\s*none\\s*!important/);
+  assert.match(activeIcon[1], /background:\s*transparent\s*!important/);
+  assert.match(activeIcon[1], /box-shadow:\s*none\s*!important/);
 });
 
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
