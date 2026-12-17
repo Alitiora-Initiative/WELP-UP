@@ -36,8 +36,7 @@
     "test:mainnet-config-wallet": "node --experimental-strip-types --test tests/mainnet-config-wallet.test.mjs",
     "test:mainnet-rpc-policy": "node --experimental-strip-types --test tests/mainnet-config-rpc-policy.test.mjs",
     "test:trade-terminal": "node --test tests/trade-terminal-contract.test.mjs",
-    "test:transaction-cost-quote": "node --experimental-strip-types --test tests/transaction-cost-quote.test.mjs",
-    "test:helius-webhook": "node --test tests/helius-webhook-contract.test.mjs"
+    "test:transaction-cost-quote": "node --experimental-strip-types --test tests/transaction-cost-quote.test.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.5.0",

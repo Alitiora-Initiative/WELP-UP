@@ -18,7 +18,6 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 - [Mainnet configuration terminal](MAINNET_CONFIG_TERMINAL.md) — read-only Mainnet status and live rent/fee planning for Blitz and Titan.
 - [Release gates](RELEASE_GATES.md) — security and Devnet evidence required before transactions are enabled.
 - [Production readiness](PRODUCTION_READINESS.md) — environment and deployment checks.
-- [Helius webhook readiness](HELIUS_WEBHOOK_READINESS.md) — integration state and safe setup prerequisites.
 - [Vercel deployment runbook](VERCEL_DEPLOYMENT_RUNBOOK.md) — existing Preview/Production deployment and smoke checks.
 - [UX system](FULL_SITE_UX_SYSTEM.md) — responsive behavior, content hierarchy and accessibility.
 
