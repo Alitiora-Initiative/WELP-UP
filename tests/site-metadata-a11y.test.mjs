@@ -25,7 +25,7 @@ test('public application routes define clear titles, descriptions and canonical 
   }
 
   const layout = read('app/layout.tsx');
-  assert.match(layout, /WELP UP! — Solana Meteora DBC Launchpad/);
+  assert.match(layout, /WELP UP! — Solana DBC Launchpad/);
   assert.match(layout, /verified Meteora Dynamic Bonding Curve pools/);
 });
 
