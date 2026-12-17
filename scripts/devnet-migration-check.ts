@@ -242,7 +242,7 @@ async function main(): Promise<void> {
 
     const connection = getDevnetConnection();
     const genesisHash = await connection.getGenesisHash();
-    if (genesisHash !== 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1') {
+    if (genesisHash !== 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG') {
       throw new Error('The selected RPC did not identify itself as Solana Devnet. No transaction was sent.');
     }
 
