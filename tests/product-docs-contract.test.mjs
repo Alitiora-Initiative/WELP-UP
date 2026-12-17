@@ -206,6 +206,9 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /confirm_production_deploy=true/);
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
   assert.match(security, /Current follow-up status — 17 December 2026/);
+  assert.match(readiness, /creator-owned browser launch transactions currently use the official public Solana Mainnet RPC/);
+  assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
+  assert.match(readiness, /These are server-rendered HTML, API and served-CSS checks/);
   assert.match(security, /Blitz is initialized and finalized/);
   assert.match(security, /Titan is initialized and finalized/);
   assert.match(security, /Titan partner initialization: COMPLETE/);
