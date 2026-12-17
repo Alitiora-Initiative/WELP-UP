@@ -43,6 +43,8 @@ PR #131's responsive drawer, 980px breakpoint, inert closed drawer, focus contai
 
 WELP-UP uses GitHub Actions for lint, type checking, regression tests, dependency/security checks and production build validation. Git-triggered Vercel deployments remain disabled. A merge is not itself a production release.
 
+Production deployments are kept manual-only to protect the daily Production deployment allowance.
+
 After a reviewed PR is merged, the operator starts the protected manual GitHub workflow `.github/workflows/sync-vercel-production-secrets.yml` from `main` with its explicit confirmation input. It uses the pinned Vercel CLI, deploys once, waits for alias convergence, and checks the exact release SHA plus Mainnet status and pool-feed health. Do not bypass it with an ad-hoc Vercel deployment.
 
 ## Historical Production API snapshot (retain as dated evidence)\n\nEarlier Production API snapshot:
