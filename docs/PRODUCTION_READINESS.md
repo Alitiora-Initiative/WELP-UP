@@ -17,7 +17,7 @@ The protected Production workflow synced the existing Helius RPC and Pinata Prod
 
 - `GET /api/status` at 17 December 2026 09:47 UTC: HTTP 200; `releaseSha` exactly matches `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
 - `GET /api/pools` at 09:51 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools discovered; `truncated: false`. The directory must show a genuine empty state, not sample coins.
-- Helius integration: server-side Helius RPC powers pool discovery and the partner Admin relay. Creator-owned browser launch transactions currently use the official public Solana Mainnet RPC; the Helius capacity check does not guarantee browser-RPC throughput. No Helius webhook endpoint, token or Dashboard registration is required.
+- Helius integration: the existing server-side RPC credential powers pool discovery, the partner Admin relay and the same-origin creator-launch read/simulation/confirmation/read-back proxy. The browser never receives the Helius key. Creator wallet broadcasts are deliberately separate: `signTransaction` wallets submit the verified signed message through the official public Solana Mainnet RPC, while `signAndSendTransaction` wallets broadcast through their own provider. No server-side creator transaction-broadcast relay is enabled. No Helius webhook endpoint, token or Dashboard registration is required.
 - Runtime logs for deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` contained no error or fatal entries in the checked 30-minute window.
 - The served main stylesheet contains the final high-specificity navigation override: the label alone receives lime text glow while the row and icon remain neutral.
 
@@ -90,7 +90,15 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 - The browser checks the Mainnet genesis hash, finds an exact existing profile, simulates the transaction and obtains live rent, transaction-fee and wallet-balance values before the wallet approval prompt.
 - The temporary PoolConfig keypair exists in browser memory only. The partner wallet is the fee claimer, payer and leftover receiver. WELP does not collect the wallet's private key.
 - The separate 0.01 SOL pool-creation fee is not charged by PoolConfig initialization. It is charged when a creator later creates a token pool.
-- The Mainnet RPC proxy is same-origin and must relay only the SDK-built `create_config2` instruction with the fixed compute limit and exact reviewed accounts. It is not a general transaction relay.
+- The partner Admin `/api/mainnet-config/rpc` proxy is same-origin and must relay only the SDK-built `create_config2` instruction with the fixed compute limit and exact reviewed accounts. It is not a general transaction relay and does not accept creator transactions. The separate `/api/creator-launch/rpc` endpoint is read/simulation-only and rejects all broadcast methods.
+
+## Creator-launch RPC boundary
+
+- Creator-owned Mainnet preparation, account reads, fee/rent quotes, blockhash lookups, pre-wallet simulation, confirmation status and post-submit account/transaction read-back use the same-origin `POST /api/creator-launch/rpc` endpoint.
+- The route is Mainnet-only, requires a same-origin `Origin`, bounds request bodies to 32 KiB and applies a best-effort per-instance IP rate limit. Its method policy permits only bounded reads and simulation; it rejects `sendTransaction`, `sendRawTransaction`, account writes, arbitrary program-account scans and all other unlisted methods.
+- Helius is selected server-side using the existing secret. If the existing server RPC configuration falls back to the official Mainnet endpoint, the route follows that same server-side fallback. No credential is added to browser bundles or exposed through the route.
+- A wallet exposing `signTransaction` still has its returned transaction message and required signatures verified locally before WELP broadcasts it through the official public Mainnet RPC. A wallet exposing only `signAndSendTransaction` broadcasts through its own provider after explicit wallet approval. Both paths use the same-origin service for confirmation and read-back.
+- This is not a transaction relay. The partner Admin `/api/mainnet-config/rpc` remains separately constrained to its reviewed `create_config2` transaction and must not be broadened. A future Helius-backed creator broadcast requires an independently tested validator for the complete SDK-generated pool-initialization, wrapped-SOL and first-buy instruction bundle, exact account metas, creator fee payer, mint signer, wallet signature and safe send options. Until then, wallet broadcast behavior is unchanged.
 
 ## Read-service checks
 
@@ -114,6 +122,6 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 
 ## Residual review items
 
-- The RPC proxy's in-memory, per-instance IP rate limiter is a best-effort guard, not a globally coordinated quota. Keep the method allowlist and signed-transaction checks as the primary controls; add Vercel Firewall/WAF rate limits if traffic requires it.
+- The Admin and creator-launch RPC proxies use in-memory, per-instance IP rate limits, which are best-effort guards rather than globally coordinated quotas. Keep their strict method and transaction policies as the primary controls; add Vercel Firewall/WAF rate limits if traffic requires it.
 - This repository review is not an independent audit of Meteora's deployed on-chain program or a formal penetration test.
 - The intended 50/50 partner/creator DAMM v2 LP allocation is a configuration target. Do not claim LP tokens are locked until the migrated position and escrow accounts, amounts and unlock conditions have been decoded from Mainnet.
