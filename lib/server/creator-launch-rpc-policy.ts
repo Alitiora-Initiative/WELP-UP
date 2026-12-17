@@ -314,9 +314,8 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   if (
     !transfer.fromPubkey.equals(creator)
     || !transfer.toPubkey.equals(wrappedSolAta)
-    || !Number.isSafeInteger(transfer.lamports)
-    || transfer.lamports <= 0
-    || BigInt(transfer.lamports) !== amountIn
+    || transfer.lamports <= 0n
+    || transfer.lamports !== amountIn
     || minimumAmountOut <= 0n
   ) {
     return 'Creator pool simulation wrapped-SOL funding must match the DBC first-buy input amount.';
