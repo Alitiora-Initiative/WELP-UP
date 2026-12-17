@@ -207,7 +207,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
   assert.match(security, /Current follow-up status — 17 December 2026/);
   assert.match(readiness, /current source bundle adds the same-origin creator RPC preparation\/read\/simulation\/confirmation path and a narrow `sendTransaction` relay/i);
-  assert.match(readiness, /These source changes are not present in this verified Production deployment/i);
+  assert.match(readiness, /this feature-branch source is not live until the protected release workflow deploys it/i);
   assert.match(readiness, /Creator-launch RPC boundary \(current source; bundle awaiting merge and protected Production deployment\)/);
   assert.match(readiness, /follow-up source change further requires an explicit existing server-side Helius credential/);
   assert.match(readiness, /complete transaction-wide signer and writable-account sets/);
