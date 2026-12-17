@@ -236,7 +236,7 @@ function validateSimulation(params: unknown[]): string | null {
 export function validateCreatorLaunchBroadcastRequest(
   params: unknown[],
   partnerFeeClaimer = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr',
-  dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN',
+  dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN',
 ): string | null {
   if (
     params.length !== 2
@@ -314,7 +314,7 @@ export function validateCreatorLaunchRpcRequest(
   method: string,
   params: unknown[],
   partnerFeeClaimer = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr',
-  dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN',
+  dbcProgramId = 'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN',
 ): string | null {
   if (!READ_ONLY_METHODS.has(method)) {
     return 'RPC method "' + method + '" is not enabled by the WELP creator-launch read/simulation proxy. No transaction was submitted.';
