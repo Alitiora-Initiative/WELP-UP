@@ -14,6 +14,7 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 
 - [Architecture](ARCHITECTURE.md) — data sources, wallet and server boundaries.
 - [Meteora DBC integration](METEORA_DBC_INTEGRATION.md) — PoolConfig validation, pool decoding, fee state and graduation reads.
+- [Devnet market data](DEVNET_MARKET_DATA.md) — isolated Devnet coin discovery, chart endpoints, certified test-token scope and graduated-history limitations.
 - [Funded Devnet migration test](DEVNET_FUNDED_MIGRATION_TEST.md) — why the final Blitz migration test was run, its verified DAMM v2 positions, and the remaining Titan/Mainnet gates.
 - [Mainnet launch tiers](LAUNCH_TIERS.md) — Blitz 35 SOL FDV and Titan 85 SOL FDV, supply feasibility and Mainnet gates.
 - [Mainnet configuration terminal](MAINNET_CONFIG_TERMINAL.md) — read-only Mainnet status and live rent/fee planning for Blitz and Titan.
