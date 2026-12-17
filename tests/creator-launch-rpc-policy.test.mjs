@@ -58,7 +58,7 @@ function instruction(programId, keys, data) {
   return new TransactionInstruction({ programId, keys, data });
 }
 
-function makeConfigSimulation({ wrongFeeClaimer = false } = {}) {
+function makeConfigSimulation({ wrongFeeClaimer = false, writableFeeClaimer = false } = {}) {
   const config = Keypair.generate();
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
@@ -68,7 +68,7 @@ function makeConfigSimulation({ wrongFeeClaimer = false } = {}) {
     ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
     instruction(DBC_PROGRAM, [
       { pubkey: config.publicKey, isSigner: true, isWritable: true },
-      { pubkey: wrongFeeClaimer ? Keypair.generate().publicKey : PARTNER, isSigner: false, isWritable: false },
+      { pubkey: wrongFeeClaimer ? Keypair.generate().publicKey : PARTNER, isSigner: false, isWritable: writableFeeClaimer },
       { pubkey: CREATOR.publicKey, isSigner: false, isWritable: false },
       { pubkey: NATIVE_MINT, isSigner: false, isWritable: false },
       { pubkey: CREATOR.publicKey, isSigner: true, isWritable: true },
@@ -88,7 +88,7 @@ function deriveMintMetadata(mint) {
   )[0];
 }
 
-function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DBC_PROGRAM, wrongMintMetadata = false } = {}) {
+function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DBC_PROGRAM, wrongMintMetadata = false, widenSwapConfig = false } = {}) {
   const mint = Keypair.generate();
   const config = Keypair.generate().publicKey;
   const pool = deriveDbcPoolAddress(NATIVE_MINT, mint.publicKey, config);
@@ -109,7 +109,7 @@ function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DB
     { pubkey: quoteVault, isSigner: false, isWritable: true },
     { pubkey: wrongMintMetadata ? Keypair.generate().publicKey : deriveMintMetadata(mint.publicKey), isSigner: false, isWritable: true },
     { pubkey: METAPLEX_PROGRAM, isSigner: false, isWritable: false },
-    { pubkey: CREATOR.publicKey, isSigner: true, isWritable: true },
+    { pubkey: CREATOR.publicKey, isSigner: true, isWritable: false },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
@@ -123,7 +123,7 @@ function makePoolSimulation({ includeWrappedSolAta = true, referralSentinel = DB
   swapData.writeBigUInt64LE(1n, 16);
   const swap = instruction(DBC_PROGRAM, [
     { pubkey: POOL_AUTHORITY, isSigner: false, isWritable: false },
-    { pubkey: config, isSigner: false, isWritable: false },
+    { pubkey: config, isSigner: false, isWritable: widenSwapConfig },
     { pubkey: pool, isSigner: false, isWritable: true },
     { pubkey: wrappedSolAta, isSigner: false, isWritable: true },
     { pubkey: baseAta, isSigner: false, isWritable: true },
@@ -195,6 +195,11 @@ test('creator PoolConfig simulation rejects a non-WELP fee claimer', () => {
   assert.match(validate('simulateTransaction', [encode(tx)]), /fee-claimer/);
 });
 
+test('creator PoolConfig simulation rejects widened fee-claimer privileges', () => {
+  const tx = makeConfigSimulation({ writableFeeClaimer: true });
+  assert.match(validate('simulateTransaction', [encode(tx)]), /accounts must match/);
+});
+
 test('creator pool simulation accepts the SDK pool-plus-first-buy shape', () => {
   const tx = makePoolSimulation();
   assert.equal(validate('simulateTransaction', [encode(tx), {
@@ -218,6 +223,11 @@ test('creator pool simulation rejects a missing-referral sentinel that does not 
 test('creator pool simulation rejects a non-derived Metaplex metadata PDA', () => {
   const tx = makePoolSimulation({ wrongMintMetadata: true });
   assert.match(validate('simulateTransaction', [encode(tx)]), /pool initialization accounts/);
+});
+
+test('creator pool simulation rejects widened DBC swap account privileges', () => {
+  const tx = makePoolSimulation({ widenSwapConfig: true });
+  assert.match(validate('simulateTransaction', [encode(tx)]), /first-buy accounts/);
 });
 
 test('creator pool simulation rejects an extra instruction outside the SDK launch sequence', () => {
