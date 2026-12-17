@@ -205,9 +205,9 @@ test('creator pool simulation accepts the SDK pool-plus-first-buy shape', () => 
   }]), null);
 });
 
-test('creator pool simulation accepts the SDK shape when the creator WSOL ATA already exists', () => {
+test('creator pool simulation rejects a transaction that omits the SDK WSOL ATA setup', () => {
   const tx = makePoolSimulation({ includeWrappedSolAta: false });
-  assert.equal(validate('simulateTransaction', [encode(tx)]), null);
+  assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected program or token-account instruction/);
 });
 
 test('creator pool simulation rejects a missing-referral sentinel that does not equal the DBC program id', () => {
