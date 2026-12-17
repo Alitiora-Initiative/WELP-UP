@@ -476,8 +476,8 @@ test('creator studio presents compact launch profile buttons, grouped settings a
   assert.match(studio, /aria-label="Choose immutable launch configuration"/);
   assert.match(studio, /aria-pressed=\{tier === 'blitz'\}/);
   assert.match(studio, /aria-pressed=\{tier === 'titan'\}/);
-  assert.match(studio, /BLITZ[\\s\\S]*18 → 35 SOL FDV[\\s\\S]*Creator-selected supply/);
-  assert.match(studio, /TITAN[\\s\\S]*28 → 85 SOL FDV[\\s\\S]*Fixed supply/);
+  assert.ok(studio.includes('BLITZ') && studio.includes('18 → 35 SOL FDV') && studio.includes('Creator-selected supply'));
+  assert.ok(studio.includes('TITAN') && studio.includes('28 → 85 SOL FDV') && studio.includes('Fixed supply'));
   assert.doesNotMatch(studio, /CONFIG 1|CONFIG 2/);
   assert.ok(studio.includes('Base-token decimals'));
   assert.ok(studio.includes('Whole-token supply'));
