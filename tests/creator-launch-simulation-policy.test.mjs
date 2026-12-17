@@ -23,7 +23,7 @@ import {
   deriveDbcPoolAddress,
   deriveDbcTokenVaultAddress,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { validateCreatorLaunchRpcRequest } from '../lib/server/creator-launch-rpc-policy.ts';
+import { validateCreatorLaunchBroadcastRequest, validateCreatorLaunchRpcRequest } from '../lib/server/creator-launch-rpc-policy.ts';
 
 const PARTNER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
 const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
@@ -42,6 +42,18 @@ function validate(method, params) {
   return validateCreatorLaunchRpcRequest(
     method,
     params,
+    PARTNER.toBase58(),
+    DBC_PROGRAM.toBase58(),
+  );
+}
+
+function validateBroadcast(transaction, options = {
+  encoding: 'base64',
+  preflightCommitment: 'confirmed',
+  maxRetries: 3,
+}) {
+  return validateCreatorLaunchBroadcastRequest(
+    [encode(transaction), options],
     PARTNER.toBase58(),
     DBC_PROGRAM.toBase58(),
   );
@@ -269,6 +281,71 @@ test('creator simulation rejects a different runtime protocol address', () => {
   );
 });
 
+test('creator broadcast accepts a fully signed exact create_config2 transaction', () => {
+  const tx = makeConfigSimulation();
+  tx.partialSign(CREATOR);
+  assert.equal(validateBroadcast(tx), null);
+});
+
+test('creator broadcast accepts a fully signed exact atomic pool plus first-buy transaction', () => {
+  const tx = makePoolSimulation();
+  tx.partialSign(CREATOR);
+  assert.equal(validateBroadcast(tx), null);
+});
+
+test('creator broadcast rejects transactions missing a required wallet signature', () => {
+  const tx = makeConfigSimulation();
+  assert.match(validateBroadcast(tx), /valid signatures for every required signer/);
+});
+
+test('creator broadcast rejects a modified or invalid signature', () => {
+  const tx = makeConfigSimulation();
+  tx.partialSign(CREATOR);
+  tx.signatures[0].signature[0] ^= 0xff;
+  assert.match(validateBroadcast(tx), /valid signatures for every required signer/);
+});
+
+test('creator broadcast rejects preflight bypass, extra retries and non-confirmed options', () => {
+  const tx = makeConfigSimulation();
+  tx.partialSign(CREATOR);
+  assert.match(validateBroadcast(tx, {
+    encoding: 'base64',
+    skipPreflight: true,
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  }), /preflight simulation enabled/);
+  assert.match(validateBroadcast(tx, {
+    encoding: 'base64',
+    preflightCommitment: 'confirmed',
+    maxRetries: 4,
+  }), /maximum of three/);
+  assert.match(validateBroadcast(tx, {
+    encoding: 'base64',
+    preflightCommitment: 'processed',
+    maxRetries: 3,
+  }), /confirmed preflight commitment/);
+  assert.match(validateBroadcast(tx, {
+    encoding: 'base58',
+    preflightCommitment: 'confirmed',
+    maxRetries: 3,
+  }), /base64 transaction encoding/);
+});
+
+test('creator broadcast rejects unsupported programs and instructions', () => {
+  const tx = new Transaction({
+    feePayer: CREATOR.publicKey,
+    recentBlockhash: SystemProgram.programId.toBase58(),
+  });
+  tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }));
+  tx.add(SystemProgram.transfer({
+    fromPubkey: CREATOR.publicKey,
+    toPubkey: Keypair.generate().publicKey,
+    lamports: 1,
+  }));
+  tx.partialSign(CREATOR);
+  assert.match(validateBroadcast(tx), /exact WELP SDK instruction policy/);
+});
+
 test('creator RPC still rejects every transaction broadcast method', () => {
   const tx = makeConfigSimulation();
   assert.match(validate('sendTransaction', [encode(tx)]), /not enabled/);
@@ -285,7 +362,9 @@ test('creator RPC route stays same-origin and broadcast-disabled', () => {
   assert.match(route, /METEORA_DBC_PROGRAM_ID/);
   assert.match(route, /isHeliusCredentialConfigured/);
   assert.match(route, /server-side Helius Mainnet RPC credential is not configured/);
-  assert.doesNotMatch(route, /sendTransaction|sendRawTransaction|requestAirdrop/);
+  assert.match(route, /body.method === 'sendTransaction'/);
+  assert.match(route, /validateCreatorLaunchBroadcastRequest/);
+  assert.doesNotMatch(route, /sendRawTransaction|requestAirdrop/);
   assert.match(simulationPolicy, /deriveDbcPoolAddress/);
   assert.match(simulationPolicy, /validateCreatorPoolSimulation/);
   assert.match(simulationPolicy, /validateCreatorConfigSimulation/);
