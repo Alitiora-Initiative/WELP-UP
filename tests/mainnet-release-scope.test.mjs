@@ -17,7 +17,7 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(transactions, /confirmation could not be established/);
-  assert.match(transactions, /Do not retry yet; inspect this signature first/);
+  assert.match(transactions, /Do not retry; inspect this signature first/);
   assert.match(transactions, /Creator PoolConfig transaction was confirmed with signature/);
   assert.match(transactions, /Creator pool transaction was confirmed with signature/);
   assert.match(status, /creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED/);
@@ -48,7 +48,7 @@ test('security scanner remains pinned to an immutable action commit', () => {
 
 test('Production deployment is manual-only to protect the Vercel daily allowance', () => {
   const workflow = read('.github/workflows/sync-vercel-production-secrets.yml');
-  const trigger = workflow.match(/^on:\n([\s\S]*?)^jobs:/m)?.[1] ?? '';
+  const trigger = workflow.match(/^on:\r?\n([\s\S]*?)^jobs:/m)?.[1] ?? '';
   assert.match(trigger, /workflow_dispatch:/);
   assert.match(workflow, /confirm_production_deploy/);
   assert.match(workflow, /CONFIRM_PRODUCTION_DEPLOY/);
