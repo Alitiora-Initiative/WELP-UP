@@ -55,6 +55,7 @@ type PoolResponse = {
   poolCreationFeeRaw: string;
   creator: string;
   baseMint: string;
+  tokenDecimals: number;
   tokenName: string | null;
   tokenSymbol: string | null;
   tokenImage: string | null;
@@ -401,6 +402,7 @@ export async function GET() {
         poolCreationFeeRaw: snapshot.config.poolCreationFeeRaw.toString(),
         creator: pool.creator,
         baseMint: pool.baseMint,
+        tokenDecimals: snapshot.config.tokenDecimals,
         tokenName: dasMetadata?.name ?? certifiedMetadata?.name ?? null,
         tokenSymbol: dasMetadata?.symbol ?? certifiedMetadata?.symbol ?? null,
         tokenImage: dasMetadata?.image ?? null,
