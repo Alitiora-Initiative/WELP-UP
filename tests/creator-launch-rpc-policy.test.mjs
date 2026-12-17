@@ -254,5 +254,8 @@ test('creator-launch route stays same-origin, server-keyed and broadcast-disable
   assert.match(policy, /validateCreatorConfigSimulation/);
   assert.doesNotMatch(policy, /sendTransaction|sendRawTransaction|requestAirdrop/);
   assert.match(browser, /\/api\/creator-launch\/rpc/);
+  assert.match(browser, /async function waitForConfirmedSignature/);
+  assert.match(browser, /getSignatureStatuses\(/);
+  assert.doesNotMatch(browser, /internal\.connection\.confirmTransaction/);
   assert.match(browser, /getPublicRpcUrl\(ACTIVE_CLUSTER\)/);
 });
