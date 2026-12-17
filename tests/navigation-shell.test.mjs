@@ -26,6 +26,7 @@ test('responsive navigation uses the same breakpoint in CSS and interaction logi
 
   assert.match(shell, /matchMedia\('\(max-width: 980px\)'\)/);
   assert.match(styles, /@media \(max-width: 980px\)/);
+  assert.doesNotMatch(shell, /max-width: 900px/);
   assert.match(shell, /inert=\{isMobile && !mobileOpen\}/);
   assert.match(shell, /aria-hidden=\{isMobile && !mobileOpen\}/);
 });
