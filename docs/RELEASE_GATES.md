@@ -1,6 +1,6 @@
 # WELP UP launchpad release gates
 
-**Updated:** 17 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 19 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
@@ -14,8 +14,8 @@
 - Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
 - Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
 - Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
-- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps.
-- Mainnet swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled pending their separate release reviews.
+- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps. The 18 December 2026 Trust Wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`).
+- Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. Mainnet fee claims, DAMM v2 migration and graduated-pool swaps remain disabled pending their separate release reviews.
 - Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## RPC and configuration
@@ -54,18 +54,18 @@
 
 ## WELP trading terminal release gates
 
-The `/trade` page is an interface preview only. It consumes the verified WELP `/api/pools` directory and must not list arbitrary mint addresses or historical Devnet-only assets. No Mainnet order quote, signing or broadcast is enabled by the interface release.
+The `/trade` page uses the verified WELP `/api/pools` directory and must not list arbitrary mint addresses or historical Devnet-only assets. Mainnet DBC buy/sell signing is enabled in code only for verified, non-graduated WELP pools, with a fresh quote, exact-message simulation, wallet approval, confirmation and post-trade read-back. The 18 December 2026 Trust receipt verifies the atomic creator launch plus first buy; it does not replace separate standalone buy and sell receipts.
 
-Before a DBC Mainnet trade is enabled:
+Before declaring the DBC trading path fully production-certified:
 - Verify the WELP PoolConfig and VirtualPool owner, config association, base mint, quote mint, decimals, vaults, fee scheduler and active non-migrated state.
 - Build the exact quote and swap transaction using the pinned Meteora DBC SDK; check amount-in bounds and minimum output.
 - Display source slot, quote age, minimum output, slippage, price impact, DBC fee, network fee, rent if an account is created and the complete venue/instruction summary.
 - Simulate the exact transaction immediately before the wallet prompt; compare the signed and confirmed message with the reviewed message.
 - Test buy, partial sell and full sell on Devnet, plus failed slippage, expired blockhash, insufficient balance, missing ATA, duplicate submit, wallet rejection, RPC timeout and uncertain submission.
 
-After graduation, the DBC swap path must be rejected. A separate DAMM v2 pool lookup, quote, swap, fee and migrated-position verification is required. Jupiter Swap API v2 may be used only as an optional route for the same verified WELP mint when a fresh executable quote is returned and all route instructions pass review. No route means no trade; never present a stale quote or assume every migrated token is routable.
+After graduation, the DBC swap path must be rejected. A separate DAMM v2 pool lookup, quote, swap, fee and migrated-position verification is required. Jupiter Swap API v2 may be used only as an optional route for the same verified WELP mint when a fresh executable quote is returned and all route instructions pass review. The Jupiter Price API v3 integration added for market context is read-only and must never be mistaken for a swap quote. No route means no trade; never present a stale quote or assume every migrated token is routable.
 
-The trade UI must remain disabled until both the venue adapter and real device wallet approval flow pass. A price display or working Buy/Sell tab is not evidence of an executable order.
+The DBC Buy/Sell controls may only be shown for verified, non-graduated WELP pools and must remain disabled when the pool state, quote, simulation or wallet capability cannot be verified. Aggregator market prices are informational only and never authorize a trade. A price display or working Buy/Sell tab is not evidence of an executable order.
 
 ## Bundle-only deployment policy
 
@@ -100,7 +100,7 @@ The Vercel project must have Git automatic deployments disabled for all branches
 
 Both shared partner-owned Mainnet PoolConfigs are finalized and permanently closed to reinitialization. Blitz targets 18/35 SOL initial/graduation FDV with a 14.617236932 SOL quote-reserve threshold; Titan targets 28/85 SOL with a 30.995538807 SOL threshold. Blitz creator launch supply remains selectable up to one billion whole tokens; Titan uses one billion. Each creator-specific supply, decimal or anti-sniper selection that differs from an existing immutable config requires a separate creator-owned PoolConfig. These shared partner-owned configs are not universal creator configs.
 
-The creator-owned Mainnet launch path is separately enabled in code and requires live simulation, exact wallet-message checks, explicit approval and on-chain read-back. Historical Devnet receipts do not prove Mainnet execution. The first successful real-device Mainnet creator launch remains unrecorded. Mainnet DBC swaps, DBC fee claims and DAMM v2 migration remain separately disabled pending their own transaction-path reviews.
+The creator-owned Mainnet launch path is separately enabled in code and requires live simulation, exact wallet-message checks, explicit approval and on-chain read-back. Historical Devnet receipts do not prove Mainnet execution. A Trust Wallet Mainnet creator launch and atomic first buy were confirmed on 18 December 2026; the wallet receipt records +133.996229 WLP for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC buys/sells are enabled only for verified, non-graduated WELP pools. Mainnet fee claims, DAMM v2 migration and graduated-pool swaps remain separately disabled pending their own transaction-path reviews.
 
 ## Production promotion gates
 
@@ -118,7 +118,7 @@ Application and integration checks do not constitute an independent audit of Met
 
 ## Mainnet creator-launch verification
 
-The Mainnet creator path is enabled in code, but the first successful real-device Mainnet creator launch has not yet been recorded. It discovers exact creator-owned WELP PoolConfigs, creates a new immutable profile when no exact match exists, simulates and quotes both the config and atomic pool-plus-first-buy transactions, and requests each wallet approval separately. `MAINNET_CREATOR_LAUNCHES_ENABLED = true`; this enables creator launches only, not trading swaps, fee claims or migration.
+The Mainnet creator path is enabled in code and has one successful real-device Trust Wallet creator-launch plus atomic-first-buy receipt from 18 December 2026 (+133.996229 WLP for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`). It discovers exact creator-owned WELP PoolConfigs, creates a new immutable profile when no exact match exists, simulates and quotes both the config and atomic pool-plus-first-buy transactions, and requests each wallet approval separately. `MAINNET_CREATOR_LAUNCHES_ENABLED = true`; this enables creator launches only, not fee claims or migration.
 
 After release, continue to verify:
 - Verify `/api/launchpad/configs/[creator]` against Mainnet: only configs whose fee claimer is WELP and whose leftover receiver is the requested creator are returned; candidate configs are re-read and all immutable fields are compared in the browser.
@@ -126,10 +126,10 @@ After release, continue to verify:
 - Verify the Admin same-origin RPC proxy on Production with the official Mainnet genesis hash, its allowlisted `getProgramAccounts` call and the strict `create_config2` transaction policy. A 403 method error or policy rejection is a hard stop.
 - Verify the intended Trust Wallet phone/browser can sign or sign-and-send the prepared Mainnet creator transactions. Wallet capability is checked before a signing request; every transaction is simulated and quoted, the approved message is verified, and the resulting PoolConfig/pool is read back. Test rejection, timeout and uncertain submission before describing the Trust mobile route as verified. Do not retry an uncertain signature.
 - Repeat the approved signing path with at least one other supported mobile wallet (Phantom or Solflare) before describing mobile signing as broadly supported.
-- `MAINNET_CREATOR_LAUNCHES_ENABLED` is true. Real-device validation is still required before claiming Trust Wallet compatibility; compatible Mainnet wallets can perform explicitly approved creator launches. This does not authorize Mainnet swaps, fee claims or DAMM v2 migration; each has its own release gate.
+- `MAINNET_CREATOR_LAUNCHES_ENABLED` is true. One Trust Wallet Mainnet launch plus atomic first buy was confirmed on 18 December 2026; this single device receipt does not certify every supported wallet. Mainnet DBC swaps remain limited to verified, non-graduated WELP pools. Fee claims and DAMM v2 migration still require their own release gates.
 
 ## Funded Devnet DAMM v2 migration result — 17 December 2026, 13:15 UTC
 
 The later funded execution workflow [#50061480027](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027) completed successfully for the existing **Blitz Devnet** pool. At execution the quote reserve was **14.617236933 SOL**, one lamport above the **14.617236932 SOL** migration threshold, so the workflow did not need another buy (0 SOL actual buy spend). It submitted the DAMM v2 migration and verified the resulting pool `FLYnwzaCB6cJfxYQC33sbNKvQ35ddndXT59hBGKckZEz`, two position accounts, and their permanent-lock fields; unlocked liquidity and vested liquidity were both zero. [Migration transaction](https://solscan.io/tx/3WGp2HTAhGCPvGmDFsSuJXoUQvr26QmxPy2vWSneK6RoWmQWGZ4QDZGBs62FCGP8snc8G6FnA1h9hdh25uRueff8?cluster=devnet).
 
-This supersedes the earlier builder-only/no-submission result **for the tested Blitz Devnet pool** and closes that specific Devnet migration proof gate. It does not certify Titan migration, Mainnet migration, Mainnet DAMM v2 positions or any general Mainnet LP-lock claim. Mainnet DBC/DAMM swaps, fee claims and migration remain independently gated and disabled.
+This supersedes the earlier builder-only/no-submission result **for the tested Blitz Devnet pool** and closes that specific Devnet migration proof gate. It does not certify Titan migration, Mainnet migration, Mainnet DAMM v2 positions or any general Mainnet LP-lock claim. Mainnet DBC swaps are enabled only for verified, non-graduated WELP pools; graduated DAMM v2 swaps, fee claims and migration remain independently gated and disabled.

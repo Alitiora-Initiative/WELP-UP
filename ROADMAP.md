@@ -2,6 +2,14 @@
 
 WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap describes the current codebase and the remaining work for the same product.
 
+## Mainnet market-data integration — 19 December 2026
+
+- [x] Add server-side Jupiter Price API v3, DEX Screener token-pairs and GeckoTerminal pool/OHLCV context to verified WELP token details.
+- [x] Keep aggregator data read-only and separate from on-chain DBC state; cache external reads and show provider provenance/failures.
+- [ ] Validate and configure Stryke's exact Solana OHLCV API contract before connecting it.
+- [ ] Complete Mainnet partner/creator fee-claim release gates, including a successful quoted wallet-approved receipt and post-claim reconciliation.
+- [ ] Complete DAMM v2 Mainnet migration, position-lock read-back and graduated-pool swap route before enabling graduated trading.
+
 ## Delivered: launchpad read model
 
 - [x] Pin the application to an explicit Solana cluster and keep Devnet/Mainnet PoolConfig values separate.
@@ -19,7 +27,7 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 
 ## Current release boundary
 
-The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled in code behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization. Mainnet swaps, DBC fee claims and DAMM v2 migration remain separately gated; a successful real-device creator launch has not yet been recorded.
+The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. A real Trust Wallet Mainnet creator launch and bundled first buy were confirmed on 18 December 2026 (signature `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`); the wallet receipt shows +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC buys/sells are enabled in `/trade` only for verified, non-graduated WELP pools; standalone follow-up buy/sell receipts still need a controlled real-device test. The partner/creator fee-claim, DAMM v2 migration/position-lock and graduated-pool swap paths remain separate disabled Mainnet features. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization.
 
 ## Verified on Devnet — operator-only evidence
 
@@ -32,7 +40,7 @@ The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and 
 - [x] Submit the funded Blitz DAMM v2 migration on Devnet after its existing pool reached the reserve threshold; read back the resulting DAMM v2 pool and both positions, and verify permanent-lock fields with zero unlocked and zero vested liquidity (workflow #50061480027).
 - [ ] Run the same funded migration and position/escrow verification for Titan on Devnet; do not infer Titan's result from Blitz.
 
-The archive records the Blitz and Titan Devnet launch/trade/fee-claim lifecycle, plus a completed funded Blitz-to-DAMM v2 migration. The migration produced an on-chain DAMM v2 pool with two positions whose permanent-lock fields were read back; unlocked and vested liquidity were both zero. This closes the Devnet migration proof for the tested Blitz pool only. Titan migration and all Mainnet swap, fee-claim and migration execution remain separate open release gates.
+The archive records the Blitz and Titan Devnet launch/trade/fee-claim lifecycle, plus a completed funded Blitz-to-DAMM v2 migration. The migration produced an on-chain DAMM v2 pool with two positions whose permanent-lock fields were read back; unlocked and vested liquidity were both zero. This closes the Devnet migration proof for the tested Blitz pool only. Mainnet DBC buy/sell signing is enabled for verified non-graduated pools; Mainnet fee claims, DAMM v2 migration/LP-lock read-back and graduated-pool trading remain separate open release gates.
 
 ## Interface polish and accessibility
 

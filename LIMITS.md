@@ -11,24 +11,29 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Prepare creator metadata and upload public image/JSON files to IPFS through Pinata.
 - The shared Blitz and Titan Mainnet PoolConfigs are already initialized; their `/admin` setup controls are permanently disabled. Their receipts are historical platform costs, not new creator charges.
 - Create or exactly reuse a creator-owned immutable PoolConfig, then create a Meteora DBC pool with an atomic first buy from `/launch`; both transactions have separate live cost quotes and explicit wallet approvals.
-- Use the historical Devnet DBC buy/sell and fee-claim receipts as test evidence; those transaction actions are not enabled in the current Mainnet release.
+- Use Mainnet DBC buy/sell on verified, non-graduated WELP pools through `/trade`; each side obtains a fresh quote, simulates the exact transaction, requires the connected wallet's explicit approval and verifies the confirmed balance change. The successful 18 December 2026 Trust Wallet receipt independently verifies the atomic create-plus-first-buy path and records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`); it is not a standalone follow-up buy/sell receipt.
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - View the completed funded Blitz Devnet-to-DAMM v2 migration record, including the resulting pool and two position lock-field read-backs. This certifies one Devnet test pool only.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
 - Read connected-wallet SOL and configured DBC token holdings.
-- Open the WELP trading terminal preview, which lists only pools discovered from verified WELP DBC configurations and links back to token detail pages.
+- Use the WELP trading terminal for quote-first Mainnet DBC buys and sells on verified non-graduated WELP pools. Graduated pools are rejected by the DBC route.
 - Inspect the health/configuration checks on the system-status page.
+
+## External market context now available
+
+- Read-only secondary market cards for verified WELP mints: Jupiter Price API v3, DEX Screener's official token-pairs API and GeckoTerminal pool discovery/OHLCV. Each provider is separately labelled; the on-chain DBC chart and pool state remain authoritative for WELP curve activity. See `docs/MARKET_DATA_AGGREGATION.md`.
+- Stryke is not queried in this release. The exact Solana OHLCV endpoint and server-side API key must be validated before connection.
 
 ## Not enabled
 
 - Creator/partner trading-fee claims and DAMM v2 migration on Mainnet. These remain separate disabled features; successful Devnet Blitz migration does not change these Mainnet gates. Mainnet DBC buys and sells are enabled only for verified, non-graduated pools.
-- Live order quotes, buy/sell signing and transaction broadcasting from `/trade`. The Buy/Sell tabs are interface controls only; no order is submitted.
-- The creator's PoolConfig setup and DBC pool-plus-first-buy are separate wallet-approved steps; the pool creation and first buy are one atomic Meteora transaction.
 - DAMM v2 migration submission from the current workflow.
 - Any Mainnet permanent-LP-lock claim: only the tested Blitz Devnet pool currently has recorded two-position permanent-lock fields, with zero unlocked and zero vested liquidity.
 - DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.
 
 ## Data and safety limits
+
+- External price and OHLCV data is aggregator context, not an on-chain oracle or a swap quote. Jupiter last-trade price, the selected DEX Screener pair and the GeckoTerminal top-reserve pool can differ by methodology and venue. A missing/filtered source remains unavailable; no synthetic candles are generated.
 
 - Mainnet RPC prefers an active-cluster Helius endpoint. If the shared public RPC returns HTTP 429, requests back off using Retry-After and the UI preserves the last verified data. Helius credentials remain server-side.
 - A pool is displayed only when its on-chain account owner, discriminator, layout and configured PoolConfig association pass validation.
