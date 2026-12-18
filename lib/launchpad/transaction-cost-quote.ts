@@ -240,7 +240,10 @@ export async function quoteSolanaTransactionCosts(
       ));
     }
 
-    if (hint?.expectClosed && prior && !simulated) {
+    // An existing account closed by this transaction may be represented
+    // either as null or as a zero-lamport account object by different RPC
+    // simulation implementations. Only explicit expectClosed hints qualify.
+    if (hint?.expectClosed && prior && (!simulated || Number(simulated.lamports ?? 0) === 0)) {
       const refundedLamports = Number(prior.lamports ?? 0);
       if (Number.isSafeInteger(refundedLamports) && refundedLamports > 0) {
         accountRefunds.push(charge(hint.label + ' (closed and refunded)', refundedLamports));
