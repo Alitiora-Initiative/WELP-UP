@@ -19,6 +19,11 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - Open the WELP trading terminal preview, which lists only pools discovered from verified WELP DBC configurations and links back to token detail pages.
 - Inspect the health/configuration checks on the system-status page.
 
+## External market context now available
+
+- Read-only secondary market cards for verified WELP mints: Jupiter Price API v3, DEX Screener's official token-pairs API and GeckoTerminal pool discovery/OHLCV. Each provider is separately labelled; the on-chain DBC chart and pool state remain authoritative for WELP curve activity. See `docs/MARKET_DATA_AGGREGATION.md`.
+- Stryke is not queried in this release. The exact Solana OHLCV endpoint and server-side API key must be validated before connection.
+
 ## Not enabled
 
 - Creator/partner trading-fee claims and DAMM v2 migration on Mainnet. These remain separate disabled features; successful Devnet Blitz migration does not change these Mainnet gates. Mainnet DBC buys and sells are enabled only for verified, non-graduated pools.
@@ -29,6 +34,8 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.
 
 ## Data and safety limits
+
+- External price and OHLCV data is aggregator context, not an on-chain oracle or a swap quote. Jupiter last-trade price, the selected DEX Screener pair and the GeckoTerminal top-reserve pool can differ by methodology and venue. A missing/filtered source remains unavailable; no synthetic candles are generated.
 
 - Mainnet RPC prefers an active-cluster Helius endpoint. If the shared public RPC returns HTTP 429, requests back off using Retry-After and the UI preserves the last verified data. Helius credentials remain server-side.
 - A pool is displayed only when its on-chain account owner, discriminator, layout and configured PoolConfig association pass validation.

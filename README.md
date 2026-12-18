@@ -29,13 +29,17 @@ This closes the **Blitz Devnet migration-and-position-readback test** only. Tita
 | `/coins` | Searchable on-chain pool directory with filters, sorting and a 24-card page view; every listing opens its own `/token/[mint]` detail page. |
 | `/trade` | WELP-only mainnet buy/sell terminal; lists only verified WELP launches. Live quotes, simulation and wallet-approved signing are enabled for non-graduated DBC pools. |
 | `/devnet-evidence` | Archived Blitz and Titan Devnet lifecycle receipts, kept separate from live token discovery. |
-| `/token/[mint]` | Token details: DBC reserves, price, migration progress, parsed swaps, holder accounts, mint authorities and fee telemetry. |
+| `/token/[mint]` | Token details: on-chain DBC reserves, parsed swap chart, migration progress, holders, authorities and fee telemetry, plus separately labelled Jupiter, DEX Screener and GeckoTerminal market context. |
 | `/launch` | Creator Studio: configure Blitz/Titan, pin public IPFS metadata, quote and approve the creator PoolConfig, then launch a Meteora DBC pool with an atomic first buy. |
 | `/rewards` | Creator/partner DBC fee telemetry; Mainnet fee claims remain disabled. The exact partner wallet can access the separate `/admin` setup route. |
 | `/admin` | Read-only Blitz and Titan initialization receipts, transaction links and itemized costs. Both shared partner configurations are finalized; this page does not launch a token or enable swaps or claims. |
 | `/portfolio` | Connected wallet SOL and token holdings matched against the configured WELP DBC pool set. |
 | `/system-status` | Helius, PoolConfig, Pinata, SOL/USD and transaction-release status. |
 | `/safety`, `/docs`, `/whitepaper` | Product boundaries, technical documentation and protocol disclosures. |
+
+## Market-data aggregation
+
+The token detail page keeps WELP's parsed Mainnet DBC swap chart as the on-chain source of truth and adds secondary read-only market context from Jupiter Price API v3, DEX Screener and GeckoTerminal. Provider prices/volume may refer to other pools and are never substituted for DBC reserves or execution quotes. DEX Screener is accessed through its official token-pairs API, not page scraping. GeckoTerminal candles are labelled with their external pool. Stryke is an optional future provider and is not queried until its exact Solana OHLCV contract is validated and a server-side key is configured. Details: [`docs/MARKET_DATA_AGGREGATION.md`](./docs/MARKET_DATA_AGGREGATION.md).
 
 ## Interface and accessibility
 
