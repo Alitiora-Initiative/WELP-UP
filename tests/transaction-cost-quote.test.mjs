@@ -127,7 +127,7 @@ test('live quote treats a zero-lamport post-state for an expected-closed tempora
   });
 
   assert.equal(quote.permanentAccounts.length, 1);
-  assert.equal(quote.permanentAccounts[0].label, 'New on-chain account');
+  assert.equal(quote.permanentAccounts[0].label, 'New mint account');
   assert.equal(quote.permanentAccountRentLamports, 1_500_000);
   assert.equal(quote.temporaryRentLamports, 1_800_000);
   assert.equal(quote.temporaryRentAccounts.length, 1);
@@ -135,6 +135,23 @@ test('live quote treats a zero-lamport post-state for an expected-closed tempora
     'Temporary wrapped-SOL account (temporary; rent is returned in the same transaction)');
   assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
   assert.equal(quote.netWalletDebitLamports, 1_605_000);
+});
+
+test('live quote still blocks genuinely underfunded permanent accounts with an actionable breakdown', async () => {
+  const f = fixture();
+  f.connection.getMinimumBalanceForRentExemption = async (space) => space === 100 ? 1_600_000 : 0;
+
+  await assert.rejects(
+    quoteSolanaTransactionCosts({
+      network: 'mainnet-beta',
+      payer: f.payer.publicKey,
+      transaction: f.transaction,
+      connection: f.connection,
+      accountHints: [{ address: f.created.publicKey, label: 'New mint account' }],
+      additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+    }),
+    /New mint account.*1500000 lamports.*1600000 lamports.*short by 100000/,
+  );
 });
 
 test('live quote fails closed when RPC omits post-simulation account states', async () => {
