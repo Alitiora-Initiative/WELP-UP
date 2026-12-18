@@ -449,3 +449,126 @@ test('live quote rejects reconciliation differences beyond 1,000 lamports in eit
     );
   }
 });
+
+
+test('creator launch quote reconciles the DBC fee and separate Metaplex metadata creation fee', async () => {
+  const payer = Keypair.generate();
+  const pool = Keypair.generate();
+  const metadata = Keypair.generate();
+  const quoteVault = Keypair.generate();
+  const rent = new Map([
+    [424, 1_421_400],
+    [607, 1_892_625],
+    [165, 754_475],
+  ]);
+  const poolFee = 10_000_000;
+  const metadataFee = 10_000_000;
+  const firstBuy = 123_000;
+  const networkFee = 10_000;
+  const poolLamports = rent.get(424) + poolFee;
+  const metadataLamports = rent.get(607) + metadataFee;
+  const quoteVaultLamports = rent.get(165) + firstBuy;
+  const expectedDebit = poolLamports + metadataLamports + quoteVaultLamports + networkFee;
+  const startingBalance = 100_000_000;
+
+  const transaction = new Transaction({
+    feePayer: payer.publicKey,
+    recentBlockhash: Keypair.generate().publicKey.toBase58(),
+  });
+  transaction.add(
+    SystemProgram.createAccount({
+      fromPubkey: payer.publicKey,
+      newAccountPubkey: pool.publicKey,
+      lamports: poolLamports,
+      space: 424,
+      programId: SystemProgram.programId,
+    }),
+    SystemProgram.createAccount({
+      fromPubkey: payer.publicKey,
+      newAccountPubkey: metadata.publicKey,
+      lamports: metadataLamports,
+      space: 607,
+      programId: SystemProgram.programId,
+    }),
+    SystemProgram.createAccount({
+      fromPubkey: payer.publicKey,
+      newAccountPubkey: quoteVault.publicKey,
+      lamports: quoteVaultLamports,
+      space: 165,
+      programId: SystemProgram.programId,
+    }),
+  );
+  transaction.partialSign(pool, metadata, quoteVault);
+
+  const keys = transaction.compileMessage().accountKeys;
+  const accountKeys = new Map([
+    [pool.publicKey.toBase58(), { lamports: poolLamports, space: 424 }],
+    [metadata.publicKey.toBase58(), { lamports: metadataLamports, space: 607 }],
+    [quoteVault.publicKey.toBase58(), { lamports: quoteVaultLamports, space: 165 }],
+  ]);
+  const before = keys.map((key) => key.equals(payer.publicKey)
+    ? account(startingBalance)
+    : accountKeys.has(key.toBase58()) ? null
+      : account(1, new Uint8Array(), true));
+  const after = keys.map((key) => {
+    if (key.equals(payer.publicKey)) return account(startingBalance - expectedDebit);
+    const created = accountKeys.get(key.toBase58());
+    return created
+      ? account(created.lamports, new Uint8Array(created.space))
+      : account(1, new Uint8Array(), true);
+  });
+  const preBalances = keys.map((key) => key.equals(payer.publicKey)
+    ? startingBalance
+    : accountKeys.has(key.toBase58()) ? 0 : 1);
+  const postBalances = keys.map((key) => {
+    if (key.equals(payer.publicKey)) return startingBalance - expectedDebit;
+    return accountKeys.get(key.toBase58())?.lamports ?? 1;
+  });
+  const connection = {
+    getMultipleAccountsInfo: async () => before,
+    getFeeForMessage: async () => ({ context: { slot: 900 }, value: networkFee }),
+    getMinimumBalanceForRentExemption: async (space) => rent.get(space) ?? 0,
+    simulateTransaction: async (_transaction, _signers, requestedKeys) => ({
+      context: { slot: 900 },
+      value: {
+        err: null,
+        accounts: requestedKeys.map((key) => {
+          const created = accountKeys.get(key.toBase58());
+          if (created) return account(created.lamports, new Uint8Array(created.space));
+          if (key.equals(payer.publicKey)) return account(startingBalance - expectedDebit);
+          return account(1, new Uint8Array(), true);
+        }),
+        fee: networkFee,
+        preBalances,
+        postBalances,
+        logs: [],
+        unitsConsumed: 250_000,
+      },
+    }),
+  };
+
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: payer.publicKey,
+    transaction,
+    connection,
+    accountHints: [
+      { address: pool.publicKey, label: 'Meteora DBC virtual pool' },
+      { address: metadata.publicKey, label: 'New Metaplex token metadata account' },
+      { address: quoteVault.publicKey, label: 'New SOL quote vault' },
+    ],
+    additionalCharges: [
+      { label: 'WELP pool-creation fee', lamports: poolFee },
+      { label: 'Metaplex Token Metadata creation fee', lamports: metadataFee },
+      { label: 'Creator initial buy', lamports: firstBuy },
+    ],
+  });
+
+  assert.equal(quote.permanentAccountRentLamports, 4_068_500);
+  assert.equal(quote.additionalCharges.reduce((sum, item) => sum + item.lamports, 0), 20_123_000);
+  assert.equal(quote.permanentAccounts.find((item) => item.address === metadata.publicKey.toBase58()).label,
+    'New Metaplex token metadata account');
+  assert.equal(quote.netWalletDebitLamports, 24_201_500);
+  assert.equal(quote.netWalletDebitLamports,
+    quote.permanentAccountRentLamports + networkFee + 20_123_000);
+});
