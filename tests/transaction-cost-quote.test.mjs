@@ -17,6 +17,7 @@ function fixture({
   debitAdjustment = 0,
   includeAccounts = true,
   includeTemporaryAccount = false,
+  temporaryAfterIsNull = false,
   includeExistingTemporaryAccount = false,
   existingTemporaryLamports = 1_900_000,
   existingTemporaryZeroAfter = true,
@@ -76,7 +77,8 @@ function fixture({
   const after = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(payerStartingBalanceLamports - simulatedDebitLamports - debitAdjustment)
     : key.equals(created.publicKey) ? account(createdLamports, new Uint8Array(100))
-      : includeTemporaryAccount && key.equals(temporary.publicKey) ? account(0, new Uint8Array(165))
+      : includeTemporaryAccount && key.equals(temporary.publicKey)
+        ? (temporaryAfterIsNull ? null : account(0, new Uint8Array(165)))
         : includeExistingTemporaryAccount && key.equals(temporary.publicKey)
           ? (existingTemporaryZeroAfter ? account(0, new Uint8Array(165)) : account(existingTemporaryLamports, new Uint8Array(165)))
           : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? account(0, new Uint8Array(2129))
@@ -385,4 +387,65 @@ test('live quote does not count an expected-closed account as refunded while it 
   assert.equal(quote.accountRefundLamports, 0);
   assert.equal(quote.accountRefunds.length, 0);
   assert.equal(quote.netWalletDebitLamports, 1_605_000);
+});
+
+test('live quote handles a newly created temporary account returned as null after close', async () => {
+  const f = fixture({
+    includeTemporaryAccount: true,
+    temporaryAfterIsNull: true,
+    simulatedDebitLamports: 1_605_000,
+  });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [
+      { address: f.created.publicKey, label: 'New mint account' },
+      {
+        address: f.temporary.publicKey,
+        label: 'Temporary wrapped-SOL account',
+        temporaryRentSpaceBytes: 165,
+        expectClosed: true,
+      },
+    ],
+    additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+  });
+
+  assert.equal(quote.temporaryRentLamports, 1_800_000);
+  assert.equal(quote.temporaryRentAccounts.length, 1);
+  assert.equal(quote.netWalletDebitLamports, 1_605_000);
+  assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
+});
+
+test('live quote accepts reconciliation differences at the 1,000-lamport boundary', async () => {
+  for (const delta of [-1_000, 1_000]) {
+    const f = fixture({ debitAdjustment: delta });
+    const quote = await quoteSolanaTransactionCosts({
+      network: 'mainnet-beta',
+      payer: f.payer.publicKey,
+      transaction: f.transaction,
+      connection: f.connection,
+      accountHints: [{ address: f.created.publicKey, label: 'New mint account' }],
+      additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+    });
+    assert.equal(quote.netWalletDebitLamports, 1_605_000 + delta);
+  }
+});
+
+test('live quote rejects reconciliation differences beyond 1,000 lamports in either direction', async () => {
+  for (const delta of [-1_001, 1_001]) {
+    const f = fixture({ debitAdjustment: delta });
+    await assert.rejects(
+      quoteSolanaTransactionCosts({
+        network: 'mainnet-beta',
+        payer: f.payer.publicKey,
+        transaction: f.transaction,
+        connection: f.connection,
+        accountHints: [{ address: f.created.publicKey, label: 'New mint account' }],
+        additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+      }),
+      /could not reconcile the live wallet debit/,
+    );
+  }
 });
