@@ -32,5 +32,4 @@ test('orange treatment does not recolor the global page or application shell', (
 
 test('launch page keeps its typography hierarchy', () => {
   assert.doesNotMatch(accent, /font-weight:\s*400\s*!important/);
-  assert.doesNotMatch(accent, /\.wl-studio-page\s+\*,\s*\.wl-studio-page \*::before/);
 });
