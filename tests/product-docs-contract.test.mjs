@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { isValidFirstBuyAmount } from '../lib/launchpad/first-buy-amount.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const exists = (path) => existsSync(new URL('../' + path, import.meta.url));
@@ -167,6 +168,11 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(creator, /LiveCostBreakdown/);
   assert.match(creator, /Prepare pool \+ first-buy live cost quote/);
   assert.match(creator, /initial buy amount/i);
+  assert.match(creator, /This is market capital—not a platform fee or account rent/);
+  assert.match(creator, /Preparing a quote does not move funds/);
+  assert.match(creator, /fundingGapLamports > 0/);
+  assert.match(creator, /No wallet request was opened/);
+  assert.match(creator, /step="0\.000000001"/);
   assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
   assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
   assert.match(quotes, /getMinimumBalanceForRentExemption/);
@@ -231,4 +237,26 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(productAudit, /Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer/);
   assert.match(costs, /Public-market discovery is implemented as scoped dynamic verification/);
   assert.doesNotMatch(costs, /Before enabling Mainnet creator launch, engineers must prove that the public directory/);
+});
+
+test('initial buy amount accepts positive SOL decimals up to nine places', () => {
+  for (const amount of ['0.000123', '0.000000001', '1', '12.345678901']) {
+    assert.equal(isValidFirstBuyAmount(amount), true, amount);
+  }
+  for (const amount of ['0', '0.0', '-0.01', '1.1234567890', '1e-3', 'NaN', '', '.01', '1.']) {
+    assert.equal(isValidFirstBuyAmount(amount), false, amount);
+  }
+});
+
+test('creator launch form restores local drafts without reusing expired transaction quotes', () => {
+  const creator = read('components/LaunchpadCreateCoin.tsx');
+  assert.match(creator, /welpup:creator-launch-draft:v1/);
+  assert.match(creator, /window\.localStorage\.getItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
+  assert.match(creator, /window\.localStorage\.setItem\(CREATOR_LAUNCH_DRAFT_KEY, JSON\.stringify\(draft\)\)/);
+  assert.match(creator, /setPinned\(saved\.pinned as UploadResult\)/);
+  assert.match(creator, /Live transaction quotes must be refreshed before approval/);
+  assert.match(creator, /window\.localStorage\.removeItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
+  const draftType = creator.match(/type CreatorLaunchFormDraft = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+  assert.match(draftType, /pinned: UploadResult \| null/);
+  assert.doesNotMatch(draftType, /poolDraft|configDraft|firstBuyPreview|secretKey|privateKey|seedPhrase/i);
 });

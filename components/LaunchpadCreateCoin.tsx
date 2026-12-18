@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadC
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
+import { isValidFirstBuyAmount } from '@/lib/launchpad/first-buy-amount';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import {
@@ -26,6 +27,27 @@ import type { SolanaTransactionCostQuote } from '@/lib/launchpad/transaction-cos
 import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds } from '@/lib/launchpad/meteora-config';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
+
+const CREATOR_LAUNCH_DRAFT_KEY = 'welpup:creator-launch-draft:v1';
+
+type CreatorLaunchFormDraft = {
+  version: 1;
+  name: string;
+  symbol: string;
+  description: string;
+  twitter: string;
+  telegram: string;
+  website: string;
+  tier: 'blitz' | 'titan';
+  tokenSupply: string;
+  tokenDecimals: string;
+  antiSniperDurationSeconds: string;
+  antiSniperDecayMode: WelpAntiSniperDecayMode;
+  endingFeePreset: string;
+  customEndingFeePercent: string;
+  firstBuySol: string;
+  pinned: UploadResult | null;
+};
 
 function LiveCostBreakdown({ quote, title }: { quote: SolanaTransactionCostQuote; title: string }) {
   const netLabel = quote.netWalletDebitLamports < 0 ? 'Simulated net wallet credit' : 'Simulated net wallet debit';
@@ -84,10 +106,99 @@ export function LaunchpadCreateCoin() {
   const [firstBuyPreview, setFirstBuyPreview] = useState<WelpFirstBuyPreview | null>(null);
   const [previewingBuy, setPreviewingBuy] = useState(false);
   const [previewError, setPreviewError] = useState('');
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSaveError, setDraftSaveError] = useState(false);
   const firstBuyNumber = Number(firstBuySol);
   const activeConfigAddress = configReceipt?.configAddress ?? reusedConfigAddress;
   const connectedAddress = connected?.account.address ?? '';
   const lastConnectedAddress = useRef(connectedAddress);
+
+  // Restore only user-entered launch details and already-pinned public metadata.
+  // Live quotes, temporary mint keypairs and transaction drafts are deliberately
+  // never persisted: they expire and must be rebuilt from fresh Mainnet state.
+  useEffect(() => {
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(CREATOR_LAUNCH_DRAFT_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as Partial<CreatorLaunchFormDraft>;
+          if (saved.version === 1) {
+            setName(typeof saved.name === 'string' ? saved.name : '');
+            setSymbol(typeof saved.symbol === 'string' ? saved.symbol : '');
+            setDescription(typeof saved.description === 'string' ? saved.description : '');
+            setTwitter(typeof saved.twitter === 'string' ? saved.twitter : '');
+            setTelegram(typeof saved.telegram === 'string' ? saved.telegram : '');
+            setWebsite(typeof saved.website === 'string' ? saved.website : '');
+            setTier(saved.tier === 'titan' ? 'titan' : 'blitz');
+            setTokenSupply(typeof saved.tokenSupply === 'string' ? saved.tokenSupply : '1000000000');
+            setTokenDecimals(['6', '7', '8', '9'].includes(saved.tokenDecimals ?? '') ? saved.tokenDecimals! : '6');
+            setAntiSniperDurationSeconds(['60', '120', '180', '240', '300'].includes(saved.antiSniperDurationSeconds ?? '') ? saved.antiSniperDurationSeconds! : '180');
+            setAntiSniperDecayMode(saved.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
+            setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved.endingFeePreset ?? '') ? saved.endingFeePreset! : '1');
+            setCustomEndingFeePercent(typeof saved.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
+            setFirstBuySol(typeof saved.firstBuySol === 'string' ? saved.firstBuySol : '0.005');
+            if (saved.pinned
+              && typeof saved.pinned.imageUri === 'string'
+              && typeof saved.pinned.metadataUri === 'string') {
+              setPinned(saved.pinned as UploadResult);
+            }
+          }
+        }
+      } catch {
+        // A blocked/cleared browser storage must not prevent the launch form working.
+      } finally {
+        setDraftRestored(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(restoreTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!draftRestored || poolReceipt) return;
+    try {
+      const draft: CreatorLaunchFormDraft = {
+        version: 1,
+        name,
+        symbol,
+        description,
+        twitter,
+        telegram,
+        website,
+        tier,
+        tokenSupply,
+        tokenDecimals,
+        antiSniperDurationSeconds,
+        antiSniperDecayMode,
+        endingFeePreset,
+        customEndingFeePercent,
+        firstBuySol,
+        pinned,
+      };
+      window.localStorage.setItem(CREATOR_LAUNCH_DRAFT_KEY, JSON.stringify(draft));
+      window.setTimeout(() => setDraftSaveError(false), 0);
+    } catch {
+      window.setTimeout(() => setDraftSaveError(true), 0);
+    }
+  }, [
+    draftRestored,
+    poolReceipt,
+    name,
+    symbol,
+    description,
+    twitter,
+    telegram,
+    website,
+    tier,
+    tokenSupply,
+    tokenDecimals,
+    antiSniperDurationSeconds,
+    antiSniperDecayMode,
+    endingFeePreset,
+    customEndingFeePercent,
+    firstBuySol,
+    pinned,
+  ]);
+
   const connectedSession = connected
     ? createMeteoraWalletSession(
       connected.wallet,
@@ -237,7 +348,7 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before preparing the launch transaction.');
       if (!activeConfigAddress) throw new Error('Find or create and verify the creator-owned PoolConfig first.');
-      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
+      if (!isValidFirstBuyAmount(firstBuySol)) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
       if (poolDraft) discardWelpLaunchPoolDraft(poolDraft);
@@ -269,10 +380,14 @@ export function LaunchpadCreateCoin() {
         || poolDraft.firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
         throw new Error('Prepare a fresh pool and first-buy cost quote before launch.');
       }
+      if (poolDraft.costQuote.fundingGapLamports > 0) {
+        throw new Error('The live pool quote shows a funding gap of ' + poolDraft.costQuote.fundingGapSol + ' SOL. Add funds, then prepare a fresh quote. No wallet request was opened.');
+      }
       requireWalletApproval();
       setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
       const receipt = await submitWelpLaunchPool(walletSession(), poolDraft);
       setPoolReceipt(receipt);
+      window.localStorage.removeItem(CREATOR_LAUNCH_DRAFT_KEY);
       setPoolDraft(null);
       setLaunchStage('');
     } catch (caught) {
@@ -419,6 +534,15 @@ export function LaunchpadCreateCoin() {
           <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
         </div>
       </div>
+      {draftRestored ? (
+        <p className="wl-studio-muted" role="status">
+          {draftSaveError
+            ? 'Browser draft saving is unavailable. Keep this page open until your launch details are backed up.'
+            : pinned
+              ? 'Saved draft restored. Your public IPFS image and metadata are already pinned; no need to upload them again. Live transaction quotes must be refreshed before approval.'
+              : 'Your launch details save automatically in this browser. If you refresh before pinning the logo, you will need to select the image again.'}
+        </p>
+      ) : null}
 
       <div className="wl-studio-grid">
         <form className="wl-studio-form" onSubmit={pinMetadata} noValidate>
@@ -494,7 +618,7 @@ export function LaunchpadCreateCoin() {
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
             >
               {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
-              <strong>{file ? file.name : 'Choose a token logo'}</strong>
+              <strong>{file ? file.name : pinned ? 'Token logo already pinned to IPFS' : 'Choose a token logo'}</strong>
               <span id="wl-logo-help">PNG, JPG, WEBP or GIF · Maximum 5 MB</span>
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
             </div>
@@ -529,8 +653,8 @@ export function LaunchpadCreateCoin() {
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
                 <label className="wl-first-buy-field">
                   <span>Initial buy amount (SOL)</span>
-                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
-                  <small>This buy is placed atomically with pool creation. The first swap uses Meteora’s minimum-fee exception; later trades follow the 99% anti-sniper schedule.</small>
+                  <input type="number" inputMode="decimal" min="0.000000001" step="0.000000001" aria-describedby="wl-first-buy-help" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
+                  <small id="wl-first-buy-help">Choose how much SOL you want to spend buying your own token. This is market capital—not a platform fee or account rent—and it is bundled into the same transaction that creates the pool. The bundled first swap gets Meteora’s minimum-fee exception; later trades follow the selected anti-sniper schedule. Prepare the live quote to see the minimum token output, slippage, account rent, WELP’s 0.01 SOL launch fee, network fee and whether your wallet balance covers the transaction. Preparing a quote does not move funds; funds move only after you approve the launch in your wallet.</small>
                 </label>
                 <button className="wl-pin-button wl-preview-buy-button" type="button" disabled={previewingBuy || launching || !connected || !activeConfigAddress || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0} onClick={() => void previewInitialBuy()}>
                   {previewingBuy ? 'Simulating pool and quoting all costs…' : 'Prepare pool + first-buy live cost quote'}
@@ -632,8 +756,8 @@ export function LaunchpadCreateCoin() {
                     </button>
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
-                    <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
+                    <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) || poolDraft.costQuote.fundingGapLamports > 0} onClick={() => void createCoinPool()}>
+                      {launching ? (launchStage || 'Waiting for wallet…') : poolDraft.costQuote.fundingGapLamports > 0 ? 'Add ' + poolDraft.costQuote.fundingGapSol + ' SOL, then refresh quote' : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
                     </button>
                   ) : null}
                 </>
