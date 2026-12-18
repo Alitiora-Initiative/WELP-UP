@@ -510,13 +510,6 @@ test('creator launch quote reconciles the DBC fee and separate Metaplex metadata
     ? account(startingBalance)
     : accountKeys.has(key.toBase58()) ? null
       : account(1, new Uint8Array(), true));
-  const after = keys.map((key) => {
-    if (key.equals(payer.publicKey)) return account(startingBalance - expectedDebit);
-    const created = accountKeys.get(key.toBase58());
-    return created
-      ? account(created.lamports, new Uint8Array(created.space))
-      : account(1, new Uint8Array(), true);
-  });
   const preBalances = keys.map((key) => key.equals(payer.publicKey)
     ? startingBalance
     : accountKeys.has(key.toBase58()) ? 0 : 1);
