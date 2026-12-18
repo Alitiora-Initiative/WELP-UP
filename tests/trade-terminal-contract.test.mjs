@@ -23,14 +23,16 @@ test('the trading desk lists only pools returned by the verified WELP directory 
   assert.doesNotMatch(trade, /mock|sample token|fake price|demo trade/i);
 });
 
-test('buy and sell controls are present but cannot sign or broadcast a Mainnet transaction', () => {
+test('buy and sell controls quote, simulate and submit only through the wallet-approved Mainnet DBC flow', () => {
   const trade = read('components/LaunchpadTradeDesk.tsx');
   assert.match(trade, /'buy' \| 'sell'/);
   assert.match(trade, />Buy<\/button>/);
-  assert.match(trade, /Sell · not released/);
-  assert.match(trade, /type="button"[^>]*disabled/);
-  assert.match(trade, /Mainnet buy quotes are available for review · wallet submission gated/);
-  assert.match(trade, /Wallet signing locked · real-device test pending/);
+  assert.match(trade, />Sell<\/button>/);
+  assert.match(trade, /prepareWelpMainnetBuy/);
+  assert.match(trade, /prepareWelpMainnetSell/);
+  assert.match(trade, /Mainnet DBC buys and sells are live/);
+  assert.match(trade, /Confirm buy in wallet/);
+  assert.match(trade, /Confirm sell in wallet/);
   assert.doesNotMatch(trade, /executeWelpSwap|sendRawTransaction|signTransaction|signAndSendTransaction|\/swap\/v2/);
 });
 

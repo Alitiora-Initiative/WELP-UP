@@ -49,7 +49,7 @@ export function SafetyPage() {
         <div>
           <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
           <h2>Read-only protocol access</h2>
-          <p>Pool creation, first buy, DBC buy/sell, creator/partner fee claims and DAMM v2 migration submission remain disabled. No wallet transaction should be requested by these features in this release.</p>
+          <p>Creator pool creation with first buy, and DBC buy/sell on verified non-graduated pools, are enabled with live quotes, simulation and wallet approval. Creator/partner fee claims and DAMM v2 migration submission remain disabled.</p>
         </div>
         <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
       </section>

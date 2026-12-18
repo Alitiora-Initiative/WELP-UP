@@ -4,12 +4,14 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Mainnet DBC buy signing has a separate default-off release gate', () => {
+test('Mainnet DBC buy and sell signing are enabled for verified non-graduated pools', () => {
   const config = read('src/config/launchpad.ts');
   const status = read('app/api/status/route.ts');
   const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
   const browser = read('lib/launchpad/browser-transactions.ts');
-  assert.match(config, /MAINNET_DBC_BUYS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_SWAPS_ENABLED = true/);
+  assert.match(config, /MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED/);
+  assert.match(config, /MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED/);
   assert.match(browser, /if \(!MAINNET_DBC_BUYS_ENABLED\)/);
   assert.match(status, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
@@ -55,6 +57,22 @@ test('trade UI presents quote and simulated cost before any wallet submission', 
   assert.match(trade, /Wallet signing locked · real-device test pending/);
   assert.match(trade, /selected\.migrated/);
   assert.match(css, /\.wl-trade-buy-quote/);
+});
+
+test('Mainnet DBC sell is ExactIn, balance-checked, simulated and minimum-SOL protected', () => {
+  const browser = read('lib/launchpad/browser-transactions.ts');
+  const trade = read('components/LaunchpadTradeDesk.tsx');
+  assert.match(browser, /prepareWelpMainnetSell/);
+  assert.match(browser, /submitWelpMainnetSell/);
+  assert.match(browser, /if \(!MAINNET_DBC_SELLS_ENABLED\)/);
+  assert.match(browser, /swapBaseForQuote: true/);
+  assert.match(browser, /getTokenAccountBalance\(associatedToken/);
+  assert.match(browser, /minimumSolAmount/);
+  assert.match(browser, /spentRaw < BigInt\(internal\.amountIn\.toString\(\)\)/);
+  assert.match(trade, /prepareWelpMainnetSell/);
+  assert.match(trade, /Confirm sell in wallet/);
+  assert.match(trade, /Minimum SOL received/);
+  assert.match(trade, /percentOfBalance/);
 });
 
 test('Mainnet automatic discovery includes creator configs and pool accounts through Helius cursor pagination', () => {

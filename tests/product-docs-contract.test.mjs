@@ -19,11 +19,12 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /WELP is pinned to Solana Mainnet/i);
   assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy/i);
-  assert.match(readme, /Mainnet swaps, fee claims and DAMM v2 migration remain separate disabled features/i);
+  assert.match(readme, /Mainnet DBC buys and sells are enabled for verified non-graduated pools; fee claims and DAMM v2 migration remain separate disabled features/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /historical Devnet DBC buy\/sell and fee-claim receipts as test evidence/);
-  assert.match(limits, /Mainnet DBC swaps, creator\/partner trading-fee claims and DAMM v2 migration/);
+  assert.match(limits, /creator\/partner trading-fee claims and DAMM v2 migration/i);
+  assert.match(limits, /Mainnet DBC buys and sells are enabled only for verified, non-graduated pools/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
   assert.match(releaseGates, /Completed revised Devnet lifecycle/);
@@ -179,7 +180,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(creator, /Launch token \+ first buy/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
-  assert.match(token, /Mainnet token trading is disabled/);
+  assert.match(token, /Mainnet DBC buys and sells use live quotes/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
   assert.match(token, /ACTIVE_CLUSTER !== 'devnet'/);

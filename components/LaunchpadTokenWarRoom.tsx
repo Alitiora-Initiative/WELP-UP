@@ -273,12 +273,12 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                  ) : (
                    <>
                      <strong>Open the WELP buy / sell desk</strong>
-                     <p>Use WELP&apos;s verified market list to inspect this coin and choose Buy or Sell. Mainnet orders are not yet enabled.</p>
+                     <p>Use WELP&apos;s verified market list to inspect this coin and choose Buy or Sell. Mainnet DBC buys and sells are live with live quotes and wallet approval.</p>
                    </>
                  )}
                  {connected ? <span className="wl-connected-label">Connected wallet: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
                  <Link className="wl-trading-cta" href={'/trade?mint=' + encodeURIComponent(mint)}>Open WELP trade desk <ExternalLink size={13} /></Link>
-                 <small className="wl-trading-disclaimer">Mainnet token trading is disabled. Interface preview only · no quote, signature or transaction will be created.</small>
+                 <small className="wl-trading-disclaimer">Mainnet DBC buys and sells use live quotes, simulation and explicit wallet approval on the trade desk. Graduated DAMM v2 trading is a separate route.</small>
                </div>
              </aside>
           </section>

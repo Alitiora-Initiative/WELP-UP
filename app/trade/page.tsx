@@ -3,7 +3,7 @@ import { LaunchpadTradeDesk } from '@/components/LaunchpadTradeDesk';
 
 export const metadata: Metadata = {
   title: 'WELP trade terminal',
-  description: 'Inspect verified WELP launches and parsed on-chain activity. Mainnet swap quotes, signing and order submission are not enabled.',
+  description: 'Inspect verified WELP launches and parsed on-chain activity. Mainnet DBC buys and sells use live quotes, simulation and wallet-approved order submission.',
   alternates: { canonical: '/trade' },
 };
 

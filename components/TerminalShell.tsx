@@ -238,7 +238,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
         <div className="command-sidebar-bottom">
           <div className="command-security-card">
             <span className="command-security-icon"><ShieldCheck size={16} /></span>
-            <div><strong>Wallet-controlled</strong><small>Creator-owned token launches use live quotes and wallet approval. Swaps, fee claims and DAMM v2 migration remain disabled.</small></div>
+            <div><strong>Wallet-controlled</strong><small>Creator-owned token launches use live quotes and wallet approval. Mainnet DBC buys and sells use live quotes and wallet approval. Fee claims and DAMM v2 migration remain disabled.</small></div>
           </div>
           <Link href="/system-status" className="command-sidebar-status">
             <span className="command-status-dot" /> Service status <ArrowUpRight size={13} />

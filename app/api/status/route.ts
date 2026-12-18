@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs, type LaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '@/src/config/mainnet-initialization-history';
@@ -106,7 +106,7 @@ export async function GET() {
       name: 'Wallet transactions',
       state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch path enabled · live device check pending' : 'Mainnet creator launches disabled') : 'Devnet only',
       detail: isMainnet
-        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A successful real-device creator Mainnet launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.'
+        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A successful real-device creator Mainnet launch has not yet been recorded. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; DBC fee claims and DAMM v2 migration remain disabled.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
@@ -122,8 +122,9 @@ export async function GET() {
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
     mainnetEnabled: false,
-    tradingEnabled: false,
+    tradingEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,
+    mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
     creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEndToEndVerified: false,
     mainnetConfigInitializationEnabled: false,
@@ -148,7 +149,7 @@ export async function GET() {
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet swaps, fee claims and DAMM v2 migration remain disabled; Blitz DAMM v2 migration has separate Devnet-only proof'
+        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet DBC buys and sells are enabled for verified non-graduated pools; fee claims and DAMM v2 migration remain disabled; Blitz DAMM v2 migration has separate Devnet-only proof'
         : 'Devnet launchpad configuration checks complete',
     tiers: tierSnapshots.map((snapshot) => snapshot.ok
       ? {

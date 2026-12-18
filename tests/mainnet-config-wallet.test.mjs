@@ -95,7 +95,7 @@ test('wallet prompt happens only after live cost quote and successful transactio
 test('Mainnet config initialization is not a token launch or a Mainnet cluster activation', () => {
   assert.match(component, /These partner-owned configs do not launch tokens/);
   assert.match(component, /Creator-owned configs use a separate flow/);
-  assert.match(component, /Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled/);
+  assert.match(component, /Mainnet DBC buys and sells are enabled on the trade desk; DBC fee claims and DAMM v2 migration remain disabled/);
   assert.doesNotMatch(component, /Mainnet creator launches remain disabled/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);

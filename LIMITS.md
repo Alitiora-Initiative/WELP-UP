@@ -21,7 +21,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 ## Not enabled
 
-- Mainnet DBC swaps, creator/partner trading-fee claims and DAMM v2 migration. These remain separate disabled features; successful Devnet Blitz migration does not change these Mainnet gates.
+- Creator/partner trading-fee claims and DAMM v2 migration on Mainnet. These remain separate disabled features; successful Devnet Blitz migration does not change these Mainnet gates. Mainnet DBC buys and sells are enabled only for verified, non-graduated pools.
 - Live order quotes, buy/sell signing and transaction broadcasting from `/trade`. The Buy/Sell tabs are interface controls only; no order is submitted.
 - The creator's PoolConfig setup and DBC pool-plus-first-buy are separate wallet-approved steps; the pool creation and first buy are one atomic Meteora transaction.
 - DAMM v2 migration submission from the current workflow.

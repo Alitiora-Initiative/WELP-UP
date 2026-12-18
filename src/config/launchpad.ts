@@ -22,9 +22,15 @@ export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr
 // against the active Mainnet wallet, and explicitly approved by that wallet.
 export const MAINNET_CREATOR_LAUNCHES_ENABLED = true;
 
-// Mainnet DBC buy signing remains disabled until a newly launched coin has
-// passed the real-device quote, wallet approval, confirmation and read-back test.
-export const MAINNET_DBC_BUYS_ENABLED = false;
+// Mainnet DBC buy and sell (resell) signing is enabled for verified,
+// non-graduated WELP pools only. Every swap still requires a fresh live
+// quote, exact-transaction simulation, minimum-output protection, explicit
+// wallet approval, confirmation and on-chain token/SOL read-back.
+// Graduated DAMM v2 pools remain on their separate route and are rejected
+// by the DBC swap path.
+export const MAINNET_DBC_SWAPS_ENABLED = true;
+export const MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
+export const MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {

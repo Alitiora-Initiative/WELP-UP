@@ -196,7 +196,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(transactions, /claimCreatorTradingFee/);
   assert.match(transactions, /mint\.mintAuthority !== null/);
   assert.match(transactions, /mint\.freezeAuthority !== null/);
-  assert.match(warRoom, /Mainnet token trading is disabled/);
+  assert.match(warRoom, /Mainnet DBC buys and sells use live quotes/);
   assert.doesNotMatch(warRoom, /executeWelpSwap/);
   assert.match(warRoom, /claimWelpPoolFee/);
   assert.match(rewards, /claimWelpPoolFee/);

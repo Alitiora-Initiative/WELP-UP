@@ -8,7 +8,7 @@ test('public application routes define clear titles, descriptions and canonical 
   const checks = [
     ['app/page.tsx', /title: 'Discover verified Solana launches'/, /alternates: \{ canonical: '\/' \}/],
     ['app/coins/page.tsx', /title: 'Discover WELP coins'/, /alternates: \{ canonical: '\/coins' \}/],
-    ['app/trade/page.tsx', /title: 'WELP trade terminal'/, /Mainnet swap quotes, signing and order submission are not enabled/],
+    ['app/trade/page.tsx', /title: 'WELP trade terminal'/, /Mainnet DBC buys and sells use live quotes/],
     ['app/launch/page.tsx', /title: 'Launch a token'/, /review live Mainnet costs/],
     ['app/portfolio/page.tsx', /title: 'Wallet portfolio'/, /wallet’s SOL and verified WELP launchpad token holdings/],
     ['app/rewards/page.tsx', /title: 'Creator and partner fees'/, /Mainnet fee-claim transactions are not enabled/],

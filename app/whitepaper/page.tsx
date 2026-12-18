@@ -32,7 +32,7 @@ export default function WhitepaperPage() {
           <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
           <div>
             <strong>Current product status</strong>
-            <p>Both shared partner-owned Blitz and Titan PoolConfigs are finalized on Mainnet and permanently closed to reinitialization. Creator-owned Mainnet PoolConfig and pool launch flows are distinct from the partner setup. Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled. This is a technical design document, not an investment offer or independent audit.</p>
+            <p>Both shared partner-owned Blitz and Titan PoolConfigs are finalized on Mainnet and permanently closed to reinitialization. Creator-owned Mainnet PoolConfig and pool launch flows are distinct from the partner setup. Mainnet DBC buys and sells are enabled for verified non-graduated pools; DBC fee claims and DAMM v2 migration submission remain disabled. This is a technical design document, not an investment offer or independent audit.</p>
           </div>
         </section>
 
@@ -103,9 +103,9 @@ export default function WhitepaperPage() {
 
         <section className="editorial-section" id="chapter-07">
           <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
-          <h2>Creator launches are enabled; trading remains gated.</h2>
+          <h2>Creator launches are enabled; DBC buys and sells are enabled.</h2>
           <p>The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction after a live cost quote, exact-message simulation and explicit wallet approval. The partner-only Admin page displays both finalized receipts, exact timestamps and itemized setup expenses; both setup controls are permanently disabled. Admin does not launch tokens. This code enablement is not proof of a successful Mainnet transaction: the first real-device launch must be confirmed on-chain and its pool, mint supply, decimals and revoked mint/freeze authorities independently read back.</p>
-          <p>Mainnet DBC swaps, creator/partner fee claims and DAMM v2 migration submission remain disabled. The successful Blitz Devnet migration is test-network evidence only and does not enable any Mainnet transaction. A successful Mainnet creator launch, Mainnet swap, fee claim or Mainnet DAMM v2 migration must each be independently verified before it is described as production-proven.</p>
+          <p>Mainnet DBC buys and sells are enabled for verified non-graduated pools; creator/partner fee claims and DAMM v2 migration submission remain disabled. The successful Blitz Devnet migration is test-network evidence only and does not enable any Mainnet transaction. A successful Mainnet creator launch, Mainnet swap, fee claim or Mainnet DAMM v2 migration must each be independently verified before it is described as production-proven.</p>
         </section>
 
         <section className="editorial-section" id="chapter-08">

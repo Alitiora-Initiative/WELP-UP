@@ -91,7 +91,7 @@ test('funded Blitz migration is recorded publicly without enabling Mainnet trans
   assert.match(page, /This certifies the Blitz test pool only—not Titan or any Mainnet pool/);
   assert.match(status, /mainnetMigrationEnabled: false/);
   assert.match(status, /devnetMigrationVerified/);
-  assert.match(compatibilityStatus, /tradingTransactionsEnabled: false/);
+  assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
 });

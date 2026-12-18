@@ -36,6 +36,7 @@ import {
   PARTNER_FEE_CLAIMER,
   MAINNET_CREATOR_LAUNCHES_ENABLED,
   MAINNET_DBC_BUYS_ENABLED,
+  MAINNET_DBC_SELLS_ENABLED,
 } from '@/src/config/launchpad';
 import {
   quoteSolanaTransactionCosts,
@@ -198,9 +199,46 @@ export type WelpMainnetBuyReceipt = WelpTransactionReceipt & {
   receivedTokenAmount: string;
 };
 
+export type WelpMainnetSellInput = {
+  poolAddress: string;
+  configAddress: string;
+  baseMint: string;
+  tokenDecimals: number;
+  amountTokens: string;
+};
+
+export type WelpMainnetSellDraft = {
+  poolAddress: string;
+  configAddress: string;
+  baseMint: string;
+  payerAddress: string;
+  amountTokens: string;
+  minimumAmountOutRaw: string;
+  minimumSolAmount: string;
+  tokenDecimals: number;
+  slippageBps: 100;
+  costQuote: SolanaTransactionCostQuote;
+  expiresAtBlockHeight: number;
+};
+
+export type WelpMainnetSellReceipt = WelpTransactionReceipt & {
+  baseMint: string;
+  amountTokens: string;
+  minimumSolAmount: string;
+  receivedSolAmount: string;
+};
+
+type InternalMainnetSellDraft = InternalPreparedTransaction & {
+  input: WelpMainnetSellInput;
+  amountIn: BN;
+  minimumAmountOut: BN;
+};
+
+const pendingMainnetSellDrafts = new WeakMap<WelpMainnetSellDraft, InternalMainnetSellDraft>();
+
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
-    throw new Error('Mainnet DBC swaps and fee claims remain disabled. Creator-owned Mainnet token launches use the separate quote-first launch flow. Nothing was signed or sent by this Devnet-only trade/claim function.');
+    throw new Error('This helper is Devnet-only. Mainnet buys and sells use the separate quote-first prepareWelpMainnetBuy/prepareWelpMainnetSell flow; Mainnet fee claims remain disabled. Nothing was signed or sent by this Devnet-only function.');
   }
   if (session.chain !== 'solana:devnet') {
     throw new Error('This token or pool transaction is not enabled on Solana Mainnet. Use the separate Mainnet PoolConfig initializer only.');
@@ -1203,6 +1241,204 @@ export async function submitWelpMainnetBuy(
     };
   } finally {
     pendingMainnetBuyDrafts.delete(draft);
+  }
+}
+
+/**
+ * Prepare a quote-first Mainnet DBC sell (resell into the bonding curve).
+ * Mirrors the buy path: verified pool/config/mint checks, ExactIn quote with
+ * 1% slippage, wallet token-balance check, and exact-transaction simulation.
+ * Does not request a signature.
+ */
+export async function prepareWelpMainnetSell(
+  session: WelpWalletSession,
+  input: WelpMainnetSellInput,
+): Promise<WelpMainnetSellDraft> {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    throw new Error('The Mainnet sell preview is available only while WELP is pinned to Solana Mainnet.');
+  }
+  if (!MAINNET_CREATOR_LAUNCHES_ENABLED) {
+    throw new Error('Mainnet creator transaction infrastructure is not enabled.');
+  }
+  const payer = assertCreatorWallet(session);
+  if (!Number.isInteger(input.tokenDecimals) || input.tokenDecimals < 6 || input.tokenDecimals > 9) {
+    throw new Error('The WELP pool has an unsupported SPL token decimal count.');
+  }
+
+  const connection = connectionForMainnetTrade();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const poolAddress = new PublicKey(input.poolAddress);
+  const configAddress = new PublicKey(input.configAddress);
+  const baseMint = new PublicKey(input.baseMint);
+  const pool = await client.state.getPool(poolAddress);
+  if (!pool) throw new Error('The Meteora DBC pool could not be read from Mainnet.');
+  if (!pool.poolState.config.equals(configAddress)) {
+    throw new Error('The supplied PoolConfig does not match this DBC pool. Refresh the WELP directory before requesting a quote.');
+  }
+  if (!pool.poolState.baseMint.equals(baseMint)) {
+    throw new Error('The supplied mint does not match the DBC pool base mint. Refresh the WELP directory before requesting a quote.');
+  }
+  if (pool.poolState.isMigrated === 1) {
+    throw new Error('This coin has graduated to DAMM v2. A DBC sell is not valid after graduation; the DAMM v2 swap route is a separate release.');
+  }
+
+  const config = await client.state.getPoolConfig(configAddress);
+  if (!config) throw new Error('The Meteora DBC PoolConfig could not be read from Mainnet.');
+  if (!config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))) {
+    throw new Error('This pool does not use the published WELP partner fee-claimer. It is not eligible for WELP trading.');
+  }
+  if (!config.quoteMint.equals(NATIVE_MINT) || config.tokenType !== 0 || config.tokenDecimal !== input.tokenDecimals) {
+    throw new Error('The Mainnet pool quote mint, token standard or decimals do not match the WELP trade requirements.');
+  }
+  if (config.collectFeeMode !== CollectFeeMode.QuoteToken || config.poolCreationFee.toString() !== '10000000') {
+    throw new Error('The on-chain PoolConfig does not match the verified WELP quote-token and launch-fee settings.');
+  }
+  const mint = await getMint(connection, baseMint, 'confirmed', TOKEN_PROGRAM_ID);
+  if (mint.decimals !== input.tokenDecimals) {
+    throw new Error('The Mainnet mint decimals differ from the verified WELP pool directory. No transaction was prepared.');
+  }
+  if (mint.mintAuthority !== null || mint.freezeAuthority !== null) {
+    throw new Error('The Mainnet mint still has an active mint or freeze authority. This pool is not eligible for WELP trading.');
+  }
+
+  const amountIn = toRawAmount(input.amountTokens, input.tokenDecimals);
+  const associatedToken = getAssociatedTokenAddressSync(baseMint, payer, false, TOKEN_PROGRAM_ID);
+  let heldRaw = 0n;
+  try {
+    const balance = await connection.getTokenAccountBalance(associatedToken, 'confirmed');
+    heldRaw = BigInt(balance.value.amount);
+  } catch {
+    heldRaw = 0n;
+  }
+  if (heldRaw < BigInt(amountIn.toString())) {
+    throw new Error('This wallet holds ' + formatRawUnits(heldRaw, input.tokenDecimals, input.tokenDecimals)
+      + ' of this token, less than the ' + input.amountTokens + ' you asked to sell. No transaction was prepared.');
+  }
+
+  const currentPoint = await getCurrentPoint(connection, config.activationType);
+  const quote = client.pool.swapQuote2({
+    virtualPool: pool,
+    config,
+    swapBaseForQuote: true,
+    amountIn,
+    swapMode: SwapMode.ExactIn,
+    slippageBps: 100,
+    currentPoint,
+  });
+  if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
+    throw new Error('Meteora returned no positive minimum SOL output. No transaction was prepared.');
+  }
+
+  const transaction = await client.pool.swap2({
+    owner: payer,
+    payer,
+    pool: poolAddress,
+    swapBaseForQuote: true,
+    amountIn,
+    minimumAmountOut: quote.minimumAmountOut,
+    swapMode: SwapMode.ExactIn,
+    referralTokenAccount: null,
+  });
+  const prepared = await preparePricedTransaction({
+    connection,
+    payer,
+    transaction,
+    computeUnits: 800_000,
+  });
+
+  const draft: WelpMainnetSellDraft = {
+    poolAddress: poolAddress.toBase58(),
+    configAddress: configAddress.toBase58(),
+    baseMint: baseMint.toBase58(),
+    payerAddress: payer.toBase58(),
+    amountTokens: input.amountTokens,
+    minimumAmountOutRaw: quote.minimumAmountOut.toString(),
+    minimumSolAmount: formatRawUnits(BigInt(quote.minimumAmountOut.toString()), 9, 9),
+    tokenDecimals: input.tokenDecimals,
+    slippageBps: 100,
+    costQuote: prepared.costQuote,
+    expiresAtBlockHeight: prepared.lastValidBlockHeight,
+  };
+  pendingMainnetSellDrafts.set(draft, {
+    ...prepared,
+    input,
+    amountIn,
+    minimumAmountOut: quote.minimumAmountOut,
+  });
+  return draft;
+}
+
+/**
+ * Submit only a previously prepared sell quote after explicit wallet
+ * approval, then verify the confirmed token-balance decrease on-chain.
+ */
+export async function submitWelpMainnetSell(
+  session: WelpWalletSession,
+  draft: WelpMainnetSellDraft,
+): Promise<WelpMainnetSellReceipt> {
+  if (!MAINNET_DBC_SELLS_ENABLED) {
+    throw new Error('Mainnet DBC sell signing is gated. No wallet request was opened and nothing was signed or sent.');
+  }
+  if (ACTIVE_CLUSTER !== 'mainnet-beta' || session.chain !== 'solana:mainnet') {
+    throw new Error('Connect a Solana Mainnet wallet before approving this quote.');
+  }
+  const internal = pendingMainnetSellDrafts.get(draft);
+  if (!internal) throw new Error('This sell quote is no longer available. Request a fresh on-chain quote.');
+  if (session.account.address !== draft.payerAddress) {
+    throw new Error('The connected Mainnet wallet changed after the quote. Request a fresh quote for the current wallet.');
+  }
+
+  try {
+    const receipt = await submitPreparedTransaction(session, internal);
+    const landed = await internal.connection.getParsedTransaction(receipt.signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0,
+    });
+    if (!landed || !landed.meta || landed.meta.err) {
+      throw new Error('The sell signature was confirmed but WELP could not verify its parsed token-balance receipt. Do not retry before inspecting this signature: ' + receipt.signature);
+    }
+
+    const associatedToken = getAssociatedTokenAddressSync(
+      new PublicKey(draft.baseMint),
+      new PublicKey(draft.payerAddress),
+      false,
+      TOKEN_PROGRAM_ID,
+    );
+    const accountIndex = landed.transaction.message.accountKeys.findIndex((key) => key.pubkey.equals(associatedToken));
+    if (accountIndex < 0) {
+      throw new Error('The sell signature was confirmed, but the expected wallet token account was absent from the transaction read-back. Do not retry; inspect signature: ' + receipt.signature);
+    }
+    const readAmount = (balances: typeof landed.meta.preTokenBalances) => BigInt(
+      balances?.find((balance) => balance.accountIndex === accountIndex && balance.mint === draft.baseMint)?.uiTokenAmount.amount ?? '0',
+    );
+    const spentRaw = readAmount(landed.meta.preTokenBalances) - readAmount(landed.meta.postTokenBalances);
+    if (spentRaw < BigInt(internal.amountIn.toString())) {
+      throw new Error('The sell was confirmed, but the wallet token-balance decrease did not match the quoted input. Do not retry; inspect signature: ' + receipt.signature);
+    }
+
+    const payerIndex = landed.transaction.message.accountKeys.findIndex((key) => key.pubkey.equals(new PublicKey(draft.payerAddress)));
+    const meta = landed.meta as { preBalances?: number[]; postBalances?: number[]; fee?: number };
+    let receivedSolRaw: bigint | null = null;
+    if (payerIndex >= 0 && meta.preBalances && meta.postBalances
+      && meta.preBalances[payerIndex] !== undefined && meta.postBalances[payerIndex] !== undefined) {
+      // Gross SOL received before the network fee the payer also paid.
+      receivedSolRaw = BigInt(meta.postBalances[payerIndex]) - BigInt(meta.preBalances[payerIndex]) + BigInt(meta.fee ?? 0);
+    }
+    if (receivedSolRaw !== null && receivedSolRaw < BigInt(internal.minimumAmountOut.toString())) {
+      throw new Error('The sell was confirmed, but the SOL received did not meet the quoted minimum. Do not retry; inspect signature: ' + receipt.signature);
+    }
+
+    return {
+      ...receipt,
+      baseMint: draft.baseMint,
+      amountTokens: draft.amountTokens,
+      minimumSolAmount: draft.minimumSolAmount,
+      receivedSolAmount: receivedSolRaw !== null
+        ? formatRawUnits(receivedSolRaw, 9, 9)
+        : draft.minimumSolAmount,
+    };
+  } finally {
+    pendingMainnetSellDrafts.delete(draft);
   }
 }
 

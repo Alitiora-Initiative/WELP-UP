@@ -74,7 +74,7 @@ export type LaunchpadConfigSnapshot =
     };
 
 const transactionBlockers = [
-  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet swaps and DBC fee claims remain disabled. A successful real-device Mainnet launch has not yet been recorded.',
+  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified non-graduated pools; DBC fee claims remain disabled. A successful real-device Mainnet launch has not yet been recorded.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
 ];
 

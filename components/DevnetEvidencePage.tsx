@@ -292,7 +292,7 @@ function ForcedMigrationCard({ record }: { record: ForcedMigrationTest }) {
       </div>
 
       <p className="evidence-disclaimer">
-        The pool already held {record.finalQuoteReserveSol} SOL against the {record.migrationThresholdSol} SOL threshold, so this run made no additional buy (actual buy spend: {record.buySpentSol} SOL; maximum cap: {record.maxBuySol} SOL). The migration and two-position permanent-lock fields were verified on Devnet. This certifies the Blitz test pool only—not Titan or any Mainnet pool. Mainnet swaps, fee claims and DAMM v2 migration remain disabled.
+        The pool already held {record.finalQuoteReserveSol} SOL against the {record.migrationThresholdSol} SOL threshold, so this run made no additional buy (actual buy spend: {record.buySpentSol} SOL; maximum cap: {record.maxBuySol} SOL). The migration and two-position permanent-lock fields were verified on Devnet. This certifies the Blitz test pool only—not Titan or any Mainnet pool. Mainnet DBC buys and sells are enabled for verified non-graduated pools; fee claims and DAMM v2 migration remain disabled.
       </p>
     </article>
   );
