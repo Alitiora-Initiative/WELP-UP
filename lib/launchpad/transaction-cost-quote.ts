@@ -1,3 +1,4 @@
+import { SYSVAR_INSTRUCTIONS_PUBKEY } from '@solana/web3.js';
 import type { Commitment, Connection, PublicKey, Transaction } from '@solana/web3.js';
 
 export type SolanaRentAccountQuote = {
@@ -186,6 +187,12 @@ export async function quoteSolanaTransactionCosts(
     const prior = before[index];
     const simulated = after[index];
     const hint = hints.get(addresses[index]);
+
+    // The Instructions sysvar is injected by the Solana runtime, not created
+    // or funded as a rent-paying account by this transaction. Some RPCs omit
+    // it from the pre-state but return its transient instruction data in the
+    // post-simulation account list, so it must never enter rent accounting.
+    if (keys[index].equals(SYSVAR_INSTRUCTIONS_PUBKEY)) continue;
 
     // Some RPC simulation implementations return a zero-lamport account
     // object for an account that was created and closed within this same
