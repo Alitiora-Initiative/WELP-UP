@@ -20,6 +20,7 @@ import {
 } from '@solana/web3.js';
 import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
 import { formatRawUnits } from '@/lib/launchpad-economics';
+import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
 import { encodeBase58 } from '@/lib/meteora-dbc';
 import {
   getMeteoraWalletCapability,
@@ -829,15 +830,7 @@ export async function prepareWelpLaunchPool(
   const creator = assertCreatorWallet(session);
   if (!input.name.trim() || input.name.trim().length > 32) throw new Error('Token name must contain 1–32 characters.');
   if (!/^[A-Z0-9]{1,10}$/.test(input.symbol)) throw new Error('Token symbol must contain 1–10 uppercase letters or numbers.');
-  let metadataUrl: URL;
-  try {
-    metadataUrl = new URL(input.metadataUri);
-  } catch {
-    throw new Error('Pin the token metadata to IPFS before creating the pool.');
-  }
-  if (metadataUrl.protocol !== 'https:' || !/^https:\/\/(gateway\.pinata\.cloud|ipfs\.io|[a-z0-9.-]+\.mypinata\.cloud)\//i.test(metadataUrl.toString())) {
-    throw new Error('The token metadata must use a public HTTPS IPFS gateway.');
-  }
+  const publicMetadataUri = resolvePublicIpfsMetadataUri(input.metadataUri);
 
   const connection = connectionForActiveCluster();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
@@ -868,7 +861,7 @@ export async function prepareWelpLaunchPool(
       createPoolParam: {
         name: input.name.trim(),
         symbol: input.symbol,
-        uri: input.metadataUri,
+        uri: publicMetadataUri,
         payer: creator,
         poolCreator: creator,
         config: configAddress,
