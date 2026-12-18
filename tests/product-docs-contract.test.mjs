@@ -247,3 +247,16 @@ test('initial buy amount accepts positive SOL decimals up to nine places', () =>
     assert.equal(isValidFirstBuyAmount(amount), false, amount);
   }
 });
+
+test('creator launch form restores local drafts without reusing expired transaction quotes', () => {
+  const creator = read('components/LaunchpadCreateCoin.tsx');
+  assert.match(creator, /welpup:creator-launch-draft:v1/);
+  assert.match(creator, /window\.localStorage\.getItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
+  assert.match(creator, /window\.localStorage\.setItem\(CREATOR_LAUNCH_DRAFT_KEY, JSON\.stringify\(draft\)\)/);
+  assert.match(creator, /setPinned\(saved\.pinned as UploadResult\)/);
+  assert.match(creator, /Live transaction quotes must be refreshed before approval/);
+  assert.match(creator, /window\.localStorage\.removeItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
+  const draftType = creator.match(/type CreatorLaunchFormDraft = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+  assert.match(draftType, /pinned: UploadResult \| null/);
+  assert.doesNotMatch(draftType, /poolDraft|configDraft|firstBuyPreview|secretKey|privateKey|seedPhrase/i);
+});
