@@ -304,25 +304,48 @@ export function LaunchpadCreateCoin() {
 
   async function pinMetadata(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploading) return;
     setError('');
     setPinned(null);
     clearPoolLaunchState();
-    if (!file) {
-      setError('Choose a token logo before pinning metadata.');
+
+    const missing: string[] = [];
+    if (!file) missing.push('token logo');
+    if (!name.trim()) missing.push('token name');
+    if (!symbol.trim()) missing.push('ticker');
+    if (!description.trim()) missing.push('description');
+    if (missing.length) {
+      setError('Complete these required fields before continuing: ' + missing.join(', ') + '.');
       return;
+    }
+    const selectedFile = file;
+    if (!selectedFile) return;
+    if (name.trim().length > 32 || symbol.trim().length > 10 || description.trim().length > 500) {
+      setError('Check the field limits: name 32 characters, ticker 10 characters and description 500 characters.');
+      return;
+    }
+    for (const [label, value] of [['X / Twitter', twitter], ['Telegram', telegram], ['Website', website]] as const) {
+      if (!value.trim()) continue;
+      try {
+        const parsed = new URL(value.trim());
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('Invalid protocol');
+      } catch {
+        setError(label + ' must be a complete http:// or https:// URL, or left blank.');
+        return;
+      }
     }
     setUploading(true);
     try {
       const details = {
-        name,
-        symbol,
-        description,
-        twitter,
-        telegram,
-        website,
+        name: name.trim(),
+        symbol: symbol.trim().toUpperCase(),
+        description: description.trim(),
+        twitter: twitter.trim(),
+        telegram: telegram.trim(),
+        website: website.trim(),
       };
       setUploadStage('Requesting a restricted Pinata upload URL…');
-      const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const headerBytes = new Uint8Array(await selectedFile.slice(0, 16).arrayBuffer());
       const imageHeaderHex = Array.from(headerBytes, (value) => value.toString(16).padStart(2, '0')).join('');
       const authorizeResponse = await fetch('/api/upload-metadata', {
         method: 'POST',
@@ -330,8 +353,8 @@ export function LaunchpadCreateCoin() {
         body: JSON.stringify({
           action: 'sign-image',
           ...details,
-          imageSize: file.size,
-          imageMimeType: file.type,
+          imageSize: selectedFile.size,
+          imageMimeType: selectedFile.type,
           imageHeaderHex,
         }),
       });
@@ -344,8 +367,8 @@ export function LaunchpadCreateCoin() {
       const imageForm = new FormData();
       imageForm.set('network', 'public');
       imageForm.set('name', 'welpup-token-image');
-      const fileExtension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-      imageForm.append('file', file, 'welpup-token-image.' + fileExtension);
+      const fileExtension = selectedFile.type === 'image/jpeg' ? 'jpg' : selectedFile.type.split('/')[1];
+      imageForm.append('file', selectedFile, 'welpup-token-image.' + fileExtension);
       const imageResponse = await fetch(authorization.uploadUrl, {
         method: 'POST',
         body: imageForm,
@@ -364,7 +387,7 @@ export function LaunchpadCreateCoin() {
           action: 'complete',
           ...details,
           imageCid,
-          imageMimeType: file.type,
+          imageMimeType: selectedFile.type,
         }),
       });
       const result = await completeResponse.json() as UploadResult & { error?: string };
@@ -391,7 +414,7 @@ export function LaunchpadCreateCoin() {
       </div>
 
       <div className="wl-studio-grid">
-        <form className="wl-studio-form" onSubmit={pinMetadata}>
+        <form className="wl-studio-form" onSubmit={pinMetadata} noValidate>
           <section className="wl-studio-panel" id="launch-configuration">
             <div className="wl-studio-panel-head"><div><span>01 / LAUNCH CONFIGURATION</span><h2>Choose your launch config</h2></div><LockKeyhole size={18} /></div>
             <div className="wl-studio-fields">
@@ -471,7 +494,7 @@ export function LaunchpadCreateCoin() {
             <div className="wl-studio-fields">
               <label><span>Token name</span><input value={name} onChange={(event) => { setName(event.target.value); setPinned(null); clearPoolLaunchState(); }} maxLength={32} required placeholder="Your coin name" /></label>
               <label><span>Ticker (up to 10 characters)</span><input value={symbol} onChange={(event) => { setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); setPinned(null); clearPoolLaunchState(); }} maxLength={10} required placeholder="TICKER" /></label>
-              <label className="is-wide"><span>Description (up to 500 characters)</span><textarea value={description} onChange={(event) => { setDescription(event.target.value); setPinned(null); clearPoolLaunchState(); }} maxLength={500} required rows={4} placeholder="What is this coin about?" /></label>
+              <label className="is-wide"><span>Description (up to 500 characters)</span><textarea value={description} onChange={(event) => { setDescription(event.target.value); setPinned(null); clearPoolLaunchState(); }} maxLength={500} required rows={4} placeholder="A little internet chaos, a questionable amount of confidence, and absolutely no shortage of memes. No magic promises — just main-character energy. DYOR, have fun, and please don't mortgage the goat." /></label>
             </div>
           </section>
 
@@ -488,9 +511,10 @@ export function LaunchpadCreateCoin() {
 
 
           {error ? <div className="wl-studio-error" role="alert">{error}</div> : null}
-          <button className="wl-pin-button wl-continue-launch-button" type="submit" disabled={uploading || !file || !name.trim() || !symbol.trim() || !description.trim()}>
+          <button className="wl-pin-button wl-continue-launch-button" type="submit" disabled={uploading} aria-describedby="wl-continue-help">
             {uploading ? (uploadStage || 'Uploading…') : 'Save details & continue to launch'} <ArrowUpRight size={16} />
           </button>
+          <small id="wl-continue-help" className="wl-continue-help">Required: logo, token name, ticker and description. Social links are optional. Clicking saves metadata only; it does not send a blockchain transaction.</small>
           {pinned ? (
             <section className="wl-studio-panel wl-studio-launch-panel" id="wl-launch-review">
               <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'SOLANA MAINNET'}</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>

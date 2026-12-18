@@ -1171,3 +1171,13 @@
     animation: none !important;
   }
 }
+
+
+/* Keep the metadata submit action discoverable; validation appears after click. */
+.wl-continue-help {
+  display:block;
+  color:#65756a;
+  font-size:12px;
+  line-height:1.6;
+  text-align:center;
+}
