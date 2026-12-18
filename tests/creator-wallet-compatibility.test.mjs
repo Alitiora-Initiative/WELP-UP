@@ -37,7 +37,7 @@ test('creator launch preflights the connected account signing capability', () =>
   assert.match(creator, /getMeteoraWalletSignCapability/);
   assert.match(creator, /Launch signing:/);
   assert.match(creator, /!signingCapability\?\.supported/);
-  assert.match(creator, /wallet is connected but cannot approve a WELP launch transaction/i);
+  assert.match(creator, /this wallet cannot approve a WELP launch transaction/i);
 });
 
 test('changing the connected account discards quotes prepared by the previous payer', () => {
@@ -56,7 +56,7 @@ test('a sign-and-send error without a signature warns that the submission outcom
 
 test('creator PoolConfig quote preparation is not blocked by wallet signing capability', () => {
   assert.match(creator, /function walletSession\(\)[\s\S]*?if \(!connectedSession \|\| !connected\)/);
-  const session = creator.slice(creator.indexOf('function walletSession()'), creator.indexOf('async function initializeLaunchConfig()'));
+  const session = creator.slice(creator.indexOf('function walletSession()'), creator.indexOf('function requireWalletApproval()'));
   assert.doesNotMatch(session, /signingCapability/);
   assert.match(creator, /disabled=\{launching\} onClick=\{\(\) => void initializeLaunchConfig\(\)\}/);
   assert.match(creator, /function requireWalletApproval\(\)[\s\S]*?if \(!signingCapability\?\.supported\)/);
