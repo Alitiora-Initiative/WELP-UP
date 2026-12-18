@@ -207,9 +207,9 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /confirm_production_deploy=true/);
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
   assert.match(security, /Current follow-up status — 17 December 2026/);
-  assert.match(readiness, /current source bundle adds the same-origin creator RPC preparation\/read\/simulation\/confirmation path and a narrow `sendTransaction` relay/i);
-  assert.match(readiness, /this feature-branch source is not live until the protected release workflow deploys it/i);
-  assert.match(readiness, /Creator-launch RPC boundary \(current source; bundle awaiting merge and protected Production deployment\)/);
+  assert.match(readiness, /same-origin Helius-backed creator RPC route and wallet-signed transaction relay/i);
+  assert.match(readiness, /Do not attempt a Mainnet creator launch from the current Production deployment/i);
+  assert.match(readiness, /Creator-launch RPC boundary \(Production path; simulation validator correction pending PR #155\)/);
   assert.match(readiness, /explicitly configured server-side Helius Mainnet credential/);
   assert.match(readiness, /compiled transaction-wide signer\/writable-account sets/);
   assert.match(readiness, /fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC/);
