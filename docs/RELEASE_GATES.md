@@ -47,7 +47,7 @@
 - Blitz: initial FDV target 18 SOL; graduation FDV target 35 SOL; creator-selected positive whole-token supply up to 1,000,000,000; 6–9 base decimals; current quote-reserve threshold 14.617236932 SOL.
 - Titan: initial FDV target 28 SOL; graduation FDV target 85 SOL; fixed 1,000,000,000 whole tokens; 6–9 base decimals; current quote-reserve threshold 30.995538807 SOL.
 - DBC quote-reserve thresholds are not FDV targets. Never use the archived 35 SOL quote-reserve threshold as the current Blitz or Titan threshold.
-- Anti-sniper starts at 99%, uses a creator-selected 1–5 minute timestamp schedule, and allows linear or exponential decay. The actual SDK-derived ending fee must be at least 1% and never exceed the creator-selected 1%–5% cap.
+- Anti-sniper starts at 99%, uses a creator-selected 1–5 minute timestamp schedule, and allows linear or exponential decay. The actual SDK-derived ending fee must be at least 1% and never exceed the creator-selected 1%–15% cap.
 - The DBC config encodes a 50% creator / 50% partner allocation of the post-protocol trading-fee share. With Meteora's 20% protocol share, the documented gross split is 40% creator / 40% partner / 20% protocol.
 - The 0.01 SOL pool-creation fee is split 0.009 SOL partner / 0.001 SOL Meteora.
 - The intended post-migration DAMM v2 LP allocation is 50% partner-locked / 50% creator-locked. This remains a target until real position and escrow accounts prove the deposited amounts and unlock conditions.
