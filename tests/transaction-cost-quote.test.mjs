@@ -17,6 +17,9 @@ function fixture({
   debitAdjustment = 0,
   includeAccounts = true,
   includeTemporaryAccount = false,
+  includeExistingTemporaryAccount = false,
+  existingTemporaryLamports = 1_900_000,
+  existingTemporaryZeroAfter = true,
   includeInstructionsSysvar = false,
   includeUnexplainedTransfer = false,
   createdLamports = 1_500_000,
@@ -45,7 +48,7 @@ function fixture({
       lamports: 10_000_000,
     }));
   }
-  if (includeTemporaryAccount) {
+  if (includeTemporaryAccount || includeExistingTemporaryAccount) {
     transaction.add(SystemProgram.transfer({
       fromPubkey: payer.publicKey,
       toPubkey: temporary.publicKey,
@@ -66,25 +69,31 @@ function fixture({
     ? account(payerStartingBalanceLamports)
     : key.equals(created.publicKey) ? null
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? null
-        : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? null
-          : includeUnexplainedTransfer && key.equals(unexplainedRecipient.publicKey) ? account(1)
-            : account(1, new Uint8Array(), true));
+        : includeExistingTemporaryAccount && key.equals(temporary.publicKey) ? account(existingTemporaryLamports, new Uint8Array(165))
+          : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? null
+            : includeUnexplainedTransfer && key.equals(unexplainedRecipient.publicKey) ? account(1)
+              : account(1, new Uint8Array(), true));
   const after = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(payerStartingBalanceLamports - simulatedDebitLamports - debitAdjustment)
     : key.equals(created.publicKey) ? account(createdLamports, new Uint8Array(100))
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? account(0, new Uint8Array(165))
-        : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? account(0, new Uint8Array(2129))
-          : includeUnexplainedTransfer && key.equals(unexplainedRecipient.publicKey) ? account(10_000_001)
-            : account(1, new Uint8Array(), true));
+        : includeExistingTemporaryAccount && key.equals(temporary.publicKey)
+          ? (existingTemporaryZeroAfter ? account(0, new Uint8Array(165)) : account(existingTemporaryLamports, new Uint8Array(165)))
+          : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? account(0, new Uint8Array(2129))
+            : includeUnexplainedTransfer && key.equals(unexplainedRecipient.publicKey) ? account(10_000_001)
+              : account(1, new Uint8Array(), true));
   const preBalances = messageKeys.map((key) => key.equals(payer.publicKey)
     ? payerStartingBalanceLamports
     : key.equals(created.publicKey) ? 0
-      : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0 : 1);
+      : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0
+        : includeExistingTemporaryAccount && key.equals(temporary.publicKey) ? existingTemporaryLamports : 1);
   const postBalances = messageKeys.map((key) => key.equals(payer.publicKey)
     ? payerStartingBalanceLamports - simulatedDebitLamports - debitAdjustment
     : key.equals(created.publicKey) ? createdLamports
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0
-        : includeUnexplainedTransfer && key.equals(unexplainedRecipient.publicKey) ? 10_000_001 : 1);
+        : includeExistingTemporaryAccount && key.equals(temporary.publicKey)
+          ? (existingTemporaryZeroAfter ? 0 : existingTemporaryLamports)
+          : includeUnexplainedTransfer && key.equals(unexplainedRecipient.publicKey) ? 10_000_001 : 1);
 
   let simulationCall;
   const connection = {
@@ -316,4 +325,64 @@ test('live quote reports the recipient when simulation includes an unexplained 0
       return true;
     },
   );
+});
+
+test('live quote counts refund when an existing expected-closed account is returned as a zero-lamport object', async () => {
+  const refundedLamports = 1_900_000;
+  const f = fixture({
+    includeExistingTemporaryAccount: true,
+    existingTemporaryLamports: refundedLamports,
+    existingTemporaryZeroAfter: true,
+    simulatedDebitLamports: 1_605_000 - refundedLamports,
+  });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [
+      { address: f.created.publicKey, label: 'New mint account' },
+      {
+        address: f.temporary.publicKey,
+        label: 'Existing wrapped-SOL account',
+        temporaryRentSpaceBytes: 165,
+        expectClosed: true,
+      },
+    ],
+    additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+  });
+
+  assert.equal(quote.accountRefundLamports, refundedLamports);
+  assert.equal(quote.accountRefunds[0].label, 'Existing wrapped-SOL account (closed and refunded)');
+  assert.equal(quote.netWalletDebitLamports, 1_605_000 - refundedLamports);
+  assert.equal(quote.minimumWalletBalanceForExecutionLamports, 1_605_000);
+});
+
+test('live quote does not count an expected-closed account as refunded while it remains funded', async () => {
+  const f = fixture({
+    includeExistingTemporaryAccount: true,
+    existingTemporaryLamports: 1_900_000,
+    existingTemporaryZeroAfter: false,
+    simulatedDebitLamports: 1_605_000,
+  });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [
+      { address: f.created.publicKey, label: 'New mint account' },
+      {
+        address: f.temporary.publicKey,
+        label: 'Existing wrapped-SOL account',
+        temporaryRentSpaceBytes: 165,
+        expectClosed: true,
+      },
+    ],
+    additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+  });
+
+  assert.equal(quote.accountRefundLamports, 0);
+  assert.equal(quote.accountRefunds.length, 0);
+  assert.equal(quote.netWalletDebitLamports, 1_605_000);
 });
