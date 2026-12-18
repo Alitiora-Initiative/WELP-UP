@@ -24,9 +24,10 @@ import {
   deriveDbcTokenVaultAddress,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { validateCreatorLaunchBroadcastRequest, validateCreatorLaunchRpcRequest } from '../lib/server/creator-launch-rpc-policy.ts';
+import { METEORA_DBC_PROGRAM_ID } from '../src/config/launchpad.ts';
 
 const PARTNER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
-const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
+const DBC_PROGRAM = new PublicKey(METEORA_DBC_PROGRAM_ID);
 const POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
 const METAPLEX_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 const EVENT_AUTHORITY = PublicKey.findProgramAddressSync(
@@ -197,6 +198,13 @@ function makePoolSimulation({
   tx.partialSign(mint);
   return tx;
 }
+
+test('creator launch simulation validator uses the canonical configured Meteora DBC program ID', () => {
+  const policy = readFileSync(new URL('../lib/server/creator-launch-simulation-policy.ts', import.meta.url), 'utf8');
+  assert.equal(DBC_PROGRAM.toBase58(), METEORA_DBC_PROGRAM_ID);
+  assert.match(policy, /new PublicKey\(METEORA_DBC_PROGRAM_ID\)/);
+  assert.doesNotMatch(policy, /dbcij3LWUppWqq96dh6gJWwBifmcgFLS/);
+});
 
 test('creator PoolConfig simulation accepts exact WELP create_config2 transaction shape', () => {
   const tx = makeConfigSimulation();

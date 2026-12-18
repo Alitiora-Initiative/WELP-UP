@@ -1,21 +1,21 @@
 # WELP UP — Terms of Use
 
-**Effective date:** 14 December 2026  
+**Effective date:** 18 December 2026  
 **Service:** https://welpup.fun
 
 These terms describe use of the WELP UP software interface. They should be reviewed by qualified counsel before being treated as final legal terms.
 
 ## 1. Service description
 
-WELP UP is an early-stage, non-custodial Solana interface for discovering Meteora Dynamic Bonding Curve pools, inspecting public on-chain data, preparing creator metadata for public IPFS storage, viewing DBC fee telemetry and reading wallet-owned launchpad holdings.
+WELP UP is an early-stage, non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve (DBC). Its Mainnet creator studio can prepare public token metadata, create or reuse a matching creator-owned immutable PoolConfig, and prepare an atomic DBC pool-creation plus first-buy transaction. Each on-chain step requires a fresh quote and simulation, explicit approval in the creator's connected Solana wallet, transaction confirmation and on-chain read-back.
 
-The current release is read-only for on-chain transaction actions. It does not create a token or pool, buy, sell, claim fees, submit a migration or hold user assets in a WELP custody account.
+Creator launch functionality is enabled in the application code, but a successful real-device Mainnet creator launch has not yet been recorded. Code enablement is not proof of reliable execution. Mainnet follow-up swaps, DBC fee claims and DAMM v2 migration submission remain disabled. WELP does not custody user assets or sign transactions on behalf of creators.
 
 ## 2. Wallets and network
 
 Users connect a compatible third-party Solana wallet. WELP does not ask users to provide a seed phrase, private key or wallet export. Users are responsible for securing their wallet and independently verifying the selected network, token mint, pool address and any transaction displayed by wallet software.
 
-A future transaction feature will require a separate release and explicit user approval. No background signing or delegated trading authority is provided by this release.
+Creator launch transactions are prepared and submitted only after the creator explicitly approves each request in a compatible wallet. WELP never requests or stores a seed phrase or private key, never performs background signing and does not receive delegated trading authority. Wallet compatibility varies by provider and device; broad compatibility has not been established.
 
 ## 3. Blockchain and third-party services
 

@@ -17,11 +17,12 @@ import {
   deriveDbcPoolAddress,
   deriveDbcTokenVaultAddress,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { METEORA_DBC_PROGRAM_ID } from '../../src/config/launchpad.ts';
 
 const MAX_TRANSACTION_BYTES = 1_232;
 const MAX_ENCODED_TRANSACTION_LENGTH = 1_644;
 const MAX_COMPUTE_UNITS = 1_000_000;
-const DBC_PROGRAM = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcgFLSB5D4DuSMaqN');
+const DBC_PROGRAM = new PublicKey(METEORA_DBC_PROGRAM_ID);
 const WELP_PARTNER_FEE_CLAIMER = new PublicKey('Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr');
 const POOL_AUTHORITY = new PublicKey('FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM');
 const METAPLEX_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
