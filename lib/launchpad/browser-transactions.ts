@@ -432,6 +432,7 @@ async function waitForConfirmedSignature(params: {
 async function submitPreparedTransaction(
   session: WelpWalletSession,
   internal: InternalPreparedTransaction,
+  onStage?: (stage: string) => void,
 ): Promise<WelpTransactionReceipt> {
   if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) {
     throw new Error('Mainnet creator launch signing remains locked until the Trust Wallet real-device signing and confirmation test is recorded. The transaction was prepared and priced, but no wallet request was opened.');
@@ -452,6 +453,7 @@ async function submitPreparedTransaction(
 
   let signature: string;
   if (capability.method === 'sign') {
+    onStage?.('Waiting for wallet approval…');
     const signedBytes = await signMeteoraLegacyTransaction({
       wallet: session.wallet,
       account: session.account,
@@ -478,6 +480,7 @@ async function submitPreparedTransaction(
     // click; some injected and in-app mobile wallets require that activation.
     // This sign-only path has not broadcast anything yet, so an expired
     // signature can be safely discarded and the user can prepare a fresh quote.
+    onStage?.('Wallet signed the transaction; submitting through WELP Mainnet RPC…');
     const currentHeight = await internal.connection.getBlockHeight('confirmed');
     if (currentHeight > internal.lastValidBlockHeight) {
       throw new Error(
@@ -517,6 +520,9 @@ async function submitPreparedTransaction(
       );
     }
   } else {
+    onStage?.(session.wallet.name?.toLowerCase().includes('trust')
+      ? 'Waiting for Trust Wallet approval…'
+      : 'Waiting for wallet approval…');
     const submitted = await signAndSendMeteoraTransaction({
       wallet: session.wallet,
       account: session.account,
@@ -524,8 +530,12 @@ async function submitPreparedTransaction(
       transaction: new Uint8Array(serialized),
     });
     signature = submitted.signature;
+    onStage?.('Wallet returned a signature; checking Solana Mainnet confirmation…');
   }
 
+  if (capability.method === 'sign') {
+    onStage?.('Transaction submitted; waiting for Solana Mainnet confirmation…');
+  }
   await waitForConfirmedSignature({
     connection: internal.connection,
     signature,
@@ -543,6 +553,7 @@ async function submitPreparedTransaction(
     assertSameMessage(expectedMessage, landed.transaction.message.serialize());
   }
 
+  onStage?.('Transaction confirmed; verifying on-chain accounts…');
   return {
     signature,
     explorerUrl: 'https://explorer.solana.com/tx/' + encodeURIComponent(signature)
@@ -953,12 +964,14 @@ export function discardWelpLaunchPoolDraft(draft: WelpPoolDraft): void {
 export async function submitWelpLaunchPool(
   session: WelpWalletSession,
   draft: WelpPoolDraft,
+  onStage?: (stage: string) => void,
 ): Promise<WelpPoolReceipt> {
   const internal = pendingPoolDrafts.get(draft);
   if (!internal) throw new Error('The prepared launch transaction expired or was discarded. Refresh the live cost quote before signing.');
   pendingPoolDrafts.delete(draft);
   try {
-    const receipt = await submitPreparedTransaction(session, internal);
+    const receipt = await submitPreparedTransaction(session, internal, onStage);
+    onStage?.('Checking the newly created pool and token mint on Solana Mainnet…');
     let pool: Awaited<ReturnType<typeof internal.client.state.getPool>>;
     let mint: Awaited<ReturnType<typeof getMint>>;
     try {
