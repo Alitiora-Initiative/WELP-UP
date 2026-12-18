@@ -386,7 +386,7 @@ export function LaunchpadCreateCoin() {
       }
       requireWalletApproval();
       setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
-      const receipt = await submitWelpLaunchPool(walletSession(), poolDraft);
+      const receipt = await submitWelpLaunchPool(walletSession(), poolDraft, (stage) => setLaunchStage(stage));
       setPoolReceipt(receipt);
       window.localStorage.removeItem(CREATOR_LAUNCH_DRAFT_KEY);
       setPoolDraft(null);
@@ -712,13 +712,15 @@ export function LaunchpadCreateCoin() {
                     <strong>Connected: {connected.account.address.slice(0, 5)}…{connected.account.address.slice(-5)}</strong>
                     <span>Connected network: {ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet'}.</span>
                     <span>Launch signing: {signingCapability?.supported
-                      ? (signingCapability.method === 'sign' ? 'Ready · wallet signs, WELP verifies and submits.' : 'Ready · wallet signs and submits after approval.')
+                      ? (connected.wallet.name.toLowerCase().includes('trust')
+                        ? 'Detected · Trust Wallet will receive the native approve-and-submit request.'
+                        : signingCapability.method === 'sign' ? 'Detected · wallet signs, WELP verifies and submits.' : 'Detected · wallet signs and submits after approval.')
                       : 'Unavailable · ' + (signingCapability?.reason ?? 'Signing capability is still being checked. Use a compatible Solana wallet.')}</span>
                     {!connected
                       ? <span>Connect a Solana Mainnet wallet. You can also press Prepare to see this connection requirement.</span>
                       : !signingCapability?.supported
                         ? <span>Your wallet can prepare and inspect live quotes, but cannot approve a transaction. The approval button will explain the wallet requirement; no transaction will be sent.</span>
-                        : <span>Wallet signing is available. Review every live cost quote before approval.</span>}
+                        : <span>Wallet capability is detected, but the actual approval request must still complete. Review the fresh quote before approval.</span>}
                     {ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED
                       ? <span>Mainnet creator signing is currently locked. You can inspect quotes; no wallet request will be sent.</span>
                       : null}
