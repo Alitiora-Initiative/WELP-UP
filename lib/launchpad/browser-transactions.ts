@@ -388,11 +388,6 @@ async function submitPreparedTransaction(
   if (!new PublicKey(session.account.address).equals(internal.payer)) {
     throw new Error('The connected creator wallet changed after the cost quote. Refresh the quote before approving.');
   }
-  const currentHeight = await internal.connection.getBlockHeight('confirmed');
-  if (currentHeight > internal.lastValidBlockHeight) {
-    throw new Error('The prepared transaction blockhash expired. Refresh the live cost quote before approving.');
-  }
-
   const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
   if (!capability.supported || !capability.method) throw new Error(capability.reason);
   const expectedMessage = internal.transaction.serializeMessage();
@@ -423,6 +418,20 @@ async function submitPreparedTransaction(
     if (!expectedSignature) {
       throw new Error('The signed transaction did not contain a fee-payer signature. Nothing was submitted.');
     }
+
+    // Check expiry after the wallet has returned a signature. The wallet
+    // approval request must be the first awaited operation after the user's
+    // click; some injected and in-app mobile wallets require that activation.
+    // This sign-only path has not broadcast anything yet, so an expired
+    // signature can be safely discarded and the user can prepare a fresh quote.
+    const currentHeight = await internal.connection.getBlockHeight('confirmed');
+    if (currentHeight > internal.lastValidBlockHeight) {
+      throw new Error(
+        'The wallet signed the transaction, but its blockhash expired before WELP broadcast it. '
+        + 'No transaction was submitted by WELP. Prepare a fresh live quote and approve again.',
+      );
+    }
+
     try {
       signature = await internal.connection.sendRawTransaction(signedTransaction.serialize(), {
         preflightCommitment: 'confirmed',
