@@ -269,6 +269,9 @@ export function LaunchpadCreateCoin() {
         || poolDraft.firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
         throw new Error('Prepare a fresh pool and first-buy cost quote before launch.');
       }
+      if (poolDraft.costQuote.fundingGapLamports > 0) {
+        throw new Error('The live pool quote shows a funding gap of ' + poolDraft.costQuote.fundingGapSol + ' SOL. Add funds, then prepare a fresh quote. No wallet request was opened.');
+      }
       requireWalletApproval();
       setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
       const receipt = await submitWelpLaunchPool(walletSession(), poolDraft);
@@ -632,8 +635,8 @@ export function LaunchpadCreateCoin() {
                     </button>
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
-                    <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
+                    <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) || poolDraft.costQuote.fundingGapLamports > 0} onClick={() => void createCoinPool()}>
+                      {launching ? (launchStage || 'Waiting for wallet…') : poolDraft.costQuote.fundingGapLamports > 0 ? 'Add ' + poolDraft.costQuote.fundingGapSol + ' SOL, then refresh quote' : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowRight size={15} />
                     </button>
                   ) : null}
                 </>
