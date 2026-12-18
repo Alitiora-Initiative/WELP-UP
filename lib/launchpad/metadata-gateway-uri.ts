@@ -25,7 +25,7 @@ export function resolvePublicIpfsMetadataUri(value: string): string {
 
   if (parsed.protocol === 'ipfs:') {
     const cid = parsed.hostname;
-    if (parsed.pathname !== '/' || !CID_PATTERN.test(cid)) {
+    if ((parsed.pathname !== '' && parsed.pathname !== '/') || !CID_PATTERN.test(cid)) {
       throw new Error('The pinned metadata IPFS CID is invalid.');
     }
     return 'https://gateway.pinata.cloud/ipfs/' + cid;
