@@ -13,9 +13,10 @@ function account(lamports, data = new Uint8Array(), executable = false) {
   };
 }
 
-function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
+function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporaryAccount = false } = {}) {
   const payer = Keypair.generate();
   const created = Keypair.generate();
+  const temporary = Keypair.generate();
   const transaction = new Transaction({
     feePayer: payer.publicKey,
     recentBlockhash: Keypair.generate().publicKey.toBase58(),
@@ -27,28 +28,40 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
     space: 100,
     programId: SystemProgram.programId,
   }));
+  if (includeTemporaryAccount) {
+    transaction.add(SystemProgram.transfer({
+      fromPubkey: payer.publicKey,
+      toPubkey: temporary.publicKey,
+      lamports: 0,
+    }));
+  }
   transaction.partialSign(created);
 
   const messageKeys = transaction.compileMessage().accountKeys;
   const before = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(10_000_000)
-    : key.equals(created.publicKey) ? null : account(1, new Uint8Array(), true));
+    : key.equals(created.publicKey) ? null
+      : includeTemporaryAccount && key.equals(temporary.publicKey) ? null
+        : account(1, new Uint8Array(), true));
   const after = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(8_395_000 - debitAdjustment)
     : key.equals(created.publicKey) ? account(1_500_000, new Uint8Array(100))
-      : account(1, new Uint8Array(), true));
+      : includeTemporaryAccount && key.equals(temporary.publicKey) ? account(0, new Uint8Array(165))
+        : account(1, new Uint8Array(), true));
   const preBalances = messageKeys.map((key) => key.equals(payer.publicKey)
     ? 10_000_000
-    : key.equals(created.publicKey) ? 0 : 1);
+    : key.equals(created.publicKey) ? 0
+      : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0 : 1);
   const postBalances = messageKeys.map((key) => key.equals(payer.publicKey)
     ? 8_395_000 - debitAdjustment
-    : key.equals(created.publicKey) ? 1_500_000 : 1);
+    : key.equals(created.publicKey) ? 1_500_000
+      : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0 : 1);
 
   let simulationCall;
   const connection = {
     getMultipleAccountsInfo: async () => before,
     getFeeForMessage: async () => ({ context: { slot: 500 }, value: 5_000 }),
-    getMinimumBalanceForRentExemption: async (space) => space === 100 ? 1_500_000 : 0,
+    getMinimumBalanceForRentExemption: async (space) => space === 100 ? 1_500_000 : space === 165 ? 1_800_000 : 0,
     simulateTransaction: async (_transaction, signers, includeAccountsForSimulation) => {
       simulationCall = { signers, includeAccounts: includeAccountsForSimulation };
       return {
@@ -66,7 +79,7 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
     },
   };
 
-  return { payer, created, transaction, connection, get simulationCall() { return simulationCall; } };
+  return { payer, created, temporary, transaction, connection, get simulationCall() { return simulationCall; } };
 }
 
 test('live quote enumerates created accounts and reconciles rent, fee and launch charges', async () => {
@@ -92,6 +105,53 @@ test('live quote enumerates created accounts and reconciles rent, fee and launch
   assert.equal(quote.payerBalanceLamports, 10_000_000);
   assert.equal(quote.fundingGapLamports, 0);
   assert.equal(quote.optionalPriorityFeeLamports, 0);
+});
+
+test('live quote treats a zero-lamport post-state for an expected-closed temporary account as refundable rent', async () => {
+  const f = fixture({ includeTemporaryAccount: true });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [{
+      address: f.created.publicKey,
+      label: 'New mint account',
+    }, {
+      address: f.temporary.publicKey,
+      label: 'Temporary wrapped-SOL account',
+      temporaryRentSpaceBytes: 165,
+      expectClosed: true,
+    }],
+    additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+  });
+
+  assert.equal(quote.permanentAccounts.length, 1);
+  assert.equal(quote.permanentAccounts[0].label, 'New mint account');
+  assert.equal(quote.permanentAccountRentLamports, 1_500_000);
+  assert.equal(quote.temporaryRentLamports, 1_800_000);
+  assert.equal(quote.temporaryRentAccounts.length, 1);
+  assert.equal(quote.temporaryRentAccounts[0].label,
+    'Temporary wrapped-SOL account (temporary; rent is returned in the same transaction)');
+  assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
+  assert.equal(quote.netWalletDebitLamports, 1_605_000);
+});
+
+test('live quote still blocks genuinely underfunded permanent accounts with an actionable breakdown', async () => {
+  const f = fixture();
+  f.connection.getMinimumBalanceForRentExemption = async (space) => space === 100 ? 1_600_000 : 0;
+
+  await assert.rejects(
+    quoteSolanaTransactionCosts({
+      network: 'mainnet-beta',
+      payer: f.payer.publicKey,
+      transaction: f.transaction,
+      connection: f.connection,
+      accountHints: [{ address: f.created.publicKey, label: 'New mint account' }],
+      additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+    }),
+    /New mint account.*1500000 lamports.*1600000 lamports.*short by 100000/,
+  );
 });
 
 test('live quote fails closed when RPC omits post-simulation account states', async () => {
