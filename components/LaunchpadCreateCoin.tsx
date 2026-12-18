@@ -636,7 +636,7 @@ export function LaunchpadCreateCoin() {
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) || poolDraft.costQuote.fundingGapLamports > 0} onClick={() => void createCoinPool()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : poolDraft.costQuote.fundingGapLamports > 0 ? 'Add ' + poolDraft.costQuote.fundingGapSol + ' SOL, then refresh quote' : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowRight size={15} />
+                      {launching ? (launchStage || 'Waiting for wallet…') : poolDraft.costQuote.fundingGapLamports > 0 ? 'Add ' + poolDraft.costQuote.fundingGapSol + ' SOL, then refresh quote' : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
                     </button>
                   ) : null}
                 </>
