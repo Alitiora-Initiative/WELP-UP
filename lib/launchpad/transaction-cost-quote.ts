@@ -240,7 +240,10 @@ export async function quoteSolanaTransactionCosts(
       ));
     }
 
-    if (hint?.expectClosed && prior && !simulated) {
+    // An existing account closed by this transaction may be represented
+    // either as null or as a zero-lamport account object by different RPC
+    // simulation implementations. Only explicit expectClosed hints qualify.
+    if (hint?.expectClosed && prior && (!simulated || Number(simulated.lamports ?? 0) === 0)) {
       const refundedLamports = Number(prior.lamports ?? 0);
       if (Number.isSafeInteger(refundedLamports) && refundedLamports > 0) {
         accountRefunds.push(charge(hint.label + ' (closed and refunded)', refundedLamports));
@@ -315,10 +318,42 @@ export async function quoteSolanaTransactionCosts(
     + transactionFeeLamports
     + additionalChargeLamports
     - accountRefundLamports;
-  if (Math.abs(netWalletDebitLamports - explainedNetDebit) > 1_000) {
+  const reconciliationDifferenceLamports = netWalletDebitLamports - explainedNetDebit;
+  const unmatchedAccountDeltas = keys
+    .map((key, index) => {
+      const beforeLamports = Number(simulatedBalances.preBalances?.[index] ?? 0);
+      const afterLamports = Number(simulatedBalances.postBalances?.[index] ?? 0);
+      return {
+        address: addresses[index],
+        label: hints.get(addresses[index])?.label ?? 'Unlabelled account',
+        beforeLamports,
+        afterLamports,
+        deltaLamports: afterLamports - beforeLamports,
+        index,
+      };
+    })
+    .filter((item) => item.index !== payerIndex && item.deltaLamports !== 0)
+    .sort((a, b) => Math.abs(b.deltaLamports) - Math.abs(a.deltaLamports))
+    .slice(0, 12)
+    .map((item) =>
+      item.label + ' ' + item.address + ': ' + item.beforeLamports
+      + ' -> ' + item.afterLamports + ' (' + (item.deltaLamports > 0 ? '+' : '')
+      + item.deltaLamports + ' lamports)',
+    );
+  const reconciliationBreakdown = [
+    'permanent rent ' + permanentAccountRentLamports,
+    'network fee ' + transactionFeeLamports,
+    'additional charges [' + additionalCharges.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
+    'account refunds [' + accountRefunds.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
+    'temporary rent (returned in-transaction) ' + temporaryRentLamports,
+    'unexplained difference ' + reconciliationDifferenceLamports,
+    'other account deltas [' + (unmatchedAccountDeltas.join('; ') || 'none returned') + ']',
+  ].join('; ');
+  if (Math.abs(reconciliationDifferenceLamports) > 1_000) {
     throw new Error(
       'WELP could not reconcile the live wallet debit against every new account rent, network fee, launch charge and refund. '
       + 'Expected ' + explainedNetDebit + ' lamports; simulation reported ' + netWalletDebitLamports
+      + '. Diagnostic: ' + reconciliationBreakdown
       + '. No wallet approval was opened.',
     );
   }
