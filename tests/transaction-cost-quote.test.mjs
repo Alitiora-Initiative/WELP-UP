@@ -44,25 +44,29 @@ function fixture({ debitAdjustment = 0, includeAccounts = true } = {}) {
     ? 8_395_000 - debitAdjustment
     : key.equals(created.publicKey) ? 1_500_000 : 1);
 
+  let simulationCall;
   const connection = {
     getMultipleAccountsInfo: async () => before,
     getFeeForMessage: async () => ({ context: { slot: 500 }, value: 5_000 }),
     getMinimumBalanceForRentExemption: async (space) => space === 100 ? 1_500_000 : 0,
-    simulateTransaction: async (_transaction, _signers, _include) => ({
-      context: { slot: 500 },
-      value: {
-        err: null,
-        accounts: includeAccounts ? after : null,
-        fee: 5_000,
-        preBalances,
-        postBalances,
-        logs: [],
-        unitsConsumed: 100_000,
-      },
-    }),
+    simulateTransaction: async (_transaction, signers, includeAccountsForSimulation) => {
+      simulationCall = { signers, includeAccounts: includeAccountsForSimulation };
+      return {
+        context: { slot: 500 },
+        value: {
+          err: null,
+          accounts: includeAccounts ? after : null,
+          fee: 5_000,
+          preBalances,
+          postBalances,
+          logs: [],
+          unitsConsumed: 100_000,
+        },
+      };
+    },
   };
 
-  return { payer, created, transaction, connection };
+  return { payer, created, transaction, connection, get simulationCall() { return simulationCall; } };
 }
 
 test('live quote enumerates created accounts and reconciles rent, fee and launch charges', async () => {
@@ -76,6 +80,8 @@ test('live quote enumerates created accounts and reconciles rent, fee and launch
     additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
   });
 
+  assert.equal(f.simulationCall.signers, undefined, 'legacy simulation must omit the empty signer array');
+  assert.deepEqual(f.simulationCall.includeAccounts, f.transaction.compileMessage().accountKeys);
   assert.equal(quote.network, 'mainnet-beta');
   assert.equal(quote.transactionFeeLamports, 5_000);
   assert.equal(quote.permanentAccountRentLamports, 1_500_000);
