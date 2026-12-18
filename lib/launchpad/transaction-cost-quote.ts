@@ -133,7 +133,10 @@ export async function quoteSolanaTransactionCosts(
   // The legacy Transaction overload accepts the requested post-simulation
   // account set as its third argument. The versioned-transaction config-object
   // overload is not compatible with this Meteora SDK's legacy transactions.
-  const simulation = await options.connection.simulateTransaction(transaction, [], keys);
+  // Omit the signer array for legacy Transaction simulation. Passing [] makes
+  // web3.js call transaction.sign() with zero signers and throws "No signers".
+  // The transaction already contains any required non-wallet partial signatures.
+  const simulation = await options.connection.simulateTransaction(transaction, undefined, keys);
   if (simulation.value.err) {
     const logs = simulation.value.logs?.filter(Boolean).slice(-10).join('\n');
     throw new Error(
