@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-WELP UP is a non-custodial interface for discovering and inspecting Meteora Dynamic Bonding Curve pools. The current public application is read-only for on-chain transaction actions.
+WELP UP is a non-custodial Solana launchpad interface for discovering Meteora DBC pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A successful real-device Mainnet creator launch has not yet been recorded. Mainnet follow-up swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
 ## Data flow
 
@@ -12,12 +12,15 @@ WELP UP is a non-custodial interface for discovering and inspecting Meteora Dyna
 4. The token detail endpoint obtains recent signatures, parsed transactions, authorities, holders and fee state.
 5. Trade direction and amount are derived from pool-vault balance changes. Only parsed chain activity is charted.
 6. Portfolio reads the connected wallet's public address and matches its SOL/token accounts against the configured WELP DBC mint set.
-7. The creator studio validates the input and uses Pinata to publish the image and metadata JSON.
+7. The creator studio validates token identity, uploads the logo to Pinata and pins public Metaplex metadata.
+8. The creator launch client discovers an exact creator-owned PoolConfig, simulates and quotes its setup transaction, then asks the creator's wallet to approve it when needed.
+9. The client builds and simulates an atomic Meteora DBC pool + first-buy message, displays the complete cost quote, requests explicit wallet approval and verifies the confirmed pool and mint state.
 
 ## Services
 
 - **Helius RPC:** server-side account, transaction and DAS reads. Use `HELIUS_RPC_URL` and/or `HELIUS_API_KEY` only on the server.
-- **Solana public RPC:** browser wallet client endpoint for the selected cluster; no Helius API key is exposed to the browser.
+- **Creator-launch RPC:** same-origin `/api/creator-launch/rpc` proxy for Mainnet quote, simulation, confirmation and the narrowly validated relay of a fully signed creator transaction. It uses the server-only Helius credential; the wallet alone signs.
+- **Solana public RPC:** used for supported public reads and Devnet/browser workflows; no Helius API key is exposed to the browser.
 - **Meteora DBC:** deployed program and PoolConfig/VirtualPool state.
 - **DAMM v2:** migration destination and position information, shown only when read and decoded.
 - **DEX Screener:** keyless SOL/USD reference from a valid WSOL pair.
@@ -36,7 +39,7 @@ The Mainnet trade page currently renders only the interface. It does not quote, 
 
 ## Trust boundaries
 
-- Wallet public address is user-controlled and read-only in the current portfolio flow.
+- Wallet public addresses are user-controlled. The creator wallet is the payer and must explicitly approve creator launch transactions.
 - WELP never asks for a seed phrase or private key.
 - Provider responses and token metadata are untrusted inputs and must be validated.
 - Unknown fields remain unknown. No fallback sample data is permitted.
