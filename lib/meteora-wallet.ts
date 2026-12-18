@@ -86,24 +86,26 @@ const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
 const WALLET_APPROVAL_TIMEOUT_MS = 60_000;
 
 class WalletApprovalTimeoutError extends Error {
-  constructor(method: 'sign' | 'sign-and-send') {
+  constructor(method: 'sign' | 'sign-and-send', timeoutMs: number) {
+    const timeoutSeconds = Math.max(1, Math.ceil(timeoutMs / 1_000));
     super(method === 'sign-and-send'
-      ? 'The wallet did not return a transaction signature within 60 seconds. It may still be processing or may have submitted the transaction. Check wallet activity and Solana signature history before retrying; do not approve a second launch until the first request is resolved.'
-      : 'The wallet did not return a signed transaction within 60 seconds. WELP did not broadcast it. Check for a pending wallet request before retrying.');
+      ? 'The wallet did not return a transaction signature within ' + timeoutSeconds + ' second(s). It may still be processing or may have submitted the transaction. Check wallet activity and Solana signature history before retrying; do not approve a second launch until the first request is resolved.'
+      : 'The wallet did not return a signed transaction within ' + timeoutSeconds + ' second(s). WELP did not broadcast it. Check for a pending wallet request before retrying.');
     this.name = 'WalletApprovalTimeoutError';
   }
 }
 
-async function waitForWalletApproval<T>(
+export async function waitForWalletApproval<T>(
   request: Promise<T>,
   method: 'sign' | 'sign-and-send',
+  timeoutMs = WALLET_APPROVAL_TIMEOUT_MS,
 ): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       request,
       new Promise<T>((_, reject) => {
-        timeout = setTimeout(() => reject(new WalletApprovalTimeoutError(method)), WALLET_APPROVAL_TIMEOUT_MS);
+        timeout = setTimeout(() => reject(new WalletApprovalTimeoutError(method, timeoutMs)), timeoutMs);
       }),
     ]);
   } finally {
