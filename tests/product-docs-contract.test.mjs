@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { isValidFirstBuyAmount } from '../lib/launchpad/first-buy-amount.mjs';
+import { isValidFirstBuyAmount } from '../lib/launchpad/first-buy-amount.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const exists = (path) => existsSync(new URL('../' + path, import.meta.url));
