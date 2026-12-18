@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadC
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
+import { isValidFirstBuyAmount } from '@/lib/launchpad/first-buy-amount.mjs';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import {
@@ -237,7 +238,7 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before preparing the launch transaction.');
       if (!activeConfigAddress) throw new Error('Find or create and verify the creator-owned PoolConfig first.');
-      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
+      if (!isValidFirstBuyAmount(firstBuySol)) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
       if (poolDraft) discardWelpLaunchPoolDraft(poolDraft);
