@@ -169,6 +169,8 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(creator, /initial buy amount/i);
   assert.match(creator, /This is market capital—not a platform fee or account rent/);
   assert.match(creator, /Preparing a quote does not move funds/);
+  assert.match(creator, /fundingGapLamports > 0/);
+  assert.match(creator, /No wallet request was opened/);
   assert.match(creator, /step="0\.000000001"/);
   assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
   assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
