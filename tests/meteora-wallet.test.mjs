@@ -6,6 +6,7 @@ import {
   getMeteoraWalletSignCapability,
   signAndSendMeteoraTransaction,
   signMeteoraLegacyTransaction,
+  waitForWalletApproval,
 } from '../lib/meteora-wallet.ts';
 
 const chain = 'solana:mainnet';
@@ -421,4 +422,41 @@ test('session falls back to a UI account that is provably the wallet account', a
     transaction: Uint8Array.of(1, 2, 3),
   });
   assert.equal(receivedAccount, uiAccount);
+});
+
+
+test('Trust Wallet prefers its native sign-and-send method when both legacy methods are advertised', () => {
+  const trustAccount = {
+    ...account,
+    features: ['solana:signTransaction', 'solana:signAndSendTransaction'],
+  };
+  const wallet = {
+    name: 'Trust',
+    chains: [chain],
+    standardAccount: trustAccount,
+    features: {
+      'solana:signTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signTransaction: async () => [{ signedTransaction: Uint8Array.of(1) }],
+      },
+      'solana:signAndSendTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signAndSendTransaction: async () => [{ signature: new Uint8Array(64).fill(7) }],
+      },
+    },
+  };
+  const capability = getMeteoraWalletSignCapability(wallet, trustAccount, chain);
+  assert.equal(capability.supported, true);
+  assert.equal(capability.method, 'sign-and-send');
+  assert.match(capability.reason, /Trust Wallet/);
+});
+
+test('wallet approval wait ends with a safe warning when the provider never responds', async () => {
+  const neverResponds = new Promise(() => {});
+  await assert.rejects(
+    waitForWalletApproval(neverResponds, 'sign-and-send', 5),
+    /may still be processing or may have submitted the transaction/,
+  );
 });
