@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Keypair, SystemProgram, Transaction } from '@solana/web3.js';
+import { Keypair, SYSVAR_INSTRUCTIONS_PUBKEY, SystemProgram, Transaction, TransactionInstruction } from '@solana/web3.js';
 import { quoteSolanaTransactionCosts } from '../lib/launchpad/transaction-cost-quote.ts';
 
 function account(lamports, data = new Uint8Array(), executable = false) {
@@ -13,7 +13,7 @@ function account(lamports, data = new Uint8Array(), executable = false) {
   };
 }
 
-function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporaryAccount = false } = {}) {
+function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporaryAccount = false, includeInstructionsSysvar = false } = {}) {
   const payer = Keypair.generate();
   const created = Keypair.generate();
   const temporary = Keypair.generate();
@@ -35,6 +35,13 @@ function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporary
       lamports: 0,
     }));
   }
+  if (includeInstructionsSysvar) {
+    transaction.add(new TransactionInstruction({
+      keys: [{ pubkey: SYSVAR_INSTRUCTIONS_PUBKEY, isSigner: false, isWritable: false }],
+      programId: SystemProgram.programId,
+      data: new Uint8Array(),
+    }));
+  }
   transaction.partialSign(created);
 
   const messageKeys = transaction.compileMessage().accountKeys;
@@ -42,12 +49,14 @@ function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporary
     ? account(10_000_000)
     : key.equals(created.publicKey) ? null
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? null
-        : account(1, new Uint8Array(), true));
+        : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? null
+          : account(1, new Uint8Array(), true));
   const after = messageKeys.map((key) => key.equals(payer.publicKey)
     ? account(8_395_000 - debitAdjustment)
     : key.equals(created.publicKey) ? account(1_500_000, new Uint8Array(100))
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? account(0, new Uint8Array(165))
-        : account(1, new Uint8Array(), true));
+        : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? account(0, new Uint8Array(2129))
+          : account(1, new Uint8Array(), true));
   const preBalances = messageKeys.map((key) => key.equals(payer.publicKey)
     ? 10_000_000
     : key.equals(created.publicKey) ? 0
@@ -134,6 +143,24 @@ test('live quote treats a zero-lamport post-state for an expected-closed tempora
   assert.equal(quote.temporaryRentAccounts[0].label,
     'Temporary wrapped-SOL account (temporary; rent is returned in the same transaction)');
   assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
+  assert.equal(quote.netWalletDebitLamports, 1_605_000);
+});
+
+test('live quote excludes the runtime Instructions sysvar from rent accounting', async () => {
+  const f = fixture({ includeInstructionsSysvar: true });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [{ address: f.created.publicKey, label: 'New SPL token mint' }],
+    additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+  });
+
+  assert.equal(quote.permanentAccounts.length, 1);
+  assert.equal(quote.permanentAccounts[0].label, 'New SPL token mint');
+  assert.equal(quote.permanentAccounts.some((item) => item.address === SYSVAR_INSTRUCTIONS_PUBKEY.toBase58()), false);
+  assert.equal(quote.permanentAccountRentLamports, 1_500_000);
   assert.equal(quote.netWalletDebitLamports, 1_605_000);
 });
 
