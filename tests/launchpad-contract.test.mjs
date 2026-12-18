@@ -589,7 +589,7 @@ test('creator launch controls use orange selectively on neutral page surfaces', 
 
   assert.match(css, /\.wl-studio-panel\s*\{[\s\S]*?background:\s*#fff/);
   assert.match(css, /\.wl-studio-fields input,[\s\S]*?background:\s*#fbfcf9/);
-  assert.doesNotMatch(theme, /(^|\\n)html:has\(/);
-  assert.doesNotMatch(theme, /(^|\\n)body:has\(/);
-  assert.doesNotMatch(theme, /font-weight:\\s*400\\s*!important/);
+  assert.doesNotMatch(theme, /(^|\n)html:has\(/);
+  assert.doesNotMatch(theme, /(^|\n)body:has\(/);
+  assert.doesNotMatch(theme, /font-weight:\s*400\s*!important/);
 });
