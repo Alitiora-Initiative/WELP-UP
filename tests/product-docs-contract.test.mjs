@@ -23,7 +23,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Mainnet DBC buys and sells are enabled for verified non-graduated pools; fee claims and DAMM v2 migration remain separate disabled features/i);
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
-  assert.match(limits, /historical Devnet DBC buy\/sell and fee-claim receipts as test evidence/);
+  assert.match(limits, /successful 18 December 2026 Trust Wallet receipt.*133\.996229 WLP/);
   assert.match(limits, /creator\/partner trading-fee claims and DAMM v2 migration/i);
   assert.match(limits, /Mainnet DBC buys and sells are enabled only for verified, non-graduated pools/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
