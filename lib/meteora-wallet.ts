@@ -49,6 +49,7 @@ export type MeteoraSignTransactionFeature = {
 };
 
 export type MeteoraWallet = {
+  name?: string;
   chains: readonly string[];
   features: Record<string, unknown>;
   /** Original Wallet Standard account, resolved from Kit's UI account wrapper. */
@@ -82,6 +83,34 @@ export type MeteoraWalletSignCapability = MeteoraWalletCapability & {
 const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
 const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
 
+const WALLET_APPROVAL_TIMEOUT_MS = 60_000;
+
+class WalletApprovalTimeoutError extends Error {
+  constructor(method: 'sign' | 'sign-and-send') {
+    super(method === 'sign-and-send'
+      ? 'The wallet did not return a transaction signature within 60 seconds. It may still be processing or may have submitted the transaction. Check wallet activity and Solana signature history before retrying; do not approve a second launch until the first request is resolved.'
+      : 'The wallet did not return a signed transaction within 60 seconds. WELP did not broadcast it. Check for a pending wallet request before retrying.');
+    this.name = 'WalletApprovalTimeoutError';
+  }
+}
+
+async function waitForWalletApproval<T>(
+  request: Promise<T>,
+  method: 'sign' | 'sign-and-send',
+): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<T>((_, reject) => {
+        timeout = setTimeout(() => reject(new WalletApprovalTimeoutError(method)), WALLET_APPROVAL_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+  }
+}
+
 /**
  * Wallet Standard lets a wallet omit supportedTransactionVersions. Older
  * wallets omit it and mean legacy-only support, so an omitted list counts as
@@ -105,7 +134,7 @@ function supportsLegacyTransactions(
  * the wallet's signing method.
  */
 export function createMeteoraWalletSession(
-  wallet: { chains: readonly string[] },
+  wallet: { name?: string; chains: readonly string[] },
   account: MeteoraWalletAccount,
   chain: string,
   resolveFeature: WalletAccountFeatureResolver = (uiAccount, featureName) =>
@@ -170,6 +199,7 @@ export function createMeteoraWalletSession(
 
   return {
     wallet: {
+      name: wallet.name,
       chains: wallet.chains,
       features,
       standardAccount,
@@ -201,6 +231,27 @@ export function getMeteoraWalletSignCapability(
   }
 
   const accountFeatures = account.features ?? standardAccount.features;
+  const sendFeature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
+  const supportsSignAndSend = Boolean(
+    sendFeature
+    && typeof sendFeature.signAndSendTransaction === 'function'
+    && supportsLegacyTransactions(sendFeature.supportedTransactionVersions)
+    && (!accountFeatures || accountFeatures.includes(SIGN_AND_SEND_FEATURE))
+  );
+
+  // Trust's own Wallet Standard adapter exposes both methods. Prefer its
+  // native sign-and-send entry point so the extension owns the approval and
+  // broadcast handoff instead of splitting signing in the extension from
+  // submission through WELP's RPC proxy.
+  if (wallet.name?.toLowerCase().includes('trust') && supportsSignAndSend) {
+    return {
+      ...base,
+      supported: true,
+      method: 'sign-and-send',
+      reason: 'Trust Wallet can approve and submit the legacy Solana launch directly.',
+    };
+  }
+
   const signFeature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
   if (
     signFeature
@@ -216,16 +267,9 @@ export function getMeteoraWalletSignCapability(
     };
   }
 
-  // Some mobile wallets expose signAndSendTransaction without exposing
-  // signTransaction. This is a separate Wallet Standard capability, not an
-  // incomplete connection; it broadcasts only after explicit wallet approval.
-  const sendFeature = wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature | undefined;
-  if (
-    sendFeature
-    && typeof sendFeature.signAndSendTransaction === 'function'
-    && supportsLegacyTransactions(sendFeature.supportedTransactionVersions)
-    && (!accountFeatures || accountFeatures.includes(SIGN_AND_SEND_FEATURE))
-  ) {
+  // Some wallets expose signAndSendTransaction without exposing signTransaction.
+  // It broadcasts only after explicit wallet approval.
+  if (supportsSignAndSend) {
     return {
       ...base,
       supported: true,
@@ -336,13 +380,14 @@ export async function signAndSendMeteoraTransaction(params: {
   const feature = params.wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature;
   let outputs: MeteoraSignAndSendResult[];
   try {
-    outputs = await feature.signAndSendTransaction({
-    transaction: params.transaction,
-    account: standardAccount,
-    chain: params.chain,
-    options: { preflightCommitment: 'confirmed', skipPreflight: false, maxRetries: 3 },
-    });
+    outputs = await waitForWalletApproval(feature.signAndSendTransaction({
+      transaction: params.transaction,
+      account: standardAccount,
+      chain: params.chain,
+      options: { preflightCommitment: 'confirmed', skipPreflight: false, maxRetries: 3 },
+    }), 'sign-and-send');
   } catch (error) {
+    if (error instanceof WalletApprovalTimeoutError) throw error;
     const message = error instanceof Error ? error.message : 'Unknown wallet error.';
     throw new Error(
       'The wallet did not return a transaction signature. The request may have been rejected or submitted without returning its result. '
@@ -388,12 +433,13 @@ export async function signMeteoraLegacyTransaction(params: {
   const feature = params.wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature;
   let outputs: MeteoraSignTransactionResult[];
   try {
-    outputs = await feature.signTransaction({
-    transaction: params.transaction,
-    account: standardAccount,
-    chain: params.chain,
-    });
+    outputs = await waitForWalletApproval(feature.signTransaction({
+      transaction: params.transaction,
+      account: standardAccount,
+      chain: params.chain,
+    }), 'sign');
   } catch (error) {
+    if (error instanceof WalletApprovalTimeoutError) throw error;
     const message = error instanceof Error ? error.message : 'Unknown wallet error.';
     throw new Error('The wallet rejected the transaction-signing request before returning a signed transaction: ' + message);
   }
