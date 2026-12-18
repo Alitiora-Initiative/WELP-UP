@@ -53,3 +53,20 @@ test('a sign-and-send error without a signature warns that the submission outcom
   assert.match(wallet, /may have been rejected or submitted/);
   assert.match(wallet, /do not retry blindly/);
 });
+
+test('creator PoolConfig quote preparation is not blocked by wallet signing capability', () => {
+  assert.match(creator, /function walletSession\(\)[\s\S]*?if \(!connectedSession \|\| !connected\)/);
+  const session = creator.slice(creator.indexOf('function walletSession()'), creator.indexOf('async function initializeLaunchConfig()'));
+  assert.doesNotMatch(session, /signingCapability/);
+  assert.match(creator, /disabled=\{launching\} onClick=\{\(\) => void initializeLaunchConfig\(\)\}/);
+  assert.match(creator, /function requireWalletApproval\(\)[\s\S]*?if \(!signingCapability\?\.supported\)/);
+  assert.match(creator, /requireWalletApproval\(\);[\s\S]*?submitWelpLaunchConfig/);
+  assert.match(creator, /requireWalletApproval\(\);[\s\S]*?submitWelpLaunchPool/);
+});
+
+test('launch action button text retains high contrast and remains readable when disabled', () => {
+  const styles = read('components/launchpad-studio.css');
+  assert.match(styles, /\.wl-studio-page \.wl-pin-button:disabled[\s\S]*?color: #26352b !important/);
+  assert.match(styles, /-webkit-text-fill-color: #172019 !important/);
+  assert.match(styles, /overflow-wrap: anywhere/);
+});
