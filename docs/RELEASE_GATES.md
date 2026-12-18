@@ -1,6 +1,6 @@
 # WELP UP launchpad release gates
 
-**Updated:** 17 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 19 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
@@ -14,8 +14,8 @@
 - Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
 - Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
 - Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
-- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps.
-- Mainnet swaps, DBC trading-fee claims and DAMM v2 migration submission remain disabled pending their separate release reviews.
+- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps. The 18 December 2026 Trust Wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`).
+- Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. Mainnet fee claims, DAMM v2 migration and graduated-pool swaps remain disabled pending their separate release reviews.
 - Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## RPC and configuration

@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-WELP UP is a non-custodial Solana launchpad interface for discovering Meteora Dynamic Bonding Curve (DBC) pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A Trust Wallet Mainnet creator launch and atomic first buy were confirmed on 18 December 2026. Mainnet DBC follow-up buys/sells are enabled only for verified, non-graduated WELP pools through quote, simulation and wallet approval. Mainnet fee claims, DAMM v2 migration and graduated-pool swaps remain disabled pending separate transaction and position verification.
+WELP UP is a non-custodial Solana launchpad interface for discovering Meteora Dynamic Bonding Curve (DBC) pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A Trust Wallet Mainnet creator launch and atomic first buy were confirmed on 18 December 2026; its wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC follow-up buys/sells are enabled only for verified, non-graduated WELP pools through quote, simulation and wallet approval. Mainnet fee claims, DAMM v2 migration and graduated-pool swaps remain disabled pending separate transaction and position verification.
 
 ## Market-data provenance
 
@@ -34,12 +34,7 @@ The WELP DBC chart remains derived from parsed on-chain pool transactions. A sep
 
 The `/trade` interface reads only the verified pool directory returned by `/api/pools`; it is not a general token swap form. A pool must be associated with a decoded WELP PoolConfig and the configured WELP partner fee-claimer before it is listed.
 
-The future venue selection is state-dependent:
-- An active, non-migrated VirtualPool uses the Meteora DBC SDK quote and swap path.
-- A migrated pool uses a separately verified Meteora DAMM v2 quote and swap path.
-- Jupiter Swap API v2 may be considered as a routing fallback only when it returns an executable route for the exact WELP mint and the selected pool/mint is still in the WELP allowlist.
-
-The Mainnet trade page currently renders only the interface. It does not quote, sign, send, or claim that a trade is available. The existing `executeWelpSwap` helper is explicitly Devnet-gated and is not a Mainnet authorization. Each venue needs independent transaction review, simulation, wallet compatibility testing, slippage and fee presentation, post-confirmation state reconciliation and rollback-safe error handling.
+The Mainnet DBC trade path is enabled only for a verified, active, non-migrated WELP VirtualPool. Each buy or sell requires a fresh Meteora DBC quote, exact transaction simulation, explicit wallet approval, confirmation and post-trade balance read-back. A migrated pool is rejected by the DBC route. DAMM v2 and Jupiter Swap API v2 are not enabled as graduated-pool fallback routes; they require separate venue, quote, instruction, simulation and accounting verification.
 
 ## Trust boundaries
 

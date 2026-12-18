@@ -292,3 +292,14 @@
   .wl-market-provider-grid { grid-template-columns: 1fr; }
   .wl-market-chart-head,.wl-market-chart-foot { flex-direction: column; }
 }
+
+
+/* Receipt evidence for the creator's actual atomic first buy. */
+.wl-first-buy-receipt { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; padding:13px 15px; border:1px solid #42543a; border-radius:8px; background:#101a11; }
+.wl-first-buy-receipt > div { display:flex; min-width:0; flex-direction:column; gap:5px; }
+.wl-first-buy-receipt span { color:#9cb68a; font:8px var(--terminal-mono,monospace); letter-spacing:.08em; }
+.wl-first-buy-receipt strong { color:#e5f2dc; font:700 20px/1.2 var(--terminal-display,sans-serif); }
+.wl-first-buy-receipt small { color:#92a18f; font-size:8px; overflow-wrap:anywhere; }
+.wl-first-buy-receipt a { display:inline-flex; flex-shrink:0; align-items:center; gap:6px; color:#ff9a55; font-size:9px; font-weight:700; text-decoration:none; }
+.wl-first-buy-receipt a:hover { text-decoration:underline; }
+@media (max-width:560px) { .wl-first-buy-receipt { align-items:flex-start; flex-direction:column; } }

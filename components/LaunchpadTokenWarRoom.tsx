@@ -80,6 +80,14 @@ type Detail = {
   updatedAt?: string;
 };
 
+const VERIFIED_FIRST_BUY_RECEIPT = {
+  mint: 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj',
+  amount: '133.996229',
+  source: 'FhVo3mq...2hmHLuM',
+  signature: '2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE',
+  date: '18 December 2026',
+};
+
 function short(value: string) {
   return value.length > 16 ? value.slice(0, 7) + '…' + value.slice(-6) : value;
 }
@@ -316,7 +324,6 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
     return value === null || value === undefined || !Number.isFinite(value)
       ? 'Unavailable'
       : '
-  const security = detail?.security;
   const trades = detail?.recentTrades ?? [];
   const candles = detail?.candles ?? [];
   const migrated = Boolean(pool?.migrated);
@@ -336,6 +343,19 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
           {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy CA'}
         </button>
       </section>
+
+      {mint === VERIFIED_FIRST_BUY_RECEIPT.mint ? (
+        <section className="wl-first-buy-receipt" aria-label="Verified launch wallet receipt">
+          <div>
+            <span>INITIAL LAUNCH BUY RECEIPT · {VERIFIED_FIRST_BUY_RECEIPT.date.toUpperCase()}</span>
+            <strong>+{VERIFIED_FIRST_BUY_RECEIPT.amount} WLP received</strong>
+            <small>Wallet receipt source: {VERIFIED_FIRST_BUY_RECEIPT.source}</small>
+          </div>
+          <a href={'https://solscan.io/tx/' + VERIFIED_FIRST_BUY_RECEIPT.signature} target="_blank" rel="noreferrer">
+            View launch transaction <ExternalLink size={12} />
+          </a>
+        </section>
+      ) : null}
 
       {error ? <div className="wl-war-error" role="alert">{error}</div> : null}
       {pool ? (
@@ -418,133 +438,6 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
               </div>
             </div>
             {marketError ? <p className="wl-market-provider-error">{marketError} The on-chain WELP chart remains available independently.</p> : null}
-          </section>
-
-          {!migrated && pool.antiSniperActive ? <section className="wl-anti-sniper-banner"><Clock3 size={16} /><div><strong>Anti-sniper fee window active</strong><span>Current scheduled fee: {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods remain ({Math.ceil(pool.antiSniperSecondsRemaining)} seconds on the timestamp-based schedule).</span></div></section> : null}
-          <section className="wl-war-progress-panel">
-            <div className="wl-war-panel-head"><div><span>GRADUATION TRACKER</span><h2>{migrated ? 'Curve migrated to DAMM v2' : 'Bonding curve progress'}</h2></div><strong>{migrated ? '100%' : pool.progressPercent + '%'}</strong></div>
-            <div className="wl-war-progress-track"><span style={{ width: (migrated ? 100 : Math.min(100, pool.progressBps / 100)) + '%' }} /></div>
-            <p>{migrated ? 'DBC state confirms migration. The post-migration DAMM v2 position and LP-lock allocation are shown as unverified until the DAMM v2 position/escrow accounts are independently decoded.' : 'Migration readiness is based on the on-chain quote reserve and configured quote threshold.'}</p>
-          </section>
-
-          <section className="wl-war-lower-grid">
-            <div className="wl-war-panel">
-              <div className="wl-war-panel-head"><div><span>LIVE SWAP TAPE</span><h2>Recent trades</h2></div><span>{trades.length}</span></div>
-              <div className="wl-trade-tape">
-                {trades.length ? trades.slice(0, 20).map((trade) => (
-                  <div className="wl-trade-row" key={trade.signature}>
-                    <b className={trade.side === 'buy' ? 'is-buy' : 'is-sell'}>{trade.side.toUpperCase()}</b>
-                    <span>{trade.amountTokens} tokens</span>
-                    <strong>{trade.amountSol} SOL</strong>
-                    <a href={'https://solscan.io/tx/' + encodeURIComponent(trade.signature) + solscanCluster} target="_blank" rel="noreferrer" aria-label="View trade transaction"><ExternalLink size={12} /></a>
-                  </div>
-                )) : <div className="wl-war-empty">No parsed swaps for this pool yet.</div>}
-              </div>
-            </div>
-            <div className="wl-war-panel">
-              <div className="wl-war-panel-head"><div><span>SECURITY / MINT AUTHORITIES</span><h2>On-chain checks</h2></div><ShieldCheck size={17} /></div>
-              <div className="wl-audit-list">
-                <div><span>Mint authority revoked</span><strong>{auditState(security?.mintRevoked)}</strong></div>
-                <div><span>Freeze authority revoked</span><strong>{auditState(security?.freezeRevoked)}</strong></div>
-                <div><span>DAMM v2 LP lock</span><strong>{security?.lpLock ?? 'Unknown'}</strong></div>
-              </div>
-              <p className="wl-audit-note">{security?.note ?? 'Security metadata not available.'}</p>
-            </div>
-            <div className="wl-war-panel">
-              <div className="wl-war-panel-head"><div><span>TOP HOLDERS</span><h2>Largest token accounts</h2></div><Wallet size={16} /></div>
-              <div className="wl-holder-list">
-                {(detail?.topHolders ?? []).slice(0, 10).map((holder) => (
-                  <div key={holder.tokenAccount}><span>{holder.owner ? short(holder.owner) : short(holder.tokenAccount)}</span><b>{amount(holder.amountTokens)}</b></div>
-                ))}
-                {!detail?.topHolders?.length ? <div className="wl-war-empty">No holder accounts were returned by RPC.</div> : null}
-              </div>
-            </div>
-            <div className="wl-war-panel">
-              <div className="wl-war-panel-head"><div><span>FEE ACCOUNTING</span><h2>Accrued quote fees</h2></div><Clock3 size={16} /></div>
-              <div className="wl-audit-list">
-                <div><span>Creator accrued</span><strong>{amount(pool.creatorQuoteFeesSol)} SOL</strong></div>
-                <div><span>Partner accrued</span><strong>{amount(pool.partnerQuoteFeesSol)} SOL</strong></div>
-                <div><span>Protocol accrued</span><strong>{amount(pool.protocolQuoteFeesSol)} SOL</strong></div>
-                <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
-              </div>
-              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Fee claims are disabled on Mainnet in this release; DAMM v2 LP fee collection is a separate release gate.</p>
-              <p className="wl-audit-note">Mainnet fee claims are disabled in this release.</p>
-              <div className="wl-claim-controls">
-                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
-                  {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
-                </button>
-                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
-                  {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
-                </button>
-              </div>
-              {claimError ? <div className="wl-war-error" role="alert">{claimError}</div> : null}
-              {claimReceipt ? <div className="wl-transaction-receipt">{claimReceipt.type} fee claim confirmed. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
-            </div>
-          </section>
-        </>
-      ) : loading ? <div className="wl-war-loading"><RefreshCw size={18} /> Reading DBC pool state…</div> : <div className="wl-war-error">No verified DBC pool telemetry is available for this mint.</div>}
-    </main>
-  );
-}
- + value.toLocaleString('en-US', { maximumFractionDigits: value < 1 ? 8 : 2 });
-  }
-
-  const pool = detail?.pool;
-  const security = detail?.security;
-  const trades = detail?.recentTrades ?? [];
-  const candles = detail?.candles ?? [];
-  const migrated = Boolean(pool?.migrated);
-
-  return (
-    <main className="wl-war-room">
-      <div className="wl-war-back"><Link href="/"><ArrowLeft size={14} /> Back to live launchpad</Link><span>{pool?.launchTier === 'titan' ? 'TITAN · 85 SOL FDV' : pool?.launchTier === 'blitz' ? 'BLITZ · 35 SOL FDV' : 'WELP / METEORA DBC'}</span><span>{migrated ? 'MIGRATED / DAMM v2' : 'VIRTUAL CURVE / DBC'}</span></div>
-      <section className="wl-war-hero">
-        <div><div className="wl-war-eyebrow">{detail?.launchTier === 'titan' ? 'TITAN / 85 SOL GRADUATION FDV' : detail?.launchTier === 'blitz' ? 'BLITZ / 35 SOL GRADUATION FDV' : 'TOKEN DETAILS'} / ON-CHAIN DATA</div><h1>{short(mint)}</h1><p>Pool and mint state are read from Solana RPC. Balances, reserves, parsed swaps and authority status are derived from on-chain data.</p></div>
-        <a href={'https://solscan.io/token/' + encodeURIComponent(mint) + solscanCluster} target="_blank" rel="noreferrer" className="wl-war-explorer">View on Solscan <ExternalLink size={13} /></a>
-      </section>
-
-      <section className="wl-war-ca" aria-label="Token contract address">
-        <div><span>CONTRACT ADDRESS · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'MAINNET'}</span><code title={mint}>{mint}</code></div>
-        <button type="button" onClick={() => void copyMint()} aria-live="polite">
-          {copyState === 'copied' ? <Check size={13} /> : <Copy size={13} />}
-          {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy CA'}
-        </button>
-      </section>
-
-      {error ? <div className="wl-war-error" role="alert">{error}</div> : null}
-      {pool ? (
-        <>
-          <section className="wl-war-kpis">
-            <div><small>SPOT PRICE</small><strong>{pool.spotPriceSol ? amount(pool.spotPriceSol) + ' SOL' : 'Unavailable'}</strong></div>
-            <div><small>QUOTE RESERVE</small><strong>{amount(pool.quoteReserveSol)} SOL</strong></div>
-            <div><small>BASE RESERVE</small><strong>{amount(pool.baseReserveTokens)}</strong></div>
-            <div><small>MIGRATION PROGRESS</small><strong>{pool.migrated ? 'Migrated' : pool.progressPercent + '%'}</strong></div>
-          </section>
-          <section className="wl-war-main-grid">
-            <div className="wl-war-panel wl-chart-panel">
-              <div className="wl-war-panel-head"><div><span>LIVE TRADE HISTORY</span><h2>Price action</h2></div><span className="wl-onchain-tag"><i /> RPC VERIFIED</span></div>
-              <CandleChart candles={candles} />
-              <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
-            </div>
-            <aside className="wl-war-panel wl-availability-panel">
-               <div className="wl-war-panel-head"><div><span>WELP TRADING TERMINAL</span><h2>Trade this coin</h2></div><Wallet size={17} /></div>
-               <div className="wl-trading-status">
-                 {migrated ? (
-                   <>
-                     <strong>This coin has graduated to DAMM v2</strong>
-                     <p>DBC trading has ended for this coin. DBC swaps stop after graduation. The DAMM v2 transaction path and any Jupiter fallback must pass separate quote, simulation, signing and accounting checks before trading is enabled.</p>
-                   </>
-                 ) : (
-                   <>
-                     <strong>Open the WELP buy / sell desk</strong>
-                     <p>Use WELP&apos;s verified market list to inspect this coin and choose Buy or Sell. Mainnet DBC buys and sells are live with live quotes and wallet approval.</p>
-                   </>
-                 )}
-                 {connected ? <span className="wl-connected-label">Connected wallet: {short(connected.account.address)}</span> : <span className="wl-connected-label">Connect a Solana Mainnet wallet in the top navigation.</span>}
-                 <Link className="wl-trading-cta" href={'/trade?mint=' + encodeURIComponent(mint)}>Open WELP trade desk <ExternalLink size={13} /></Link>
-                 <small className="wl-trading-disclaimer">Mainnet DBC buys and sells use live quotes, simulation and explicit wallet approval on the trade desk. Graduated DAMM v2 trading is a separate route.</small>
-               </div>
-             </aside>
           </section>
 
           {!migrated && pool.antiSniperActive ? <section className="wl-anti-sniper-banner"><Clock3 size={16} /><div><strong>Anti-sniper fee window active</strong><span>Current scheduled fee: {pool.currentFeePercent ?? '—'}% · {pool.antiSniperPeriodsRemaining} periods remain ({Math.ceil(pool.antiSniperSecondsRemaining)} seconds on the timestamp-based schedule).</span></div></section> : null}

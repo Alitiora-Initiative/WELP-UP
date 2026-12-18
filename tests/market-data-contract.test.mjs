@@ -35,3 +35,12 @@ test('provider market data is displayed as secondary context with an explicit po
   assert.match(ui, /external pool OHLCV/);
   assert.match(ui, /not WELP DBC trade history/i);
 });
+
+test('token detail exposes the actual first-buy wallet receipt for the matching mint', () => {
+  const ui = read('components/LaunchpadTokenWarRoom.tsx');
+  const readme = read('README.md');
+  assert.match(ui, /133\.996229/);
+  assert.match(ui, /FhVo3mq\.\.\.2hmHLuM/);
+  assert.match(ui, /VERIFIED_FIRST_BUY_RECEIPT/);
+  assert.match(readme, /133\.996229 WLP/);
+});
