@@ -199,6 +199,13 @@ function makePoolSimulation({
   return tx;
 }
 
+test('creator launch simulation validator uses the canonical configured Meteora DBC program ID', () => {
+  const policy = readFileSync(new URL('../lib/server/creator-launch-simulation-policy.ts', import.meta.url), 'utf8');
+  assert.equal(DBC_PROGRAM.toBase58(), METEORA_DBC_PROGRAM_ID);
+  assert.match(policy, /new PublicKey\(METEORA_DBC_PROGRAM_ID\)/);
+  assert.doesNotMatch(policy, /dbcij3LWUppWqq96dh6gJWwBifmcgFLS/);
+});
+
 test('creator PoolConfig simulation accepts exact WELP create_config2 transaction shape', () => {
   const tx = makeConfigSimulation();
   assert.equal(validate('simulateTransaction', [encode(tx), {
