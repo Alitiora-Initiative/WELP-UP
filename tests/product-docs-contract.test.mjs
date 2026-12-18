@@ -213,7 +213,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /explicitly configured server-side Helius Mainnet credential/);
   assert.match(readiness, /compiled transaction-wide signer\/writable-account sets/);
   assert.match(readiness, /fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC/);
-  assert.match(readiness, /narrow `sendTransaction` relay that accepts only fully signed legacy transactions/i);
+  assert.match(readiness, /narrowly validated `sendTransaction` carrying a fully signed legacy transaction/i);
   assert.match(readiness, /\x60POST \/api\/creator-launch\/rpc\x60/);
   assert.match(readiness, /50042653844/);
   assert.match(readiness, /0\.007759872 SOL/);
