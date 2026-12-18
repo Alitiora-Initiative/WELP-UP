@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-WELP UP is a non-custodial Solana launchpad interface for discovering Meteora DBC pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A successful real-device Mainnet creator launch has not yet been recorded. Mainnet follow-up swaps, DBC fee claims and DAMM v2 migration remain disabled.
+WELP UP is a non-custodial Solana launchpad interface for discovering Meteora Dynamic Bonding Curve (DBC) pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A successful real-device Mainnet creator launch has not yet been recorded. Mainnet follow-up swaps, DBC fee claims and DAMM v2 migration remain disabled.
 
 ## Data flow
 
