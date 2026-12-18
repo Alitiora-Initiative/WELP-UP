@@ -318,6 +318,8 @@ export function LaunchpadCreateCoin() {
       setError('Complete these required fields before continuing: ' + missing.join(', ') + '.');
       return;
     }
+    const selectedFile = file;
+    if (!selectedFile) return;
     if (name.trim().length > 32 || symbol.trim().length > 10 || description.trim().length > 500) {
       setError('Check the field limits: name 32 characters, ticker 10 characters and description 500 characters.');
       return;
@@ -343,7 +345,7 @@ export function LaunchpadCreateCoin() {
         website: website.trim(),
       };
       setUploadStage('Requesting a restricted Pinata upload URL…');
-      const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const headerBytes = new Uint8Array(await selectedFile.slice(0, 16).arrayBuffer());
       const imageHeaderHex = Array.from(headerBytes, (value) => value.toString(16).padStart(2, '0')).join('');
       const authorizeResponse = await fetch('/api/upload-metadata', {
         method: 'POST',
@@ -351,8 +353,8 @@ export function LaunchpadCreateCoin() {
         body: JSON.stringify({
           action: 'sign-image',
           ...details,
-          imageSize: file.size,
-          imageMimeType: file.type,
+          imageSize: selectedFile.size,
+          imageMimeType: selectedFile.type,
           imageHeaderHex,
         }),
       });
@@ -365,8 +367,8 @@ export function LaunchpadCreateCoin() {
       const imageForm = new FormData();
       imageForm.set('network', 'public');
       imageForm.set('name', 'welpup-token-image');
-      const fileExtension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-      imageForm.append('file', file, 'welpup-token-image.' + fileExtension);
+      const fileExtension = selectedFile.type === 'image/jpeg' ? 'jpg' : selectedFile.type.split('/')[1];
+      imageForm.append('file', selectedFile, 'welpup-token-image.' + fileExtension);
       const imageResponse = await fetch(authorization.uploadUrl, {
         method: 'POST',
         body: imageForm,
@@ -385,7 +387,7 @@ export function LaunchpadCreateCoin() {
           action: 'complete',
           ...details,
           imageCid,
-          imageMimeType: file.type,
+          imageMimeType: selectedFile.type,
         }),
       });
       const result = await completeResponse.json() as UploadResult & { error?: string };
