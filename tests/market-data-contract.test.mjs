@@ -44,3 +44,11 @@ test('token detail exposes the actual first-buy wallet receipt for the matching 
   assert.match(ui, /VERIFIED_FIRST_BUY_RECEIPT/);
   assert.match(readme, /133\.996229 WLP/);
 });
+
+test('market price formatter and receipt section are present in token details', () => {
+  const ui = read('components/LaunchpadTokenWarRoom.tsx');
+  assert.match(ui, /toLocaleString\('en-US'/);
+  assert.match(ui, /const pool = detail\?\.pool/);
+  assert.match(ui, /const security = detail\?\.security/);
+  assert.match(ui, /wl-first-buy-receipt/);
+});
