@@ -162,18 +162,23 @@ export function LaunchpadCreateCoin() {
     };
   }
 
+  // Preparing quotes is read/simulation work and must remain available even
+  // when a connected wallet cannot sign. Signing is checked only at approval.
   function walletSession() {
     if (!connectedSession || !connected) {
-      throw new Error('Connect a Solana wallet before preparing your creator-owned PoolConfig or DBC pool.');
-    }
-    if (!signingCapability?.supported) {
-      throw new Error(
-        'This wallet is connected but cannot approve a WELP launch transaction. '
-        + (signingCapability?.reason ?? 'WELP could not verify its Solana signing capability.')
-        + ' Try a wallet shown as signing-compatible, or open WELP inside your wallet app browser.',
-      );
+      throw new Error('Connect a Solana Mainnet wallet before preparing your creator-owned PoolConfig or DBC pool.');
     }
     return connectedSession;
+  }
+
+  function requireWalletApproval() {
+    if (!signingCapability?.supported) {
+      throw new Error(
+        'The live quote can be prepared, but this wallet cannot approve a WELP launch transaction. '
+        + (signingCapability?.reason ?? 'WELP could not verify its Solana signing capability.')
+        + ' No transaction was signed or sent. Reconnect using a Solana wallet that supports legacy signTransaction or signAndSendTransaction, preferably in its in-app browser.',
+      );
+    }
   }
 
   async function initializeLaunchConfig() {
@@ -208,6 +213,7 @@ export function LaunchpadCreateCoin() {
     setLaunchError('');
     setLaunching(true);
     try {
+      requireWalletApproval();
       setLaunchStage('Requesting wallet approval for the quoted PoolConfig setup…');
       const receipt = await submitWelpLaunchConfig(walletSession(), configDraft);
       setConfigReceipt(receipt);
@@ -263,6 +269,7 @@ export function LaunchpadCreateCoin() {
         || poolDraft.firstBuyPreview.firstBuySol !== firstBuySol.trim()) {
         throw new Error('Prepare a fresh pool and first-buy cost quote before launch.');
       }
+      requireWalletApproval();
       setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
       const receipt = await submitWelpLaunchPool(walletSession(), poolDraft);
       setPoolReceipt(receipt);
@@ -581,9 +588,14 @@ export function LaunchpadCreateCoin() {
                     <span>Launch signing: {signingCapability?.supported
                       ? (signingCapability.method === 'sign' ? 'Ready · wallet signs, WELP verifies and submits.' : 'Ready · wallet signs and submits after approval.')
                       : 'Unavailable · ' + (signingCapability?.reason ?? 'Signing capability is still being checked. Use a compatible Solana wallet.')}</span>
+                    {!connected
+                      ? <span>Connect a Solana Mainnet wallet. You can also press Prepare to see this connection requirement.</span>
+                      : !signingCapability?.supported
+                        ? <span>Your wallet can prepare and inspect live quotes, but cannot approve a transaction. The approval button will explain the wallet requirement; no transaction will be sent.</span>
+                        : <span>Wallet signing is available. Review every live cost quote before approval.</span>}
                     {ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED
                       ? <span>Mainnet creator signing is currently locked. You can inspect quotes; no wallet request will be sent.</span>
-                      : <span>Review every live cost quote before wallet approval.</span>}
+                      : null}
                   </div>
                 </div>
               )}
@@ -610,17 +622,17 @@ export function LaunchpadCreateCoin() {
               ) : (
                 <>
                   {!configReceipt && !reusedConfigAddress && !configDraft ? (
-                    <button className="wl-pin-button" type="button" disabled={launching || !connected || !signingCapability?.supported} onClick={() => void initializeLaunchConfig()}>
+                    <button className="wl-pin-button" type="button" disabled={launching} onClick={() => void initializeLaunchConfig()}>
                       {launching ? (launchStage || 'Preparing live quote…') : '1. Prepare creator PoolConfig + live cost quote'} <LockKeyhole size={15} />
                     </button>
                   ) : null}
                   {!configReceipt && configDraft ? (
-                    <button className="wl-pin-button" type="button" disabled={launching || !signingCapability?.supported || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void approveLaunchConfig()}>
+                    <button className="wl-pin-button" type="button" disabled={launching || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void approveLaunchConfig()}>
                       {launching ? (launchStage || 'Waiting for wallet…') : '1. Approve PoolConfig setup (' + (configDraft.costQuote?.netWalletDebitSol ?? '—') + ' SOL)'} <LockKeyhole size={15} />
                     </button>
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
-                    <button className="wl-pin-button" type="button" disabled={launching || !connected || !signingCapability?.supported || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
+                    <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED)} onClick={() => void createCoinPool()}>
                       {launching ? (launchStage || 'Waiting for wallet…') : 'Launch token + first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
                     </button>
                   ) : null}

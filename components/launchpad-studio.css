@@ -1181,3 +1181,53 @@
   line-height:1.6;
   text-align:center;
 }
+
+/* Keep launch actions readable even when global button/theme rules are active. */
+.wl-studio-page .wl-pin-button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 2px solid #b9551e !important;
+  border-radius: 10px;
+  background: #f1843f !important;
+  color: #172019 !important;
+  -webkit-text-fill-color: #172019 !important;
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  opacity: 1;
+}
+.wl-studio-page .wl-pin-button:disabled {
+  border-color: #9a6a4d !important;
+  background: #eee2d9 !important;
+  color: #26352b !important;
+  -webkit-text-fill-color: #26352b !important;
+  cursor: not-allowed;
+  opacity: 1 !important;
+  box-shadow: none;
+}
+.wl-studio-page .wl-preview-buy-button {
+  border-color: #658b37 !important;
+  background: #a8d66d !important;
+  color: #172019 !important;
+  -webkit-text-fill-color: #172019 !important;
+}
+.wl-studio-page .wl-preview-buy-button:disabled {
+  border-color: #71865a !important;
+  background: #e7efdc !important;
+  color: #283827 !important;
+  -webkit-text-fill-color: #283827 !important;
+}
+.wl-studio-page .wl-pin-button:focus-visible {
+  outline: 3px solid #172019 !important;
+  outline-offset: 3px;
+}
