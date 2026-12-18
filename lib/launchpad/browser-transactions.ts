@@ -19,6 +19,10 @@ import {
   Transaction,
 } from '@solana/web3.js';
 import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import {
+  METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS,
+  METAPLEX_TOKEN_METADATA_PROGRAM_ID,
+} from '@/lib/launchpad/protocol-fees';
 import { formatRawUnits } from '@/lib/launchpad-economics';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
 import { encodeBase58 } from '@/lib/meteora-dbc';
@@ -43,6 +47,17 @@ import {
   quoteSolanaTransactionCosts,
   type SolanaTransactionCostQuote,
 } from '@/lib/launchpad/transaction-cost-quote';
+
+const METAPLEX_METADATA_PROGRAM = new PublicKey(METAPLEX_TOKEN_METADATA_PROGRAM_ID);
+
+function deriveMetaplexMetadataAddress(mint: PublicKey): PublicKey {
+  const [metadataAddress] = PublicKey.findProgramAddressSync([
+    new TextEncoder().encode('metadata'),
+    METAPLEX_METADATA_PROGRAM.toBytes(),
+    mint.toBytes(),
+  ], METAPLEX_METADATA_PROGRAM);
+  return metadataAddress;
+}
 
 export type WelpWalletSession = {
   wallet: MeteoraWallet;
@@ -887,6 +902,7 @@ export async function prepareWelpLaunchPool(
       computeUnits: 1_000_000,
       accountHints: [
         { address: mintKeypair.publicKey, label: 'New SPL token mint' },
+        { address: deriveMetaplexMetadataAddress(mintKeypair.publicKey), label: 'New Metaplex token metadata account' },
         { address: poolAddress, label: 'Meteora DBC virtual pool' },
         { address: deriveDbcTokenVaultAddress(poolAddress, mintKeypair.publicKey), label: 'New base-token vault' },
         { address: deriveDbcTokenVaultAddress(poolAddress, NATIVE_MINT), label: 'New SOL quote vault' },
@@ -895,6 +911,7 @@ export async function prepareWelpLaunchPool(
       ],
       additionalCharges: [
         { label: 'WELP pool-creation fee (0.009 SOL partner share / 0.001 SOL Meteora share)', lamports: 10_000_000 },
+        { label: 'Metaplex Token Metadata creation fee', lamports: METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS },
         { label: 'Creator initial buy', lamports: firstBuyLamports },
       ],
     });

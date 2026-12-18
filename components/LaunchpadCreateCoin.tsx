@@ -24,6 +24,7 @@ import {
 import { createMeteoraWalletSession, getMeteoraWalletSignCapability } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED } from '@/src/config/launchpad';
 import type { SolanaTransactionCostQuote } from '@/lib/launchpad/transaction-cost-quote';
+import { METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS } from '@/lib/launchpad/protocol-fees';
 import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds } from '@/lib/launchpad/meteora-config';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
@@ -696,13 +697,14 @@ export function LaunchpadCreateCoin() {
                     <tr><th>Creator config network fee</th><td>{reusedConfigAddress ? '0.000000000 (no config transaction)' : configDraft?.costQuote?.transactionFeeSol ?? configReceipt?.costQuote?.transactionFeeSol ?? 'Live quote not prepared'} SOL</td></tr>
                     <tr><th>Pool, mint, vault and metadata rent</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccountRentSol + ' SOL across ' + (poolDraft?.costQuote ?? poolReceipt!.costQuote).permanentAccounts.length + ' newly funded accounts' : 'Live quote not prepared'}</td></tr>
                     <tr><th>WELP pool-creation fee</th><td>0.010000 SOL · included once in the pool-creation transaction (0.009 WELP / 0.001 Meteora)</td></tr>
+                    <tr><th>Metaplex Token Metadata creation fee</th><td>{(METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS / 1_000_000_000).toFixed(6)} SOL · separate protocol fee for standard SPL token metadata; not WELP revenue</td></tr>
                     <tr><th>Initial buy capital</th><td>{firstBuySol || '—'} SOL · separate from rent and network fee</td></tr>
                     <tr><th>Pool-creation network fee</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).transactionFeeSol + ' SOL · exact message fee' : 'Live quote not prepared'}</td></tr>
                     <tr><th>Simulated net pool-transaction debit</th><td>{(poolDraft?.costQuote ?? poolReceipt?.costQuote) ? (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitSol + ' SOL' : 'Live quote not prepared'}</td></tr>
                     <tr><th>Total across setup + launch</th><td>{(configReceipt || reusedConfigAddress) && (poolDraft || poolReceipt) ? (((configReceipt?.costQuote?.netWalletDebitLamports ?? configDraft?.costQuote?.netWalletDebitLamports ?? 0) + (poolDraft?.costQuote ?? poolReceipt!.costQuote).netWalletDebitLamports) / 1_000_000_000).toFixed(9) + ' SOL simulated net debit' : 'Prepare both live quotes to calculate'}</td></tr>
                   </tbody>
                 </table>
-                <p className="wl-launch-review-note">The 0.01 SOL WELP fee is included exactly once in the atomic pool-creation transaction; 0.009 SOL accrues to WELP’s partner claim balance and 0.001 SOL goes to Meteora. The live quote enumerates newly funded accounts from the exact simulation, obtains current rent minima by account size, and reconciles the exact transaction fee and simulated wallet debit. Temporary wrapped-SOL account rent is shown separately because it is returned in the same transaction.</p>
+                <p className="wl-launch-review-note">The 0.01 SOL WELP DBC pool-creation fee is charged once and split 0.009 SOL to the WELP partner claim balance and 0.001 SOL to Meteora. Standard SPL token metadata adds a separate 0.01 SOL Metaplex Token Metadata creation protocol fee; this is not WELP revenue, and metadata account rent is quoted separately. The live quote reconciles both protocol fees, all newly funded account rent, the exact transaction fee and the simulated wallet debit. Temporary wrapped-SOL account rent is shown separately because it is returned in the same transaction.</p>
               </section>
               {!connected ? <div className="wl-studio-lock"><div><strong>Connect your Solana wallet</strong><span>WELP never requests a seed phrase or private key.</span></div></div> : (
                 <div className="wl-studio-lock">

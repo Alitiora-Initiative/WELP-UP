@@ -191,6 +191,9 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(quotes, /preBalances/);
   assert.match(quotes, /postBalances/);
   assert.match(transactions, /client\.creator\.createPoolWithFirstBuy/);
+  assert.match(transactions, /METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS/);
+  assert.match(transactions, /New Metaplex token metadata account/);
+  assert.match(launchStudio, /Metaplex Token Metadata creation fee/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /signMeteoraLegacyTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
