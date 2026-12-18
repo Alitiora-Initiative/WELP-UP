@@ -307,7 +307,12 @@ export async function signAndSendMeteoraTransaction(params: {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown wallet error.';
-    throw new Error('The wallet rejected the sign-and-send request before WELP received a transaction signature: ' + message);
+    throw new Error(
+      'The wallet did not return a transaction signature. The request may have been rejected or submitted without returning its result. '
+      + 'Check wallet activity and the Solana signature history before trying again; do not retry blindly. '
+      + 'WELP cannot safely determine the submission outcome from this response. Wallet message: '
+      + message,
+    );
   }
 
   const signature = outputs[0]?.signature;
