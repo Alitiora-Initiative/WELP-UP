@@ -175,7 +175,7 @@ export function LaunchpadCreateCoin() {
         pinned,
       };
       window.localStorage.setItem(CREATOR_LAUNCH_DRAFT_KEY, JSON.stringify(draft));
-      if (draftSaveError) window.setTimeout(() => setDraftSaveError(false), 0);
+      window.setTimeout(() => setDraftSaveError(false), 0);
     } catch {
       window.setTimeout(() => setDraftSaveError(true), 0);
     }
