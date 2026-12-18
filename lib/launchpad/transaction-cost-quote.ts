@@ -187,6 +187,26 @@ export async function quoteSolanaTransactionCosts(
     const simulated = after[index];
     const hint = hints.get(addresses[index]);
 
+    // Some RPC simulation implementations return a zero-lamport account
+    // object for an account that was created and closed within this same
+    // transaction. Treat only an explicitly hinted, expected-to-close
+    // temporary account this way; all other newly created accounts remain
+    // subject to the normal rent-exemption check below.
+    const closedTemporaryAccount = Boolean(
+      hint?.temporaryRentSpaceBytes
+      && hint.expectClosed
+      && !prior
+      && (!simulated || Number(simulated.lamports ?? 0) === 0),
+    );
+    if (closedTemporaryAccount && hint?.temporaryRentSpaceBytes) {
+      rentSizes.add(hint.temporaryRentSpaceBytes);
+      temporaryRentAccounts.push(charge(
+        hint.label + ' (temporary; rent is returned in the same transaction)',
+        0,
+      ));
+      continue;
+    }
+
     if (!prior && simulated && simulated.executable !== true) {
       const space = dataSpace(simulated);
       rentSizes.add(space);
@@ -235,7 +255,11 @@ export async function quoteSolanaTransactionCosts(
     if (minimum === undefined) throw new Error('A newly created account is missing its rent-exemption quote.');
     if (account.fundedLamports < minimum) {
       throw new Error(
-        'The simulated account ' + account.address + ' is funded below its current rent-exempt minimum. WELP will not request a wallet signature.',
+        'The simulated ' + account.label + ' (' + account.address + ', '
+        + account.dataSizeBytes + ' bytes) holds ' + account.fundedLamports
+        + ' lamports, below the current rent-exempt minimum of ' + minimum
+        + ' lamports (short by ' + (minimum - account.fundedLamports)
+        + '). WELP will not request a wallet signature.',
       );
     }
     account.minimumRentLamports = minimum;
