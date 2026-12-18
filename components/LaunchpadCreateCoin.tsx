@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, FileImage, LockKeyhole, UploadC
 import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
-import { isValidFirstBuyAmount } from '@/lib/launchpad/first-buy-amount.mjs';
+import { isValidFirstBuyAmount } from '@/lib/launchpad/first-buy-amount';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import {
