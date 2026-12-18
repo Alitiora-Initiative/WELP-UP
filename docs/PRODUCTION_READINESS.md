@@ -1,25 +1,25 @@
 # WELP UP Production Readiness
 
-**Audit date:** 17 December 2026  
-**Production release verified:** 17 December 2026, 09:11 UTC / 12:11 EAT
+**Audit date:** 18 December 2026  
+**Production release verified:** 18 December 2026, 14:16 UTC / 17:16 EAT
 
 ## Current release state
 
-- **Source SHA:** `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`.
-- **Vercel Production deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` (`welp-3j5pw8eg0-jolse.vercel.app`), READY.
+- **Source SHA:** `5c42aba37c5eac58670a61bf69e4305ce74aa41c`.
+- **Vercel Production deployment:** `dpl_4AhsKz65zV8PLy1Rz44EaUz1LPut` (`welp-61etsjmli-jolse.vercel.app`), READY.
 - **Production alias:** `welpup.fun` points to that deployment.
-- **Protected workflow:** [run #30 — 50011563798](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50011563798), conclusion success. Deployment and final Mainnet pool-feed smoke checks both completed.
-- **Main CI:** [run 50007332987](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50007332987), conclusion success, including lint, typecheck, regression tests, production build, dependency audit and secret scanning.
+- **Production release policy:** manual-only through the protected GitHub Actions workflow; the current Vercel deployment is verified READY and `welpup.fun` is assigned.
+- **Main CI:** [run 50312797433](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50312797433), conclusion success for the deployed source commit, including lint, typecheck, regression tests, production build, dependency audit and secret scanning.
 
-The protected Production workflow synced the existing Helius RPC and Pinata Production credentials, passed the Helius Mainnet health check, deployed the exact `main` SHA, assigned `welpup.fun` and checked the live release.
+The live deployment metadata confirms the exact deployed source SHA, `READY` state and `welpup.fun` alias. The public status and pool-feed endpoints were checked separately below.
 
 ### Production API verification
 
-- `GET /api/status` at 17 December 2026 09:47 UTC: HTTP 200; `releaseSha` exactly matches `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; swaps, DBC fee claims and DAMM v2 migration remain disabled.
-- `GET /api/pools` at 09:51 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero real token pools discovered; `truncated: false`. The directory must show a genuine empty state, not sample coins.
+- `GET /api/status` at 18 December 2026 14:24 UTC: HTTP 200; `releaseSha` exactly matches `5c42aba37c5eac58670a61bf69e4305ce74aa41c`; cluster `mainnet-beta`; shared partner configs 2 of 2, live-verified and immutable; creator launch code enabled but a successful real-device Mainnet creator launch is not recorded; Mainnet follow-up swaps, DBC fee claims and DAMM v2 migration remain disabled.
+- `GET /api/pools` at 18 December 2026 14:33 UTC: HTTP 200; state `operational`; Helius cursor pagination complete; `scanErrors: []`; Blitz and Titan partner configs ready; zero creator token pools discovered; `truncated: false`. The directory shows a genuine empty state, not sample coins.
 - Helius integration in the current Mainnet creator launch path: creator quote, simulation, confirmation and signed-transaction relay requests use the same-origin `/api/creator-launch/rpc` route and the existing server-only Helius credential. The route accepts bounded reads and simulation plus a narrowly validated `sendTransaction` carrying a fully signed legacy transaction; it rejects raw-send, airdrop and every other write method. The connected wallet performs every signature. The server verifies the canonical transaction bytes, required signatures, exact WELP SDK instruction shape, confirmed preflight and bounded retries, then forwards without signing or modifying the transaction. The browser verifies the returned signature against the signed transaction and checks that exact signature after an uncertain response rather than automatically replaying it. No Helius credential is sent to the browser. The Vercel WAF rule limits `POST /api/creator-launch/rpc` to 120 requests per source IP per 60 seconds. No new secret is required.
-- Runtime logs for deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` contained no error or fatal entries in the checked 30-minute window.
-- The served main stylesheet contains the final high-specificity navigation override: the label alone receives lime text glow while the row and icon remain neutral.
+- Runtime logs for deployment `dpl_4AhsKz65zV8PLy1Rz44EaUz1LPut` returned no entries in the checked 15-minute window.
+- The deployed Launch page uses the accent-only orange treatment from PR #154: orange is limited to selected labels, outlines, primary actions and focus states; page surfaces, cards and fields remain neutral.
 
 ### Rendered-route and accessibility audit
 
@@ -35,9 +35,9 @@ These are server-rendered HTML, API and served-CSS checks. They are not a browse
 
 Each recorded partner initialization debit was 0.0030382 SOL (0.0030282 SOL rent plus 0.0000100 SOL network fee). Both shared partner configurations are finalized and must never be initialized again. Creator-owned PoolConfig creation is a separate creator launch flow.
 
-### Current UI follow-up — PR #133
+### Latest Launch visual correction — PR #154
 
-PR #131's responsive drawer, 980px breakpoint, inert closed drawer, focus containment and scroll locking are in Production from workflow #29. Further CSS cascade inspection found older `!important` theme rules that defeat the first label-only hover override. PR #133 merged into `main` as `b61673d979255d5e2179344be0b247e1ee4f9bda` after CI run `50006654807` passed. It fixes the final cascade so only the text glows lime, keeps the logo and icon neutral, and removes the active icon's green background. It also adds route-specific SEO metadata, an accessible Trade search and regression tests for the final CSS override. These changes are merged but are not part of deployment `dpl_4YRnhC5h6QTyJhd85nGQfDhiX84C`; the next protected Production workflow must publish the new `main` SHA and pass smoke checks.
+PR #154 merged as commit `5c42aba37c5eac58670a61bf69e4305ce74aa41c` and is live in Production deployment `dpl_4AhsKz65zV8PLy1Rz44EaUz1LPut`. It removed the page-wide dark-orange override. The Token Launch page keeps a neutral background, panels, cards and fields; orange is reserved for selected headings, labels, tier outline, primary launch actions and focus indicators. The first-buy preview remains green.
 
 ## Deployment policy
 
@@ -94,9 +94,9 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 - The separate 0.01 SOL pool-creation fee is not charged by PoolConfig initialization. It is charged when a creator later creates a token pool.
 - The partner Admin `/api/mainnet-config/rpc` proxy remains unchanged, same-origin and limited to the SDK-built partner `create_config2` instruction with the fixed compute limit and exact reviewed accounts. It does not accept creator transactions. Creator requests use a separate `/api/creator-launch/rpc` endpoint.
 
-## Creator-launch RPC boundary (current source; bundle awaiting merge and protected Production deployment)
+## Creator-launch RPC boundary (Production path; simulation validator correction pending PR #155)
 
-The behavior below describes merged PRs #138 and #141 plus the fail-closed and transaction-privilege hardening proposed in PR #142. The verified Production deployment above still runs the previous creator-RPC path until the protected release workflow deploys a reviewed merge.
+The deployed Production commit contains the same-origin Helius-backed creator RPC route and wallet-signed transaction relay described below. A release audit found that the simulation validator compares the request's canonical Meteora DBC program address against a separately hard-coded string with different Base58 casing. The live API route passes the shared canonical address, so creator `simulateTransaction` requests are rejected before wallet approval. **Do not attempt a Mainnet creator launch from the current Production deployment.** PR #155 changes the validator and its tests to use the single configured program ID. This is a release blocker until the PR is merged, deployed and the live quote/simulation flow is checked again.
 
 - Creator-owned Mainnet preparation, account reads, fee/rent quotes, blockhash lookups, pre-wallet simulation, confirmation status and post-submit account/transaction read-back use the same-origin `POST /api/creator-launch/rpc` endpoint.
 - The route is Mainnet-only, requires a same-origin `Origin` and an explicitly configured server-side Helius Mainnet credential, bounds request bodies to 32 KiB and applies a best-effort per-instance IP rate limit. It fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC when Helius is not configured. It permits bounded reads and simulations plus one write method: `sendTransaction` with a fully signed legacy transaction. That write must use canonical base64, all required valid signatures, confirmed preflight, `skipPreflight: false` and `maxRetries: 3`; the transaction is then checked against the same creator instruction policy before forwarding. `sendRawTransaction`, `requestAirdrop`, account writes, arbitrary program-account scans and all other methods remain rejected. Simulation and broadcast both accept only the SDK creator `create_config2` transaction or the exact eight-instruction atomic SPL-token pool-initialization plus first-buy bundle. Validation covers the exact creator/fee-claimer accounts, derived DBC pool/vault PDAs, Metaplex metadata PDA, WSOL and creator ATAs, wrapped-SOL transfer amount, helper-instruction order and compiled transaction-wide signer/writable-account sets.
