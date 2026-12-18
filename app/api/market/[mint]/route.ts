@@ -263,7 +263,7 @@ export async function GET(
   }
   const verified = record(await verifiedResponse.json());
   const pool = record(verified?.pool);
-  if (safeText(pool?.baseMint, 64) !== mint || !safeText(pool?.poolAddress, 64)) {
+  if (!pool || safeText(pool.baseMint, 64) !== mint || !safeText(pool.poolAddress, 64)) {
     return NextResponse.json({
       state: 'unverified_pool',
       error: 'External market data is available only after WELP verifies this mint and its DBC pool on Solana.',
