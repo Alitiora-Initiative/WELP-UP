@@ -270,6 +270,7 @@ export async function quoteSolanaTransactionCosts(
       );
     }
     account.minimumRentLamports = minimum;
+    account.rentSol = formatSol(minimum);
   }
 
   for (const entry of temporaryRentAccounts) {
@@ -283,8 +284,14 @@ export async function quoteSolanaTransactionCosts(
     entry.sol = formatSol(minimum);
   }
 
+  // A newly created account may hold more than its rent reserve. For example,
+  // Meteora can route the pool-creation fee and the creator's first-buy SOL
+  // through an account that is created in the same transaction. Those values
+  // are itemized separately in additionalCharges, so counting the account's
+  // full funded balance here would double-count them in debit reconciliation.
+  // The full simulated balance is still checked against the rent minimum above.
   const permanentAccountRentLamports = permanentAccounts.reduce(
-    (sum, account) => sum + account.fundedLamports,
+    (sum, account) => sum + account.minimumRentLamports,
     0,
   );
   const temporaryRentLamports = temporaryRentAccounts.reduce((sum, item) => sum + item.lamports, 0);
