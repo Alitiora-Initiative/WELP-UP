@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { isValidFirstBuyAmount } from '../lib/launchpad/first-buy-amount.mjs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const exists = (path) => existsSync(new URL('../' + path, import.meta.url));
@@ -236,4 +237,13 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(productAudit, /Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer/);
   assert.match(costs, /Public-market discovery is implemented as scoped dynamic verification/);
   assert.doesNotMatch(costs, /Before enabling Mainnet creator launch, engineers must prove that the public directory/);
+});
+
+test('initial buy amount accepts positive SOL decimals up to nine places', () => {
+  for (const amount of ['0.000123', '0.000000001', '1', '12.345678901']) {
+    assert.equal(isValidFirstBuyAmount(amount), true, amount);
+  }
+  for (const amount of ['0', '0.0', '-0.01', '1.1234567890', '1e-3', 'NaN', '', '.01', '1.']) {
+    assert.equal(isValidFirstBuyAmount(amount), false, amount);
+  }
 });
