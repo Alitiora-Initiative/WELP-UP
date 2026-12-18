@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { resolvePublicIpfsMetadataUri } from '../lib/launchpad/metadata-gateway-uri.ts';
 import {
   buildLaunchpadTokenMetadata,
   createLaunchpadImageUploadUrl,
@@ -126,4 +127,33 @@ test('metadata JSON completion pins a Metaplex document from an already uploaded
   });
   assert.equal(result.imageUri, 'ipfs://bafybeigdyrzt' + 'a'.repeat(35));
   assert.equal(result.metadataUri, 'ipfs://' + cids[0]);
+});
+
+test('pinned ipfs metadata URIs resolve to an approved public HTTPS gateway', () => {
+  const cid = 'bafkreihdfhze6fbpapekzi43bggevzteimpk7acw65qseeh5feh4d2o4ya';
+  assert.equal(
+    resolvePublicIpfsMetadataUri('ipfs://' + cid),
+    'https://gateway.pinata.cloud/ipfs/' + cid,
+  );
+  assert.equal(
+    resolvePublicIpfsMetadataUri('https://ipfs.io/ipfs/' + cid),
+    'https://ipfs.io/ipfs/' + cid,
+  );
+  assert.equal(
+    resolvePublicIpfsMetadataUri('https://gateway.pinata.cloud/ipfs/' + cid),
+    'https://gateway.pinata.cloud/ipfs/' + cid,
+  );
+});
+
+test('metadata gateway resolution rejects non-public, malformed and non-IPFS URLs', () => {
+  for (const value of [
+    'ipfs://',
+    'ipfs://not-a-cid',
+    'http://gateway.pinata.cloud/ipfs/bafybeigdyrzt',
+    'https://example.com/ipfs/bafybeigdyrzt',
+    'https://gateway.pinata.cloud/not-ipfs/bafybeigdyrzt',
+    'https://user:pass@gateway.pinata.cloud/ipfs/bafybeigdyrzt',
+  ]) {
+    assert.throws(() => resolvePublicIpfsMetadataUri(value), undefined, value);
+  }
 });
