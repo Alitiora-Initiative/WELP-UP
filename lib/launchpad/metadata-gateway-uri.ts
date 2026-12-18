@@ -4,7 +4,7 @@ const ALLOWED_GATEWAYS = new Set(['gateway.pinata.cloud', 'ipfs.io']);
 
 function isAllowedGateway(hostname: string): boolean {
   return ALLOWED_GATEWAYS.has(hostname.toLowerCase())
-    || /^[a-z0-9.-]+\\.mypinata\\.cloud$/i.test(hostname);
+    || /^[a-z0-9.-]+\.mypinata\.cloud$/i.test(hostname);
 }
 
 /**
