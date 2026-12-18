@@ -17,7 +17,7 @@ import {
   deriveDbcPoolAddress,
   deriveDbcTokenVaultAddress,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { METEORA_DBC_PROGRAM_ID } from '@/src/config/launchpad';
+import { METEORA_DBC_PROGRAM_ID } from '../../src/config/launchpad.ts';
 
 const MAX_TRANSACTION_BYTES = 1_232;
 const MAX_ENCODED_TRANSACTION_LENGTH = 1_644;
