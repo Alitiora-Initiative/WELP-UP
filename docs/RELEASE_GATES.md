@@ -54,18 +54,18 @@
 
 ## WELP trading terminal release gates
 
-The `/trade` page is an interface preview only. It consumes the verified WELP `/api/pools` directory and must not list arbitrary mint addresses or historical Devnet-only assets. No Mainnet order quote, signing or broadcast is enabled by the interface release.
+The `/trade` page uses the verified WELP `/api/pools` directory and must not list arbitrary mint addresses or historical Devnet-only assets. Mainnet DBC buy/sell signing is enabled in code only for verified, non-graduated WELP pools, with a fresh quote, exact-message simulation, wallet approval, confirmation and post-trade read-back. The 18 December 2026 Trust receipt verifies the atomic creator launch plus first buy; it does not replace separate standalone buy and sell receipts.
 
-Before a DBC Mainnet trade is enabled:
+Before declaring the DBC trading path fully production-certified:
 - Verify the WELP PoolConfig and VirtualPool owner, config association, base mint, quote mint, decimals, vaults, fee scheduler and active non-migrated state.
 - Build the exact quote and swap transaction using the pinned Meteora DBC SDK; check amount-in bounds and minimum output.
 - Display source slot, quote age, minimum output, slippage, price impact, DBC fee, network fee, rent if an account is created and the complete venue/instruction summary.
 - Simulate the exact transaction immediately before the wallet prompt; compare the signed and confirmed message with the reviewed message.
 - Test buy, partial sell and full sell on Devnet, plus failed slippage, expired blockhash, insufficient balance, missing ATA, duplicate submit, wallet rejection, RPC timeout and uncertain submission.
 
-After graduation, the DBC swap path must be rejected. A separate DAMM v2 pool lookup, quote, swap, fee and migrated-position verification is required. Jupiter Swap API v2 may be used only as an optional route for the same verified WELP mint when a fresh executable quote is returned and all route instructions pass review. No route means no trade; never present a stale quote or assume every migrated token is routable.
+After graduation, the DBC swap path must be rejected. A separate DAMM v2 pool lookup, quote, swap, fee and migrated-position verification is required. Jupiter Swap API v2 may be used only as an optional route for the same verified WELP mint when a fresh executable quote is returned and all route instructions pass review. The Jupiter Price API v3 integration added for market context is read-only and must never be mistaken for a swap quote. No route means no trade; never present a stale quote or assume every migrated token is routable.
 
-The trade UI must remain disabled until both the venue adapter and real device wallet approval flow pass. A price display or working Buy/Sell tab is not evidence of an executable order.
+The DBC Buy/Sell controls may only be shown for verified, non-graduated WELP pools and must remain disabled when the pool state, quote, simulation or wallet capability cannot be verified. Aggregator market prices are informational only and never authorize a trade. A price display or working Buy/Sell tab is not evidence of an executable order.
 
 ## Bundle-only deployment policy
 

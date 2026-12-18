@@ -157,7 +157,7 @@ function ExternalMarketChart({ candles }: { candles: MarketCandle[] }) {
   const xStep = width / rows.length;
   const y = (value: number) => 194 - ((value - min) / range) * 160;
   return (
-    <svg className="wl-market-chart" viewBox={\`0 0 \${width} \${height}\`} role="img" aria-label="External GeckoTerminal pool OHLCV candlestick chart">
+    <svg className="wl-market-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="External GeckoTerminal pool OHLCV candlestick chart">
       {[30, 70, 110, 150, 194].map((line) => <line key={line} x1="0" y1={line} x2={width} y2={line} stroke="#28352c" strokeDasharray="3 5" />)}
       {rows.map((row, index) => {
         const x = index * xStep + xStep / 2;

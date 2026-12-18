@@ -2,7 +2,11 @@
 
 ## Product boundary
 
-WELP UP is a non-custodial Solana launchpad interface for discovering Meteora Dynamic Bonding Curve (DBC) pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A successful real-device Mainnet creator launch has not yet been recorded. Mainnet follow-up swaps, DBC fee claims and DAMM v2 migration remain disabled.
+WELP UP is a non-custodial Solana launchpad interface for discovering Meteora Dynamic Bonding Curve (DBC) pools and preparing creator-owned Mainnet launches. The creator flow can create or reuse an exact immutable PoolConfig and submit one atomic DBC pool-creation plus first-buy transaction after live quotes, simulation and explicit wallet approval. A Trust Wallet Mainnet creator launch and atomic first buy were confirmed on 18 December 2026. Mainnet DBC follow-up buys/sells are enabled only for verified, non-graduated WELP pools through quote, simulation and wallet approval. Mainnet fee claims, DAMM v2 migration and graduated-pool swaps remain disabled pending separate transaction and position verification.
+
+## Market-data provenance
+
+The WELP DBC chart remains derived from parsed on-chain pool transactions. A separate read-only endpoint exposes Jupiter Price API v3, DEX Screener token-pairs and GeckoTerminal pool/OHLCV context only after the WELP pool-detail route verifies the mint. Aggregator data is labelled with its provider and pool, cached server-side, and never overwrites on-chain curve reserves or becomes an executable quote. Stryke is not connected until its exact Solana OHLCV API contract is validated.
 
 ## Data flow
 

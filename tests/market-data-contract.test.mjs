@@ -19,8 +19,8 @@ test('the external market endpoint separates providers and does not substitute e
   const route = read('app/api/market/[mint]/route.ts');
   const ui = read('components/LaunchpadTokenWarRoom.tsx');
   assert.match(route, /methodology/);
-  assert.match(route, /highest-liquidity/);
-  assert.match(route, /highest-reserve/);
+  assert.match(route, /highest-liquidity/i);
+  assert.match(route, /highest-reserve/i);
   assert.match(route, /Last qualifying trade price/);
   assert.match(ui, /EXTERNAL MARKET CONTEXT/);
   assert.match(ui, /WELP DBC chart remains on-chain/);

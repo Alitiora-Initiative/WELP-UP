@@ -23,6 +23,11 @@ function finiteNumber(value: unknown): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function signedNumber(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function record(value: unknown): JsonObject | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? value as JsonObject
@@ -74,7 +79,7 @@ async function getJupiterPrice(mint: string) {
       usdPrice: finiteNumber(item.usdPrice),
       blockId: finiteNumber(item.blockId),
       decimals: finiteNumber(item.decimals),
-      priceChange24h: finiteNumber(item.priceChange24h),
+      priceChange24h: signedNumber(item.priceChange24h),
     };
   } catch {
     return {
@@ -128,7 +133,7 @@ async function getDexScreenerMarket(mint: string) {
       priceUsd: finiteNumber(pair.priceUsd),
       liquidityUsd: finiteNumber(record(pair.liquidity)?.usd),
       volume24hUsd: finiteNumber(record(pair.volume)?.h24),
-      priceChange24h: finiteNumber(record(pair.priceChange)?.h24),
+      priceChange24h: signedNumber(record(pair.priceChange)?.h24),
       buys24h: finiteNumber(h24?.buys),
       sells24h: finiteNumber(h24?.sells),
     };
