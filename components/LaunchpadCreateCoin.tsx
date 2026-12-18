@@ -28,6 +28,27 @@ import type { WelpAntiSniperDecayMode, WelpAntiSniperDurationSeconds } from '@/l
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
 
+const CREATOR_LAUNCH_DRAFT_KEY = 'welpup:creator-launch-draft:v1';
+
+type CreatorLaunchFormDraft = {
+  version: 1;
+  name: string;
+  symbol: string;
+  description: string;
+  twitter: string;
+  telegram: string;
+  website: string;
+  tier: 'blitz' | 'titan';
+  tokenSupply: string;
+  tokenDecimals: string;
+  antiSniperDurationSeconds: string;
+  antiSniperDecayMode: WelpAntiSniperDecayMode;
+  endingFeePreset: string;
+  customEndingFeePercent: string;
+  firstBuySol: string;
+  pinned: UploadResult | null;
+};
+
 function LiveCostBreakdown({ quote, title }: { quote: SolanaTransactionCostQuote; title: string }) {
   const netLabel = quote.netWalletDebitLamports < 0 ? 'Simulated net wallet credit' : 'Simulated net wallet debit';
   return (
@@ -85,10 +106,96 @@ export function LaunchpadCreateCoin() {
   const [firstBuyPreview, setFirstBuyPreview] = useState<WelpFirstBuyPreview | null>(null);
   const [previewingBuy, setPreviewingBuy] = useState(false);
   const [previewError, setPreviewError] = useState('');
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSaveError, setDraftSaveError] = useState(false);
   const firstBuyNumber = Number(firstBuySol);
   const activeConfigAddress = configReceipt?.configAddress ?? reusedConfigAddress;
   const connectedAddress = connected?.account.address ?? '';
   const lastConnectedAddress = useRef(connectedAddress);
+
+  // Restore only user-entered launch details and already-pinned public metadata.
+  // Live quotes, temporary mint keypairs and transaction drafts are deliberately
+  // never persisted: they expire and must be rebuilt from fresh Mainnet state.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CREATOR_LAUNCH_DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<CreatorLaunchFormDraft>;
+        if (saved.version === 1) {
+          setName(typeof saved.name === 'string' ? saved.name : '');
+          setSymbol(typeof saved.symbol === 'string' ? saved.symbol : '');
+          setDescription(typeof saved.description === 'string' ? saved.description : '');
+          setTwitter(typeof saved.twitter === 'string' ? saved.twitter : '');
+          setTelegram(typeof saved.telegram === 'string' ? saved.telegram : '');
+          setWebsite(typeof saved.website === 'string' ? saved.website : '');
+          setTier(saved.tier === 'titan' ? 'titan' : 'blitz');
+          setTokenSupply(typeof saved.tokenSupply === 'string' ? saved.tokenSupply : '1000000000');
+          setTokenDecimals(['6', '7', '8', '9'].includes(saved.tokenDecimals ?? '') ? saved.tokenDecimals! : '6');
+          setAntiSniperDurationSeconds(['60', '120', '180', '240', '300'].includes(saved.antiSniperDurationSeconds ?? '') ? saved.antiSniperDurationSeconds! : '180');
+          setAntiSniperDecayMode(saved.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
+          setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved.endingFeePreset ?? '') ? saved.endingFeePreset! : '1');
+          setCustomEndingFeePercent(typeof saved.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
+          setFirstBuySol(typeof saved.firstBuySol === 'string' ? saved.firstBuySol : '0.005');
+          if (saved.pinned
+            && typeof saved.pinned.imageUri === 'string'
+            && typeof saved.pinned.metadataUri === 'string') {
+            setPinned(saved.pinned as UploadResult);
+          }
+        }
+      }
+    } catch {
+      // A blocked/cleared browser storage must not prevent the launch form working.
+    } finally {
+      setDraftRestored(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftRestored || poolReceipt) return;
+    try {
+      const draft: CreatorLaunchFormDraft = {
+        version: 1,
+        name,
+        symbol,
+        description,
+        twitter,
+        telegram,
+        website,
+        tier,
+        tokenSupply,
+        tokenDecimals,
+        antiSniperDurationSeconds,
+        antiSniperDecayMode,
+        endingFeePreset,
+        customEndingFeePercent,
+        firstBuySol,
+        pinned,
+      };
+      window.localStorage.setItem(CREATOR_LAUNCH_DRAFT_KEY, JSON.stringify(draft));
+      setDraftSaveError(false);
+    } catch {
+      setDraftSaveError(true);
+    }
+  }, [
+    draftRestored,
+    poolReceipt,
+    name,
+    symbol,
+    description,
+    twitter,
+    telegram,
+    website,
+    tier,
+    tokenSupply,
+    tokenDecimals,
+    antiSniperDurationSeconds,
+    antiSniperDecayMode,
+    endingFeePreset,
+    customEndingFeePercent,
+    firstBuySol,
+    pinned,
+  ]);
+
   const connectedSession = connected
     ? createMeteoraWalletSession(
       connected.wallet,
@@ -277,6 +384,7 @@ export function LaunchpadCreateCoin() {
       setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
       const receipt = await submitWelpLaunchPool(walletSession(), poolDraft);
       setPoolReceipt(receipt);
+      window.localStorage.removeItem(CREATOR_LAUNCH_DRAFT_KEY);
       setPoolDraft(null);
       setLaunchStage('');
     } catch (caught) {
@@ -423,6 +531,15 @@ export function LaunchpadCreateCoin() {
           <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
         </div>
       </div>
+      {draftRestored ? (
+        <p className="wl-studio-muted" role="status">
+          {draftSaveError
+            ? 'Browser draft saving is unavailable. Keep this page open until your launch details are backed up.'
+            : pinned
+              ? 'Saved draft restored. Your public IPFS image and metadata are already pinned; no need to upload them again. Live transaction quotes must be refreshed before approval.'
+              : 'Your launch details save automatically in this browser. If you refresh before pinning the logo, you will need to select the image again.'}
+        </p>
+      ) : null}
 
       <div className="wl-studio-grid">
         <form className="wl-studio-form" onSubmit={pinMetadata} noValidate>
@@ -498,7 +615,7 @@ export function LaunchpadCreateCoin() {
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
             >
               {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
-              <strong>{file ? file.name : 'Choose a token logo'}</strong>
+              <strong>{file ? file.name : pinned ? 'Token logo already pinned to IPFS' : 'Choose a token logo'}</strong>
               <span id="wl-logo-help">PNG, JPG, WEBP or GIF · Maximum 5 MB</span>
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
             </div>
