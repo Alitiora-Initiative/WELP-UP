@@ -117,37 +117,40 @@ export function LaunchpadCreateCoin() {
   // Live quotes, temporary mint keypairs and transaction drafts are deliberately
   // never persisted: they expire and must be rebuilt from fresh Mainnet state.
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(CREATOR_LAUNCH_DRAFT_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<CreatorLaunchFormDraft>;
-        if (saved.version === 1) {
-          setName(typeof saved.name === 'string' ? saved.name : '');
-          setSymbol(typeof saved.symbol === 'string' ? saved.symbol : '');
-          setDescription(typeof saved.description === 'string' ? saved.description : '');
-          setTwitter(typeof saved.twitter === 'string' ? saved.twitter : '');
-          setTelegram(typeof saved.telegram === 'string' ? saved.telegram : '');
-          setWebsite(typeof saved.website === 'string' ? saved.website : '');
-          setTier(saved.tier === 'titan' ? 'titan' : 'blitz');
-          setTokenSupply(typeof saved.tokenSupply === 'string' ? saved.tokenSupply : '1000000000');
-          setTokenDecimals(['6', '7', '8', '9'].includes(saved.tokenDecimals ?? '') ? saved.tokenDecimals! : '6');
-          setAntiSniperDurationSeconds(['60', '120', '180', '240', '300'].includes(saved.antiSniperDurationSeconds ?? '') ? saved.antiSniperDurationSeconds! : '180');
-          setAntiSniperDecayMode(saved.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
-          setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved.endingFeePreset ?? '') ? saved.endingFeePreset! : '1');
-          setCustomEndingFeePercent(typeof saved.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
-          setFirstBuySol(typeof saved.firstBuySol === 'string' ? saved.firstBuySol : '0.005');
-          if (saved.pinned
-            && typeof saved.pinned.imageUri === 'string'
-            && typeof saved.pinned.metadataUri === 'string') {
-            setPinned(saved.pinned as UploadResult);
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(CREATOR_LAUNCH_DRAFT_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as Partial<CreatorLaunchFormDraft>;
+          if (saved.version === 1) {
+            setName(typeof saved.name === 'string' ? saved.name : '');
+            setSymbol(typeof saved.symbol === 'string' ? saved.symbol : '');
+            setDescription(typeof saved.description === 'string' ? saved.description : '');
+            setTwitter(typeof saved.twitter === 'string' ? saved.twitter : '');
+            setTelegram(typeof saved.telegram === 'string' ? saved.telegram : '');
+            setWebsite(typeof saved.website === 'string' ? saved.website : '');
+            setTier(saved.tier === 'titan' ? 'titan' : 'blitz');
+            setTokenSupply(typeof saved.tokenSupply === 'string' ? saved.tokenSupply : '1000000000');
+            setTokenDecimals(['6', '7', '8', '9'].includes(saved.tokenDecimals ?? '') ? saved.tokenDecimals! : '6');
+            setAntiSniperDurationSeconds(['60', '120', '180', '240', '300'].includes(saved.antiSniperDurationSeconds ?? '') ? saved.antiSniperDurationSeconds! : '180');
+            setAntiSniperDecayMode(saved.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
+            setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved.endingFeePreset ?? '') ? saved.endingFeePreset! : '1');
+            setCustomEndingFeePercent(typeof saved.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
+            setFirstBuySol(typeof saved.firstBuySol === 'string' ? saved.firstBuySol : '0.005');
+            if (saved.pinned
+              && typeof saved.pinned.imageUri === 'string'
+              && typeof saved.pinned.metadataUri === 'string') {
+              setPinned(saved.pinned as UploadResult);
+            }
           }
         }
+      } catch {
+        // A blocked/cleared browser storage must not prevent the launch form working.
+      } finally {
+        setDraftRestored(true);
       }
-    } catch {
-      // A blocked/cleared browser storage must not prevent the launch form working.
-    } finally {
-      setDraftRestored(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(restoreTimer);
   }, []);
 
   useEffect(() => {
@@ -172,9 +175,9 @@ export function LaunchpadCreateCoin() {
         pinned,
       };
       window.localStorage.setItem(CREATOR_LAUNCH_DRAFT_KEY, JSON.stringify(draft));
-      setDraftSaveError(false);
+      if (draftSaveError) window.setTimeout(() => setDraftSaveError(false), 0);
     } catch {
-      setDraftSaveError(true);
+      window.setTimeout(() => setDraftSaveError(true), 0);
     }
   }, [
     draftRestored,
