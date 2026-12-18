@@ -575,38 +575,21 @@ test('creator Mainnet confirmation polls the private HTTP RPC and checks exact D
 
 
 
-test('creator launch controls use isolated dark-orange colors and regular-weight text in every state', () => {
+test('creator launch controls use orange selectively on neutral page surfaces', () => {
   const css = read('components/launchpad-studio.css');
-  const themeStart = css.indexOf('/* Isolated dark-orange Token Launch theme.');
-  assert.notEqual(themeStart, -1, 'Missing isolated dark-orange Token Launch theme.');
+  const themeStart = css.indexOf('/* Restrained WELP orange accents on an otherwise neutral creator page. */');
+  assert.notEqual(themeStart, -1, 'Missing selective Token Launch accent layer.');
   const theme = css.slice(themeStart);
 
-  function rule(selector) {
-    const start = theme.lastIndexOf(selector);
-    assert.notEqual(start, -1, 'Missing Token Launch theme rule: ' + selector);
-    const end = theme.indexOf('}', start);
-    assert.notEqual(end, -1, 'Unclosed Token Launch theme rule: ' + selector);
-    return theme.slice(start, end);
-  }
+  assert.match(theme, /--wl-launch-accent:\s*#e97835/);
+  assert.match(theme, /\.wl-studio-head h1 span[\s\S]*?color:\s*var\(--wl-launch-accent\)/);
+  assert.match(theme, /\.wl-pin-button,[\s\S]*?background:\s*#e97835/);
+  assert.match(theme, /\.wl-tier-option\.is-selected[\s\S]*?background:\s*#f5faf4/);
+  assert.match(theme, /\.wl-preview-buy-button[\s\S]*?background:\s*#a8d66d/);
 
-  const label = rule('.wl-studio-page .wl-studio-fields label > span,');
-  assert.ok(label.includes('color: var(--wl-launch-text-muted) !important;'));
-
-  const controls = rule('.wl-studio-page .wl-studio-fields input,');
-  assert.ok(controls.includes('-webkit-text-fill-color: #ffd5b8 !important;'));
-  assert.ok(controls.includes('background: var(--wl-launch-surface-raised) !important;'));
-  assert.ok(controls.includes('font-weight: 400 !important;'));
-
-  const options = rule('.wl-studio-page .wl-studio-fields select option');
-  assert.ok(options.includes('color: #ffd5b8;'));
-  assert.ok(options.includes('background: var(--wl-launch-surface-raised);'));
-
-  const disabled = rule('.wl-studio-page .wl-studio-fields input:disabled,');
-  assert.ok(disabled.includes('color: #c77b4b !important;'));
-  assert.ok(disabled.includes('opacity: 1;'));
-
-  const weightStart = theme.indexOf('.wl-studio-page *,');
-  assert.notEqual(weightStart, -1, 'Missing regular-weight typography override.');
-  const textWeight = theme.slice(weightStart, theme.indexOf('}', weightStart));
-  assert.ok(textWeight.includes('font-weight: 400 !important;'));
+  assert.match(css, /\.wl-studio-panel\s*\{[\s\S]*?background:\s*#fff/);
+  assert.match(css, /\.wl-studio-fields input,[\s\S]*?background:\s*#fbfcf9/);
+  assert.doesNotMatch(theme, /(^|\\n)html:has\(/);
+  assert.doesNotMatch(theme, /(^|\\n)body:has\(/);
+  assert.doesNotMatch(theme, /font-weight:\\s*400\\s*!important/);
 });
