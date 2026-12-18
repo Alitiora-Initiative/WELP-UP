@@ -362,3 +362,63 @@ test('wallet signing fails closed when the original Wallet Standard account cann
   );
   assert.equal(called, false);
 });
+
+test('wallet capability accepts legacy signers that omit supportedTransactionVersions', () => {
+  const wallet = makeWallet({ supportedTransactionVersions: undefined });
+  const capability = getMeteoraWalletCapability(wallet, account, chain);
+  assert.equal(capability.supported, true);
+
+  const signCapability = getMeteoraWalletSignCapability(
+    {
+      chains: [chain],
+      standardAccount: account,
+      features: {
+        'solana:signTransaction': {
+          version: '1.0.0',
+          signTransaction: async () => [{ signedTransaction: Uint8Array.of(1) }],
+        },
+      },
+    },
+    { ...account, features: ['solana:signTransaction'] },
+    chain,
+  );
+  assert.equal(signCapability.supported, true);
+  assert.equal(signCapability.method, 'sign');
+});
+
+test('session falls back to a UI account that is provably the wallet account', async () => {
+  const publicKey = new Uint8Array(32);
+  const uiAccount = {
+    address: '11111111111111111111111111111111',
+    publicKey,
+    chains: [chain],
+    features: ['solana:signAndSendTransaction'],
+  };
+  let receivedAccount;
+  const feature = {
+    version: '1.0.0',
+    signAndSendTransaction: async (...requests) => {
+      receivedAccount = requests[0].account;
+      return [{ signature: new Uint8Array(64).fill(3) }];
+    },
+  };
+  const session = createMeteoraWalletSession(
+    { chains: [chain] },
+    uiAccount,
+    chain,
+    () => feature,
+    () => { throw new Error('UI account mapping was not found'); },
+  );
+
+  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, chain);
+  assert.equal(capability.supported, true);
+  assert.equal(capability.method, 'sign-and-send');
+
+  await signAndSendMeteoraTransaction({
+    wallet: session.wallet,
+    account: session.account,
+    chain,
+    transaction: Uint8Array.of(1, 2, 3),
+  });
+  assert.equal(receivedAccount, uiAccount);
+});

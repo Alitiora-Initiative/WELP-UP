@@ -83,6 +83,18 @@ const SIGN_AND_SEND_FEATURE = 'solana:signAndSendTransaction';
 const SIGN_TRANSACTION_FEATURE = 'solana:signTransaction';
 
 /**
+ * Wallet Standard lets a wallet omit supportedTransactionVersions. Older
+ * wallets omit it and mean legacy-only support, so an omitted list counts as
+ * legacy-capable. An explicit list without 'legacy' (for example v0-only)
+ * is still rejected because WELP builds legacy Meteora transactions.
+ */
+function supportsLegacyTransactions(
+  versions: readonly ('legacy' | 0)[] | undefined,
+): boolean {
+  return !versions || versions.includes('legacy');
+}
+
+/**
  * Adapt the account returned by @solana/kit-plugin-wallet to WELP's
  * transaction helpers. Kit exposes wallet/account feature names as arrays;
  * the feature implementations themselves must be resolved from the account
@@ -119,7 +131,22 @@ export function createMeteoraWalletSession(
       throw new Error('The resolved Wallet Standard account does not match the connected address.');
     }
   } catch {
-    featureResolutionErrors.push('wallet-account-identity');
+    standardAccount = undefined;
+    // Some wallets surface the genuine WalletAccount through the Kit UI
+    // account but are not present in the UI registry, so the official
+    // bridge above fails. Only fall back to the UI account itself when its
+    // publicKey bytes provably encode to the connected address; otherwise
+    // signing stays fail-closed.
+    const candidate = account as MeteoraWalletAccount & { publicKey?: unknown };
+    if (
+      candidate.publicKey instanceof Uint8Array
+      && candidate.publicKey.length === 32
+      && encodeSignatureBase58(candidate.publicKey) === account.address
+    ) {
+      standardAccount = account;
+    } else {
+      featureResolutionErrors.push('wallet-account-identity');
+    }
   }
 
   for (const featureName of [SIGN_TRANSACTION_FEATURE, SIGN_AND_SEND_FEATURE]) {
@@ -127,7 +154,17 @@ export function createMeteoraWalletSession(
     try {
       features[featureName] = resolveFeature(account, featureName);
     } catch {
-      featureResolutionErrors.push(featureName);
+      // A few wallets resolve features from the original WalletAccount but
+      // not from the Kit UI wrapper. Retry once with the resolved standard
+      // account before reporting the feature as unresolvable.
+      let resolved = false;
+      if (standardAccount && standardAccount !== account) {
+        try {
+          features[featureName] = resolveFeature(standardAccount, featureName);
+          resolved = true;
+        } catch { /* fall through to the recorded resolution error */ }
+      }
+      if (!resolved) featureResolutionErrors.push(featureName);
     }
   }
 
@@ -168,7 +205,7 @@ export function getMeteoraWalletSignCapability(
   if (
     signFeature
     && typeof signFeature.signTransaction === 'function'
-    && signFeature.supportedTransactionVersions?.includes('legacy')
+    && supportsLegacyTransactions(signFeature.supportedTransactionVersions)
     && (!accountFeatures || accountFeatures.includes(SIGN_TRANSACTION_FEATURE))
   ) {
     return {
@@ -186,7 +223,7 @@ export function getMeteoraWalletSignCapability(
   if (
     sendFeature
     && typeof sendFeature.signAndSendTransaction === 'function'
-    && sendFeature.supportedTransactionVersions?.includes('legacy')
+    && supportsLegacyTransactions(sendFeature.supportedTransactionVersions)
     && (!accountFeatures || accountFeatures.includes(SIGN_AND_SEND_FEATURE))
   ) {
     return {
@@ -251,7 +288,7 @@ export function getMeteoraWalletCapability(
       : 'This connected account does not expose the Solana sign-and-send transaction feature.';
     return { ...base, supported: false, reason };
   }
-  if (!feature.supportedTransactionVersions?.includes('legacy')) {
+  if (!supportsLegacyTransactions(feature.supportedTransactionVersions)) {
     return { ...base, supported: false, reason: 'This wallet does not advertise legacy transaction support required by the Meteora DBC SDK.' };
   }
   const standardAccount = wallet.standardAccount;
