@@ -13,7 +13,15 @@ function account(lamports, data = new Uint8Array(), executable = false) {
   };
 }
 
-function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporaryAccount = false, includeInstructionsSysvar = false } = {}) {
+function fixture({
+  debitAdjustment = 0,
+  includeAccounts = true,
+  includeTemporaryAccount = false,
+  includeInstructionsSysvar = false,
+  createdLamports = 1_500_000,
+  payerStartingBalanceLamports = 10_000_000,
+  simulatedDebitLamports = 1_605_000,
+} = {}) {
   const payer = Keypair.generate();
   const created = Keypair.generate();
   const temporary = Keypair.generate();
@@ -24,7 +32,7 @@ function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporary
   transaction.add(SystemProgram.createAccount({
     fromPubkey: payer.publicKey,
     newAccountPubkey: created.publicKey,
-    lamports: 1_500_000,
+    lamports: createdLamports,
     space: 100,
     programId: SystemProgram.programId,
   }));
@@ -52,17 +60,17 @@ function fixture({ debitAdjustment = 0, includeAccounts = true, includeTemporary
         : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? null
           : account(1, new Uint8Array(), true));
   const after = messageKeys.map((key) => key.equals(payer.publicKey)
-    ? account(8_395_000 - debitAdjustment)
-    : key.equals(created.publicKey) ? account(1_500_000, new Uint8Array(100))
+    ? account(payerStartingBalanceLamports - simulatedDebitLamports - debitAdjustment)
+    : key.equals(created.publicKey) ? account(createdLamports, new Uint8Array(100))
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? account(0, new Uint8Array(165))
         : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? account(0, new Uint8Array(2129))
           : account(1, new Uint8Array(), true));
   const preBalances = messageKeys.map((key) => key.equals(payer.publicKey)
-    ? 10_000_000
+    ? payerStartingBalanceLamports
     : key.equals(created.publicKey) ? 0
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0 : 1);
   const postBalances = messageKeys.map((key) => key.equals(payer.publicKey)
-    ? 8_395_000 - debitAdjustment
+    ? payerStartingBalanceLamports - simulatedDebitLamports - debitAdjustment
     : key.equals(created.publicKey) ? 1_500_000
       : includeTemporaryAccount && key.equals(temporary.publicKey) ? 0 : 1);
 
@@ -144,6 +152,35 @@ test('live quote treats a zero-lamport post-state for an expected-closed tempora
     'Temporary wrapped-SOL account (temporary; rent is returned in the same transaction)');
   assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
   assert.equal(quote.netWalletDebitLamports, 1_605_000);
+});
+
+test('live quote separates rent minimum from fee and first-buy lamports held by a new account', async () => {
+  const feeAndFirstBuyLamports = 10_123_000;
+  const rentMinimumLamports = 1_500_000;
+  const f = fixture({
+    createdLamports: rentMinimumLamports + feeAndFirstBuyLamports,
+    payerStartingBalanceLamports: 30_000_000,
+    simulatedDebitLamports: rentMinimumLamports + feeAndFirstBuyLamports + 5_000,
+  });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [{ address: f.created.publicKey, label: 'Meteora DBC virtual pool' }],
+    additionalCharges: [
+      { label: 'WELP pool-creation fee', lamports: 10_000_000 },
+      { label: 'Creator initial buy', lamports: 123_000 },
+    ],
+  });
+
+  assert.equal(quote.permanentAccounts[0].fundedLamports, rentMinimumLamports + feeAndFirstBuyLamports);
+  assert.equal(quote.permanentAccounts[0].minimumRentLamports, rentMinimumLamports);
+  assert.equal(quote.permanentAccounts[0].rentSol, '0.001500000');
+  assert.equal(quote.permanentAccountRentLamports, rentMinimumLamports);
+  assert.equal(quote.additionalCharges.reduce((sum, item) => sum + item.lamports, 0), feeAndFirstBuyLamports);
+  assert.equal(quote.transactionFeeLamports, 5_000);
+  assert.equal(quote.netWalletDebitLamports, rentMinimumLamports + feeAndFirstBuyLamports + 5_000);
 });
 
 test('live quote excludes the runtime Instructions sysvar from rent accounting', async () => {
