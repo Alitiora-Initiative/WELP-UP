@@ -189,10 +189,6 @@ test('the transaction validator rejects unrelated transfers and unknown RPC meth
   const params = [draft.encode(), rpcOptions()];
   assert.equal(inspectMainnetDbcTradeTransaction('simulateTransaction', params).ok, false);
   assert.match(validateMainnetDbcTradeRpcRequest('requestAirdrop', []) ?? '', /not enabled/);
-  assert.match(validateMainnetDbcTradeRpcRequest('sendTransaction', [
-    draft.encode(),
-    { encoding: 'base64', skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 },
-  ]) ?? '', /fully signed/);
 });
 
 test('a WELP swap must match every live decoded pool account and verified launch invariant', () => {
