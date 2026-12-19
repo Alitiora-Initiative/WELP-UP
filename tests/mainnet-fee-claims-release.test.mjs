@@ -66,7 +66,7 @@ test('manual Mainnet fee-claim workflow uses no signing key and never deploys', 
 test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees', () => {
   const doc = read('docs/MAINNET_FEE_CLAIMS_RELEASE.md');
   assert.match(doc, /Read-only readiness check/);
-  assert.match(doc, /Claims submitted:\*\* no/i);
+  assert.match(doc, /Claims submitted: no/i);
   assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*false/);
   assert.match(doc, /Pool-creation fee claims/);
   assert.match(doc, /graduation/i);
