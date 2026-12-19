@@ -2,7 +2,8 @@
 
 **Current state: DISABLED on Mainnet.**  
 **Readiness tooling: implemented as a read-only check.**  
-**Signing/submission: not implemented or enabled by this milestone.**\n**Claims submitted: no.**
+**Signing/submission: not implemented or enabled by this milestone.**
+**Claims submitted: no.**
 
 ## Scope
 
