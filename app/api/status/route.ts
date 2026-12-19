@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs, type LaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, MAINNET_DBC_FEE_CLAIMS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '@/src/config/mainnet-initialization-history';
