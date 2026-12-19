@@ -287,13 +287,18 @@ function connectionForActiveCluster(): Connection {
   return new Connection(endpoint, 'confirmed');
 }
 
-/** Mainnet DBC swaps use the public cluster RPC, not the creator-launch
- * proxy, whose server policy intentionally accepts launch instructions only. */
+/** Mainnet DBC trades use the server-side Helius proxy. The browser never
+ * receives the Helius key; the proxy accepts bounded reads, WELP-verified
+ * pool simulations and only the exact wallet-signed WELP DBC swap. */
 function connectionForMainnetTrade(): Connection {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') {
     throw new Error('Mainnet DBC trading requires the active Mainnet cluster.');
   }
-  return new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet DBC trade RPC access requires the WELP same-origin trade service.');
+  }
+  const endpoint = new URL('/api/mainnet-trade/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
 }
 
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
