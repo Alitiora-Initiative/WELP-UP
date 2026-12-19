@@ -11,7 +11,6 @@ import {
   TransactionInstruction,
 } from '@solana/web3.js';
 import {
-  ASSOCIATED_TOKEN_PROGRAM_ID,
   NATIVE_MINT,
   TOKEN_PROGRAM_ID,
   createAssociatedTokenAccountIdempotentInstruction,
@@ -189,7 +188,7 @@ test('the transaction validator rejects unrelated transfers and unknown RPC meth
   }));
   const params = [draft.encode(), rpcOptions()];
   assert.equal(inspectMainnetDbcTradeTransaction('simulateTransaction', params).ok, false);
-  assert.match(validateMainnetDbcTradeRpcRequest('requestAirdrop', [] ) ?? '', /not enabled/);
+  assert.match(validateMainnetDbcTradeRpcRequest('requestAirdrop', []) ?? '', /not enabled/);
   assert.match(validateMainnetDbcTradeRpcRequest('sendTransaction', [
     draft.encode(),
     { encoding: 'base64', skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 },
