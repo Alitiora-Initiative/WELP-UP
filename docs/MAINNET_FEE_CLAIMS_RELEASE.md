@@ -2,7 +2,7 @@
 
 **Current state: DISABLED on Mainnet.**  
 **Readiness tooling: implemented as a read-only check.**  
-**Signing/submission: not implemented or enabled by this milestone.**
+**Signing/submission: not implemented or enabled by this milestone.**\n**Claims submitted: no.**
 
 ## Scope
 
@@ -21,7 +21,7 @@ After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. 
 - The Rewards page exposes fee telemetry but does not display Mainnet claim buttons.
 - `/api/status` and `/api/meteora-dbc/status` expose `mainnetDbcFeeClaimsEnabled: false`.
 - Existing Devnet claim flows and Devnet certification evidence remain separate.
-- This work does not change Mainnet buy/sell settings or DAMM v2 migration settings.
+- This work does not change Mainnet buy/sell settings or DAMM v2 migration settings. Pool-creation fee claims, partner trading-fee claims and creator trading-fee claims remain separate disabled Mainnet features.
 
 ## Read-only readiness check
 
