@@ -17,6 +17,11 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
+// Mainnet DBC fee claims are a separate release feature. Keep false until
+// on-chain authority checks, exact SDK transaction simulations, a dedicated
+// Mainnet RPC policy and wallet-approved production verification are complete.
+export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+
 // Mainnet creator launches are enabled. Each creator-owned PoolConfig and
 // atomic createPoolWithFirstBuy transaction is still simulated, quoted, checked
 // against the active Mainnet wallet, and explicitly approved by that wallet.

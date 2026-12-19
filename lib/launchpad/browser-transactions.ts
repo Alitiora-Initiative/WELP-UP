@@ -42,6 +42,7 @@ import {
   MAINNET_CREATOR_LAUNCHES_ENABLED,
   MAINNET_DBC_BUYS_ENABLED,
   MAINNET_DBC_SELLS_ENABLED,
+  MAINNET_DBC_FEE_CLAIMS_ENABLED,
 } from '@/src/config/launchpad';
 import {
   quoteSolanaTransactionCosts,
@@ -1559,6 +1560,11 @@ export async function claimWelpPoolFee(
   session: WelpWalletSession,
   input: WelpClaimInput,
 ): Promise<WelpTransactionReceipt> {
+  if (ACTIVE_CLUSTER === 'mainnet-beta') {
+    throw new Error(MAINNET_DBC_FEE_CLAIMS_ENABLED
+      ? 'The separate Mainnet DBC fee-claim transaction path is not implemented in this Devnet-only helper. No wallet request was opened and nothing was signed or sent.'
+      : 'Mainnet DBC fee claims are disabled until the dedicated Mainnet release milestone is independently verified. No wallet request was opened and nothing was signed or sent.');
+  }
   const payer = assertDevnetWallet(session);
   const connection = connectionForDevnet();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
