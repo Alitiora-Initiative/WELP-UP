@@ -256,6 +256,10 @@ function PoolColumn({
   loading,
   empty,
   tone,
+  savedMints = [],
+  compareMints = [],
+  onToggleSaved = () => {},
+  onToggleCompare = () => {},
 }: {
   title: string;
   description: string;
@@ -263,6 +267,10 @@ function PoolColumn({
   loading: boolean;
   empty: string;
   tone: 'new' | 'graduating' | 'graduated';
+  savedMints?: string[];
+  compareMints?: string[];
+  onToggleSaved?: (mint: string) => void;
+  onToggleCompare?: (mint: string) => void;
 }) {
   return (
     <section className={'wl-pool-column tone-' + tone}>
@@ -278,7 +286,10 @@ function PoolColumn({
       </header>
       <div className="wl-column-cards">
         {pools.length ? pools.map((pool) => (
-          <PoolCard key={pool.poolAddress} pool={pool} />
+          <div key={pool.poolAddress} className="wl-directory-card-wrap">
+            <label className="wl-compare-check"><input type="checkbox" checked={compareMints.includes(pool.baseMint)} disabled={!compareMints.includes(pool.baseMint) && compareMints.length >= 3} onChange={() => onToggleCompare(pool.baseMint)} /> Compare</label>
+            <PoolCard pool={pool} saved={savedMints.includes(pool.baseMint)} onToggleSaved={onToggleSaved} />
+          </div>
         )) : (
           <div className="wl-empty-pools">
             {loading ? <RefreshCw size={17} className="wl-spin" /> : <Activity size={18} />}
@@ -427,27 +438,28 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   };
 
   const matches = useMemo(() => {
+    const saved = (pool: Pool) => !savedOnly || savedMints.includes(pool.baseMint);
     const term = query.trim().toLowerCase();
     if (!term) {
       return {
-        fresh: feed?.new ?? [],
-        graduating: feed?.graduating ?? [],
-        graduated: feed?.graduated ?? [],
+        fresh: (feed?.new ?? []).filter(saved),
+        graduating: (feed?.graduating ?? []).filter(saved),
+        graduated: (feed?.graduated ?? []).filter(saved),
       };
     }
-    const filterPool = (pool: Pool) =>
+    const filterPool = (pool: Pool) => saved(pool) && (
       pool.baseMint.toLowerCase().includes(term)
       || pool.creator.toLowerCase().includes(term)
       || pool.poolAddress.toLowerCase().includes(term)
       || pool.tokenSymbol?.toLowerCase().includes(term)
-      || pool.tokenName?.toLowerCase().includes(term);
+      || pool.tokenName?.toLowerCase().includes(term));
 
     return {
       fresh: (feed?.new ?? []).filter(filterPool),
       graduating: (feed?.graduating ?? []).filter(filterPool),
       graduated: (feed?.graduated ?? []).filter(filterPool),
     };
-  }, [feed, query]);
+  }, [feed, query, savedOnly, savedMints]);
 
   const directoryPools = useMemo(
     () => sortLaunchpadDirectory(filterLaunchpadDirectory(allPools, query, directoryFilter).filter((pool) => !savedOnly || savedMints.includes(pool.baseMint)), directorySort),
@@ -571,7 +583,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           <strong>{feed?.total ?? 0}<span> discovered pools</span></strong>
         </section>
       ) : null}
-      {stages ? (
+      {!directory ? (
         <section className="wl-stage-intro">
           <div>
             <div className="wl-eyebrow"><i /> LIVE POOL LIFECYCLE</div>
@@ -710,6 +722,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           {refreshedAt ? <span>Updated {refreshedAt}</span> : null}
           {feed?.total !== undefined ? <span>{feed.total.toLocaleString()} pools scanned</span> : null}
         </div>
+        {!directory ? <div className="wl-home-tools">
+          <button type="button" className="wl-share-view" onClick={() => { void copyDirectoryLink(); }}><Copy size={14} />{shareCopied ? 'Link copied' : shareFailed ? 'Copy blocked' : 'Share search'}</button>
+          <button type="button" className="wl-share-view" aria-pressed={savedOnly} onClick={() => setSavedOnly((value) => !value)}>{savedOnly ? 'Showing saved' : `Saved coins (${savedMints.length})`}</button>
+          <button type="button" className="wl-share-view" onClick={exportSavedCoins} disabled={!allPools.some((pool) => savedMints.includes(pool.baseMint))}><Download size={14} />Export CSV</button>
+        </div> : null}
       </section>
 
       {directory ? (
@@ -814,6 +831,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       ) : null}
 
       {stages ? (
+      <>
+      {comparedPools.length ? <section className="wl-coin-compare" aria-label="Selected coin comparison"><strong>Compare selected coins</strong><div className="wl-coin-compare-grid">{comparedPools.map((pool) => <article key={pool.baseMint}><b>{pool.tokenSymbol ? '$' + pool.tokenSymbol : shortAddress(pool.baseMint)}</b><span>FDV {usd(pool.fdvUsd)}</span><span>Reserve {sol(pool.quoteReserveSol)}</span><span>{pool.migrated ? 'DAMM v2' : `${pool.progressPercent}% to graduation`}</span><button type="button" onClick={() => setCompareMints((items) => items.filter((mint) => mint !== pool.baseMint))}>Remove</button></article>)}</div></section> : null}
       <section className="wl-pool-boards">
         <PoolColumn
           title="New creations"
@@ -823,6 +842,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           loading={loading}
           empty="New pools will appear here after the configured DBC account exists on-chain."
           tone="new"
+          savedMints={savedMints} compareMints={compareMints} onToggleSaved={toggleSavedMint}
+          onToggleCompare={(mint) => setCompareMints((items) => items.includes(mint) ? items.filter((item) => item !== mint) : items.length < 3 ? [...items, mint] : items)}
         />
         <PoolColumn
           title="About to graduate"
@@ -832,6 +853,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           loading={loading}
           empty="No active curves are currently within the graduation band."
           tone="graduating"
+          savedMints={savedMints} compareMints={compareMints} onToggleSaved={toggleSavedMint}
+          onToggleCompare={(mint) => setCompareMints((items) => items.includes(mint) ? items.filter((item) => item !== mint) : items.length < 3 ? [...items, mint] : items)}
         />
         <PoolColumn
           title="Graduated to DAMM v2"
@@ -841,8 +864,11 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           loading={loading}
           empty="No migrated pools under this config have been found."
           tone="graduated"
+          savedMints={savedMints} compareMints={compareMints} onToggleSaved={toggleSavedMint}
+          onToggleCompare={(mint) => setCompareMints((items) => items.includes(mint) ? items.filter((item) => item !== mint) : items.length < 3 ? [...items, mint] : items)}
         />
       </section>
+      </>
       ) : null}
 
 
