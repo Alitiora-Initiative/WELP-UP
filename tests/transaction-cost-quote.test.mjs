@@ -18,6 +18,7 @@ function fixture({
   includeAccounts = true,
   includeTemporaryAccount = false,
   temporaryAfterIsNull = false,
+  temporaryAfterIsZeroSpace = false,
   includeExistingTemporaryAccount = false,
   existingTemporaryLamports = 1_900_000,
   existingTemporaryZeroAfter = true,
@@ -78,7 +79,7 @@ function fixture({
     ? account(payerStartingBalanceLamports - simulatedDebitLamports - debitAdjustment)
     : key.equals(created.publicKey) ? account(createdLamports, new Uint8Array(100))
       : includeTemporaryAccount && key.equals(temporary.publicKey)
-        ? (temporaryAfterIsNull ? null : account(0, new Uint8Array(165)))
+        ? (temporaryAfterIsNull ? null : account(0, temporaryAfterIsZeroSpace ? new Uint8Array() : new Uint8Array(165)))
         : includeExistingTemporaryAccount && key.equals(temporary.publicKey)
           ? (existingTemporaryZeroAfter ? account(0, new Uint8Array(165)) : account(existingTemporaryLamports, new Uint8Array(165)))
           : includeInstructionsSysvar && key.equals(SYSVAR_INSTRUCTIONS_PUBKEY) ? account(0, new Uint8Array(2129))
@@ -145,6 +146,38 @@ test('live quote enumerates created accounts and reconciles rent, fee and launch
   assert.equal(quote.payerBalanceLamports, 10_000_000);
   assert.equal(quote.fundingGapLamports, 0);
   assert.equal(quote.optionalPriorityFeeLamports, 0);
+});
+
+test('live quote treats a zero-byte zero-lamport post-state for a newly closed wrapped-SOL account as temporary rent', async () => {
+  const f = fixture({
+    includeTemporaryAccount: true,
+    temporaryAfterIsZeroSpace: true,
+  });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [{
+      address: f.created.publicKey,
+      label: 'New mint account',
+    }, {
+      address: f.temporary.publicKey,
+      label: 'Temporary wrapped-SOL account',
+      temporaryRentSpaceBytes: 165,
+      expectClosed: true,
+    }],
+    additionalCharges: [{ label: 'WELP trade input', lamports: 100_000 }],
+  });
+
+  assert.equal(quote.permanentAccounts.length, 1);
+  assert.equal(quote.permanentAccountRentLamports, 1_500_000);
+  assert.equal(quote.temporaryRentLamports, 1_800_000);
+  assert.equal(quote.temporaryRentAccounts.length, 1);
+  assert.equal(quote.temporaryRentAccounts[0].label,
+    'Temporary wrapped-SOL account (temporary; rent is returned in the same transaction)');
+  assert.equal(quote.netWalletDebitLamports, 1_605_000);
+  assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
 });
 
 test('live quote treats a zero-lamport post-state for an expected-closed temporary account as refundable rent', async () => {
