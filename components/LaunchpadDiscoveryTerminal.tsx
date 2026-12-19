@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
+  Bell,
+  BellRing,
   Clock3,
   Copy,
   Check,
@@ -20,6 +22,7 @@ import {
 import './launchpad-terminal.css';
 import { filterLaunchpadDirectory, sortLaunchpadDirectory, type LaunchpadDirectoryFilter, type LaunchpadDirectorySort } from '@/lib/launchpad-directory';
 import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { advancePriceAlerts, isValidPriceAlert, type SavedCoinPriceAlert } from '@/lib/launchpad-price-alerts';
 
 type Pool = {
   poolAddress: string;
@@ -127,9 +130,14 @@ function sol(value: string | null) {
     : '—';
 }
 
-function PoolCard({ pool, saved = false, onToggleSaved = () => {} }: { pool: Pool; saved?: boolean; onToggleSaved?: (mint: string) => void }) {
+function PoolCard({ pool, saved = false, onToggleSaved = () => {}, alert, editingAlert = false, onEditAlert = () => {}, onSaveAlert = () => {}, onRemoveAlert = () => {} }: {
+  pool: Pool; saved?: boolean; onToggleSaved?: (mint: string) => void; alert?: SavedCoinPriceAlert; editingAlert?: boolean;
+  onEditAlert?: (mint: string) => void; onSaveAlert?: (mint: string, targetUsd: number) => void; onRemoveAlert?: (mint: string) => void;
+}) {
   const router = useRouter();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [targetUsd, setTargetUsd] = useState('');
+  const [alertError, setAlertError] = useState('');
   const destination = '/token/' + pool.baseMint;
 
   async function copyMint(event: React.MouseEvent<HTMLButtonElement>) {
@@ -145,6 +153,24 @@ function PoolCard({ pool, saved = false, onToggleSaved = () => {} }: { pool: Poo
 
   function openToken() {
     router.push(destination);
+  }
+
+  function editAlert() {
+    const current = Number(pool.spotPriceUsd);
+    setTargetUsd(alert ? String(alert.targetUsd) : Number.isFinite(current) && current > 0 ? String(Number((current * 1.1).toPrecision(6))) : '');
+    setAlertError('');
+    onEditAlert(pool.baseMint);
+  }
+
+  function submitAlert(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const target = Number(targetUsd);
+    const current = Number(pool.spotPriceUsd);
+    if (!Number.isFinite(target) || target <= 0) { setAlertError('Enter a price greater than zero.'); return; }
+    if (!Number.isFinite(current) || current <= 0) { setAlertError('A live USD price is needed before setting an alert.'); return; }
+    if (target <= current) { setAlertError('Set a target above the current price to alert on an upward crossing.'); return; }
+    onSaveAlert(pool.baseMint, target);
   }
 
   return (
@@ -188,6 +214,21 @@ function PoolCard({ pool, saved = false, onToggleSaved = () => {} }: { pool: Poo
           {saved ? 'Saved' : '☆ Save'}
         </button>
       </div>
+
+      {saved ? <div className="wl-price-alert-control">
+        <div className="wl-price-alert-row">
+          <span>{alert ? <><BellRing size={13} /> {alert.triggered ? 'Target reached at ' : 'Alert at '}{usd(String(alert.targetUsd))}</> : 'No price alert set'}</span>
+          <button type="button" onClick={(event) => { event.stopPropagation(); if (editingAlert) onEditAlert(''); else editAlert(); }} aria-expanded={editingAlert}>
+            <Bell size={13} /> {editingAlert ? 'Close' : alert ? 'Edit alert' : 'Set price alert'}
+          </button>
+        </div>
+        {editingAlert ? <form className="wl-price-alert-form" onSubmit={submitAlert} onClick={(event) => event.stopPropagation()}>
+          <label>Target price (USD)<input type="number" min="0" step="any" inputMode="decimal" value={targetUsd} onChange={(event) => { setTargetUsd(event.target.value); setAlertError(''); }} aria-label="Target price in USD" required /></label>
+          <button type="submit">{alert ? 'Update alert' : 'Save alert'}</button>
+          {alert ? <button type="button" className="wl-price-alert-remove" onClick={() => onRemoveAlert(pool.baseMint)}>Remove</button> : null}
+          {alertError ? <span role="alert">{alertError}</span> : <small>Checks the live USD spot price when the coin list refreshes (about once a minute).</small>}
+        </form> : null}
+      </div> : null}
 
       {!pool.migrated ? (
         <div className="wl-progress-wrap">
@@ -260,6 +301,11 @@ function PoolColumn({
   compareMints = [],
   onToggleSaved = () => {},
   onToggleCompare = () => {},
+  priceAlerts = [],
+  editingAlertMint = '',
+  onEditAlert = () => {},
+  onSaveAlert = () => {},
+  onRemoveAlert = () => {},
 }: {
   title: string;
   description: string;
@@ -271,6 +317,11 @@ function PoolColumn({
   compareMints?: string[];
   onToggleSaved?: (mint: string) => void;
   onToggleCompare?: (mint: string) => void;
+  priceAlerts?: SavedCoinPriceAlert[];
+  editingAlertMint?: string;
+  onEditAlert?: (mint: string) => void;
+  onSaveAlert?: (mint: string, targetUsd: number) => void;
+  onRemoveAlert?: (mint: string) => void;
 }) {
   return (
     <section className={'wl-pool-column tone-' + tone}>
@@ -288,7 +339,7 @@ function PoolColumn({
         {pools.length ? pools.map((pool) => (
           <div key={pool.poolAddress} className="wl-directory-card-wrap">
             <label className="wl-compare-check"><input type="checkbox" checked={compareMints.includes(pool.baseMint)} disabled={!compareMints.includes(pool.baseMint) && compareMints.length >= 3} onChange={() => onToggleCompare(pool.baseMint)} /> Compare</label>
-            <PoolCard pool={pool} saved={savedMints.includes(pool.baseMint)} onToggleSaved={onToggleSaved} />
+            <PoolCard pool={pool} saved={savedMints.includes(pool.baseMint)} onToggleSaved={onToggleSaved} alert={priceAlerts.find((item) => item.mint === pool.baseMint)} editingAlert={editingAlertMint === pool.baseMint} onEditAlert={onEditAlert} onSaveAlert={onSaveAlert} onRemoveAlert={onRemoveAlert} />
           </div>
         )) : (
           <div className="wl-empty-pools">
@@ -329,6 +380,16 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : [];
     } catch { return []; }
   });
+  const [priceAlerts, setPriceAlerts] = useState<SavedCoinPriceAlert[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('welp-saved-coin-price-alerts') || '[]');
+      return Array.isArray(value) ? value.filter(isValidPriceAlert) : [];
+    } catch { return []; }
+  });
+  const [editingAlertMint, setEditingAlertMint] = useState('');
+  const [alertNotice, setAlertNotice] = useState('');
+  const [notificationState, setNotificationState] = useState<'idle' | 'enabled' | 'blocked'>('idle');
   const [compareMints, setCompareMints] = useState<string[]>([]);
   const [savedOnly, setSavedOnly] = useState(false);
   const directoryPageSize = 24;
@@ -392,11 +453,16 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   }, [nextRefreshAllowedAt]);
 
   const toggleSavedMint = (mint: string) => {
+    const removing = savedMints.includes(mint);
     setSavedMints((current) => {
       const next = current.includes(mint) ? current.filter((item) => item !== mint) : [...current, mint];
       try { localStorage.setItem('welp-saved-coins', JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
       return next;
     });
+    if (removing) {
+      setPriceAlerts((alerts) => alerts.filter((alert) => alert.mint !== mint));
+      setEditingAlertMint('');
+    }
   };
 
   useEffect(() => {
@@ -420,6 +486,71 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     ...(feed?.graduating ?? []),
     ...(feed?.graduated ?? []),
   ], [feed]);
+
+  const savePriceAlert = (mint: string, targetUsd: number) => {
+    const pool = allPools.find((item) => item.baseMint === mint);
+    const currentPrice = Number(pool?.spotPriceUsd);
+    if (!savedMints.includes(mint) || !Number.isFinite(currentPrice) || currentPrice <= 0) return;
+    setPriceAlerts((alerts) => {
+      const next: SavedCoinPriceAlert[] = [...alerts.filter((alert) => alert.mint !== mint), {
+        mint, targetUsd, lastPriceUsd: currentPrice, triggered: false,
+      }];
+      try { localStorage.setItem('welp-saved-coin-price-alerts', JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+      return next;
+    });
+    setEditingAlertMint('');
+    setAlertNotice('Price alert set. It will notify you when this coin crosses the target while the coin list is open.');
+  };
+
+  const removePriceAlert = (mint: string) => {
+    setPriceAlerts((alerts) => {
+      const next = alerts.filter((alert) => alert.mint !== mint);
+      try { localStorage.setItem('welp-saved-coin-price-alerts', JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+      return next;
+    });
+    setEditingAlertMint('');
+    setAlertNotice('Price alert removed.');
+  };
+
+  const enablePriceNotifications = async () => {
+    if (!('Notification' in window)) {
+      setNotificationState('blocked');
+      setAlertNotice('Desktop notifications are not supported by this browser. In-page alerts still work while the coin list is open.');
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    setNotificationState(permission === 'granted' ? 'enabled' : 'blocked');
+    setAlertNotice(permission === 'granted'
+      ? 'Desktop price notifications are enabled for this browser.'
+      : 'Browser notifications were not allowed. In-page alerts still work while the coin list is open.');
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const saved = new Set(savedMints);
+      const prices = new Map(allPools.map((pool) => {
+        const price = Number(pool.spotPriceUsd);
+        return [pool.baseMint, Number.isFinite(price) && price > 0 ? price : null] as const;
+      }));
+      const retained = priceAlerts.filter((alert) => saved.has(alert.mint));
+      const result = advancePriceAlerts(retained, prices);
+      if (JSON.stringify(result.alerts) !== JSON.stringify(priceAlerts)) {
+        setPriceAlerts(result.alerts);
+        try { localStorage.setItem('welp-saved-coin-price-alerts', JSON.stringify(result.alerts)); } catch { /* Storage may be unavailable. */ }
+      }
+      if (result.crossedMints.length) {
+        const names = result.crossedMints.map((mint) => {
+          const pool = allPools.find((item) => item.baseMint === mint);
+          return (pool?.tokenSymbol ? '$' + pool.tokenSymbol : pool?.tokenName || shortAddress(mint)) + ' reached ' + usd(String(priceAlerts.find((alert) => alert.mint === mint)?.targetUsd));
+        });
+        setAlertNotice('Price alert reached: ' + names.join(', ') + '.');
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification('WELP price alert', { body: names.join(', ') + '.', tag: 'welp-saved-coin-price-alert' }); } catch { /* Browser may suppress notifications while unavailable. */ }
+        }
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [allPools, savedMints, priceAlerts]);
 
   const exportSavedCoins = () => {
     const rows = allPools.filter((pool) => savedMints.includes(pool.baseMint));
@@ -725,9 +856,15 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
         {!directory ? <div className="wl-home-tools">
           <button type="button" className="wl-share-view" onClick={() => { void copyDirectoryLink(); }}><Copy size={14} />{shareCopied ? 'Link copied' : shareFailed ? 'Copy blocked' : 'Share search'}</button>
           <button type="button" className="wl-share-view" aria-pressed={savedOnly} onClick={() => setSavedOnly((value) => !value)}>{savedOnly ? 'Showing saved' : `Saved coins (${savedMints.length})`}</button>
+          {priceAlerts.length && notificationState !== 'enabled' ? <button type="button" className="wl-share-view" onClick={() => { void enablePriceNotifications(); }}><Bell size={14} />{notificationState === 'blocked' ? 'Try notifications again' : 'Enable notifications'}</button> : null}
           <button type="button" className="wl-share-view" onClick={exportSavedCoins} disabled={!allPools.some((pool) => savedMints.includes(pool.baseMint))}><Download size={14} />Export CSV</button>
         </div> : null}
       </section>
+
+      {alertNotice ? <div className="wl-price-alert-notice" role="status" aria-live="polite">
+        <BellRing size={15} /> <span>{alertNotice}</span>
+        <button type="button" aria-label="Dismiss price alert message" onClick={() => setAlertNotice('')}>Dismiss</button>
+      </div> : null}
 
       {directory ? (
         <section className="wl-directory-controls" aria-label="Coin directory filters and sorting">
@@ -758,6 +895,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           <button type="button" className="wl-share-view" aria-pressed={savedOnly} onClick={() => { setSavedOnly((value) => !value); setDirectoryPage(1); }}>
             {savedOnly ? 'Showing saved' : `Saved coins (${savedMints.length})`}
           </button>
+          <span className="wl-price-alert-count"><Bell size={13} /> {priceAlerts.length} price alerts</span>
+          {priceAlerts.length && notificationState !== 'enabled' ? <button type="button" className="wl-share-view" onClick={() => { void enablePriceNotifications(); }}><Bell size={14} />{notificationState === 'blocked' ? 'Try notifications again' : 'Enable notifications'}</button> : null}
           <button type="button" className="wl-share-view" onClick={exportSavedCoins} disabled={!allPools.some((pool) => savedMints.includes(pool.baseMint))}>
             <Download size={14} /> Export saved CSV
           </button>
@@ -806,7 +945,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           {visibleDirectoryPools.length ? visibleDirectoryPools.map((pool) => (
             <div className="wl-directory-card-wrap" key={pool.baseMint}>
               <label className="wl-compare-check"><input type="checkbox" checked={compareMints.includes(pool.baseMint)} disabled={!compareMints.includes(pool.baseMint) && compareMints.length >= 3} onChange={() => setCompareMints((items) => items.includes(pool.baseMint) ? items.filter((mint) => mint !== pool.baseMint) : [...items, pool.baseMint])} /> Compare</label>
-              <PoolCard pool={pool} saved={savedMints.includes(pool.baseMint)} onToggleSaved={toggleSavedMint} />
+              <PoolCard pool={pool} saved={savedMints.includes(pool.baseMint)} onToggleSaved={toggleSavedMint} alert={priceAlerts.find((item) => item.mint === pool.baseMint)} editingAlert={editingAlertMint === pool.baseMint} onEditAlert={setEditingAlertMint} onSaveAlert={savePriceAlert} onRemoveAlert={removePriceAlert} />
             </div>
           )) : (
             <div className="wl-empty-pools wl-directory-empty">
@@ -844,6 +983,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           tone="new"
           savedMints={savedMints} compareMints={compareMints} onToggleSaved={toggleSavedMint}
           onToggleCompare={(mint) => setCompareMints((items) => items.includes(mint) ? items.filter((item) => item !== mint) : items.length < 3 ? [...items, mint] : items)}
+          priceAlerts={priceAlerts} editingAlertMint={editingAlertMint} onEditAlert={setEditingAlertMint} onSaveAlert={savePriceAlert} onRemoveAlert={removePriceAlert}
         />
         <PoolColumn
           title="About to graduate"
@@ -855,6 +995,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           tone="graduating"
           savedMints={savedMints} compareMints={compareMints} onToggleSaved={toggleSavedMint}
           onToggleCompare={(mint) => setCompareMints((items) => items.includes(mint) ? items.filter((item) => item !== mint) : items.length < 3 ? [...items, mint] : items)}
+          priceAlerts={priceAlerts} editingAlertMint={editingAlertMint} onEditAlert={setEditingAlertMint} onSaveAlert={savePriceAlert} onRemoveAlert={removePriceAlert}
         />
         <PoolColumn
           title="Graduated to DAMM v2"
@@ -866,6 +1007,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           tone="graduated"
           savedMints={savedMints} compareMints={compareMints} onToggleSaved={toggleSavedMint}
           onToggleCompare={(mint) => setCompareMints((items) => items.includes(mint) ? items.filter((item) => item !== mint) : items.length < 3 ? [...items, mint] : items)}
+          priceAlerts={priceAlerts} editingAlertMint={editingAlertMint} onEditAlert={setEditingAlertMint} onSaveAlert={savePriceAlert} onRemoveAlert={removePriceAlert}
         />
       </section>
       </>

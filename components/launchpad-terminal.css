@@ -390,6 +390,29 @@
 }
 .wl-directory-pagination button:hover:not(:disabled) { border-color:#a7c782; background:#eef5e7; }
 .wl-directory-pagination button:disabled { opacity:.4; cursor:not-allowed; }
+.wl-price-alert-control { margin-top:10px; padding:9px; border:1px solid #334132; border-radius:7px; background:#101711; color:#aab9a8; font-size:10px; }
+.wl-price-alert-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.wl-price-alert-row span,.wl-price-alert-row button { display:inline-flex; align-items:center; gap:6px; }
+.wl-price-alert-row button,.wl-price-alert-form button,.wl-price-alert-notice button { min-height:30px; padding:0 9px; border:1px solid #465b39; border-radius:5px; background:#192319; color:#d6e5cd; cursor:pointer; font:inherit; }
+.wl-price-alert-row button:hover,.wl-price-alert-form button:hover { border-color:#ff8a3d; color:#ff8a3d; }
+.wl-price-alert-form { display:flex; align-items:end; flex-wrap:wrap; gap:7px; margin-top:8px; padding-top:8px; border-top:1px solid #29352b; }
+.wl-price-alert-form label { display:grid; gap:4px; color:#aab9a8; }
+.wl-price-alert-form input { width:145px; min-height:32px; padding:0 8px; border:1px solid #374638; border-radius:5px; background:#080d0a; color:#eef5ea; font:inherit; }
+.wl-price-alert-form small,.wl-price-alert-form [role=alert] { flex-basis:100%; color:#829081; font-size:9px; line-height:1.5; }
+.wl-price-alert-form [role=alert] { color:#eab27d; }
+.wl-price-alert-form .wl-price-alert-remove { border-color:#694038; background:#241411; color:#f0b5a2; }
+.wl-price-alert-notice { display:flex; align-items:center; gap:9px; margin:0 0 13px; padding:10px 12px; border:1px solid #536d3e; border-radius:7px; background:#172015; color:#e1eddb; font-size:10px; }
+.wl-price-alert-notice span { flex:1; }
+.wl-price-alert-count { display:inline-flex; align-items:center; gap:6px; color:#9cae99; font-size:10px; }
+.wl-directory-pagination { margin-top:16px; }
+.wl-directory-controls .wl-price-alert-count { white-space:nowrap; }
+.wl-directory .wl-price-alert-notice { margin-top:0; }
+.wl-directory .wl-price-alert-control { border-color:#d8e1d4; background:#f8faf6; color:#546258; }
+.wl-directory .wl-price-alert-row button,.wl-directory .wl-price-alert-form button,.wl-directory .wl-price-alert-notice button { border-color:#cdd9c8; background:#fff; color:#34463a; }
+.wl-directory .wl-price-alert-form { border-top-color:#dfe7db; }
+.wl-directory .wl-price-alert-form label,.wl-directory .wl-price-alert-count { color:#546258; }
+.wl-directory .wl-price-alert-form input { border-color:#cdd9c8; background:#fff; color:#213329; }
+.wl-directory .wl-price-alert-notice { border-color:#b9d2a8; background:#eff6e9; color:#31452f; }
 @media(max-width:560px) {
   .wl-directory-pagination { align-items:stretch; flex-direction:column; }
   .wl-directory-pagination > div { justify-content:space-between; }
