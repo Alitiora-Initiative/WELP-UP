@@ -22,7 +22,7 @@ import {
   quoteSolanaTransactionCosts,
 } from '../lib/launchpad/transaction-cost-quote.ts';
 
-const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const CONFIRMATION = 'confirmed' as const;
 const COMPUTE_UNITS = 800_000;
 const PARTNER_CLAIMER = new PublicKey(PARTNER_FEE_CLAIMER);
