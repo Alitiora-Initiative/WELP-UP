@@ -37,6 +37,9 @@ export const MAINNET_DBC_SWAPS_ENABLED = true;
 export const MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 export const MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 
+// No Mainnet migration submission until position and lock verification passes.
+export const MAINNET_DAMM_V2_MIGRATION_ENABLED = false;
+
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
     return tier === 'blitz' ? DEVNET_DBC_CONFIG : DEVNET_TITAN_DBC_CONFIG;

@@ -4,18 +4,29 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Mainnet creator launches are explicitly separated from disabled trading and claims', () => {
+test('Mainnet creator launches and verified-pool swaps are separated from gated claims and migration', () => {
   const config = read('src/config/launchpad.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const status = read('app/api/status/route.ts');
   const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
   const systemStatus = read('components/LaunchpadSystemStatus.tsx');
   const whitepaper = read('app/whitepaper/page.tsx');
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
 
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
+  const feeClaim = transactions.slice(transactions.indexOf('export async function claimWelpPoolFee'));
+  assert.match(feeClaim, /ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.ok(feeClaim.indexOf('MAINNET_DBC_FEE_CLAIMS_ENABLED') < feeClaim.indexOf('assertDevnetWallet(session)'));
+  assert.match(feeClaim, /const payer = assertDevnetWallet\(session\)/);
+  assert.ok(feeClaim.indexOf('assertDevnetWallet(session)') < feeClaim.indexOf('new DynamicBondingCurveClient'));
+  assert.match(feeClaim, /Only the partner fee-claimer wallet configured in this PoolConfig/);
+  assert.match(feeClaim, /Only the creator wallet recorded in this DBC pool/);
+  assert.match(feeClaim, /if \(pool\.poolState\.isMigrated === 1\)/);
+  assert.match(feeClaim, /if \(!amount \|\| amount\.isZero\(\)\)/);
   assert.match(transactions, /confirmation could not be established/);
   assert.match(transactions, /Do not retry; inspect this signature first/);
   assert.match(transactions, /Creator PoolConfig transaction was confirmed with signature/);
@@ -31,12 +42,16 @@ test('Mainnet creator launches are explicitly separated from disabled trading an
   assert.match(status, /mainnetPartnerConfigsImmutable/);
   assert.match(status, /Mainnet DBC buys and sells are enabled for verified, non-graduated pools/);
   assert.match(status, /mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED/);
+  assert.match(status, /feeClaimsEnabled: false/);
+  assert.match(status, /dammV2MigrationEnabled: false/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(systemStatus, /Creator launch path enabled · first live-device proof pending/);
-  assert.match(systemStatus, /Mainnet DBC buys and sells are enabled for verified non-graduated pools; fee claims and DAMM v2 migration remain disabled/);
+  assert.match(systemStatus, /Mainnet buys and sells are enabled for verified, non-graduated DBC pools\. Creator and partner fee claims and DAMM v2 migration remain disabled until their own Mainnet checks pass/);
+  assert.match(discovery, /Mainnet buys and sells work for verified, non-graduated DBC pools/);
+  assert.match(discovery, /creator and partner fee claims and DAMM v2 migration remain gated/);
   assert.match(whitepaper, /Creator launches are enabled; DBC buys and sells are enabled/);
   assert.match(whitepaper, /The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction/);
   assert.match(whitepaper, /first real-device launch must be confirmed on-chain/);

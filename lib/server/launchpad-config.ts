@@ -532,6 +532,11 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     : PARTNER_FEE_CLAIMER;
   if (!discoveryFeeClaimer || !isHeliusCredentialConfigured()) return defaults;
 
+  // Dynamic discovery is best-effort. A rate-limited or failing RPC must
+  // degrade to the verified partner defaults below, never throw through
+  // /api/status or /api/meteora-dbc/status as an empty HTTP 500.
+  try {
+
   type ConfigAccount = {
     pubkey: string;
     account: { owner: string; executable: boolean; data: [string, string] };
@@ -601,4 +606,7 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     known.add(entry.pubkey);
   }
   return [...defaults, ...dynamic];
+  } catch {
+    return defaults;
+  }
 }
