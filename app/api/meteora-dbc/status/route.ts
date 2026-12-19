@@ -83,7 +83,8 @@ export async function GET() {
     tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,
     mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
-    feeClaimsEnabled: false,
+    feeClaimsEnabled: ACTIVE_CLUSTER === 'devnet' || MAINNET_DBC_FEE_CLAIMS_ENABLED,
+    mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     dammV2MigrationEnabled: false,
   }, {
     status: snapshots.some((snapshot) => snapshot.ok) || snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
