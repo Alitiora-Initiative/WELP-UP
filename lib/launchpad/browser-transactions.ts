@@ -42,6 +42,7 @@ import {
   MAINNET_CREATOR_LAUNCHES_ENABLED,
   MAINNET_DBC_BUYS_ENABLED,
   MAINNET_DBC_SELLS_ENABLED,
+  MAINNET_DBC_FEE_CLAIMS_ENABLED,
 } from '@/src/config/launchpad';
 import {
   quoteSolanaTransactionCosts,
