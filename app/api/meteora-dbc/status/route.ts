@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs, getDecodedAntiSniperSettings } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, MAINNET_DBC_FEE_CLAIMS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
