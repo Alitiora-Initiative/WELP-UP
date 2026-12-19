@@ -17,12 +17,12 @@ test('Mainnet DBC buy and sell signing are enabled for verified non-graduated po
   assert.match(dbcStatus, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
 });
 
-test('Mainnet DBC buy preparation checks pool, config, mint, decimals and graduation state', () => {
+test('Mainnet DBC buy preparation uses the private WELP trade RPC and checks pool, config, mint and graduation state', () => {
   const browser = read('lib/launchpad/browser-transactions.ts');
   assert.match(browser, /prepareWelpMainnetBuy/);
   assert.match(browser, /function connectionForMainnetTrade\(\)/);
   assert.match(browser, /const connection = connectionForMainnetTrade\(\)/);
-  assert.match(browser, /getPublicRpcUrl\('mainnet-beta'\)/);
+  assert.match(browser, /new URL\('\/api\/mainnet-trade\/rpc', window\.location\.origin\)/);
   assert.match(browser, /ACTIVE_CLUSTER !== 'mainnet-beta'/);
   assert.match(browser, /assertCreatorWallet\(session\)/);
   assert.match(browser, /pool\.poolState\.config\.equals\(configAddress\)/);
