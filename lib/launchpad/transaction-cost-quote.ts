@@ -31,6 +31,7 @@ export type SolanaTransactionCostQuote = {
   accountRefundLamports: number;
   accountRefundSol: string;
   accountRefunds: SolanaCostCharge[];
+  expectedCredits: SolanaCostCharge[];
   additionalCharges: SolanaCostCharge[];
   netWalletDebitLamports: number;
   netWalletDebitSol: string;
@@ -58,6 +59,8 @@ export type SolanaCostQuoteOptions = {
   commitment?: Commitment;
   accountHints?: SolanaCostAccountHint[];
   additionalCharges?: Array<{ label: string; lamports: number }>;
+  /** Explicit, independently established SOL proceeds that simulation must confirm. */
+  expectedCredits?: Array<{ label: string; lamports: number }>;
 };
 
 type SimulatedAccount = {
@@ -305,7 +308,14 @@ export async function quoteSolanaTransactionCosts(
     }
     return charge(item.label, item.lamports);
   });
+  const expectedCredits = (options.expectedCredits ?? []).map((item) => {
+    if (!Number.isSafeInteger(item.lamports) || item.lamports < 0) {
+      throw new Error('An expected transaction credit is invalid.');
+    }
+    return charge(item.label, item.lamports);
+  });
   const additionalChargeLamports = additionalCharges.reduce((sum, item) => sum + item.lamports, 0);
+  const expectedCreditLamports = expectedCredits.reduce((sum, item) => sum + item.lamports, 0);
   const transactionFeeLamports = feeResponse.value;
   const payerBalanceLamports = Number(simulatedBalances.preBalances[payerIndex]);
   const postWalletBalanceLamports = Number(simulatedBalances.postBalances[payerIndex]);
@@ -317,6 +327,7 @@ export async function quoteSolanaTransactionCosts(
   const explainedNetDebit = permanentAccountRentLamports
     + transactionFeeLamports
     + additionalChargeLamports
+    - expectedCreditLamports
     - accountRefundLamports;
   const reconciliationDifferenceLamports = netWalletDebitLamports - explainedNetDebit;
   const unmatchedAccountDeltas = keys
@@ -345,6 +356,7 @@ export async function quoteSolanaTransactionCosts(
     'network fee ' + transactionFeeLamports,
     'additional charges [' + additionalCharges.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
     'account refunds [' + accountRefunds.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
+    'expected credits [' + expectedCredits.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
     'temporary rent (returned in-transaction) ' + temporaryRentLamports,
     'unexplained difference ' + reconciliationDifferenceLamports,
     'other account deltas [' + (unmatchedAccountDeltas.join('; ') || 'none returned') + ']',
@@ -360,7 +372,7 @@ export async function quoteSolanaTransactionCosts(
 
   const minimumWalletBalanceForExecutionLamports = Math.max(
     0,
-    netWalletDebitLamports + accountRefundLamports + temporaryRentLamports,
+    netWalletDebitLamports + accountRefundLamports + temporaryRentLamports + expectedCreditLamports,
   );
   const fundingGapLamports = Math.max(0, minimumWalletBalanceForExecutionLamports - payerBalanceLamports);
 
@@ -379,6 +391,7 @@ export async function quoteSolanaTransactionCosts(
     accountRefundLamports,
     accountRefundSol: formatSol(accountRefundLamports),
     accountRefunds,
+    expectedCredits,
     additionalCharges,
     netWalletDebitLamports,
     netWalletDebitSol: formatSol(netWalletDebitLamports),

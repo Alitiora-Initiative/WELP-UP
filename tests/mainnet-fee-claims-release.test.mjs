@@ -40,6 +40,10 @@ test('Mainnet fee-claim readiness checker verifies authority and simulates only'
     'getPool(poolAddress)',
     'getPoolConfig(configAddress)',
     'getPoolFeeMetrics',
+    "const CLAIM_WSOL_SEED = 'dbc-claim-wsol'",
+    'PublicKey.createWithSeed(params.feeClaimer, CLAIM_WSOL_SEED, TOKEN_PROGRAM_ID)',
+    "label: 'Verified SOL fee-claim proceeds'",
+    'expectedCreditLamports: Number(BigInt(params.amountRaw))',
     'config.feeClaimer.equals(PARTNER_CLAIMER)',
     'config.leftoverReceiver.toBase58()',
     'quoteSolanaTransactionCosts',
@@ -54,6 +58,7 @@ test('Mainnet fee-claim readiness checker verifies authority and simulates only'
 
   assert.doesNotMatch(checker, /sendRawTransaction|sendTransaction\s*\(|sendAndConfirmTransaction|\.sign\s*\(|Keypair|PRIVATE_KEY|SECRET_KEY/);
   assert.match(checker, /The configured RPC endpoint did not identify Solana Mainnet/);
+  assert.match(checker, /const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'/);
   assert.match(checker, /Both shared WELP Mainnet partner PoolConfigs must be present and verified/);
 });
 
