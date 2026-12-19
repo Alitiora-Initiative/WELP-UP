@@ -173,7 +173,10 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
 }
 
 export async function GET() {
-  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' };
+  // Keep the last successful feed available while Helius is throttling. Vercel
+  // can serve this cached response during 5xx failures instead of amplifying
+  // provider rate limits with a fresh full-chain scan on every visitor.
+  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
   let snapshots: LaunchpadConfigSnapshot[];
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
@@ -296,8 +299,9 @@ export async function GET() {
       }
     }));
 
-    // A rate-limited tier makes totals incomplete. Return an explicit 429 and
-    // Retry-After header rather than presenting a misleading partial pool feed.
+    // A rate-limited tier makes totals incomplete. Return 503 so the CDN may
+    // serve its last successful pool feed under stale-if-error. Keep Retry-After
+    // so clients that receive the origin error can back off instead of retrying.
     const rateLimitedScan = scans.find((scan) => scan.status === 429);
     if (rateLimitedScan) {
       const retryAfterMs = rateLimitedScan.retryAfterMs ?? 60_000;
@@ -313,7 +317,7 @@ export async function GET() {
         graduated: [],
         launchTransactionsEnabled: false,
         updatedAt: new Date().toISOString(),
-      }, { status: 429, headers });
+      }, { status: 503, headers });
     }
 
     const discovered: DiscoveredPool[] = [];
@@ -529,6 +533,6 @@ export async function GET() {
       graduated: [],
       launchTransactionsEnabled: false,
       updatedAt: new Date().toISOString(),
-    }, { status: rpcError?.status ?? 503, headers });
+    }, { status: rpcError?.status === 429 ? 503 : rpcError?.status ?? 503, headers });
   }
 }

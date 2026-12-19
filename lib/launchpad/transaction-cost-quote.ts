@@ -1,3 +1,4 @@
+import { SYSVAR_INSTRUCTIONS_PUBKEY } from '@solana/web3.js';
 import type { Commitment, Connection, PublicKey, Transaction } from '@solana/web3.js';
 
 export type SolanaRentAccountQuote = {
@@ -187,6 +188,32 @@ export async function quoteSolanaTransactionCosts(
     const simulated = after[index];
     const hint = hints.get(addresses[index]);
 
+    // The Instructions sysvar is injected by the Solana runtime, not created
+    // or funded as a rent-paying account by this transaction. Some RPCs omit
+    // it from the pre-state but return its transient instruction data in the
+    // post-simulation account list, so it must never enter rent accounting.
+    if (keys[index].equals(SYSVAR_INSTRUCTIONS_PUBKEY)) continue;
+
+    // Some RPC simulation implementations return a zero-lamport account
+    // object for an account that was created and closed within this same
+    // transaction. Treat only an explicitly hinted, expected-to-close
+    // temporary account this way; all other newly created accounts remain
+    // subject to the normal rent-exemption check below.
+    const closedTemporaryAccount = Boolean(
+      hint?.temporaryRentSpaceBytes
+      && hint.expectClosed
+      && !prior
+      && (!simulated || Number(simulated.lamports ?? 0) === 0),
+    );
+    if (closedTemporaryAccount && hint?.temporaryRentSpaceBytes) {
+      rentSizes.add(hint.temporaryRentSpaceBytes);
+      temporaryRentAccounts.push(charge(
+        hint.label + ' (temporary; rent is returned in the same transaction)',
+        0,
+      ));
+      continue;
+    }
+
     if (!prior && simulated && simulated.executable !== true) {
       const space = dataSpace(simulated);
       rentSizes.add(space);
@@ -213,7 +240,10 @@ export async function quoteSolanaTransactionCosts(
       ));
     }
 
-    if (hint?.expectClosed && prior && !simulated) {
+    // An existing account closed by this transaction may be represented
+    // either as null or as a zero-lamport account object by different RPC
+    // simulation implementations. Only explicit expectClosed hints qualify.
+    if (hint?.expectClosed && prior && (!simulated || Number(simulated.lamports ?? 0) === 0)) {
       const refundedLamports = Number(prior.lamports ?? 0);
       if (Number.isSafeInteger(refundedLamports) && refundedLamports > 0) {
         accountRefunds.push(charge(hint.label + ' (closed and refunded)', refundedLamports));
@@ -235,10 +265,15 @@ export async function quoteSolanaTransactionCosts(
     if (minimum === undefined) throw new Error('A newly created account is missing its rent-exemption quote.');
     if (account.fundedLamports < minimum) {
       throw new Error(
-        'The simulated account ' + account.address + ' is funded below its current rent-exempt minimum. WELP will not request a wallet signature.',
+        'The simulated ' + account.label + ' (' + account.address + ', '
+        + account.dataSizeBytes + ' bytes) holds ' + account.fundedLamports
+        + ' lamports, below the current rent-exempt minimum of ' + minimum
+        + ' lamports (short by ' + (minimum - account.fundedLamports)
+        + '). WELP will not request a wallet signature.',
       );
     }
     account.minimumRentLamports = minimum;
+    account.rentSol = formatSol(minimum);
   }
 
   for (const entry of temporaryRentAccounts) {
@@ -252,8 +287,14 @@ export async function quoteSolanaTransactionCosts(
     entry.sol = formatSol(minimum);
   }
 
+  // A newly created account may hold more than its rent reserve. For example,
+  // Meteora can route the pool-creation fee and the creator's first-buy SOL
+  // through an account that is created in the same transaction. Those values
+  // are itemized separately in additionalCharges, so counting the account's
+  // full funded balance here would double-count them in debit reconciliation.
+  // The full simulated balance is still checked against the rent minimum above.
   const permanentAccountRentLamports = permanentAccounts.reduce(
-    (sum, account) => sum + account.fundedLamports,
+    (sum, account) => sum + account.minimumRentLamports,
     0,
   );
   const temporaryRentLamports = temporaryRentAccounts.reduce((sum, item) => sum + item.lamports, 0);
@@ -277,10 +318,42 @@ export async function quoteSolanaTransactionCosts(
     + transactionFeeLamports
     + additionalChargeLamports
     - accountRefundLamports;
-  if (Math.abs(netWalletDebitLamports - explainedNetDebit) > 1_000) {
+  const reconciliationDifferenceLamports = netWalletDebitLamports - explainedNetDebit;
+  const unmatchedAccountDeltas = keys
+    .map((key, index) => {
+      const beforeLamports = Number(simulatedBalances.preBalances?.[index] ?? 0);
+      const afterLamports = Number(simulatedBalances.postBalances?.[index] ?? 0);
+      return {
+        address: addresses[index],
+        label: hints.get(addresses[index])?.label ?? 'Unlabelled account',
+        beforeLamports,
+        afterLamports,
+        deltaLamports: afterLamports - beforeLamports,
+        index,
+      };
+    })
+    .filter((item) => item.index !== payerIndex && item.deltaLamports !== 0)
+    .sort((a, b) => Math.abs(b.deltaLamports) - Math.abs(a.deltaLamports))
+    .slice(0, 12)
+    .map((item) =>
+      item.label + ' ' + item.address + ': ' + item.beforeLamports
+      + ' -> ' + item.afterLamports + ' (' + (item.deltaLamports > 0 ? '+' : '')
+      + item.deltaLamports + ' lamports)',
+    );
+  const reconciliationBreakdown = [
+    'permanent rent ' + permanentAccountRentLamports,
+    'network fee ' + transactionFeeLamports,
+    'additional charges [' + additionalCharges.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
+    'account refunds [' + accountRefunds.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
+    'temporary rent (returned in-transaction) ' + temporaryRentLamports,
+    'unexplained difference ' + reconciliationDifferenceLamports,
+    'other account deltas [' + (unmatchedAccountDeltas.join('; ') || 'none returned') + ']',
+  ].join('; ');
+  if (Math.abs(reconciliationDifferenceLamports) > 1_000) {
     throw new Error(
       'WELP could not reconcile the live wallet debit against every new account rent, network fee, launch charge and refund. '
       + 'Expected ' + explainedNetDebit + ' lamports; simulation reported ' + netWalletDebitLamports
+      + '. Diagnostic: ' + reconciliationBreakdown
       + '. No wallet approval was opened.',
     );
   }

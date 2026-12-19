@@ -111,7 +111,9 @@ test('pool routes use the requested short cache and no database runtime', () => 
   const pools = read('app/api/pools/route.ts');
   const detail = read('app/api/pools/[mint]/route.ts');
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
-  assert.match(pools, /s-maxage=30, stale-while-revalidate=60/);
+  assert.match(pools, /s-maxage=30, stale-while-revalidate=60, stale-if-error=300/);
+  assert.match(pools, /status: 503/);
+  assert.match(pools, /rpcError\?\.status === 429 \? 503/);
   assert.match(detail, /s-maxage=30, stale-while-revalidate=60/);
   assert.match(portfolio, /s-maxage=5, stale-while-revalidate=10/);
   assert.doesNotMatch(pools + detail + portfolio, /prisma|supabase|postgres|mongodb|mongoose/i);
@@ -189,6 +191,9 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(quotes, /preBalances/);
   assert.match(quotes, /postBalances/);
   assert.match(transactions, /client\.creator\.createPoolWithFirstBuy/);
+  assert.match(transactions, /METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS/);
+  assert.match(transactions, /New Metaplex token metadata account/);
+  assert.match(launchStudio, /Metaplex Token Metadata creation fee/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /signMeteoraLegacyTransaction/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
@@ -592,4 +597,29 @@ test('creator launch controls use orange selectively on neutral page surfaces', 
   assert.doesNotMatch(theme, /(^|\n)html:has\(/);
   assert.doesNotMatch(theme, /(^|\n)body:has\(/);
   assert.doesNotMatch(theme, /font-weight:\s*400\s*!important/);
+});
+
+
+test('Mainnet DBC buy and sell cost quotes classify the closed wrapped-SOL ATA correctly', () => {
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const helperStart = transactions.indexOf('function mainnetTradeAccountHints(');
+  const helperEnd = transactions.indexOf('export async function prepareWelpMainnetBuy(', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Mainnet trade rent-hint helper must exist before the buy preparation path');
+
+  const helper = transactions.slice(helperStart, helperEnd);
+  assert.match(helper, /getAssociatedTokenAddressSync\(\s*NATIVE_MINT,\s*payer,\s*false,\s*TOKEN_PROGRAM_ID/s);
+  assert.match(helper, /label: 'Temporary wrapped-SOL account'/);
+  assert.match(helper, /temporaryRentSpaceBytes: ACCOUNT_SIZE/);
+  assert.match(helper, /expectClosed: true/);
+  assert.match(helper, /label: 'WELP token account'/);
+
+  const buyStart = transactions.indexOf('export async function prepareWelpMainnetBuy(');
+  const buyEnd = transactions.indexOf('export async function submitWelpMainnetBuy(', buyStart);
+  assert.ok(buyStart >= 0 && buyEnd > buyStart);
+  assert.match(transactions.slice(buyStart, buyEnd), /accountHints: mainnetTradeAccountHints\(payer, baseMint\)/);
+
+  const sellStart = transactions.indexOf('export async function prepareWelpMainnetSell(');
+  const sellEnd = transactions.indexOf('export async function submitWelpMainnetSell(', sellStart);
+  assert.ok(sellStart >= 0 && sellEnd > sellStart);
+  assert.match(transactions.slice(sellStart, sellEnd), /accountHints: mainnetTradeAccountHints\(payer, baseMint\)/);
 });

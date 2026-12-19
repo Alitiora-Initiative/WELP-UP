@@ -51,6 +51,7 @@ jobs:
       - run: npm run test:launchpad-economics
       - run: npm run test:launchpad-metadata
       - run: npm run test:launchpad-contract
+      - run: node --test tests/mainnet-fee-claims-release.test.mjs
       - run: npm run test:mainnet-config
       - run: npm run test:mainnet-config-wallet
       - run: npm run test:mainnet-rpc-policy
@@ -59,6 +60,7 @@ jobs:
       - run: npm run test:devnet-migration-evidence
       - run: npm run test:devnet-market-data
       - run: npm run test:mainnet-dbc-buy
+      - run: npm run test:mainnet-dbc-trade-rpc-policy
       - run: npm run test:devnet-migration-check
       - run: npm run test:devnet-migration-execute
       - run: npm run test:transaction-cost-quote

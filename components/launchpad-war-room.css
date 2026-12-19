@@ -266,3 +266,40 @@
 }
 
 .wl-trading-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 4px;padding:12px 14px;border:1px solid #8dbb51;border-radius:10px;background:#1e2d1b;color:#d5efb0;font-size:12px;font-weight:800;text-decoration:none;transition:background .18s ease,border-color .18s ease}.wl-trading-cta:hover{background:#2a3c23;border-color:#b2df79}
+
+
+/* External market providers: secondary data only; never styled as the WELP on-chain feed. */
+.wl-market-panel { margin: 15px 0 18px; padding: 15px; border: 1px solid #2b392e; border-radius: 8px; background: #0b110d; }
+.wl-market-updated { color: #8a9a8e; font: 8px var(--terminal-mono,monospace); }
+.wl-market-explainer { margin: 9px 0 13px; color: #87968d; font-size: 9px; line-height: 1.65; }
+.wl-market-provider-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.wl-market-provider-grid article { display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 11px; border: 1px solid #263329; border-radius: 6px; background: #0e1711; }
+.wl-market-provider-grid article > span { color: #94a58f; font: 7px/1.45 var(--terminal-mono,monospace); letter-spacing: .08em; }
+.wl-market-provider-grid article > strong { color: #edf4eb; font: 700 18px/1.2 var(--terminal-display,sans-serif); overflow-wrap: anywhere; }
+.wl-market-provider-grid article > small { color: #819087; font-size: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.wl-market-provider-grid article > a { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; color: #ff9a55; font-size: 8px; }
+.wl-market-provider-grid article > code { color: #a8b9aa; font: 8px var(--terminal-mono,monospace); }
+.wl-market-chart-wrap { margin-top: 12px; padding: 11px 10px 8px; border: 1px solid #263329; border-radius: 6px; background: #090f0b; }
+.wl-market-chart-head,.wl-market-chart-foot { display: flex; justify-content: space-between; gap: 12px; color: #8c9b91; font: 8px var(--terminal-mono,monospace); }
+.wl-market-chart-head strong { color: #dce8d8; font: 700 9px var(--terminal-display,sans-serif); }
+.wl-market-chart { display: block; width: 100%; height: auto; margin: 10px 0 4px; }
+.wl-market-chart-empty { display: flex; min-height: 100px; align-items: center; justify-content: center; padding: 18px; color: #819087; font-size: 9px; line-height: 1.7; text-align: center; }
+.wl-market-provider-error { margin: 10px 0 0; color: #d7a78b; font-size: 8px; line-height: 1.6; }
+@media (max-width: 900px) { .wl-market-provider-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) {
+  .wl-war-room { width: min(100% - 24px,1440px); }
+  .wl-market-panel { padding: 11px; }
+  .wl-market-provider-grid { grid-template-columns: 1fr; }
+  .wl-market-chart-head,.wl-market-chart-foot { flex-direction: column; }
+}
+
+
+/* Receipt evidence for the creator's actual atomic first buy. */
+.wl-first-buy-receipt { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; padding:13px 15px; border:1px solid #42543a; border-radius:8px; background:#101a11; }
+.wl-first-buy-receipt > div { display:flex; min-width:0; flex-direction:column; gap:5px; }
+.wl-first-buy-receipt span { color:#9cb68a; font:8px var(--terminal-mono,monospace); letter-spacing:.08em; }
+.wl-first-buy-receipt strong { color:#e5f2dc; font:700 20px/1.2 var(--terminal-display,sans-serif); }
+.wl-first-buy-receipt small { color:#92a18f; font-size:8px; overflow-wrap:anywhere; }
+.wl-first-buy-receipt a { display:inline-flex; flex-shrink:0; align-items:center; gap:6px; color:#ff9a55; font-size:9px; font-weight:700; text-decoration:none; }
+.wl-first-buy-receipt a:hover { text-decoration:underline; }
+@media (max-width:560px) { .wl-first-buy-receipt { align-items:flex-start; flex-direction:column; } }

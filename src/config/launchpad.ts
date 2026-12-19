@@ -17,6 +17,11 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
+// Mainnet DBC fee claims are a separate release feature. Keep false until
+// on-chain authority checks, exact SDK transaction simulations, a dedicated
+// Mainnet RPC policy and wallet-approved production verification are complete.
+export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+
 // Mainnet creator launches are enabled. Each creator-owned PoolConfig and
 // atomic createPoolWithFirstBuy transaction is still simulated, quoted, checked
 // against the active Mainnet wallet, and explicitly approved by that wallet.
@@ -32,9 +37,7 @@ export const MAINNET_DBC_SWAPS_ENABLED = true;
 export const MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 export const MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 
-// Claims require a separately verified Mainnet owner, amount, simulation,
-// confirmation and post-claim balance path. Keep this release gate closed.
-export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+// No Mainnet migration submission until position and lock verification passes.
 export const MAINNET_DAMM_V2_MIGRATION_ENABLED = false;
 
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {

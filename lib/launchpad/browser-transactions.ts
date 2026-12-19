@@ -19,7 +19,12 @@ import {
   Transaction,
 } from '@solana/web3.js';
 import { buildWelpCurveConfig, type WelpAntiSniperSettings, type WelpLaunchTier, type WelpTokenDecimals } from '@/lib/launchpad/meteora-config';
+import {
+  METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS,
+  METAPLEX_TOKEN_METADATA_PROGRAM_ID,
+} from '@/lib/launchpad/protocol-fees';
 import { formatRawUnits } from '@/lib/launchpad-economics';
+import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
 import { encodeBase58 } from '@/lib/meteora-dbc';
 import {
   getMeteoraWalletCapability,
@@ -41,8 +46,20 @@ import {
 } from '@/src/config/launchpad';
 import {
   quoteSolanaTransactionCosts,
+  type SolanaCostAccountHint,
   type SolanaTransactionCostQuote,
 } from '@/lib/launchpad/transaction-cost-quote';
+
+const METAPLEX_METADATA_PROGRAM = new PublicKey(METAPLEX_TOKEN_METADATA_PROGRAM_ID);
+
+function deriveMetaplexMetadataAddress(mint: PublicKey): PublicKey {
+  const [metadataAddress] = PublicKey.findProgramAddressSync([
+    new TextEncoder().encode('metadata'),
+    METAPLEX_METADATA_PROGRAM.toBytes(),
+    mint.toBytes(),
+  ], METAPLEX_METADATA_PROGRAM);
+  return metadataAddress;
+}
 
 export type WelpWalletSession = {
   wallet: MeteoraWallet;
@@ -272,13 +289,18 @@ function connectionForActiveCluster(): Connection {
   return new Connection(endpoint, 'confirmed');
 }
 
-/** Mainnet DBC swaps use the public cluster RPC, not the creator-launch
- * proxy, whose server policy intentionally accepts launch instructions only. */
+/** Mainnet DBC trades use the server-side Helius proxy. The browser never
+ * receives the Helius key; the proxy accepts bounded reads, WELP-verified
+ * pool simulations and only the exact wallet-signed WELP DBC swap. */
 function connectionForMainnetTrade(): Connection {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') {
     throw new Error('Mainnet DBC trading requires the active Mainnet cluster.');
   }
-  return new Connection(getPublicRpcUrl('mainnet-beta'), 'confirmed');
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet DBC trade RPC access requires the WELP same-origin trade service.');
+  }
+  const endpoint = new URL('/api/mainnet-trade/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
 }
 
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
@@ -417,6 +439,7 @@ async function waitForConfirmedSignature(params: {
 async function submitPreparedTransaction(
   session: WelpWalletSession,
   internal: InternalPreparedTransaction,
+  onStage?: (stage: string) => void,
 ): Promise<WelpTransactionReceipt> {
   if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) {
     throw new Error('Mainnet creator launch signing remains locked until the Trust Wallet real-device signing and confirmation test is recorded. The transaction was prepared and priced, but no wallet request was opened.');
@@ -437,6 +460,7 @@ async function submitPreparedTransaction(
 
   let signature: string;
   if (capability.method === 'sign') {
+    onStage?.('Waiting for wallet approval…');
     const signedBytes = await signMeteoraLegacyTransaction({
       wallet: session.wallet,
       account: session.account,
@@ -463,6 +487,7 @@ async function submitPreparedTransaction(
     // click; some injected and in-app mobile wallets require that activation.
     // This sign-only path has not broadcast anything yet, so an expired
     // signature can be safely discarded and the user can prepare a fresh quote.
+    onStage?.('Wallet signed the transaction; submitting through WELP Mainnet RPC…');
     const currentHeight = await internal.connection.getBlockHeight('confirmed');
     if (currentHeight > internal.lastValidBlockHeight) {
       throw new Error(
@@ -502,6 +527,9 @@ async function submitPreparedTransaction(
       );
     }
   } else {
+    onStage?.(session.wallet.name?.toLowerCase().includes('trust')
+      ? 'Waiting for Trust Wallet approval…'
+      : 'Waiting for wallet approval…');
     const submitted = await signAndSendMeteoraTransaction({
       wallet: session.wallet,
       account: session.account,
@@ -509,8 +537,12 @@ async function submitPreparedTransaction(
       transaction: new Uint8Array(serialized),
     });
     signature = submitted.signature;
+    onStage?.('Wallet returned a signature; checking Solana Mainnet confirmation…');
   }
 
+  if (capability.method === 'sign') {
+    onStage?.('Transaction submitted; waiting for Solana Mainnet confirmation…');
+  }
   await waitForConfirmedSignature({
     connection: internal.connection,
     signature,
@@ -528,6 +560,7 @@ async function submitPreparedTransaction(
     assertSameMessage(expectedMessage, landed.transaction.message.serialize());
   }
 
+  onStage?.('Transaction confirmed; verifying on-chain accounts…');
   return {
     signature,
     explorerUrl: 'https://explorer.solana.com/tx/' + encodeURIComponent(signature)
@@ -830,15 +863,7 @@ export async function prepareWelpLaunchPool(
   const creator = assertCreatorWallet(session);
   if (!input.name.trim() || input.name.trim().length > 32) throw new Error('Token name must contain 1–32 characters.');
   if (!/^[A-Z0-9]{1,10}$/.test(input.symbol)) throw new Error('Token symbol must contain 1–10 uppercase letters or numbers.');
-  let metadataUrl: URL;
-  try {
-    metadataUrl = new URL(input.metadataUri);
-  } catch {
-    throw new Error('Pin the token metadata to IPFS before creating the pool.');
-  }
-  if (metadataUrl.protocol !== 'https:' || !/^https:\/\/(gateway\.pinata\.cloud|ipfs\.io|[a-z0-9.-]+\.mypinata\.cloud)\//i.test(metadataUrl.toString())) {
-    throw new Error('The token metadata must use a public HTTPS IPFS gateway.');
-  }
+  const publicMetadataUri = resolvePublicIpfsMetadataUri(input.metadataUri);
 
   const connection = connectionForActiveCluster();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
@@ -869,7 +894,7 @@ export async function prepareWelpLaunchPool(
       createPoolParam: {
         name: input.name.trim(),
         symbol: input.symbol,
-        uri: input.metadataUri,
+        uri: publicMetadataUri,
         payer: creator,
         poolCreator: creator,
         config: configAddress,
@@ -895,6 +920,7 @@ export async function prepareWelpLaunchPool(
       computeUnits: 1_000_000,
       accountHints: [
         { address: mintKeypair.publicKey, label: 'New SPL token mint' },
+        { address: deriveMetaplexMetadataAddress(mintKeypair.publicKey), label: 'New Metaplex token metadata account' },
         { address: poolAddress, label: 'Meteora DBC virtual pool' },
         { address: deriveDbcTokenVaultAddress(poolAddress, mintKeypair.publicKey), label: 'New base-token vault' },
         { address: deriveDbcTokenVaultAddress(poolAddress, NATIVE_MINT), label: 'New SOL quote vault' },
@@ -903,6 +929,7 @@ export async function prepareWelpLaunchPool(
       ],
       additionalCharges: [
         { label: 'WELP pool-creation fee (0.009 SOL partner share / 0.001 SOL Meteora share)', lamports: 10_000_000 },
+        { label: 'Metaplex Token Metadata creation fee', lamports: METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS },
         { label: 'Creator initial buy', lamports: firstBuyLamports },
       ],
     });
@@ -944,12 +971,14 @@ export function discardWelpLaunchPoolDraft(draft: WelpPoolDraft): void {
 export async function submitWelpLaunchPool(
   session: WelpWalletSession,
   draft: WelpPoolDraft,
+  onStage?: (stage: string) => void,
 ): Promise<WelpPoolReceipt> {
   const internal = pendingPoolDrafts.get(draft);
   if (!internal) throw new Error('The prepared launch transaction expired or was discarded. Refresh the live cost quote before signing.');
   pendingPoolDrafts.delete(draft);
   try {
-    const receipt = await submitPreparedTransaction(session, internal);
+    const receipt = await submitPreparedTransaction(session, internal, onStage);
+    onStage?.('Checking the newly created pool and token mint on Solana Mainnet…');
     let pool: Awaited<ReturnType<typeof internal.client.state.getPool>>;
     let mint: Awaited<ReturnType<typeof getMint>>;
     try {
@@ -1075,6 +1104,30 @@ function toRawAmount(amount: string, decimals: number): BN {
   return new BN(raw.toString());
 }
 
+function mainnetTradeAccountHints(payer: PublicKey, baseMint: PublicKey): SolanaCostAccountHint[] {
+  const wrappedSolAta = getAssociatedTokenAddressSync(
+    NATIVE_MINT,
+    payer,
+    false,
+    TOKEN_PROGRAM_ID,
+  );
+  const baseTokenAta = getAssociatedTokenAddressSync(
+    baseMint,
+    payer,
+    false,
+    TOKEN_PROGRAM_ID,
+  );
+  return [
+    {
+      address: wrappedSolAta,
+      label: 'Temporary wrapped-SOL account',
+      temporaryRentSpaceBytes: ACCOUNT_SIZE,
+      expectClosed: true,
+    },
+    { address: baseTokenAta, label: 'WELP token account' },
+  ];
+}
+
 /**
  * Prepare a quote-first Mainnet DBC buy. This builds and simulates the exact
  * transaction, but does not request a wallet signature or submit anything.
@@ -1162,6 +1215,7 @@ export async function prepareWelpMainnetBuy(
     payer,
     transaction,
     computeUnits: 800_000,
+    accountHints: mainnetTradeAccountHints(payer, baseMint),
   });
 
   const draft: WelpMainnetBuyDraft = {
@@ -1345,6 +1399,7 @@ export async function prepareWelpMainnetSell(
     payer,
     transaction,
     computeUnits: 800_000,
+    accountHints: mainnetTradeAccountHints(payer, baseMint),
   });
 
   const draft: WelpMainnetSellDraft = {
@@ -1505,8 +1560,10 @@ export async function claimWelpPoolFee(
   session: WelpWalletSession,
   input: WelpClaimInput,
 ): Promise<WelpTransactionReceipt> {
-  if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) {
-    throw new Error('Mainnet DBC fee claims are disabled until the Mainnet claim release checks are complete.');
+  if (ACTIVE_CLUSTER === 'mainnet-beta') {
+    throw new Error(MAINNET_DBC_FEE_CLAIMS_ENABLED
+      ? 'The separate Mainnet DBC fee-claim transaction path is not implemented in this Devnet-only helper. No wallet request was opened and nothing was signed or sent.'
+      : 'Mainnet DBC fee claims are disabled until the dedicated Mainnet release milestone is independently verified. No wallet request was opened and nothing was signed or sent.');
   }
   const payer = assertDevnetWallet(session);
   const connection = connectionForDevnet();
