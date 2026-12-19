@@ -1231,3 +1231,4 @@
   outline: 3px solid #172019 !important;
   outline-offset: 3px;
 }
+.wl-form-save-note { width:min(100% - 42px,1440px); margin:-12px auto 18px; color:#aebbb0; font-size:11px; line-height:1.6; }

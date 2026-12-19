@@ -5,6 +5,7 @@
 .wl-hero-copy h1 { margin:17px 0 0; color:#f3f7f1; font:800 clamp(38px,5.3vw,70px)/.99 var(--terminal-display, sans-serif); letter-spacing:-.06em; }
 .wl-hero-copy h1 span { color:#ff8a3d; }
 .wl-hero-copy p { max-width:660px; margin:17px 0 0; color:#95a198; font-size:13px; line-height:1.75; }
+.wl-hero-copy .wl-hero-launch-help { margin-top:9px; color:#b1bcae; font-size:11px; line-height:1.65; }
 .wl-hero-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:22px; }
 .wl-hero-primary,.wl-hero-secondary { display:inline-flex; align-items:center; gap:8px; min-height:39px; padding:0 14px; border-radius:7px; font-size:11px; font-weight:700; }
 .wl-hero-primary { background:#ff8a3d; color:#11180a; }

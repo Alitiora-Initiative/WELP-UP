@@ -32,6 +32,11 @@ export const MAINNET_DBC_SWAPS_ENABLED = true;
 export const MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 export const MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 
+// Claims require a separately verified Mainnet owner, amount, simulation,
+// confirmation and post-claim balance path. Keep this release gate closed.
+export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+export const MAINNET_DAMM_V2_MIGRATION_ENABLED = false;
+
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {
   if (cluster === 'devnet') {
     return tier === 'blitz' ? DEVNET_DBC_CONFIG : DEVNET_TITAN_DBC_CONFIG;

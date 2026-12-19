@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
 import './launchpad-safety.css';
 
@@ -44,12 +45,22 @@ export function SafetyPage() {
         ))}
       </section>
 
+      <section className="wl-safety-release" aria-label="Getting started guide">
+        <div className="wl-safety-release-icon"><CheckCircle2 size={19} /></div>
+        <div>
+          <div className="wl-safety-release-kicker">GETTING STARTED</div>
+          <h2>Launch, explore, then trade</h2>
+          <p>Connect your Solana wallet, prepare a token launch and review the live cost quote. Your wallet simulates and approves the transaction. After launch, find verified pools in Explore; open a token page to review pool activity. Mainnet buys and sells are available for verified, non-graduated DBC pools. Fee claims and DAMM v2 migration are still disabled.</p>
+          <p><Link href="/launch">Launch a token</Link> · <Link href="/">Explore pools</Link> · <Link href="/system-status">Check live platform status</Link></p>
+        </div>
+      </section>
+
       <section className="wl-safety-release">
         <div className="wl-safety-release-icon"><LockKeyhole size={19} /></div>
         <div>
           <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
-          <h2>Read-only protocol access</h2>
-          <p>Creator pool creation with first buy, and DBC buy/sell on verified non-graduated pools, are enabled with live quotes, simulation and wallet approval. Creator/partner fee claims and DAMM v2 migration submission remain disabled.</p>
+          <h2>Some actions are gated</h2>
+          <p>Creator launches and Mainnet buys and sells on verified, non-graduated pools use live quotes, simulation and wallet approval. Creator and partner fee claims and DAMM v2 migration submission remain disabled pending their own Mainnet checks.</p>
         </div>
         <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
       </section>

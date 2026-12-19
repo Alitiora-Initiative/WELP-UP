@@ -87,6 +87,9 @@ export function LaunchpadCreateCoin() {
   const firstBuyNumber = Number(firstBuySol);
   const activeConfigAddress = configReceipt?.configAddress ?? reusedConfigAddress;
   const connectedAddress = connected?.account.address ?? '';
+  const savedFormKey = connectedAddress ? `welp-launch-form-v1:${ACTIVE_CLUSTER}:${connectedAddress}` : '';
+  const savedFormLoadedFor = useRef('');
+  const [savedFormState, setSavedFormState] = useState<'waiting' | 'saved' | 'error'>('waiting');
   const lastConnectedAddress = useRef(connectedAddress);
   const connectedSession = connected
     ? createMeteoraWalletSession(
@@ -102,6 +105,55 @@ export function LaunchpadCreateCoin() {
       connectedSession.chain,
     )
     : null;
+
+  // Restore each wallet's last edited launch form before enabling autosave.
+  // Intentional hydration from browser storage after the wallet address resolves.
+  useEffect(() => {
+    savedFormLoadedFor.current = '';
+    if (!savedFormKey) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const raw = window.localStorage.getItem(savedFormKey);
+        if (raw) {
+          const saved = JSON.parse(raw) as Record<string, unknown>;
+          if (typeof saved.name === 'string') setName(saved.name);
+          if (typeof saved.symbol === 'string') setSymbol(saved.symbol);
+          if (typeof saved.description === 'string') setDescription(saved.description);
+          if (typeof saved.twitter === 'string') setTwitter(saved.twitter);
+          if (typeof saved.telegram === 'string') setTelegram(saved.telegram);
+          if (typeof saved.website === 'string') setWebsite(saved.website);
+          if (saved.tier === 'blitz' || saved.tier === 'titan') setTier(saved.tier);
+          if (typeof saved.tokenSupply === 'string') setTokenSupply(saved.tokenSupply);
+          if (typeof saved.tokenDecimals === 'string') setTokenDecimals(saved.tokenDecimals);
+          if (typeof saved.antiSniperDurationSeconds === 'string') setAntiSniperDurationSeconds(saved.antiSniperDurationSeconds);
+          if (saved.antiSniperDecayMode === 'linear' || saved.antiSniperDecayMode === 'exponential') setAntiSniperDecayMode(saved.antiSniperDecayMode);
+          if (typeof saved.endingFeePreset === 'string') setEndingFeePreset(saved.endingFeePreset);
+          if (typeof saved.customEndingFeePercent === 'string') setCustomEndingFeePercent(saved.customEndingFeePercent);
+          if (typeof saved.firstBuySol === 'string') setFirstBuySol(saved.firstBuySol);
+          if (saved.pinned && typeof saved.pinned === 'object') setPinned(saved.pinned as UploadResult);
+        }
+        savedFormLoadedFor.current = savedFormKey;
+        setSavedFormState('saved');
+      } catch {
+        savedFormLoadedFor.current = savedFormKey;
+        setSavedFormState('error');
+      }
+    });
+    return () => { cancelled = true; };
+  }, [savedFormKey]);
+
+  useEffect(() => {
+    if (!savedFormKey || savedFormLoadedFor.current !== savedFormKey) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(savedFormKey, JSON.stringify({ name, symbol, description, twitter, telegram, website, tier, tokenSupply, tokenDecimals, antiSniperDurationSeconds, antiSniperDecayMode, endingFeePreset, customEndingFeePercent, firstBuySol, pinned, savedAt: Date.now() }));
+        setSavedFormState('saved');
+      } catch { setSavedFormState('error'); }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [savedFormKey, name, symbol, description, twitter, telegram, website, tier, tokenSupply, tokenDecimals, antiSniperDurationSeconds, antiSniperDecayMode, endingFeePreset, customEndingFeePercent, firstBuySol, pinned]);
 
   // A quote belongs to the wallet that paid for it. Clear every prepared
   // launch draft if the user changes or disconnects the signing account.
@@ -237,7 +289,12 @@ export function LaunchpadCreateCoin() {
     try {
       if (!pinned?.metadataUri) throw new Error('Pin the token metadata before preparing the launch transaction.');
       if (!activeConfigAddress) throw new Error('Find or create and verify the creator-owned PoolConfig first.');
-      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,9})?$/.test(firstBuySol.trim())) {
+      const normalizedFirstBuy = firstBuySol.trim();
+      const firstBuyParts = normalizedFirstBuy.split('.');
+      const validLamportPrecision = firstBuyParts.length <= 2
+        && /^\d+$/.test(firstBuyParts[0] ?? '')
+        && (firstBuyParts.length === 1 || /^\d{1,9}$/.test(firstBuyParts[1] ?? ''));
+      if (!Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0 || !validLamportPrecision) {
         throw new Error('Enter a positive initial buy amount with no more than nine decimal places.');
       }
       if (poolDraft) discardWelpLaunchPoolDraft(poolDraft);
@@ -419,6 +476,7 @@ export function LaunchpadCreateCoin() {
           <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
         </div>
       </div>
+      <p className="wl-form-save-note" role="status">{!connectedAddress ? 'Connect your wallet to keep an automatic draft on this browser.' : savedFormState === 'error' ? 'This browser could not save the launch draft. Check available site storage before continuing.' : 'Launch details and pinned metadata are saved automatically in this browser for the connected wallet. Refreshing restores them; live quotes must be prepared again, and an unpinned logo file must be selected again.'}</p>
 
       <div className="wl-studio-grid">
         <form className="wl-studio-form" onSubmit={pinMetadata} noValidate>
@@ -529,12 +587,13 @@ export function LaunchpadCreateCoin() {
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
                 <label className="wl-first-buy-field">
                   <span>Initial buy amount (SOL)</span>
-                  <input type="number" inputMode="decimal" min="0.000000001" step="0.001" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
-                  <small>This buy is placed atomically with pool creation. The first swap uses Meteora’s minimum-fee exception; later trades follow the 99% anti-sniper schedule.</small>
+                  <input type="number" inputMode="decimal" min="0.000000001" step="any" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
+                  <small>Enter the SOL amount you want to spend on the first token buy. It is separate from pool rent, network fees, and the 0.01 SOL pool fee. The live quote checks whether the amount works and shows the total cost before your wallet asks you to approve.</small>
                 </label>
                 <button className="wl-pin-button wl-preview-buy-button" type="button" disabled={previewingBuy || launching || !connected || !activeConfigAddress || !pinned?.metadataUri || !Number.isFinite(firstBuyNumber) || firstBuyNumber <= 0} onClick={() => void previewInitialBuy()}>
                   {previewingBuy ? 'Simulating pool and quoting all costs…' : 'Prepare pool + first-buy live cost quote'}
                 </button>
+                <small className="wl-pool-prepare-help">To prepare the pool: pin the token details, confirm or reuse your creator PoolConfig, enter a positive first-buy SOL amount, then press this button. If your PoolConfig already says “confirmed”, leave it as is and prepare the pool quote here. Review the simulated debit and minimum token output; then approve the pool transaction in your wallet. If the quote fails, read the error above, check that your wallet covers the first buy plus rent and fees, and increase the buy only if the quote reports no token output.</small>
                 {firstBuyPreview ? (
                   <div className="wl-first-buy-quote" role="status">
                     <strong>First-buy quote ready</strong>

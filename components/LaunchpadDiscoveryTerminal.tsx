@@ -528,6 +528,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
             Live Meteora Dynamic Bonding Curve discovery. Token reserves, prices,
             fee accrual and migration state are read directly from Solana RPC.
           </p>
+          <p className="wl-hero-launch-help">Pool setup: connect your Solana wallet, choose a launch profile, pin the token details, and confirm or reuse your creator PoolConfig. Then enter a positive first-buy SOL amount and prepare the live pool quote. Review rent, fees, and minimum token output before approving the pool transaction. If your config is already confirmed, continue to the pool quote step.</p>
           <div className="wl-hero-actions">
             <Link href="/launch" className="wl-hero-primary">Launch a token <ArrowUpRight size={15} /></Link>
             <Link href="/coins" className="wl-hero-secondary">Explore all coins <ArrowUpRight size={14} /></Link>
@@ -740,7 +741,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       <section className="wl-release-strip" aria-label="Wallet and launch safety notes">
         <div className="wl-release-card wl-release-wallet"><span className="wl-release-icon"><ShieldCheck size={18} aria-hidden="true" /></span><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
         <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns follow the verified PoolConfig activation schedule. Remaining periods and seconds are derived from current on-chain time or slot data.</span></div>
-        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Creator-owned Mainnet token launches use live quotes, simulation, explicit wallet approval and on-chain read-back. Swaps, fee claims and DAMM v2 migration remain separately disabled.</span></div>
+        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Getting started: connect a Solana wallet, launch with a live quote and wallet approval, then explore verified pools. Mainnet buys and sells work for verified, non-graduated DBC pools; creator and partner fee claims and DAMM v2 migration remain gated pending Mainnet verification. <a href="/system-status">See platform status</a>.</span></div>
       </section>
 
       <footer className="wl-footer">
