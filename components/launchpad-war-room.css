@@ -258,6 +258,11 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 18px 38px rgb(0 0 0 / 26%);
 }
 .wl-war-panel-head { padding-bottom: 11px; border-bottom: 1px solid rgb(243 235 216 / 8%); }
+.wl-chart-live-controls { display: flex; align-items: center; gap: 12px; }
+.wl-chart-live-controls button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid rgb(243 235 216 / 14%); border-radius: 7px; background: rgb(243 235 216 / 5%); color: #f3ebd8; font: 600 10px var(--terminal-mono,monospace); cursor: pointer; }
+.wl-chart-live-controls button:hover:not(:disabled) { border-color: rgb(255 107 26 / 55%); background: rgb(255 107 26 / 12%); }
+.wl-chart-live-controls button:disabled { opacity: .55; cursor: wait; }
+@media(max-width:560px) { .wl-chart-panel-head,.wl-chart-live-controls { align-items: flex-start; flex-direction: column; } .wl-chart-live-controls { gap: 8px; } }
 @media (max-width: 760px) {
   .wl-war-hero { min-height: 0; padding: 20px; }
 }

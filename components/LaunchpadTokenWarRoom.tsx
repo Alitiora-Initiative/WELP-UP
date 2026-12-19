@@ -190,6 +190,8 @@ function auditState(value: boolean | null | undefined) {
 export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [detailRefreshing, setDetailRefreshing] = useState(false);
+  const [detailUpdatedAt, setDetailUpdatedAt] = useState('');
   const [error, setError] = useState('');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const connected = useConnectedWallet(client);
@@ -244,6 +246,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
 
   const refresh = useCallback(async () => {
     if (Date.now() < nextRefreshAllowedAt) return;
+    setDetailRefreshing(true);
     try {
       const response = await fetch('/api/pools/' + encodeURIComponent(mint), { cache: 'default' });
       const responseText = await response.text();
@@ -267,12 +270,14 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
       }
       setNextRefreshAllowedAt(0);
       setDetail(data);
+      setDetailUpdatedAt(data.updatedAt ?? new Date().toISOString());
       setError('');
     } catch (caught) {
       setNextRefreshAllowedAt(Date.now() + 60_000);
       setError(caught instanceof Error ? caught.message : 'Could not read pool telemetry. Retrying in 60 seconds.');
     } finally {
       setLoading(false);
+      setDetailRefreshing(false);
     }
   }, [mint, nextRefreshAllowedAt]);
 
@@ -372,9 +377,9 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
           </section>
           <section className="wl-war-main-grid">
             <div className="wl-war-panel wl-chart-panel">
-              <div className="wl-war-panel-head"><div><span>LIVE TRADE HISTORY</span><h2>Price action</h2></div><span className="wl-onchain-tag"><i /> RPC VERIFIED</span></div>
+              <div className="wl-war-panel-head wl-chart-panel-head"><div><span>LIVE TRADE HISTORY · {short(mint)}</span><h2>Price action</h2></div><div className="wl-chart-live-controls"><span className="wl-onchain-tag"><i /> ON-CHAIN · AUTO-REFRESH 60S</span><button type="button" onClick={() => void refresh()} disabled={detailRefreshing} aria-label="Refresh this coin chart"><RefreshCw size={13} className={detailRefreshing ? 'is-spinning' : ''} />{detailRefreshing ? 'Updating' : 'Refresh chart'}</button></div></div>
               <CandleChart candles={candles} />
-              <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>Source: pool vault token balance deltas</span></div>
+              <div className="wl-chart-foot"><span>1-minute candles · {trades.length} parsed recent swaps</span><span>{detailUpdatedAt ? 'Last updated ' + new Date(detailUpdatedAt).toLocaleTimeString() + ' · ' : ''}Source: pool vault token balance deltas</span></div>
             </div>
             <aside className="wl-war-panel wl-availability-panel">
                <div className="wl-war-panel-head"><div><span>WELP TRADING TERMINAL</span><h2>Trade this coin</h2></div><Wallet size={17} /></div>
