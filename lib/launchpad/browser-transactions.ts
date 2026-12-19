@@ -45,6 +45,7 @@ import {
 } from '@/src/config/launchpad';
 import {
   quoteSolanaTransactionCosts,
+  type SolanaCostAccountHint,
   type SolanaTransactionCostQuote,
 } from '@/lib/launchpad/transaction-cost-quote';
 
@@ -1102,6 +1103,30 @@ function toRawAmount(amount: string, decimals: number): BN {
   return new BN(raw.toString());
 }
 
+function mainnetTradeAccountHints(payer: PublicKey, baseMint: PublicKey): SolanaCostAccountHint[] {
+  const wrappedSolAta = getAssociatedTokenAddressSync(
+    NATIVE_MINT,
+    payer,
+    false,
+    TOKEN_PROGRAM_ID,
+  );
+  const baseTokenAta = getAssociatedTokenAddressSync(
+    baseMint,
+    payer,
+    false,
+    TOKEN_PROGRAM_ID,
+  );
+  return [
+    {
+      address: wrappedSolAta,
+      label: 'Temporary wrapped-SOL account',
+      temporaryRentSpaceBytes: ACCOUNT_SIZE,
+      expectClosed: true,
+    },
+    { address: baseTokenAta, label: 'WELP token account' },
+  ];
+}
+
 /**
  * Prepare a quote-first Mainnet DBC buy. This builds and simulates the exact
  * transaction, but does not request a wallet signature or submit anything.
@@ -1189,6 +1214,7 @@ export async function prepareWelpMainnetBuy(
     payer,
     transaction,
     computeUnits: 800_000,
+    accountHints: mainnetTradeAccountHints(payer, baseMint),
   });
 
   const draft: WelpMainnetBuyDraft = {
@@ -1372,6 +1398,7 @@ export async function prepareWelpMainnetSell(
     payer,
     transaction,
     computeUnits: 800_000,
+    accountHints: mainnetTradeAccountHints(payer, baseMint),
   });
 
   const draft: WelpMainnetSellDraft = {
