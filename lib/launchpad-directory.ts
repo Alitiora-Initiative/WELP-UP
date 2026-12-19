@@ -1,4 +1,4 @@
-export type LaunchpadDirectoryFilter = 'all' | 'live' | 'near-graduation' | 'graduated';
+export type LaunchpadDirectoryFilter = 'all' | 'live' | 'near-graduation' | 'graduated' | 'has-swaps';
 export type LaunchpadDirectorySort = 'newest' | 'market-cap' | 'graduation';
 
 export interface LaunchpadDirectoryPool {
@@ -8,6 +8,7 @@ export interface LaunchpadDirectoryPool {
   tokenName: string | null;
   tokenSymbol: string | null;
   migrated: boolean;
+  hasSwap: boolean;
   progressBps: number;
   activationPoint: string;
   fdvUsd: string | null;
@@ -45,6 +46,7 @@ export function filterLaunchpadDirectory<T extends LaunchpadDirectoryPool>(
     if (filter === 'live') return !pool.migrated;
     if (filter === 'near-graduation') return !pool.migrated && pool.progressBps > 7_000;
     if (filter === 'graduated') return pool.migrated;
+    if (filter === 'has-swaps') return pool.hasSwap;
     return true;
   });
 }

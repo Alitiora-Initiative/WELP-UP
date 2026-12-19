@@ -22,9 +22,11 @@ import {
   quoteSolanaTransactionCosts,
 } from '../lib/launchpad/transaction-cost-quote.ts';
 
-const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const CONFIRMATION = 'confirmed' as const;
 const COMPUTE_UNITS = 800_000;
+const CLAIM_WSOL_SEED = 'dbc-claim-wsol';
+const CLAIM_WSOL_ACCOUNT_SIZE = 165;
 const PARTNER_CLAIMER = new PublicKey(PARTNER_FEE_CLAIMER);
 const DBC_PROGRAM = new PublicKey(METEORA_DBC_PROGRAM_ID);
 
@@ -67,6 +69,7 @@ type ClaimCheck = {
     transactionFeeSol: string;
     permanentAccountRentSol: string;
     temporaryRentSol: string;
+    expectedCreditSol: string;
     netWalletDebitSol: string;
     fundingGapSol: string;
     simulationSlot: number;
@@ -156,6 +159,8 @@ async function simulateClaim(params: {
   connection: Connection;
   payer: PublicKey;
   transaction: import('@solana/web3.js').Transaction;
+  expectedCreditLamports: number;
+  feeClaimer?: PublicKey;
 }) {
   const latest = await params.connection.getLatestBlockhash(CONFIRMATION);
   params.transaction.instructions.unshift(
@@ -171,6 +176,15 @@ async function simulateClaim(params: {
     payer: params.payer,
     transaction: params.transaction,
     commitment: CONFIRMATION,
+    expectedCredits: [{ label: 'Verified SOL fee-claim proceeds', lamports: params.expectedCreditLamports }],
+    ...(params.feeClaimer ? {
+      accountHints: [{
+        address: await PublicKey.createWithSeed(params.feeClaimer, CLAIM_WSOL_SEED, TOKEN_PROGRAM_ID),
+        label: 'Meteora temporary wrapped-SOL claim account',
+        temporaryRentSpaceBytes: CLAIM_WSOL_ACCOUNT_SIZE,
+        expectClosed: true,
+      }],
+    } : {}),
   });
 }
 
@@ -243,7 +257,8 @@ async function checkOneClaim(params: {
   transaction: import('@solana/web3.js').Transaction;
   type: ClaimCheck['type'];
   authority: string;
-  amountRaw?: string;
+  amountRaw: string;
+  feeClaimer?: PublicKey;
   note?: string;
 }): Promise<ClaimCheck> {
   try {
@@ -251,6 +266,8 @@ async function checkOneClaim(params: {
       connection: params.connection,
       payer: params.payer,
       transaction: params.transaction,
+      expectedCreditLamports: Number(BigInt(params.amountRaw)),
+      feeClaimer: params.feeClaimer,
     });
     return {
       type: params.type,
@@ -262,6 +279,7 @@ async function checkOneClaim(params: {
         transactionFeeSol: quote.transactionFeeSol,
         permanentAccountRentSol: quote.permanentAccountRentSol,
         temporaryRentSol: quote.temporaryRentSol,
+        expectedCreditSol: quote.expectedCredits[0]?.sol ?? '0',
         netWalletDebitSol: quote.netWalletDebitSol,
         fundingGapSol: quote.fundingGapSol,
         simulationSlot: quote.simulationSlot,
@@ -375,6 +393,7 @@ async function main() {
           type: 'partner_trading',
           authority: payerPartner.toBase58(),
           amountRaw: partnerAmount.toString(),
+          feeClaimer: payerPartner,
         }));
       } else {
         checkList.push({
@@ -403,6 +422,7 @@ async function main() {
           type: 'creator_trading',
           authority: creator.toBase58(),
           amountRaw: creatorAmount.toString(),
+          feeClaimer: creator,
         }));
       } else {
         checkList.push({

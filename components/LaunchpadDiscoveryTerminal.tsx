@@ -10,6 +10,7 @@ import {
   Clock3,
   Copy,
   Check,
+  Download,
   ExternalLink,
   RefreshCw,
   Search,
@@ -126,7 +127,7 @@ function sol(value: string | null) {
     : '—';
 }
 
-function PoolCard({ pool }: { pool: Pool }) {
+function PoolCard({ pool, saved = false, onToggleSaved = () => {} }: { pool: Pool; saved?: boolean; onToggleSaved?: (mint: string) => void }) {
   const router = useRouter();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const destination = '/token/' + pool.baseMint;
@@ -183,6 +184,9 @@ function PoolCard({ pool }: { pool: Pool }) {
             {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET · TEST ONLY' : 'MAINNET'}
           </span>
         </div>
+        <button type="button" className="wl-save-pool" aria-pressed={saved} aria-label={saved ? 'Remove from saved coins' : 'Save coin'} onClick={(event) => { event.stopPropagation(); onToggleSaved(pool.baseMint); }}>
+          {saved ? 'Saved' : '☆ Save'}
+        </button>
       </div>
 
       {!pool.migrated ? (
@@ -291,13 +295,49 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   const [feed, setFeed] = useState<PoolFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('q') ?? '');
   const [refreshedAt, setRefreshedAt] = useState('');
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
-  const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>('all');
-  const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>('newest');
+  const [directoryFilter, setDirectoryFilter] = useState<LaunchpadDirectoryFilter>(() => {
+    if (typeof window === 'undefined') return 'all';
+    const value = new URLSearchParams(window.location.search).get('filter');
+    return value === 'live' || value === 'near-graduation' || value === 'graduated' || value === 'has-swaps' ? value : 'all';
+  });
+  const [directorySort, setDirectorySort] = useState<LaunchpadDirectorySort>(() => {
+    if (typeof window === 'undefined') return 'newest';
+    const value = new URLSearchParams(window.location.search).get('sort');
+    return value === 'market-cap' || value === 'graduation' ? value : 'newest';
+  });
   const [directoryPage, setDirectoryPage] = useState(1);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
+  const [savedMints, setSavedMints] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('welp-saved-coins') || '[]');
+      return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : [];
+    } catch { return []; }
+  });
+  const [compareMints, setCompareMints] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
   const directoryPageSize = 24;
+
+  const copyDirectoryLink = async () => {
+    const url = new URL(window.location.href);
+    for (const key of ['q', 'filter', 'sort']) url.searchParams.delete(key);
+    if (query.trim()) url.searchParams.set('q', query.trim());
+    if (directoryFilter !== 'all') url.searchParams.set('filter', directoryFilter);
+    if (directorySort !== 'newest') url.searchParams.set('sort', directorySort);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setShareCopied(true);
+      setShareFailed(false);
+    } catch {
+      setShareCopied(false);
+      setShareFailed(true);
+    }
+    window.setTimeout(() => { setShareCopied(false); setShareFailed(false); }, 2200);
+  };
 
   const refresh = useCallback(async () => {
     if (Date.now() < nextRefreshAllowedAt) return;
@@ -340,6 +380,14 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     }
   }, [nextRefreshAllowedAt]);
 
+  const toggleSavedMint = (mint: string) => {
+    setSavedMints((current) => {
+      const next = current.includes(mint) ? current.filter((item) => item !== mint) : [...current, mint];
+      try { localStorage.setItem('welp-saved-coins', JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+      return next;
+    });
+  };
+
   useEffect(() => {
     const initial = window.setTimeout(() => { void refresh(); }, 0);
     const timer = window.setInterval(() => {
@@ -361,6 +409,22 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     ...(feed?.graduating ?? []),
     ...(feed?.graduated ?? []),
   ], [feed]);
+
+  const exportSavedCoins = () => {
+    const rows = allPools.filter((pool) => savedMints.includes(pool.baseMint));
+    if (!rows.length) return;
+    const cell = (value: string | null | undefined) => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+    const csv = [
+      ['Name', 'Symbol', 'Mint', 'Pool', 'Creator', 'State', 'FDV USD'].map(cell).join(','),
+      ...rows.map((pool) => [pool.tokenName, pool.tokenSymbol, pool.baseMint, pool.poolAddress, pool.creator, pool.migrated ? 'DAMM v2' : 'DBC', pool.fdvUsd].map(cell).join(',')),
+    ].join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'welp-saved-coins.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  };
 
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -386,8 +450,8 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
   }, [feed, query]);
 
   const directoryPools = useMemo(
-    () => sortLaunchpadDirectory(filterLaunchpadDirectory(allPools, query, directoryFilter), directorySort),
-    [allPools, query, directoryFilter, directorySort],
+    () => sortLaunchpadDirectory(filterLaunchpadDirectory(allPools, query, directoryFilter).filter((pool) => !savedOnly || savedMints.includes(pool.baseMint)), directorySort),
+    [allPools, query, directoryFilter, directorySort, savedOnly, savedMints],
   );
   const directoryPageCount = Math.max(1, Math.ceil(directoryPools.length / directoryPageSize));
   const safeDirectoryPage = Math.min(directoryPage, directoryPageCount);
@@ -395,6 +459,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
     (safeDirectoryPage - 1) * directoryPageSize,
     safeDirectoryPage * directoryPageSize,
   );
+  const comparedPools = allPools.filter((pool) => compareMints.includes(pool.baseMint));
 
   const leader = useMemo(() => {
     const candidates = allPools.filter((pool) =>
@@ -639,6 +704,12 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
             placeholder={directory ? 'Name, ticker, token address or creator' : 'Name, ticker, token address, creator or pool'}
           />
         </label>
+        <div className="wl-feed-freshness" role="status" aria-live="polite">
+          <span className={error ? 'stale' : 'fresh'} aria-hidden="true" />
+          <span>{error ? 'Showing last verified data' : loading ? 'Checking live pool data' : 'Live pool data'}</span>
+          {refreshedAt ? <span>Updated {refreshedAt}</span> : null}
+          {feed?.total !== undefined ? <span>{feed.total.toLocaleString()} pools scanned</span> : null}
+        </div>
       </section>
 
       {directory ? (
@@ -649,6 +720,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
               ['live', 'Live bonding curve'],
               ['near-graduation', 'About to graduate'],
               ['graduated', 'Graduated (DAMM v2)'],
+              ['has-swaps', 'Pools with swaps'],
             ] as const).map(([value, label]) => (
               <button key={value} type="button" aria-pressed={directoryFilter === value}
                 className={directoryFilter === value ? 'active' : ''}
@@ -663,10 +735,29 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
               <option value="graduation">Closest to graduation</option>
             </select>
           </label>
+          <button type="button" className="wl-share-view" onClick={() => { void copyDirectoryLink(); }}>
+            <Copy size={14} /> {shareCopied ? 'Link copied' : shareFailed ? 'Copy blocked by browser' : 'Copy view link'}
+          </button>
+          <button type="button" className="wl-share-view" aria-pressed={savedOnly} onClick={() => { setSavedOnly((value) => !value); setDirectoryPage(1); }}>
+            {savedOnly ? 'Showing saved' : `Saved coins (${savedMints.length})`}
+          </button>
+          <button type="button" className="wl-share-view" onClick={exportSavedCoins} disabled={!allPools.some((pool) => savedMints.includes(pool.baseMint))}>
+            <Download size={14} /> Export saved CSV
+          </button>
         </section>
       ) : null}
 
       {error ? <div className="wl-error" role="alert">{error}</div> : null}
+      {feed && (feed.truncated || (feed.scanErrors?.length ?? 0) > 0) ? (
+        <div className="wl-feed-partial" role="status">
+          <ShieldCheck size={16} />
+          <span>{feed.truncated
+            ? 'This directory is partial: the live scan reached its safety limit.'
+            : 'This directory may be incomplete: some live pool scans could not be verified.'}
+            {feed.scanErrors?.length ? ` ${feed.scanErrors.length} scan${feed.scanErrors.length === 1 ? '' : 's'} need retry.` : ''}
+          </span>
+        </div>
+      ) : null}
       {feed?.state === 'not_configured' ? (
         <div className="wl-config-notice">
           <ShieldCheck size={18} />
@@ -681,8 +772,25 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
 
       {directory ? (
         <section className="wl-directory-results" aria-label="Launched coins">
+          {comparedPools.length > 0 ? (
+            <section className="wl-coin-compare" aria-label="Selected coin comparison">
+              <strong>Compare selected coins</strong>
+              <div className="wl-coin-compare-grid">
+                {comparedPools.map((pool) => <article key={pool.baseMint}>
+                  <b>{pool.tokenSymbol ? '$' + pool.tokenSymbol : shortAddress(pool.baseMint)}</b>
+                  <span>FDV {usd(pool.fdvUsd)}</span>
+                  <span>Reserve {sol(pool.quoteReserveSol)}</span>
+                  <span>{pool.migrated ? 'DAMM v2' : `${pool.progressPercent}% to graduation`}</span>
+                  <button type="button" onClick={() => setCompareMints((items) => items.filter((mint) => mint !== pool.baseMint))}>Remove</button>
+                </article>)}
+              </div>
+            </section>
+          ) : null}
           {visibleDirectoryPools.length ? visibleDirectoryPools.map((pool) => (
-            <PoolCard key={pool.baseMint} pool={pool} />
+            <div className="wl-directory-card-wrap" key={pool.baseMint}>
+              <label className="wl-compare-check"><input type="checkbox" checked={compareMints.includes(pool.baseMint)} disabled={!compareMints.includes(pool.baseMint) && compareMints.length >= 3} onChange={() => setCompareMints((items) => items.includes(pool.baseMint) ? items.filter((mint) => mint !== pool.baseMint) : [...items, pool.baseMint])} /> Compare</label>
+              <PoolCard pool={pool} saved={savedMints.includes(pool.baseMint)} onToggleSaved={toggleSavedMint} />
+            </div>
           )) : (
             <div className="wl-empty-pools wl-directory-empty">
               <Activity size={20} />

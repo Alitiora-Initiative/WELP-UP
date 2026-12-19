@@ -405,14 +405,14 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
             <p className="wl-market-explainer">These are independent market aggregators, not the WELP DBC pool state. The on-chain chart above remains the source of truth for WELP curve trades. External prices may refer to a different pool.</p>
             <div className="wl-market-provider-grid">
               <article>
-                <span>JUPITER · LAST-TRADE REFERENCE</span>
+                <span>Jupiter Price API v3 · LAST-TRADE REFERENCE</span>
                 <strong>{marketUsd(marketData?.sources.jupiter.usdPrice)}</strong>
                 <small>{marketData?.sources.jupiter.state === 'ok'
                   ? 'Solana block ' + (marketData.sources.jupiter.blockId ?? 'unavailable') + ' · 24h ' + (marketData.sources.jupiter.priceChange24h === null ? '—' : marketData.sources.jupiter.priceChange24h + '%')
                   : marketData?.sources.jupiter.state === 'no_data' ? 'No trusted recent Jupiter price returned.' : 'Source unavailable or not yet loaded.'}</small>
               </article>
               <article>
-                <span>DEX SCREENER · BEST LIQUIDITY PAIR</span>
+                <span>DEX Screener · BEST LIQUIDITY PAIR</span>
                 <strong>{marketUsd(marketData?.sources.dexScreener.priceUsd)}</strong>
                 <small>{marketData?.sources.dexScreener.state === 'ok'
                   ? (marketData.sources.dexScreener.dexId ?? 'Solana DEX') + ' · Liquidity ' + marketUsd(marketData.sources.dexScreener.liquidityUsd) + ' · 24h vol ' + marketUsd(marketData.sources.dexScreener.volume24hUsd)

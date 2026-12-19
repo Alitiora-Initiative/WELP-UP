@@ -148,3 +148,35 @@ Start with [ROADMAP.md](ROADMAP.md), [LIMITS.md](LIMITS.md), [docs/ARCHITECTURE.
 For creator acquisition, founding creator onboarding, outreach scripts, referral policy, revenue calculations and the prospect pipeline, see the [Growth and Commercial Operations documentation](docs/README.md#growth-and-commercial-operations).
 
 WELP UP is an early-stage software interface for interacting with public blockchain data. Token launches and digital assets are high-risk. This repository is not an investment offer, independent security audit or guarantee of protocol outcomes.
+# Audit and operator runbook
+
+## Release boundaries
+
+WELP separates live Mainnet DBC buys/sells and creator launches from fee claims and DAMM v2 migration. Mainnet claims and migration remain explicitly disabled until their independent authority, account, simulation, confirmation, and position/lock checks are complete. The read-only checker at `scripts/mainnet-fee-claims-check.ts` validates Mainnet identity, fully paginated verified pool/config discovery, fee-claimer and creator authority, balances, migrated state, and SDK-built transaction simulations. It reports `claimsSubmitted: false` and never signs or broadcasts. It is readiness evidence, not a claim transaction implementation.
+
+## Architecture and trust boundaries
+
+```mermaid
+flowchart LR
+  Browser[Wallet-controlled Next.js UI] --> API[Bounded Next.js API routes]
+  API --> Meteora[Meteora DBC read and simulation]
+  API --> Aggregators[Jupiter / DEX Screener / GeckoTerminal reference data]
+  Browser --> Wallet[User wallet approval]
+  Wallet --> Solana[Solana Mainnet]
+```
+
+External aggregator prices are labelled reference context; DBC reserves and parsed trades remain on-chain source data. API routes must verify WELP pool membership before querying market services. Wallet transactions are simulated and reviewed before explicit user signing.
+
+## Fee claim checklist
+
+- Confirm canonical Mainnet genesis hash and complete paginated pool feed.
+- Fetch each live pool and PoolConfig from the configured DBC program; compare creator, fee claimer, and leftover receiver against immutable config values.
+- Read current accrued fee metrics and refuse zero balances or migrated DBC trading-fee claims.
+- Build via the pinned Meteora SDK and simulate; inspect account balance deltas and exact receiver effects.
+- Mainnet submission stays disabled until the separate Mainnet transaction path has wallet authorization, confirmed signature, and before/after fee-metric readback tests. DAMM v2 LP position claims require separate position and escrow verification.
+
+## Growth tools\n\nThe opt-in Telegram broadcaster is `scripts/telegram-growth/broadcaster.mjs`. Destinations live in `scripts/telegram-growth/channels.json` and must have `optIn: true`. Run `node scripts/telegram-growth/broadcaster.mjs --dry-run` to inspect recipients and copy. Live delivery requires `--live` and `TELEGRAM_BOT_TOKEN`; never add scraped users or unsolicited direct-message targets. `data/solana-telegram-communities.json` is an empty registry until sources and submission rules are researched and verified.
+
+## Local checks
+
+Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `node scripts/telegram-growth/broadcaster.mjs --dry-run`. Anchor source/programs are not present in this checkout, so Anchor build/test is not applicable. Production deploys remain manual through the protected workflow; do not enable claims or migration from this preview/tooling work.

@@ -451,6 +451,51 @@ test('live quote handles a newly created temporary account returned as null afte
   assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_405_000);
 });
 
+test('live quote reconciles simulated SOL claim proceeds and still requires temporary wrapped-SOL rent up front', async () => {
+  const claimLamports = 9_000_000;
+  const f = fixture({
+    includeTemporaryAccount: true,
+    temporaryAfterIsZeroSpace: true,
+    simulatedDebitLamports: 1_500_000 + 5_000 - claimLamports,
+  });
+  const quote = await quoteSolanaTransactionCosts({
+    network: 'mainnet-beta',
+    payer: f.payer.publicKey,
+    transaction: f.transaction,
+    connection: f.connection,
+    accountHints: [
+      { address: f.created.publicKey, label: 'Claim instruction account' },
+      {
+        address: f.temporary.publicKey,
+        label: 'Meteora temporary wrapped-SOL claim account',
+        temporaryRentSpaceBytes: 165,
+        expectClosed: true,
+      },
+    ],
+    expectedCredits: [{ label: 'Verified SOL fee-claim proceeds', lamports: claimLamports }],
+  });
+
+  assert.equal(quote.expectedCredits[0].lamports, claimLamports);
+  assert.equal(quote.temporaryRentLamports, 1_800_000);
+  assert.equal(quote.netWalletDebitLamports, 1_500_000 + 5_000 - claimLamports);
+  assert.equal(quote.minimumWalletBalanceForExecutionLamports, 3_305_000);
+});
+
+test('live quote rejects expected claim proceeds that do not match simulated wallet balance', async () => {
+  const f = fixture({ simulatedDebitLamports: 1_500_000 + 5_000 - 9_000_000 });
+  await assert.rejects(
+    quoteSolanaTransactionCosts({
+      network: 'mainnet-beta',
+      payer: f.payer.publicKey,
+      transaction: f.transaction,
+      connection: f.connection,
+      accountHints: [{ address: f.created.publicKey, label: 'Claim instruction account' }],
+      expectedCredits: [{ label: 'Verified SOL fee-claim proceeds', lamports: 8_990_000 }],
+    }),
+    /could not reconcile the live wallet debit/,
+  );
+});
+
 test('live quote accepts reconciliation differences at the 1,000-lamport boundary', async () => {
   for (const delta of [-1_000, 1_000]) {
     const f = fixture({ debitAdjustment: delta });

@@ -23,8 +23,8 @@ test('the external market endpoint separates providers and does not substitute e
   assert.match(route, /highest-reserve/i);
   assert.match(route, /Last qualifying trade price/);
   assert.match(ui, /EXTERNAL MARKET CONTEXT/);
-  assert.match(ui, /WELP DBC chart remains on-chain/);
-  assert.match(ui, /Stryke/);
+  assert.match(ui, /WELP DBC chart above remains on-chain/);
+  assert.match(read('docs/MARKET_DATA_AGGREGATION.md'), /Stryke/);
 });
 
 test('provider market data is displayed as secondary context with an explicit pool/source label', () => {
