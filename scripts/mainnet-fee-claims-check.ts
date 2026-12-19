@@ -142,6 +142,7 @@ async function fetchVerifiedPoolFeed(): Promise<PoolFeed> {
   const verifiedPartnerTiers = new Set(
     configs.filter((item) => item.state === 'ready'
       && item.partnerFeeClaimer === PARTNER_FEE_CLAIMER
+      && item.isPartnerOwned === true
       && (item.tier === 'blitz' || item.tier === 'titan'))
       .map((item) => item.tier),
   );
@@ -178,12 +179,12 @@ async function verifyPool(params: {
   client: DynamicBondingCurveClient;
   row: PoolRow;
   configs: Map<string, ConfigRow>;
-}): Promise<{ pool: Awaited<ReturnType<DynamicBondingCurveClient['state']['getPool']>>; config: Awaited<ReturnType<DynamicBondingCurveClient['state']['getPoolConfig']>> }> {
+}) {
   const poolAddress = requirePublicKey(params.row.poolAddress, 'pool');
   const configAddress = requirePublicKey(params.row.configAddress, 'PoolConfig');
   const mintAddress = requirePublicKey(params.row.baseMint, 'mint');
   const configRow = params.configs.get(params.row.configAddress);
-  if (!configRow || configRow.state !== 'ready' || configRow.partnerFeeClaimer !== PARTNER_FEE_CLAIMER) {
+  if (!configRow || configRow.state !== 'ready' || configRow.partnerFeeClaimer !== PARTNER_FEE_CLAIMER || configRow.tier !== params.row.launchTier) {
     throw new Error('Pool ' + params.row.poolAddress + ' does not reference a verified WELP fee-claimer PoolConfig.');
   }
   if (params.row.partnerFeeClaimer !== PARTNER_FEE_CLAIMER) {
@@ -221,7 +222,10 @@ async function verifyPool(params: {
   }
   if (!config.feeClaimer.equals(PARTNER_CLAIMER)
     || config.leftoverReceiver.toBase58() !== pool.poolState.creator.toBase58()
-    || !config.quoteMint.equals(NATIVE_MINT)) {
+    || !config.quoteMint.equals(NATIVE_MINT)
+    || config.poolCreationFee.toString() !== '10000000'
+    || config.tokenType !== 0
+    || config.tokenDecimal !== params.row.tokenDecimals) {
     throw new Error('The live PoolConfig fee claimer, leftover receiver or WSOL quote mint failed WELP verification.');
   }
   if (mint.decimals !== params.row.tokenDecimals) {
@@ -240,7 +244,6 @@ async function checkOneClaim(params: {
   type: ClaimCheck['type'];
   authority: string;
   amountRaw?: string;
-  amountLabel?: string;
   note?: string;
 }): Promise<ClaimCheck> {
   try {
@@ -290,7 +293,7 @@ async function main() {
   const feed = await fetchVerifiedPoolFeed();
   const configRows = new Map((feed.launchpadConfigs ?? [])
     .filter((item) => item.state === 'ready' && item.partnerFeeClaimer === PARTNER_FEE_CLAIMER)
-    .map((item) => [item.address, item]));
+    .map((item): [string, ConfigRow] => [item.address, item]));
   const pools = [
     ...(feed.new ?? []),
     ...(feed.graduating ?? []),
