@@ -10,6 +10,7 @@ test('Mainnet DBC fee-claim release flag stays hard-disabled', () => {
   const rewards = read('components/LaunchpadRewards.tsx');
   const apiStatus = read('app/api/status/route.ts');
   const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
+  const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
 
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
 
@@ -24,6 +25,8 @@ test('Mainnet DBC fee-claim release flag stays hard-disabled', () => {
   assert.match(rewards, /Mainnet DBC fee claims disabled · read-only accrual checks only/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
+  assert.match(productionDeploy, /Mainnet DBC fee claims must remain disabled until the dedicated release milestone/);
 });
 
 test('Mainnet fee-claim readiness checker verifies authority and simulates only', () => {
