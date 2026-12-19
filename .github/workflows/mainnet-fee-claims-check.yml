@@ -1,0 +1,43 @@
+name: Mainnet DBC fee-claim readiness (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_read_only_check:
+        description: Run on-chain checks and simulations only. No wallet signing or transactions are submitted.
+        required: true
+        type: choice
+        options:
+          - run_read_only_check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mainnet-fee-claims-readiness
+  cancel-in-progress: false
+
+jobs:
+  readiness:
+    name: Verify Mainnet DBC fee-claim readiness without signing
+    if: github.ref == 'refs/heads/main' && inputs.confirm_read_only_check == 'run_read_only_check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+      WELP_PUBLIC_URL: https://welpup.fun
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Read Mainnet fee accounts and simulate eligible claim instructions
+        run: npm run launchpad:mainnet:claims-check
