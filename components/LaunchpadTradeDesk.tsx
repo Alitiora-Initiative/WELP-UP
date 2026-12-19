@@ -84,6 +84,16 @@ function short(value: string) {
   return value.length > 16 ? value.slice(0, 6) + '…' + value.slice(-5) : value;
 }
 
+function createMainnetTradeConnection(): Connection {
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet wallet balance reads require the WELP same-origin trade service.');
+  }
+  return new Connection(
+    new URL('/api/mainnet-trade/rpc', window.location.origin).toString(),
+    'confirmed',
+  );
+}
+
 function MiniCandleChart({ candles }: { candles: Candle[] }) {
   const rows = candles.filter((row) =>
     [row.open, row.high, row.low, row.close].every(Number.isFinite)
@@ -202,7 +212,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
     const key = walletAddress + ':' + baseMint;
     void (async () => {
       try {
-        const connection = new Connection('https://api.mainnet-beta.solana.com', 'confirmed');
+        const connection = createMainnetTradeConnection();
         const ata = getAssociatedTokenAddressSync(new PublicKey(baseMint), new PublicKey(walletAddress), false, TOKEN_PROGRAM_ID);
         const balance = await connection.getTokenAccountBalance(ata, 'confirmed');
         if (!cancelled) setTokenBalance({ key, raw: balance.value.amount });
@@ -341,7 +351,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
       setSellReceipt(receipt);
       setSellDraft(null);
       try {
-        const connection = new Connection('https://api.mainnet-beta.solana.com', 'confirmed');
+        const connection = createMainnetTradeConnection();
         const ata = getAssociatedTokenAddressSync(new PublicKey(receipt.baseMint), new PublicKey(walletAddress), false, TOKEN_PROGRAM_ID);
         const balance = await connection.getTokenAccountBalance(ata, 'confirmed');
         setTokenBalance({ key: walletAddress + ':' + receipt.baseMint, raw: balance.value.amount });
