@@ -4,6 +4,7 @@ import {
   inspectMainnetDbcTradeTransaction,
   validateMainnetDbcTradeAgainstVerifiedPool,
   validateMainnetDbcTradeRpcRequest,
+  type MainnetDbcTradeIntent,
   type VerifiedMainnetDbcPool,
 } from '@/lib/server/mainnet-dbc-trade-rpc-policy';
 import {
@@ -134,7 +135,7 @@ function getVerifiedConfig(
   ) ?? null;
 }
 
-async function verifyTradePool(intent: NonNullable<ReturnType<typeof inspectMainnetDbcTradeTransaction> extends { ok: true; intent: infer T } ? T : never>) {
+async function verifyTradePool(intent: MainnetDbcTradeIntent) {
   const snapshots = await discoverWelpLaunchpadConfigs();
   const snapshot = getVerifiedConfig(snapshots, intent.configAddress);
   if (!snapshot) {
