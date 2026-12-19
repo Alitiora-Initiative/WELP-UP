@@ -54,6 +54,8 @@ test('Mainnet fee-claim readiness checker verifies authority and simulates only'
 
   assert.doesNotMatch(checker, /sendRawTransaction|sendTransaction\s*\(|sendAndConfirmTransaction|\.sign\s*\(|Keypair|PRIVATE_KEY|SECRET_KEY/);
   assert.match(checker, /The configured RPC endpoint did not identify Solana Mainnet/);
+  assert.match(checker, /MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'/);
+  assert.doesNotMatch(checker, /MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';/);
   assert.match(checker, /Both shared WELP Mainnet partner PoolConfigs must be present and verified/);
 });
 
