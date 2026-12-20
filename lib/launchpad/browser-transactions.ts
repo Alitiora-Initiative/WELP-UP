@@ -1780,22 +1780,20 @@ export async function prepareWelpMainnetFeeClaim(
     throw new Error('The current claimable amount is outside WELP’s safe quote range.');
   }
 
-  const temporaryWsolAddress = await PublicKey.createWithSeed(
-    payer,
-    'dbc-claim-wsol',
-    TOKEN_PROGRAM_ID,
-  );
+  const accountHints = input.claimType === 'partner_creation'
+    ? undefined
+    : [{
+        address: await PublicKey.createWithSeed(payer, 'dbc-claim-wsol', TOKEN_PROGRAM_ID),
+        label: 'Meteora temporary wrapped-SOL claim account',
+        temporaryRentSpaceBytes: ACCOUNT_SIZE,
+        expectClosed: true,
+      }];
   const prepared = await preparePricedTransaction({
     connection,
     payer,
     transaction,
     computeUnits: 800_000,
-    accountHints: [{
-      address: temporaryWsolAddress,
-      label: 'Meteora temporary wrapped-SOL claim account',
-      temporaryRentSpaceBytes: ACCOUNT_SIZE,
-      expectClosed: true,
-    }],
+    accountHints,
     expectedCredits: [{
       label: 'Verified WELP DBC fee-claim proceeds',
       lamports: Number(expectedAmountRaw),
