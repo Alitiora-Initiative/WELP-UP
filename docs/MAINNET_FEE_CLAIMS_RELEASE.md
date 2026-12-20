@@ -1,8 +1,10 @@
 # Mainnet DBC fee-claim release
 
-**Current state: DISABLED on Mainnet.**  
-**Readiness tooling: passed a read-only Mainnet run on 20 December 2026.**  
-**Wallet claim flow: implemented on feat/mainnet-dbc-fee-claims; not yet merged, CI-certified, device-tested or enabled.**  
+**Current state: general Mainnet claims DISABLED; one-wallet/one-pool pilot enabled in code.**  
+**Pilot wallet: the recorded Trust Wallet address, verified as both creator and partner fee-claimer for the pilot pool.**  
+**Pilot scope: mint HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj / pool Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ only.**  
+**Readiness evidence: Mainnet read-only run #2 simulated all three claim types successfully on this pool.**  
+**Wallet claim flow: present on the feature branch; not yet merged, production-deployed or approved by a real Trust Wallet signature.**  
 **Claims submitted by WELP: no.**
 
 ## Scope
@@ -17,12 +19,13 @@ After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. 
 
 ## Current code boundary
 
-- `MAINNET_DBC_FEE_CLAIMS_ENABLED` is hard-coded to `false`.
+- `MAINNET_DBC_FEE_CLAIMS_ENABLED` remains hard-coded to `false` for the general release.
+- A separate, explicit pilot allowlist permits only the recorded Trust Wallet signer and the single verified pool listed above. The browser, fee-claim builder and server-side RPC policy independently enforce that exact pair.
 - The existing Devnet claim helper remains Devnet-only.
-- The feature branch adds a separate Mainnet quote-first creator/partner/partner-creation claim flow and a dedicated RPC endpoint. The Mainnet feature flag remains false, so no Mainnet claim can be submitted by this branch.
+- The feature branch adds a separate Mainnet quote-first creator/partner/partner-creation claim flow and a dedicated RPC endpoint. The global Mainnet feature flag remains false; only the exact pilot pool+wallet pair may prepare and submit after fresh simulation and explicit Trust Wallet approval.
 - Mainnet withdrawal requires a Wallet Standard `signTransaction` capability. Sign-and-send-only wallets are deliberately rejected so WELP can inspect the signed bytes and verify the exact transaction before broadcast.
-- The Rewards page adds a claim review panel on the feature branch. Mainnet claim actions remain hidden while the release flag is false.
-- `/api/status` and `/api/meteora-dbc/status` expose `mainnetDbcFeeClaimsEnabled: false`.
+- The Rewards page and token detail page show claim controls only for the allowlisted pilot wallet/pool pair. Other Mainnet launches remain read-only.
+- `/api/status` and `/api/meteora-dbc/status` keep `mainnetDbcFeeClaimsEnabled: false` and separately report `mainnetDbcFeeClaimsPilotEnabled: true`.
 - Existing Devnet claim flows and Devnet certification evidence remain separate.
 - The feature branch does not change Mainnet buy/sell settings or DAMM v2 migration settings. The three DBC claim paths remain independently gated until CI, real-wallet tests and production release approval pass.
 
@@ -56,17 +59,17 @@ Do not change the feature flag or enable Mainnet claim buttons until every remai
 
 - [x] Review the pinned Meteora DBC SDK claim builders, program ID, instruction discriminators and standard-pool claim account layouts against Meteora's published DBC instruction reference.
 - [x] Run the read-only readiness workflow on Mainnet. Run #2, GitHub Actions 50581203979, completed successfully on 20 December 2026. One verified Blitz pool was inspected; all three candidate claim instructions simulated; there were zero blocked simulations, zero partial-directory errors and no signatures or submissions.
-- The one pool returned in that run used the same address for its creator and WELP partner fee-claimer. This proves the three SDK claim builders can simulate for that pool, but it does **not** prove the separate-address creator/partner permission boundary on Mainnet.
+- [x] Confirm that the exact pilot pool has the same on-chain creator and WELP partner fee-claimer: `Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`. The workflow reported the same wallet authority for the creator trading, partner trading and partner pool-creation instructions. The separate-address test is not required for this single-wallet pilot; other creator/partner combinations are out of scope and remain blocked.
 - [x] Add a dedicated Mainnet fee-claim RPC policy, separate from the buy/sell and creator-launch proxies. It rebuilds the expected Meteora SDK instruction from live Mainnet state and rejects any additional or altered instruction.
 - [x] Add quote-first Rewards UX with claim amount, source slot, network fee, rent, destination wallet, refunds, net debit/funding gap and quote expiry.
 - [x] Keep DBC trading-fee claims unavailable after graduation. Partner/creator surplus and migration-fee withdrawals, plus DAMM v2 LP-position/escrow claims, remain distinct and outside this DBC trading-fee implementation.
 - [ ] Pass the full GitHub CI suite, lint, TypeScript typecheck, Next build and new fee-claim regression tests on the feature branch.
 - [ ] Review the dedicated RPC policy and the generated transaction layouts with an independent reviewer. Confirm signer and writable flags for the installed SDK version against the live program IDL.
-- [ ] Test each eligible claim on a controlled Mainnet pool using compatible wallets that expose `signTransaction`: use a creator wallet that is demonstrably different from the WELP partner fee-claimer for creator-claim authorization, and the exact partner fee-claimer for partner/creation claims. Record the reviewed message, signed transaction, confirmed signature, destination balance delta and post-claim fee metrics.
+- [ ] Complete the first real Trust Wallet `signTransaction` approval for each pilot claim type. Record the reviewed message, signed transaction, confirmed signature, destination balance delta and post-claim fee metrics. No transaction may be submitted until the user approves it in Trust Wallet.
 - [ ] Prove partner pool-creation fee receipts separately from creator/partner trading-fee receipts, including the case of an already-claimed pool-creation fee.
 - [ ] Exercise negative cases: wrong creator, wrong partner, wrong pool/config, migrated DBC trading claim, zero balance, altered instruction, expired blockhash, insufficient funds, wallet rejection, RPC timeout and uncertain/duplicate submission.
 - [ ] Obtain code review and CI approval, then merge the feature branch.
-- [ ] Only after real-wallet tests pass, set the Mainnet claim release flag to true and deploy through the protected production workflow.
+- [ ] After the Trust Wallet pilot receipts and post-claim metrics are verified, decide separately whether to expand to other creator/partner wallets. Do not set the global Mainnet claim release flag to true as a side effect of this one-wallet pilot.
 
 ## Important accounting distinctions
 
