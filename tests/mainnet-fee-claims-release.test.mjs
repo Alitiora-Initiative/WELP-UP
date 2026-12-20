@@ -62,6 +62,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   const route = read('app/api/mainnet-fee-claims/rpc/route.ts');
   const policy = read('lib/server/mainnet-dbc-fee-claim-policy.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
+  const config = read('src/config/launchpad.ts');
 
   for (const required of [
     'isSameOrigin(request)',
