@@ -51,6 +51,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(configDiscovery, /Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools/);
   assert.match(configDiscovery, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
+  assert.match(poolsRoute, /transactionBlockers: Array\.from\(new Set\(readySnapshots\.flatMap\(\(snapshot\) => snapshot\.blockers\)\)\)/);
   assert.doesNotMatch(configDiscovery, /DBC fee claims remain disabled|successful real-device Mainnet launch has not yet been recorded/);
   assert.match(status, /mainnetMigrationEnabled: false/);
   assert.match(status, /mainnetDammV2LpClaimsEnabled: false/);
