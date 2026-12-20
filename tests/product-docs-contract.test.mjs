@@ -189,8 +189,8 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(token, /Mainnet DBC buys and sells use live quotes/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
-  assert.match(token, /ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED/);
-  assert.match(token, /Mainnet DBC fee claims disabled · read-only accrual checks only/);
+  assert.match(token, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address\)/);
+  assert.match(token, /Mainnet pilot: only this verified WELP launch and its original Trust Wallet/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
   assert.match(portfolio, /Selling unavailable/);
