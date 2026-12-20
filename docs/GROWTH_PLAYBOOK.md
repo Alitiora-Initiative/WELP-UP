@@ -25,7 +25,7 @@ As of the current repository release:
 - Both partner-owned Blitz and Titan Mainnet PoolConfigs are initialized and verified; Admin displays their finalized receipts and itemized costs and permanently locks both setup controls.
 - Titan is also finalized. Neither shared partner tier can be initialized again; any creator-specific PoolConfig is a separate creator-owned account and flow.
 - Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code; one Trust Wallet Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026. Additional wallet/device combinations and standalone buy/sell receipts remain to be tested.
-- Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within verified-pool rules; global partner claims remain restricted to the exact one-pool admin pilot. DAMM v2 Mainnet migration and LP claims remain disabled.
+- Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within verified-pool rules; global partner claims remain restricted to the exact one-pool admin pilot. DBC PoolConfigs target DAMM v2 with a 50/50 permanent-lock allocation, but automatic keeper eligibility is unconfirmed for WELP’s custom WSOL thresholds; WELP manual migration and integrated position-fee claims remain disabled.
 - The creator metadata workspace can prepare metadata; it does not mean a token or pool has been launched.
 - Historical Blitz and Titan Devnet lifecycle evidence is test evidence, not Mainnet launch proof.
 - DAMM v2 migration and permanent LP locking are not proven by a configured percentage. Actual position and escrow state must be decoded.
@@ -184,7 +184,7 @@ Show the full anti-sniper schedule. The configured schedule starts at 99% and al
 "No. The current schedule starts at 99%. The creator can select a 1–5 minute duration, a linear or exponential decay method and a terminal fee cap from 1% to 5%. Buyers must see the schedule and understand the actual fee before trading."
 
 **"Can I launch on Mainnet today?"**  
-"The creator-owned Mainnet config and atomic pool-plus-first-buy flow have a confirmed receipt dated 18 December 2026. That proves the recorded launch only; broader wallet/device and standalone swap checks remain open. Mainnet DBC buys/sells and original-creator fee claims are available within verified-pool rules, while global partner claims remain restricted to the admin pilot and DAMM v2 migration/LP claims remain disabled."
+"The creator-owned Mainnet config and atomic pool-plus-first-buy flow have a confirmed receipt dated 18 December 2026. That proves the recorded launch only; broader wallet/device and standalone swap checks remain open. Mainnet DBC buys/sells and original-creator fee claims are available within verified-pool rules, while global partner claims remain restricted to the admin pilot and WELP manual DAMM v2 migration submission / position-fee claims remain disabled; keeper eligibility for the custom WSOL thresholds is unconfirmed."
 
 **"Is liquidity permanently locked?"**  
 "We do not claim that until the actual migrated position and escrow state and unlock conditions are independently verified on-chain."
