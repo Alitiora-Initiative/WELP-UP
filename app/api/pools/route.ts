@@ -202,6 +202,30 @@ export async function GET() {
       updatedAt: new Date().toISOString(),
     }, { status: rpcError?.status ?? 503, headers });
   }
+  if (ACTIVE_CLUSTER === 'mainnet-beta' && !snapshots.discoveryComplete) {
+    return NextResponse.json({
+      state: 'rpc_unavailable',
+      error: snapshots.discoveryError ?? 'Complete Mainnet WELP PoolConfig discovery is unavailable. Fee claims are disabled until every config page has been verified.',
+      launchpadConfigs: snapshots.map(snapshotSummary),
+      launchpadConfig: null,
+      configAddress: null,
+      partnerFeeClaimer: null,
+      launchTransactionsEnabled: false,
+      total: 0,
+      truncated: false,
+      pagination: {
+        provider: 'Helius getProgramAccountsV2',
+        complete: false,
+        paginatedAtRpc: true,
+        configDiscoveryComplete: false,
+      },
+      new: [],
+      graduating: [],
+      graduated: [],
+      updatedAt: new Date().toISOString(),
+    }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const readySnapshots = snapshots.filter(
     (snapshot): snapshot is ReadySnapshot => snapshot.ok,
   );
@@ -506,7 +530,7 @@ export async function GET() {
       currentSlot,
       total: discovered.length,
       truncated: false,
-      pagination: { provider: 'Helius getProgramAccountsV2', complete: true, paginatedAtRpc: true },
+      pagination: { provider: 'Helius getProgramAccountsV2', complete: true, paginatedAtRpc: true, configDiscoveryComplete: snapshots.discoveryComplete === true },
       new: newPools,
       graduating: graduatingPools,
       graduated: graduatedPools,
