@@ -27,6 +27,27 @@ The first Mainnet creator launch and atomic first-buy receipt is recorded for 18
 PR #183 added the explicit `mainnetDammV2LpClaimsEnabled: false` field to `/api/status`, the compatibility API field `dammV2LpClaimsEnabled: false`, corrected the old pool-directory text that falsely described all fee claims as disabled, and extended Production smoke assertions. PR #184 then clarified the merged-source and deployment boundary. The current Vercel deployment SHA includes these merged changes.
 
 
+## Source hardening merged after the Production snapshot — 20 December 2026
+
+PR #185, [Harden wallet signatures and correct Mainnet release messaging](https://github.com/Alitiora-Initiative/WELP-UP/pull/185), is merged to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`.
+
+- Wallet Standard `signAndSendTransaction` now decodes and checks the reviewed legacy transaction before opening wallet approval, requires the connected wallet to be the fee payer, then verifies the returned 64-byte signature cryptographically against the exact message and wallet before WELP accepts it as a valid submission.
+- Tests cover valid signatures, malformed signatures, cryptographically invalid signatures, wrong fee payers, Wallet Standard account resolution and uncertain wallet responses.
+- Active Safety, Admin and Whitepaper copy now reflects Mainnet creator claims and restricted partner permissions accurately.
+- `/api/status` exposes explicit `mainnetClusterActive`, `mainnetDbcAnyFeeClaimsEnabled` and `mainnetDbcPartnerFeeClaimsEnabled` fields. The compatibility endpoint preserves its legacy `feeClaimsEnabled` and adds `anyFeeClaimsEnabled` and `partnerFeeClaimsEnabled` to avoid silently changing old integrations.
+- `/api/pools` now de-duplicates repeated transaction-blocker text from multiple ready PoolConfigs.
+- PR CI [50660988976](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50660988976) and post-merge main CI [50661125508](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50661125508) passed. Main CI includes lint, typecheck, all listed regression tests, production build, dependency audit and secret scanning.
+
+**Production boundary:** the current Vercel alias still serves deployment `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` at SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`. PR #185 is merged but not yet deployed. Do not describe the wallet verification or new status aliases as live until the protected manual Production workflow publishes `main` and the release SHA is checked.
+
+## Remaining operational tasks
+
+- Publish merged `main` via the manual Production workflow and verify `/api/status`, `/api/meteora-dbc/status` and `/api/pools` against the new release SHA.
+- Run the controlled real-wallet/device test matrix and separate standalone Mainnet buy/sell receipts.
+- Enable GitHub `main` branch protection; the branch currently reports `protected: false`, and CODEOWNERS does not enforce review by itself.
+- Update the stale GitHub repository description and separately retire or refresh the legacy Base44 presentation.
+
+
 ## Initial audit baseline (superseded by the current release below)
 
 At the time of this review:
