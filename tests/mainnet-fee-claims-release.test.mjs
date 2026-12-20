@@ -116,6 +116,22 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   assert.doesNotMatch(policy, /sendRawTransaction|sendTransaction\s*\(|sendAndConfirmTransaction|Keypair|PRIVATE_KEY|SECRET_KEY/);
 });
 
+test('Mainnet creator claims require complete dynamic PoolConfig discovery before the feed can be trusted', () => {
+  const configs = read('lib/server/launchpad-config.ts');
+  const pools = read('app/api/pools/route.ts');
+  const policy = read('lib/server/mainnet-dbc-fee-claim-policy.ts');
+
+  assert.match(configs, /export type LaunchpadConfigDiscovery/);
+  assert.match(configs, /discoveryComplete: boolean/);
+  assert.match(configs, /Complete Mainnet PoolConfig discovery requires the configured Helius credential/);
+  assert.match(configs, /Mainnet PoolConfig discovery failed or returned incomplete pagination/);
+  assert.match(configs, /dynamic\.some\(\(snapshot\) => !snapshot\.ok\)/);
+  assert.match(pools, /ACTIVE_CLUSTER === 'mainnet-beta' && !snapshots\.discoveryComplete/);
+  assert.match(pools, /configDiscoveryComplete: false/);
+  assert.match(pools, /configDiscoveryComplete: snapshots\.discoveryComplete === true/);
+  assert.match(policy, /pagination\?\.complete !== true/);
+});
+
 test('Mainnet fee-claim readiness checker verifies authority and simulates only', () => {
   const checker = read('scripts/mainnet-fee-claims-check.ts');
 
