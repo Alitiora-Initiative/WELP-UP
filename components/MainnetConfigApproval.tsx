@@ -805,7 +805,7 @@ export function MainnetConfigApproval() {
       ) : null}
       {message ? <p className="wl-mainnet-message" role="status" aria-live="polite">{message}</p> : null}
       {error ? <p className="wl-mainnet-error" role="alert">{error}</p> : null}
-      <p className="wl-mainnet-safety">Both partner-owned PoolConfigs are finalized and permanently closed to repeat initialization. Blitz and Titan receipts, transaction links and actual expenses are recorded above. This page cannot prepare or submit another partner setup transaction. The Mainnet setup payer, fee claimer and leftover receiver are the configured WELP partner wallet. Creator token launches are separate and use Launch a token. Mainnet DBC buys and sells are enabled on the trade desk; creator/partner fee claims and DAMM v2 migration remain disabled.</p>
+      <p className="wl-mainnet-safety">Both partner-owned PoolConfigs are finalized and permanently closed to repeat initialization. Blitz and Titan receipts, transaction links and actual expenses are recorded above. This page cannot prepare or submit another partner setup transaction. The Mainnet setup payer, fee claimer and leftover receiver are the configured WELP partner wallet. Creator token launches are separate and use Launch a token. Mainnet DBC buys and sells are enabled on the trade desk for verified, non-graduated WELP pools. Original creators can claim eligible DBC fees for verified, non-migrated WELP pools; general partner claims remain restricted to the exact single-pool admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled until funded Mainnet position, escrow and lock verification is complete.</p>
     </section>
   );
 }
