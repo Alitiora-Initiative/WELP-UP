@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { Buffer } from 'node:buffer';
 import BN from 'bn.js';
 import {
