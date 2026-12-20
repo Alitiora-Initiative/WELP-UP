@@ -110,8 +110,8 @@ function safeClaimError(error: unknown): { status: number; message: string } {
     ? error.message
     : 'WELP could not verify the live Mainnet fee-claim transaction.';
   const message = raw
-    .replace(/(api-key=)[^&\\s"']+/gi, '$1[redacted]')
-    .replace(/(Authorization:\\s*Bearer\\s+)[^\\s"']+/gi, '$1[redacted]')
+    .replace(/(api-key=)[^&\s"']+/gi, '$1[redacted]')
+    .replace(/(Authorization:\s*Bearer\s+)[^\s"']+/gi, '$1[redacted]')
     .slice(0, 700);
   return { status, message };
 }
