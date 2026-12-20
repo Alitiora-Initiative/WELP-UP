@@ -4,10 +4,15 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
-import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_DBC_FEE_CLAIMS_ENABLED } from '@/src/config/launchpad';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
-import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
+import {
+  claimWelpPoolFee,
+  prepareWelpMainnetFeeClaim,
+  submitWelpMainnetFeeClaim,
+  type WelpMainnetFeeClaimDraft,
+} from '@/lib/launchpad/browser-transactions';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeSol: number };
@@ -197,7 +202,9 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
   const connected = useConnectedWallet(client);
   const [claimBusy, setClaimBusy] = useState<'creator' | 'partner' | null>(null);
   const [claimError, setClaimError] = useState('');
-  const [claimReceipt, setClaimReceipt] = useState<{ type: 'creator' | 'partner'; signature: string; explorerUrl: string } | null>(null);
+  const [mainnetClaimDraft, setMainnetClaimDraft] = useState<WelpMainnetFeeClaimDraft | null>(null);
+  const [mainnetClaimType, setMainnetClaimType] = useState<'creator' | 'partner' | null>(null);
+  const [claimReceipt, setClaimReceipt] = useState<{ type: 'creator' | 'partner'; signature: string; explorerUrl: string; receivedSolAmount?: string } | null>(null);
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const [marketData, setMarketData] = useState<MarketSnapshot | null>(null);
   const [marketLoading, setMarketLoading] = useState(true);
@@ -231,6 +238,18 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
     }
     setClaimBusy(claimType);
     try {
+      if (ACTIVE_CLUSTER === 'mainnet-beta') {
+        if (!MAINNET_DBC_FEE_CLAIMS_ENABLED) {
+          throw new Error('Mainnet DBC fee claims remain disabled in this release. No wallet request was opened.');
+        }
+        const draft = await prepareWelpMainnetFeeClaim(walletSession, {
+          poolAddress: pool.poolAddress,
+          claimType,
+        });
+        setMainnetClaimDraft(draft);
+        setMainnetClaimType(claimType);
+        return;
+      }
       const receipt = await claimWelpPoolFee(walletSession, {
         poolAddress: pool.poolAddress,
         claimType,
@@ -238,7 +257,29 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
       setClaimReceipt({ type: claimType, ...receipt });
       await refresh();
     } catch (caught) {
-      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be submitted.');
+      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be prepared.');
+    } finally {
+      setClaimBusy(null);
+    }
+  }
+
+  async function approveMainnetClaim() {
+    if (!walletSession || !mainnetClaimDraft || !mainnetClaimType) return;
+    setClaimError('');
+    setClaimBusy(mainnetClaimType);
+    try {
+      const receipt = await submitWelpMainnetFeeClaim(walletSession, mainnetClaimDraft);
+      setClaimReceipt({
+        type: mainnetClaimType,
+        signature: receipt.signature,
+        explorerUrl: receipt.explorerUrl,
+        receivedSolAmount: receipt.receivedSolAmount,
+      });
+      setMainnetClaimDraft(null);
+      setMainnetClaimType(null);
+      await refresh();
+    } catch (caught) {
+      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted.');
     } finally {
       setClaimBusy(null);
     }
@@ -496,18 +537,41 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 <div><span>Protocol accrued</span><strong>{amount(pool.protocolQuoteFeesSol)} SOL</strong></div>
                 <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
               </div>
-              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Fee claims are disabled on Mainnet in this release; DAMM v2 LP fee collection is a separate release gate.</p>
-              <p className="wl-audit-note">Mainnet fee claims are disabled in this release.</p>
+              <p className="wl-audit-note">These amounts are accrued SOL fee telemetry. DBC trading-fee claims require the original creator or configured partner wallet and are only available while the pool remains on the DBC curve. DAMM v2 LP fee collection uses a separate position/escrow integration.</p>
+              <p className="wl-audit-note">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet fee claims · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet DBC fee claims enabled · wallet approval required' : 'Mainnet DBC fee claims disabled · read-only accrual checks only'}</p>
               <div className="wl-claim-controls">
-                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
-                  {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
+                <button type="button" disabled={(ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
+                  {claimBusy === 'creator' ? 'Preparing…' : 'Claim creator fees'}
                 </button>
-                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
-                  {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
+                <button type="button" disabled={(ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
+                  {claimBusy === 'partner' ? 'Preparing…' : 'Claim partner fees'}
                 </button>
               </div>
+              {mainnetClaimDraft && mainnetClaimType ? (
+                <div className="wl-transaction-receipt" aria-label="Review Mainnet fee claim">
+                  <strong>Review {mainnetClaimType} claim before wallet approval</strong>
+                  <p>Destination wallet: {short(mainnetClaimDraft.payerAddress)}</p>
+                  <p>Expected claim proceeds: {mainnetClaimDraft.claimableAmountSol} SOL</p>
+                  <p>Simulation source slot: {mainnetClaimDraft.costQuote.simulationSlot}</p>
+                  <p>Network fee: {mainnetClaimDraft.costQuote.transactionFeeSol} SOL</p>
+                  <p>Permanent rent: {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</p>
+                  <p>Temporary rent (returned in transaction): {mainnetClaimDraft.costQuote.temporaryRentSol} SOL</p>
+                  <p>Expected account refunds: {mainnetClaimDraft.costQuote.accountRefundSol} SOL</p>
+                  <p>Estimated net wallet debit: {mainnetClaimDraft.costQuote.netWalletDebitSol} SOL</p>
+                  <p>Funding gap: {mainnetClaimDraft.costQuote.fundingGapSol} SOL</p>
+                  <p>Quote expires at block height {mainnetClaimDraft.expiresAtBlockHeight}.</p>
+                  <div className="wl-claim-controls">
+                    <button type="button" disabled={claimBusy !== null} onClick={() => void approveMainnetClaim()}>
+                      {claimBusy ? 'Waiting for wallet…' : 'Approve claim in wallet'}
+                    </button>
+                    <button type="button" disabled={claimBusy !== null} onClick={() => { setMainnetClaimDraft(null); setMainnetClaimType(null); }}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {claimError ? <div className="wl-war-error" role="alert">{claimError}</div> : null}
-              {claimReceipt ? <div className="wl-transaction-receipt">{claimReceipt.type} fee claim confirmed. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
+              {claimReceipt ? <div className="wl-transaction-receipt">{claimReceipt.type} fee claim confirmed{claimReceipt.receivedSolAmount ? ' · received ' + claimReceipt.receivedSolAmount + ' SOL' : ''}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
             </div>
           </section>
         </>
