@@ -1,0 +1,22 @@
+[package]
+name = "welp-community-rewards"
+version = "0.1.0"
+description = "Snapshot-based, creator-funded SPL token rewards for WELP launches"
+edition = "2021"
+
+[lib]
+name = "welp_community_rewards"
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = "=1.2.1"
+anchor-spl = { version = "=1.2.1", features = ["associated_token", "token"] }
+solana-sha256-hasher = { version = "=3.0.0", features = ["sha2"] }
