@@ -77,7 +77,7 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /expect\(status\.creatorLaunchesEndToEndVerified === false/);
   assert.match(workflow, /expect\(status\.tradingEnabled === true/);
   assert.match(workflow, /expect\(status\.mainnetDbcSellsEnabled === true/);
-  assert.match(workflow, /Creator launch path enabled · live device check pending/);
+  assert.match(workflow, /Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending/);
   assert.match(workflow, /expect\(status\.mainnetPartnerConfigsImmutable === true/);
   assert.match(workflow, /expect\(status\.sharedPartnerConfigCount === 2/);
   assert.match(workflow, /attempt <= 15/);
