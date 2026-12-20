@@ -1,6 +1,6 @@
 # WELP UP Founding Creator Programme
 
-**Programme status:** discovery and readiness cohort. Creator-owned Mainnet launch code is enabled, but the first successful real-device Mainnet launch has not yet been recorded. Do not promise a live launch until the signature, deployment and on-chain read-back gates pass.
+**Programme status:** discovery and readiness cohort. The first Mainnet creator launch and atomic first-buy receipt was recorded on 18 December 2026. The receipt proves that transaction only; broader wallet/device and standalone buy/sell verification remain pending. Do not promise universal wallet compatibility or guaranteed execution.
 
 ## What creators receive
 
@@ -29,7 +29,7 @@ A candidate should:
 - Be willing to disclose proposed supply, allocations, token authorities and relevant fees.
 - Understand that token purchases can result in total loss.
 - Be willing to review transaction details and never share private keys or seed phrases.
-- Understand that creator launch code is enabled but has not yet passed its first real-device Mainnet end-to-end test; Mainnet swaps and fee claims remain disabled.
+- Understand that one Mainnet creator launch and atomic first-buy receipt is recorded; broader wallet/device and standalone buy/sell checks remain open. Verified-pool Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within strict eligibility checks; general partner claims remain restricted to the admin pilot.
 
 Reject or pause a candidate who requests fake volume, wash trading, misleading claims, hidden allocations, undisclosed paid promotion, phishing, impersonation or promises of returns.
 
@@ -49,7 +49,7 @@ Use Devnet or read-only product demonstrations, clearly labelled as test activit
 
 ### Stage 4 — Mainnet eligibility
 
-The creator-owned Mainnet launch path is enabled in code, but the first live launch must remain a controlled pilot until the Trust Wallet signature path, exact transaction simulation, confirmed receipt, pool/mint read-back and deployment checks pass. Swap, fee-claim and DAMM v2 migration capabilities are separate and remain disabled. The relevant creator PoolConfig must belong to and match the intended creator/partner arrangement. A shared PoolConfig initialised by the WELP partner wallet is not automatically a universal creator configuration.
+The creator-owned Mainnet launch path has a confirmed atomic create-plus-first-buy receipt dated 18 December 2026. Continue controlled verification across additional wallet/device combinations and standalone buy/sell paths. Mainnet DBC buys/sells and original-creator fee claims are separately enabled for verified, eligible WELP pools; global partner claims remain restricted to the exact admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and position/escrow/lock verification. The relevant creator PoolConfig must belong to and match the intended creator/partner arrangement. A shared PoolConfig initialised by the WELP partner wallet is not automatically a universal creator configuration.
 
 ### Stage 5 — pilot review
 
@@ -87,7 +87,7 @@ Ask the creator to provide:
 4. What they want to launch and why.
 5. Their preferred launch timing.
 6. The three most important launch requirements.
-7. Whether they understand that creator Mainnet launch code is enabled but the first real-device launch has not yet been verified, while swaps, claims and DAMM v2 migration remain disabled.
+7. Whether they understand that the first creator launch receipt is recorded, but broad wallet/device and standalone trade verification remain open; partner claims outside the exact admin pilot and all Mainnet DAMM v2 migration/LP claims remain disabled.
 
 Use the creator pipeline template in CREATOR_PIPELINE_TEMPLATE.csv. Store only necessary business-contact information, restrict access and honour opt-outs.
 
