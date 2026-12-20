@@ -1636,9 +1636,7 @@ export async function claimWelpPoolFee(
   input: WelpClaimInput,
 ): Promise<WelpTransactionReceipt> {
   if (ACTIVE_CLUSTER === 'mainnet-beta') {
-    throw new Error(MAINNET_DBC_FEE_CLAIMS_ENABLED
-      ? 'The separate Mainnet DBC fee-claim transaction path is not implemented in this Devnet-only helper. No wallet request was opened and nothing was signed or sent.'
-      : 'Mainnet DBC fee claims are disabled until the dedicated Mainnet release milestone is independently verified. No wallet request was opened and nothing was signed or sent.');
+    throw new Error('This legacy helper is Devnet-only. Mainnet creator and partner claims use the separate quote-first Mainnet fee-claim flow. No wallet request was opened and nothing was signed or sent.');
   }
   const payer = assertDevnetWallet(session);
   const connection = connectionForDevnet();
