@@ -4,6 +4,13 @@
 **Live Production SHA:** `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`
 **Vercel deployment:** `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` — READY, alias `welpup.fun`, source branch `main`.
 
+## Merged source follow-up — 20 December 2026
+
+PR #185 merged the wallet signature verification, role-specific Mainnet status fields, corrected active product copy and pool-blocker de-duplication to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`. PR CI [50660988976](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50660988976) and post-merge main CI [50661125508](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50661125508) passed, including the production build, dependency audit and secret scanning.
+
+**Not yet Production-deployed:** Vercel still reports `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` at the older `99a5cd0` SHA. The wallet signature hardening and new API status aliases become live only after the protected manual Production workflow deploys `main` and the exact release SHA is verified.
+
+
 ## Current release addendum — 20 December 2026
 
 The Production alias now points to the exact current `main` commit `99a5cd0`, superseding the earlier `d46819c` deployment. Vercel deployment metadata confirms the READY deployment and custom-domain alias. Live checks at 17:59 UTC returned HTTP 200 from `/api/status`, `/api/meteora-dbc/status` and `/api/pools`. All three reported the `99a5cd0` release. The pool feed was operational with 1 pool, complete Helius pagination and no scan errors; its `Welpup.fun` / `WLP` identity and Pinata image were present.
@@ -16,7 +23,7 @@ The current source policy is role-specific: Mainnet creator launches and verifie
 - Repository branch protection is not confirmed/enforced; CODEOWNERS alone does not require review.
 - The GitHub repository description and separate legacy Base44 presentation may still describe the retired product and need a separate owner-controlled update or retirement.
 - Keep general partner claims, Mainnet DAMM v2 migration, LP claims and graduated-pool swaps gated until their respective authorization, funded migration, pool, position-NFT, escrow, ownership, balance and lock evidence is verified.
-- Treat public API health as unverified until a fresh response confirms the same deployed release SHA, expected flags and complete pool discovery.
+- The 17:59 UTC API check verified HTTP 200, expected Mainnet flags and complete pool discovery for SHA `99a5cd0`; repeat these checks after the next Production deployment and confirm the new SHA.
 
 ---
 
