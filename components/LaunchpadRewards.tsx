@@ -6,7 +6,12 @@ import { ArrowUpRight, RefreshCw, Wallet } from 'lucide-react';
 import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
-import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
+import {
+  claimWelpPoolFee,
+  prepareWelpMainnetFeeClaim,
+  submitWelpMainnetFeeClaim,
+  type WelpMainnetFeeClaimDraft,
+} from '@/lib/launchpad/browser-transactions';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import { ACTIVE_CLUSTER, MAINNET_DBC_FEE_CLAIMS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
@@ -68,7 +73,9 @@ export function LaunchpadRewards() {
   const connected = useConnectedWallet(client);
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
-  const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string } | null>(null);
+  const [mainnetClaimDraft, setMainnetClaimDraft] = useState<WelpMainnetFeeClaimDraft | null>(null);
+  const [mainnetClaimMint, setMainnetClaimMint] = useState('');
+  const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string; receivedSolAmount?: string } | null>(null);
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const walletAddress = connected?.account.address ?? '';
   const walletSession = connected
@@ -142,6 +149,18 @@ export function LaunchpadRewards() {
     const key = pool.baseMint + ':' + claimType;
     setClaiming(key);
     try {
+      if (ACTIVE_CLUSTER === 'mainnet-beta') {
+        if (!MAINNET_DBC_FEE_CLAIMS_ENABLED) {
+          throw new Error('Mainnet fee claims are not enabled in this release. No wallet request was opened.');
+        }
+        const draft = await prepareWelpMainnetFeeClaim(walletSession, {
+          poolAddress: pool.poolAddress,
+          claimType,
+        });
+        setMainnetClaimMint(pool.baseMint);
+        setMainnetClaimDraft(draft);
+        return;
+      }
       const receipt = await claimWelpPoolFee(walletSession, {
         poolAddress: pool.poolAddress,
         claimType,
@@ -149,14 +168,46 @@ export function LaunchpadRewards() {
       setClaimReceipt({ mint: pool.baseMint, type: claimType, ...receipt });
       await refresh();
     } catch (caught) {
-      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be submitted.');
+      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be prepared.');
+    } finally {
+      setClaiming('');
+    }
+  }
+
+  async function approveMainnetClaim() {
+    if (!walletSession || !mainnetClaimDraft) return;
+    setClaimError('');
+    setClaiming(mainnetClaimDraft.poolAddress + ':' + mainnetClaimDraft.claimType);
+    try {
+      const receipt = await submitWelpMainnetFeeClaim(walletSession, mainnetClaimDraft);
+      setClaimReceipt({
+        mint: mainnetClaimMint,
+        type: mainnetClaimDraft.claimType,
+        signature: receipt.signature,
+        explorerUrl: receipt.explorerUrl,
+        receivedSolAmount: receipt.receivedSolAmount,
+      });
+      setMainnetClaimDraft(null);
+      setMainnetClaimMint('');
+      await refresh();
+    } catch (caught) {
+      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted.');
     } finally {
       setClaiming('');
     }
   }
 
   function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
-    if (!walletAddress || ACTIVE_CLUSTER !== 'devnet') return false;
+    if (!walletAddress) return false;
+    if (ACTIVE_CLUSTER === 'devnet') {
+      if (type === 'partner_creation') {
+        return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
+      }
+      if (pool.migrated) return false;
+      if (type === 'creator') return pool.creator === walletAddress;
+      return pool.partnerFeeClaimer === walletAddress;
+    }
+    if (ACTIVE_CLUSTER !== 'mainnet-beta' || !MAINNET_DBC_FEE_CLAIMS_ENABLED) return false;
     if (type === 'partner_creation') {
       return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
     }
@@ -182,7 +233,29 @@ export function LaunchpadRewards() {
         <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>Only the public partner fee-claimer address encoded in each pool’s immutable PoolConfig can claim WELP’s 40% DBC trading-fee share and separate 90% pool-creation fee share. Pool-creation fees can be claimed independently of graduation; no private key is stored by WELP.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet claims only · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet DBC fee claims enabled after release verification' : 'Mainnet DBC fee claims disabled · read-only accrual checks only'}</p></article>
       </section>
       {claimError ? <div className="wl-rewards-error" role="alert">{claimError}</div> : null}
-      {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
+      {mainnetClaimDraft ? (
+        <section className="wl-claim-status" aria-label="Review Mainnet fee claim">
+          <div><strong>Review fee claim before wallet approval</strong></div>
+          <p>{mainnetClaimDraft.claimType.replace('_', ' ')} · {short(mainnetClaimDraft.poolAddress)}</p>
+          <p>Expected claim proceeds: <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong></p>
+          <p>Network fee: {mainnetClaimDraft.costQuote.transactionFeeSol} SOL</p>
+          <p>Permanent account rent: {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</p>
+          <p>Temporary rent (returned in transaction): {mainnetClaimDraft.costQuote.temporaryRentSol} SOL</p>
+          <p>Expected account refunds: {mainnetClaimDraft.costQuote.accountRefundSol} SOL</p>
+          <p>Estimated net wallet debit: {mainnetClaimDraft.costQuote.netWalletDebitSol} SOL (negative means net credit)</p>
+          <p>Funding gap: {mainnetClaimDraft.costQuote.fundingGapSol} SOL</p>
+          <p>Quote expires at block height {mainnetClaimDraft.expiresAtBlockHeight}.</p>
+          <div className="wl-reward-pool-controls">
+            <button type="button" disabled={Boolean(claiming)} onClick={() => void approveMainnetClaim()}>
+              {claiming ? 'Waiting for wallet…' : 'Approve claim in wallet'}
+            </button>
+            <button type="button" disabled={Boolean(claiming)} onClick={() => { setMainnetClaimDraft(null); setMainnetClaimMint(''); }}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      ) : null}
+      {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}{claimReceipt.receivedSolAmount ? ' · received ' + claimReceipt.receivedSolAmount + ' SOL' : ''}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
       <section className="wl-reward-pools">
         <div className="wl-reward-section-head"><div><span>ON-CHAIN FEE DETAIL</span><h2>Pools and accrued SOL</h2></div><small>{pools.length} pools · updated {updated || '—'}</small></div>
         {pools.length ? pools.map((pool) => (
