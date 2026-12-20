@@ -423,6 +423,19 @@ export async function signAndSendMeteoraTransaction(params: {
   if (!standardAccount || standardAccount.address !== params.account.address) {
     throw new Error('WELP could not resolve the original Wallet Standard account for signing. Reconnect the wallet; no transaction was submitted.');
   }
+  // Decode and scope-check the transaction before opening the wallet approval UI.
+  // The fee payer must be the connected Wallet Standard account.
+  let reviewedTransaction: Transaction;
+  try {
+    reviewedTransaction = Transaction.from(params.transaction);
+  } catch {
+    throw new Error('WELP could not decode the exact reviewed legacy transaction before requesting wallet approval.');
+  }
+  const walletPublicKey = new PublicKey(params.account.address);
+  if (!reviewedTransaction.feePayer?.equals(walletPublicKey)) {
+    throw new Error('The connected wallet is not the fee payer of the reviewed transaction. No wallet request was opened.');
+  }
+
   const feature = params.wallet.features[SIGN_AND_SEND_FEATURE] as MeteoraSignAndSendFeature;
   let outputs: MeteoraSignAndSendResult[];
   try {
@@ -450,19 +463,7 @@ export async function signAndSendMeteoraTransaction(params: {
 
   // Wallet Standard signAndSend providers may return an RPC signature without
   // giving the dapp the signed transaction bytes. Verify that signature against
-  // the exact reviewed legacy message and the connected fee-payer key before
-  // WELP treats the submission as a valid transaction.
-  let reviewedTransaction: Transaction;
-  try {
-    reviewedTransaction = Transaction.from(params.transaction);
-  } catch {
-    throw new Error('WELP could not decode the exact reviewed legacy transaction before signature verification.');
-  }
-  const walletPublicKey = new PublicKey(params.account.address);
-  if (!reviewedTransaction.feePayer?.equals(walletPublicKey)) {
-    throw new Error('The connected wallet is not the fee payer of the reviewed transaction. No wallet request was accepted.');
-  }
-
+  // the exact reviewed legacy message and connected fee-payer key.
   try {
     reviewedTransaction.addSignature(walletPublicKey, signature);
   } catch {
