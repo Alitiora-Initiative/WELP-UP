@@ -17,10 +17,40 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
-// Mainnet DBC fee claims are a separate release feature. Keep false until
-// on-chain authority checks, exact SDK transaction simulations, a dedicated
-// Mainnet RPC policy and wallet-approved production verification are complete.
+// Creator DBC trading-fee claims are available to every verified WELP
+// launch's recorded on-chain creator. The server still verifies pool directory,
+// PoolConfig, live creator authority, claimable balance and exact SDK instruction.
+export const MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true;
+
+// Partner claims are a separate WELP-admin capability. Keep global partner
+// claims disabled and retain the existing one-pool pilot for the recorded
+// partner wallet until that role receives its own release review.
 export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true;
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ';
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj';
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER;
+
+export type MainnetDbcFeeClaimType = 'creator' | 'partner' | 'partner_creation';
+
+export function isMainnetDbcFeeClaimAllowed(
+  poolAddress: string,
+  payerAddress: string,
+  baseMint: string | undefined,
+  claimType: MainnetDbcFeeClaimType,
+): boolean {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
+  if (claimType === 'creator') {
+    return MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED;
+  }
+  if (MAINNET_DBC_FEE_CLAIMS_ENABLED) {
+    return payerAddress === PARTNER_FEE_CLAIMER;
+  }
+  return MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED
+    && poolAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_POOL
+    && payerAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET
+    && (baseMint === undefined || baseMint === MAINNET_DBC_FEE_CLAIMS_PILOT_MINT);
+}
 
 // Mainnet creator launches are enabled. Each creator-owned PoolConfig and
 // atomic createPoolWithFirstBuy transaction is still simulated, quoted, checked

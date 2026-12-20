@@ -6,9 +6,20 @@ import { ArrowUpRight, RefreshCw, Wallet } from 'lucide-react';
 import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
-import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
+import {
+  claimWelpPoolFee,
+  prepareWelpMainnetFeeClaim,
+  submitWelpMainnetFeeClaim,
+  type WelpMainnetFeeClaimDraft,
+} from '@/lib/launchpad/browser-transactions';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
-import { ACTIVE_CLUSTER, MAINNET_DBC_FEE_CLAIMS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import {
+  ACTIVE_CLUSTER,
+  MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
+  PARTNER_FEE_CLAIMER,
+  isMainnetDbcFeeClaimAllowed,
+} from '@/src/config/launchpad';
 
 type PoolFee = {
   baseMint: string;
@@ -68,7 +79,9 @@ export function LaunchpadRewards() {
   const connected = useConnectedWallet(client);
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
-  const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string } | null>(null);
+  const [mainnetClaimDraft, setMainnetClaimDraft] = useState<WelpMainnetFeeClaimDraft | null>(null);
+  const [mainnetClaimMint, setMainnetClaimMint] = useState('');
+  const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string; receivedSolAmount?: string } | null>(null);
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const walletAddress = connected?.account.address ?? '';
   const walletSession = connected
@@ -142,6 +155,20 @@ export function LaunchpadRewards() {
     const key = pool.baseMint + ':' + claimType;
     setClaiming(key);
     try {
+      if (ACTIVE_CLUSTER === 'mainnet-beta') {
+        if (!isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletSession.account.address, pool.baseMint, claimType)) {
+          throw new Error(claimType === 'creator'
+            ? 'Only the original creator wallet can claim creator fees for this verified WELP coin.'
+            : 'This partner-fee claim is outside the approved WELP partner claim scope. No wallet request was opened.');
+        }
+        const draft = await prepareWelpMainnetFeeClaim(walletSession, {
+          poolAddress: pool.poolAddress,
+          claimType,
+        });
+        setMainnetClaimMint(pool.baseMint);
+        setMainnetClaimDraft(draft);
+        return;
+      }
       const receipt = await claimWelpPoolFee(walletSession, {
         poolAddress: pool.poolAddress,
         claimType,
@@ -149,20 +176,61 @@ export function LaunchpadRewards() {
       setClaimReceipt({ mint: pool.baseMint, type: claimType, ...receipt });
       await refresh();
     } catch (caught) {
-      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be submitted.');
+      setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be prepared.');
+    } finally {
+      setClaiming('');
+    }
+  }
+
+  async function approveMainnetClaim() {
+    if (!walletSession || !mainnetClaimDraft) return;
+    setClaimError('');
+    setClaiming(mainnetClaimDraft.poolAddress + ':' + mainnetClaimDraft.claimType);
+    try {
+      const receipt = await submitWelpMainnetFeeClaim(walletSession, mainnetClaimDraft);
+      setClaimReceipt({
+        mint: mainnetClaimMint,
+        type: mainnetClaimDraft.claimType,
+        signature: receipt.signature,
+        explorerUrl: receipt.explorerUrl,
+        receivedSolAmount: receipt.receivedSolAmount,
+      });
+      setMainnetClaimDraft(null);
+      setMainnetClaimMint('');
+      await refresh();
+    } catch (caught) {
+      setMainnetClaimDraft(null);
+      setMainnetClaimMint('');
+      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted. Prepare a fresh quote before trying again.');
     } finally {
       setClaiming('');
     }
   }
 
   function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
-    if (!walletAddress || ACTIVE_CLUSTER !== 'devnet') return false;
+    if (!walletAddress) return false;
+    if (ACTIVE_CLUSTER === 'devnet') {
+      if (type === 'partner_creation') {
+        return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
+      }
+      if (pool.migrated) return false;
+      if (type === 'creator') return pool.creator === walletAddress;
+      return pool.partnerFeeClaimer === walletAddress;
+    }
+    if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
     if (type === 'partner_creation') {
-      return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
+      return isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+        && pool.partnerFeeClaimer === walletAddress
+        && BigInt(pool.poolCreationFeeRaw) > 0n;
     }
     if (pool.migrated) return false;
-    if (type === 'creator') return pool.creator === walletAddress;
-    return pool.partnerFeeClaimer === walletAddress;
+    if (type === 'creator') {
+      return MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED
+        && isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+        && pool.creator === walletAddress;
+    }
+    return isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+      && pool.partnerFeeClaimer === walletAddress;
   }
 
   return (
@@ -178,11 +246,35 @@ export function LaunchpadRewards() {
         <div><small>DBC TRADING FEES</small><strong>{sol(total)} SOL</strong><span>Lifetime DBC partner/creator fee metric (net of protocol share)</span></div>
       </section>
       <section className="wl-reward-actions">
-        <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Creator wallet rewards</h2><p>Connect the wallet that created a coin. It can claim that pool’s accrued DBC creator share, provided the pool has not graduated.</p><p className="wl-claim-status">{walletAddress ? 'Connected ' + short(walletAddress) : 'Connect a Solana wallet from the top navigation.'}</p></article>
-        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>Only the public partner fee-claimer address encoded in each pool’s immutable PoolConfig can claim WELP’s 40% DBC trading-fee share and separate 90% pool-creation fee share. Pool-creation fees can be claimed independently of graduation; no private key is stored by WELP.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet claims only · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet DBC fee claims enabled after release verification' : 'Mainnet DBC fee claims disabled · read-only accrual checks only'}</p></article>
+        <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Creator wallet rewards</h2><p>Any connected wallet may claim only the accrued creator share for verified WELP coins where it is the original on-chain creator. DBC creator fees can be claimed while the coin remains on the DBC curve.</p><p className="wl-claim-status">{walletAddress ? 'Connected ' + short(walletAddress) : 'Connect a Solana wallet from the top navigation.'} · {MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED ? 'Mainnet creator claims enabled for verified launches' : 'Mainnet creator claims disabled'}</p></article>
+        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>WELP partner trading and pool-creation fees belong to the configured partner fee-claimer, not individual coin creators. They remain separately restricted; creators cannot claim WELP’s partner share.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet partner claims · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet partner claims enabled · wallet approval required' : 'Partner claims restricted to the existing single-pool admin pilot · wallet approval required'}</p></article>
       </section>
       {claimError ? <div className="wl-rewards-error" role="alert">{claimError}</div> : null}
-      {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
+      {mainnetClaimDraft ? (
+        <section className="wl-claim-status" aria-label="Review Mainnet fee claim">
+          <div><strong>Review fee claim before wallet approval</strong></div>
+          <p>{mainnetClaimDraft.claimType.replace('_', ' ')} · {short(mainnetClaimDraft.poolAddress)}</p>
+          <p>Destination wallet: <strong>{short(mainnetClaimDraft.payerAddress)}</strong></p>
+          <p>Expected claim proceeds: <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong></p>
+          <p>Simulation source slot: {mainnetClaimDraft.costQuote.simulationSlot}</p>
+          <p>Network fee: {mainnetClaimDraft.costQuote.transactionFeeSol} SOL</p>
+          <p>Permanent account rent: {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</p>
+          <p>Temporary rent (returned in transaction): {mainnetClaimDraft.costQuote.temporaryRentSol} SOL</p>
+          <p>Expected account refunds: {mainnetClaimDraft.costQuote.accountRefundSol} SOL</p>
+          <p>Estimated net wallet debit: {mainnetClaimDraft.costQuote.netWalletDebitSol} SOL (negative means net credit)</p>
+          <p>Funding gap: {mainnetClaimDraft.costQuote.fundingGapSol} SOL</p>
+          <p>Quote expires at block height {mainnetClaimDraft.expiresAtBlockHeight}.</p>
+          <div className="wl-reward-pool-controls">
+            <button type="button" disabled={Boolean(claiming)} onClick={() => void approveMainnetClaim()}>
+              {claiming ? 'Waiting for wallet…' : 'Approve claim in wallet'}
+            </button>
+            <button type="button" disabled={Boolean(claiming)} onClick={() => { setMainnetClaimDraft(null); setMainnetClaimMint(''); }}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      ) : null}
+      {claimReceipt ? <div className="wl-claim-status">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}{claimReceipt.receivedSolAmount ? ' · received ' + claimReceipt.receivedSolAmount + ' SOL' : ''}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
       <section className="wl-reward-pools">
         <div className="wl-reward-section-head"><div><span>ON-CHAIN FEE DETAIL</span><h2>Pools and accrued SOL</h2></div><small>{pools.length} pools · updated {updated || '—'}</small></div>
         {pools.length ? pools.map((pool) => (
@@ -201,7 +293,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Mainnet creator and partner fee claims remain disabled in this release. The configured 90% WELP pool-creation share is shown separately from accrued DBC trading fees; when claims are enabled, it is independent of graduation. DAMM v2 LP fee collection remains separately gated.</p>
+      <p className="wl-rewards-note">Mainnet creator DBC fee claims are enabled for every verified WELP launch and can only be collected by that pool’s original on-chain creator. WELP partner trading and pool-creation claims remain separately restricted. DBC trading claims stop after graduation; DAMM v2 LP fee collection needs its own claim integration.</p>
     </main>
   );
 }

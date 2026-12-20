@@ -29,6 +29,7 @@ import { encodeBase58 } from '@/lib/meteora-dbc';
 import {
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
+  getMeteoraWalletSignOnlyCapability,
   signAndSendMeteoraTransaction,
   signMeteoraLegacyTransaction,
   type MeteoraWallet,
@@ -43,6 +44,9 @@ import {
   MAINNET_DBC_BUYS_ENABLED,
   MAINNET_DBC_SELLS_ENABLED,
   MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
+  isMainnetDbcFeeClaimAllowed,
+  type MainnetDbcFeeClaimType,
 } from '@/src/config/launchpad';
 import {
   quoteSolanaTransactionCosts,
@@ -152,6 +156,10 @@ type InternalPreparedTransaction = {
   blockhash: string;
   lastValidBlockHeight: number;
   extraSigners: Keypair[];
+  operation?: 'creator_launch' | 'fee_claim' | 'fee_claim_pilot';
+  feeClaimType?: MainnetDbcFeeClaimType;
+  feeClaimPoolAddress?: string;
+  feeClaimMintAddress?: string;
 };
 
 type InternalConfigDraft = InternalPreparedTransaction & {
@@ -187,6 +195,29 @@ export type WelpTradeInput = {
 export type WelpClaimInput = {
   poolAddress: string;
   claimType: 'creator' | 'partner' | 'partner_creation';
+};
+
+export type WelpMainnetFeeClaimDraft = {
+  poolAddress: string;
+  claimType: WelpClaimInput['claimType'];
+  payerAddress: string;
+  claimableAmountSol: string;
+  costQuote: SolanaTransactionCostQuote;
+  expiresAtBlockHeight: number;
+};
+
+export type WelpMainnetFeeClaimReceipt = WelpTransactionReceipt & {
+  poolAddress: string;
+  claimType: WelpClaimInput['claimType'];
+  claimableAmountSol: string;
+  receivedSolAmount: string;
+};
+
+type InternalMainnetFeeClaimDraft = InternalPreparedTransaction & {
+  poolAddress: string;
+  baseMintAddress: string;
+  claimType: WelpClaimInput['claimType'];
+  expectedAmountRaw: bigint;
 };
 
 export type WelpMainnetBuyInput = {
@@ -253,6 +284,7 @@ type InternalMainnetSellDraft = InternalPreparedTransaction & {
 };
 
 const pendingMainnetSellDrafts = new WeakMap<WelpMainnetSellDraft, InternalMainnetSellDraft>();
+const pendingMainnetFeeClaimDrafts = new WeakMap<WelpMainnetFeeClaimDraft, InternalMainnetFeeClaimDraft>();
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
@@ -303,6 +335,17 @@ function connectionForMainnetTrade(): Connection {
   return new Connection(endpoint, 'confirmed');
 }
 
+function connectionForMainnetFeeClaims(): Connection {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    throw new Error('Mainnet DBC fee claims require the active Mainnet cluster.');
+  }
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet fee-claim RPC access requires the WELP same-origin fee-claim service.');
+  }
+  const endpoint = new URL('/api/mainnet-fee-claims/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
+}
+
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
   if (session.chain !== activeChain()) {
     throw new Error('Connect a wallet on ' + (ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet') + ' before preparing this launch.');
@@ -325,6 +368,11 @@ async function preparePricedTransaction(params: {
   computeUnits: number;
   accountHints?: Parameters<typeof quoteSolanaTransactionCosts>[0]['accountHints'];
   additionalCharges?: Parameters<typeof quoteSolanaTransactionCosts>[0]['additionalCharges'];
+  expectedCredits?: Parameters<typeof quoteSolanaTransactionCosts>[0]['expectedCredits'];
+  operation?: InternalPreparedTransaction['operation'];
+  feeClaimPoolAddress?: string;
+  feeClaimMintAddress?: string;
+  feeClaimType?: MainnetDbcFeeClaimType;
 }): Promise<InternalPreparedTransaction & { costQuote: SolanaTransactionCostQuote }> {
   const latest = await params.connection.getLatestBlockhash('confirmed');
   params.transaction.instructions.unshift(
@@ -343,6 +391,7 @@ async function preparePricedTransaction(params: {
     commitment: 'confirmed',
     accountHints: params.accountHints,
     additionalCharges: params.additionalCharges,
+    expectedCredits: params.expectedCredits,
   });
   return {
     connection: params.connection,
@@ -351,6 +400,10 @@ async function preparePricedTransaction(params: {
     blockhash: latest.blockhash,
     lastValidBlockHeight: latest.lastValidBlockHeight,
     extraSigners,
+    operation: params.operation,
+    feeClaimPoolAddress: params.feeClaimPoolAddress,
+    feeClaimMintAddress: params.feeClaimMintAddress,
+    feeClaimType: params.feeClaimType,
     costQuote,
   };
 }
@@ -441,8 +494,28 @@ async function submitPreparedTransaction(
   internal: InternalPreparedTransaction,
   onStage?: (stage: string) => void,
 ): Promise<WelpTransactionReceipt> {
-  if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) {
-    throw new Error('Mainnet creator launch signing remains locked until the Trust Wallet real-device signing and confirmation test is recorded. The transaction was prepared and priced, but no wallet request was opened.');
+  const feeClaimOperation = internal.operation === 'fee_claim' || internal.operation === 'fee_claim_pilot';
+  const feeClaimAllowed = internal.operation === 'fee_claim'
+    ? internal.feeClaimType === 'creator'
+      ? MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED
+      : MAINNET_DBC_FEE_CLAIMS_ENABLED
+    : internal.operation === 'fee_claim_pilot'
+      && isMainnetDbcFeeClaimAllowed(
+        internal.feeClaimPoolAddress ?? '',
+        internal.payer.toBase58(),
+        internal.feeClaimMintAddress,
+        internal.feeClaimType ?? 'partner',
+      );
+  if (
+    ACTIVE_CLUSTER === 'mainnet-beta'
+    && (
+      (feeClaimOperation && !feeClaimAllowed)
+      || (!feeClaimOperation && !MAINNET_CREATOR_LAUNCHES_ENABLED)
+    )
+  ) {
+    throw new Error(feeClaimOperation
+      ? 'This Mainnet fee-claim quote is outside the currently approved WELP claim scope. No wallet request was opened.'
+      : 'Mainnet creator launch signing remains locked until the Trust Wallet real-device signing and confirmation test is recorded. The transaction was prepared and priced, but no wallet request was opened.');
   }
   if (session.chain !== activeChain() || !session.account.address) {
     throw new Error('The connected wallet or Solana network changed after the cost quote. Refresh the quote before approving.');
@@ -450,7 +523,9 @@ async function submitPreparedTransaction(
   if (!new PublicKey(session.account.address).equals(internal.payer)) {
     throw new Error('The connected creator wallet changed after the cost quote. Refresh the quote before approving.');
   }
-  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
+  const capability = feeClaimOperation
+    ? getMeteoraWalletSignOnlyCapability(session.wallet, session.account, session.chain)
+    : getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
   if (!capability.supported || !capability.method) throw new Error(capability.reason);
   const expectedMessage = internal.transaction.serializeMessage();
   const serialized = internal.transaction.serialize({
@@ -1561,9 +1636,7 @@ export async function claimWelpPoolFee(
   input: WelpClaimInput,
 ): Promise<WelpTransactionReceipt> {
   if (ACTIVE_CLUSTER === 'mainnet-beta') {
-    throw new Error(MAINNET_DBC_FEE_CLAIMS_ENABLED
-      ? 'The separate Mainnet DBC fee-claim transaction path is not implemented in this Devnet-only helper. No wallet request was opened and nothing was signed or sent.'
-      : 'Mainnet DBC fee claims are disabled until the dedicated Mainnet release milestone is independently verified. No wallet request was opened and nothing was signed or sent.');
+    throw new Error('This legacy helper is Devnet-only. Mainnet creator and partner claims use the separate quote-first Mainnet fee-claim flow. No wallet request was opened and nothing was signed or sent.');
   }
   const payer = assertDevnetWallet(session);
   const connection = connectionForDevnet();
@@ -1635,6 +1708,226 @@ export async function claimWelpPoolFee(
     transaction,
     computeUnits: 800_000,
   });
+}
+
+/**
+ * Prepare a Mainnet fee claim as a separate quote-first action. The Mainnet
+ * RPC proxy independently rebuilds the exact Meteora SDK instruction from
+ * live pool/config state before it simulates or relays the wallet-signed bytes.
+ */
+export async function prepareWelpMainnetFeeClaim(
+  session: WelpWalletSession,
+  input: WelpClaimInput,
+): Promise<WelpMainnetFeeClaimDraft> {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    throw new Error('The Mainnet fee-claim preview is available only while WELP is pinned to Solana Mainnet.');
+  }
+  const payer = assertCreatorWallet(session);
+  if (!isMainnetDbcFeeClaimAllowed(input.poolAddress, payer.toBase58(), undefined, input.claimType)) {
+    throw new Error(input.claimType === 'creator'
+      ? 'Creator claims are available only for verified WELP pools you created. No wallet request was opened.'
+      : 'This partner-fee claim is outside the approved WELP partner claim scope. No wallet request was opened.');
+  }
+  const capability = getMeteoraWalletSignOnlyCapability(session.wallet, session.account, session.chain);
+  if (!capability.supported || capability.method !== 'sign') {
+    throw new Error(capability.reason || 'Mainnet fee claims require non-broadcast signTransaction support.');
+  }
+  const poolAddress = new PublicKey(input.poolAddress);
+  const connection = connectionForMainnetFeeClaims();
+  const client = new DynamicBondingCurveClient(connection, 'confirmed');
+  const [pool, poolInfo] = await Promise.all([
+    client.state.getPool(poolAddress),
+    connection.getAccountInfo(poolAddress, 'confirmed'),
+  ]);
+  if (!pool || !poolInfo || !poolInfo.owner.equals(new PublicKey(METEORA_DBC_PROGRAM_ID)) || poolInfo.executable) {
+    throw new Error('The selected pool is not a live Meteora DBC pool on Mainnet.');
+  }
+  if (!isMainnetDbcFeeClaimAllowed(input.poolAddress, payer.toBase58(), pool.poolState.baseMint.toBase58(), input.claimType)) {
+    throw new Error(input.claimType === 'creator'
+      ? 'This mint is not eligible for creator claims through the WELP verified launch directory.'
+      : 'This mint is outside the approved WELP partner fee-claim scope. No wallet request was opened.');
+  }
+  const configAddress = pool.poolState.config;
+  const config = await client.state.getPoolConfig(configAddress);
+  if (!config) throw new Error('The selected Meteora PoolConfig could not be read from Mainnet.');
+  if (
+    !config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))
+    || !config.leftoverReceiver.equals(pool.poolState.creator)
+    || !config.quoteMint.equals(NATIVE_MINT)
+    || config.collectFeeMode !== CollectFeeMode.QuoteToken
+    || config.tokenType !== 0
+    || config.tokenDecimal < 6
+    || config.tokenDecimal > 9
+    || config.poolCreationFee.toString() !== '10000000'
+  ) {
+    throw new Error('This pool does not match the verified WELP Mainnet partner, SOL quote-token and standard SPL configuration.');
+  }
+  const mint = await getMint(connection, pool.poolState.baseMint, 'confirmed', TOKEN_PROGRAM_ID);
+  if (mint.decimals !== config.tokenDecimal) {
+    throw new Error('The on-chain token decimals do not match the immutable WELP PoolConfig.');
+  }
+
+  let transaction: Transaction;
+  let expectedAmountRaw: bigint;
+  if (input.claimType === 'partner_creation') {
+    if (!config.feeClaimer.equals(payer)) {
+      throw new Error('Connect the exact WELP partner fee-claimer wallet to claim pool-creation fees.');
+    }
+    if (config.poolCreationFee.isZero()) {
+      throw new Error('This PoolConfig has no configured pool-creation fee to claim.');
+    }
+    expectedAmountRaw = (BigInt(config.poolCreationFee.toString()) * 9_000n) / 10_000n;
+    transaction = await client.partner.claimPartnerPoolCreationFee({
+      pool: poolAddress,
+      feeReceiver: payer,
+    });
+  } else {
+    if (pool.poolState.isMigrated === 1) {
+      throw new Error('DBC trading fees cannot be claimed through the DBC path after graduation. DAMM v2 LP fees need a separate claim integration.');
+    }
+    const metrics = await client.state.getPoolFeeMetrics(poolAddress);
+    if (input.claimType === 'partner') {
+      if (!config.feeClaimer.equals(payer)) {
+        throw new Error('Connect the exact partner fee-claimer wallet recorded in this PoolConfig.');
+      }
+      expectedAmountRaw = BigInt(metrics.current.partnerQuoteFee.toString());
+      if (expectedAmountRaw <= 0n) throw new Error('No partner SOL trading fees are currently accrued for this pool.');
+      transaction = await client.partner.claimPartnerTradingFee({
+        feeClaimer: payer,
+        payer,
+        pool: poolAddress,
+        maxBaseAmount: new BN(0),
+        maxQuoteAmount: new BN(expectedAmountRaw.toString()),
+        receiver: payer,
+      });
+    } else {
+      if (!pool.poolState.creator.equals(payer)) {
+        throw new Error('Connect the original creator wallet recorded on this DBC pool.');
+      }
+      expectedAmountRaw = BigInt(metrics.current.creatorQuoteFee.toString());
+      if (expectedAmountRaw <= 0n) throw new Error('No creator SOL trading fees are currently accrued for this pool.');
+      transaction = await client.creator.claimCreatorTradingFee({
+        creator: payer,
+        payer,
+        pool: poolAddress,
+        maxBaseAmount: new BN(0),
+        maxQuoteAmount: new BN(expectedAmountRaw.toString()),
+        receiver: payer,
+      });
+    }
+  }
+  if (expectedAmountRaw <= 0n || expectedAmountRaw > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error('The current claimable amount is outside WELP’s safe quote range.');
+  }
+
+  const accountHints = input.claimType === 'partner_creation'
+    ? undefined
+    : [{
+        address: await PublicKey.createWithSeed(payer, 'dbc-claim-wsol', TOKEN_PROGRAM_ID),
+        label: 'Meteora temporary wrapped-SOL claim account',
+        temporaryRentSpaceBytes: ACCOUNT_SIZE,
+        expectClosed: true,
+      }];
+  const prepared = await preparePricedTransaction({
+    connection,
+    payer,
+    transaction,
+    computeUnits: 800_000,
+    accountHints,
+    expectedCredits: [{
+      label: 'Verified WELP DBC fee-claim proceeds',
+      lamports: Number(expectedAmountRaw),
+    }],
+    operation: input.claimType === 'creator' ? 'fee_claim' : 'fee_claim_pilot',
+    feeClaimType: input.claimType,
+    feeClaimPoolAddress: poolAddress.toBase58(),
+    feeClaimMintAddress: pool.poolState.baseMint.toBase58(),
+  });
+  const draft: WelpMainnetFeeClaimDraft = {
+    poolAddress: poolAddress.toBase58(),
+    claimType: input.claimType,
+    payerAddress: payer.toBase58(),
+    claimableAmountSol: formatRawUnits(expectedAmountRaw, 9, 9),
+    costQuote: prepared.costQuote,
+    expiresAtBlockHeight: prepared.lastValidBlockHeight,
+  };
+  pendingMainnetFeeClaimDrafts.set(draft, {
+    ...prepared,
+    poolAddress: poolAddress.toBase58(),
+    baseMintAddress: pool.poolState.baseMint.toBase58(),
+    claimType: input.claimType,
+    expectedAmountRaw,
+  });
+  return draft;
+}
+
+/** Submit only the exact Mainnet fee-claim quote after explicit wallet approval. */
+export async function submitWelpMainnetFeeClaim(
+  session: WelpWalletSession,
+  draft: WelpMainnetFeeClaimDraft,
+  onStage?: (stage: string) => void,
+): Promise<WelpMainnetFeeClaimReceipt> {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta' || session.chain !== 'solana:mainnet') {
+    throw new Error('Connect a Solana Mainnet wallet before approving this fee claim.');
+  }
+  const internal = pendingMainnetFeeClaimDrafts.get(draft);
+  if (!internal) throw new Error('This fee-claim quote has expired or was discarded. Prepare a fresh claim quote.');
+  if (!isMainnetDbcFeeClaimAllowed(internal.poolAddress, session.account.address, internal.baseMintAddress, internal.claimType)) {
+    throw new Error(internal.claimType === 'creator'
+      ? 'This connected wallet is not eligible to claim this pool’s creator fees. Nothing was submitted.'
+      : 'This wallet and pool are outside the approved WELP partner fee-claim scope. Nothing was submitted.');
+  }
+  if (session.account.address !== draft.payerAddress) {
+    throw new Error('The connected wallet changed after the fee-claim quote. Prepare a new quote for the authorized wallet.');
+  }
+  const capability = getMeteoraWalletSignOnlyCapability(session.wallet, session.account, session.chain);
+  if (!capability.supported || capability.method !== 'sign') {
+    throw new Error(capability.reason || 'Mainnet fee claims require non-broadcast signTransaction support. No claim was submitted.');
+  }
+
+  try {
+    const receipt = await submitPreparedTransaction(session, internal, onStage);
+    const landed = await internal.connection.getParsedTransaction(receipt.signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0,
+    });
+    if (!landed || !landed.meta || landed.meta.err) {
+      throw new Error('The claim was confirmed but WELP could not verify its final on-chain receipt. Do not retry before inspecting signature: ' + receipt.signature);
+    }
+    const payerIndex = landed.transaction.message.accountKeys.findIndex((key) =>
+      key.pubkey.equals(internal.payer),
+    );
+    const meta = landed.meta as { preBalances?: number[]; postBalances?: number[]; fee?: number };
+    if (
+      payerIndex < 0
+      || !meta.preBalances
+      || !meta.postBalances
+      || meta.preBalances[payerIndex] === undefined
+      || meta.postBalances[payerIndex] === undefined
+    ) {
+      throw new Error('The claim signature was confirmed, but the SOL balance receipt was incomplete. Do not retry; inspect signature: ' + receipt.signature);
+    }
+    const receivedRaw = BigInt(meta.postBalances[payerIndex])
+      - BigInt(meta.preBalances[payerIndex])
+      + BigInt(meta.fee ?? 0);
+    if (receivedRaw < internal.expectedAmountRaw) {
+      throw new Error(
+        'The claim signature was confirmed, but the connected wallet received '
+        + formatRawUnits(receivedRaw > 0n ? receivedRaw : 0n, 9, 9)
+        + ' SOL instead of the quoted ' + draft.claimableAmountSol
+        + ' SOL. Do not retry; inspect signature: ' + receipt.signature,
+      );
+    }
+    return {
+      ...receipt,
+      poolAddress: internal.poolAddress,
+      claimType: internal.claimType,
+      claimableAmountSol: draft.claimableAmountSol,
+      receivedSolAmount: formatRawUnits(receivedRaw, 9, 9),
+    };
+  } finally {
+    pendingMainnetFeeClaimDrafts.delete(draft);
+  }
 }
 
 /** Keep the DBC program identity available to client-side diagnostics. */

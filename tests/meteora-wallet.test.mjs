@@ -4,6 +4,7 @@ import {
   createMeteoraWalletSession,
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
+  getMeteoraWalletSignOnlyCapability,
   signAndSendMeteoraTransaction,
   signMeteoraLegacyTransaction,
   waitForWalletApproval,
@@ -424,6 +425,35 @@ test('session falls back to a UI account that is provably the wallet account', a
   assert.equal(receivedAccount, uiAccount);
 });
 
+
+test('Trust Wallet exposes a sign-only route for pre-broadcast claim verification while generic flows prefer sign-and-send', () => {
+  const trustAccount = {
+    ...account,
+    features: ['solana:signTransaction', 'solana:signAndSendTransaction'],
+  };
+  const wallet = {
+    name: 'Trust',
+    chains: [chain],
+    standardAccount: trustAccount,
+    features: {
+      'solana:signTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signTransaction: async () => [{ signedTransaction: Uint8Array.of(1) }],
+      },
+      'solana:signAndSendTransaction': {
+        version: '1.0.0',
+        supportedTransactionVersions: ['legacy'],
+        signAndSendTransaction: async () => [{ signature: new Uint8Array(64).fill(7) }],
+      },
+    },
+  };
+  assert.equal(getMeteoraWalletSignCapability(wallet, trustAccount, chain).method, 'sign-and-send');
+  const claimCapability = getMeteoraWalletSignOnlyCapability(wallet, trustAccount, chain);
+  assert.equal(claimCapability.supported, true);
+  assert.equal(claimCapability.method, 'sign');
+  assert.match(claimCapability.reason, /without broadcasting/);
+});
 
 test('Trust Wallet prefers its native sign-and-send method when both legacy methods are advertised', () => {
   const trustAccount = {

@@ -73,6 +73,22 @@ export type LaunchpadConfigSnapshot =
       blockers: string[];
     };
 
+export type LaunchpadConfigDiscovery = LaunchpadConfigSnapshot[] & {
+  discoveryComplete: boolean;
+  discoveryError?: string;
+};
+
+function withDiscoveryStatus(
+  snapshots: LaunchpadConfigSnapshot[],
+  discoveryComplete: boolean,
+  discoveryError?: string,
+): LaunchpadConfigDiscovery {
+  const result = [...snapshots] as LaunchpadConfigDiscovery;
+  result.discoveryComplete = discoveryComplete;
+  if (discoveryError) result.discoveryError = discoveryError;
+  return result;
+}
+
 const transactionBlockers = [
   'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified non-graduated pools; DBC fee claims remain disabled. A successful real-device Mainnet launch has not yet been recorded.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
@@ -510,7 +526,7 @@ function identifyPartnerTierCandidate(config: MeteoraDbcPoolConfig): WelpLaunchT
  * immutable in Meteora DBC; each creator-selected Blitz profile has its own
  * PoolConfig and must be decoded before its pools may be indexed.
  */
-export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSnapshot[]> {
+export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigDiscovery> {
   // The finalized partner receipts are the canonical address references for
   // the two shared Mainnet configs. Empty legacy environment constants must
   // never make an initialized account appear absent.
@@ -530,7 +546,11 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
   const discoveryFeeClaimer = ACTIVE_CLUSTER === 'devnet'
     ? defaults.find((snapshot): snapshot is Extract<LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok)?.config.feeClaimer ?? ''
     : PARTNER_FEE_CLAIMER;
-  if (!discoveryFeeClaimer || !isHeliusCredentialConfigured()) return defaults;
+  if (!discoveryFeeClaimer || !isHeliusCredentialConfigured()) {
+    return ACTIVE_CLUSTER === 'mainnet-beta'
+      ? withDiscoveryStatus(defaults, false, 'Complete Mainnet PoolConfig discovery requires the configured Helius credential.')
+      : withDiscoveryStatus(defaults, true);
+  }
 
   // Dynamic discovery is best-effort. A rate-limited or failing RPC must
   // degrade to the verified partner defaults below, never throw through
@@ -605,8 +625,17 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     dynamic.push(snapshot);
     known.add(entry.pubkey);
   }
-  return [...defaults, ...dynamic];
+  const invalidCandidates = dynamic.some((snapshot) => !snapshot.ok);
+  return withDiscoveryStatus(
+    [...defaults, ...dynamic],
+    ACTIVE_CLUSTER !== 'mainnet-beta' || !invalidCandidates,
+    invalidCandidates
+      ? 'At least one WELP partner-owned PoolConfig candidate could not be verified against the approved launch profiles.'
+      : undefined,
+  );
   } catch {
-    return defaults;
+    return ACTIVE_CLUSTER === 'mainnet-beta'
+      ? withDiscoveryStatus(defaults, false, 'Mainnet PoolConfig discovery failed or returned incomplete pagination.')
+      : withDiscoveryStatus(defaults, true);
   }
 }
