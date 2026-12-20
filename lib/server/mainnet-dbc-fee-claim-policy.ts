@@ -246,8 +246,10 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   if (!transaction) return { ok: false, error: 'WELP accepts only a bounded, canonical base64 legacy transaction.' };
   const parsed = parseClaimIntent(transaction);
   if (typeof parsed === 'string') return { ok: false, error: parsed };
-  if (!isMainnetDbcFeeClaimAllowed(parsed.pool.toBase58(), parsed.payer.toBase58())) {
-    return { ok: false, error: 'This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot. No claim was simulated or relayed.' };
+  if (!isMainnetDbcFeeClaimAllowed(parsed.pool.toBase58(), parsed.payer.toBase58(), undefined, parsed.claimType)) {
+    return { ok: false, error: parsed.claimType === 'creator'
+      ? 'Creator claims are enabled only for verified WELP pools and the original on-chain creator.'
+      : 'This partner fee claim is outside the approved WELP partner claim scope.' };
   }
 
   if (method === 'sendTransaction') {
@@ -259,8 +261,10 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   const verified = await fetchVerifiedPool(parsed.pool.toBase58());
   if (!verified) return { ok: false, error: 'This pool is not a currently verified WELP Mainnet launch. No claim was relayed.' };
   const { row, configRow } = verified;
-  if (!isMainnetDbcFeeClaimAllowed(parsed.pool.toBase58(), parsed.payer.toBase58(), row.baseMint)) {
-    return { ok: false, error: 'The verified pool mint is outside the approved WELP Mainnet fee-claim pilot. No claim was simulated or relayed.' };
+  if (!isMainnetDbcFeeClaimAllowed(parsed.pool.toBase58(), parsed.payer.toBase58(), row.baseMint, parsed.claimType)) {
+    return { ok: false, error: parsed.claimType === 'creator'
+      ? 'This creator claim does not belong to the connected wallet for this verified WELP launch.'
+      : 'The verified pool mint is outside the approved WELP partner fee-claim scope.' };
   }
   if (
     row.poolKind !== 'virtual'
