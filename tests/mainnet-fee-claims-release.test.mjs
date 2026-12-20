@@ -129,7 +129,7 @@ test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees'
   assert.match(doc, /Read-only readiness check/);
   assert.match(doc, /Claims submitted by WELP: no/i);
   assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*false/);
-  assert.match(doc, /Pool-creation fee claims/);
+  assert.match(doc, /Partner pool-creation fee claim/);
   assert.match(doc, /graduation/i);
   assert.match(doc, /DAMM v2/i);
   assert.match(doc, /dedicated Mainnet fee-claim RPC policy/i);
