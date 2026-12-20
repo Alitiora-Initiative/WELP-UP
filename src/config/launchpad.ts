@@ -17,26 +17,35 @@ export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
 export const MAINNET_TITAN_DBC_CONFIG = '';
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
-// The general Mainnet DBC fee-claim release remains disabled. A separately
-// scoped one-pool Trust Wallet pilot below does not enable claims for other users.
-export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+// Creator DBC trading-fee claims are available to every verified WELP
+// launch's recorded on-chain creator. The server still verifies pool directory,
+// PoolConfig, live creator authority, claimable balance and exact SDK instruction.
+export const MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true;
 
-// Narrow first-party pilot for the verified coin launched by the WELP
-// partner/creator Trust Wallet. The general Mainnet release remains disabled.
-// Both the browser and the server independently enforce this exact pool+wallet
-// pair; a different pool or signer cannot use the pilot endpoint.
+// Partner claims are a separate WELP-admin capability. Keep global partner
+// claims disabled and retain the existing one-pool pilot for the recorded
+// partner wallet until that role receives its own release review.
+export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true;
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ';
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj';
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER;
 
+export type MainnetDbcFeeClaimType = 'creator' | 'partner' | 'partner_creation';
+
 export function isMainnetDbcFeeClaimAllowed(
   poolAddress: string,
   payerAddress: string,
-  baseMint?: string,
+  baseMint: string | undefined,
+  claimType: MainnetDbcFeeClaimType,
 ): boolean {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
-  if (MAINNET_DBC_FEE_CLAIMS_ENABLED) return true;
+  if (claimType === 'creator') {
+    return MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED;
+  }
+  if (MAINNET_DBC_FEE_CLAIMS_ENABLED) {
+    return payerAddress === PARTNER_FEE_CLAIMER;
+  }
   return MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED
     && poolAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_POOL
     && payerAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET
