@@ -28,6 +28,14 @@ The latest reviewed source is merged to `main` and is serving the Production ali
 
 The pool directory is intentionally read-only for transaction submission. Its blockers now distinguish creator claims from partner claims and no longer say that the first Mainnet launch receipt is absent.
 
+## Main branch follow-up — 20 December 2026, 16:40 UTC (not yet Production-deployed)
+
+PR #183 ([Fix stale Mainnet readiness and explicit DAMM LP claims gate](https://github.com/Alitiora-Initiative/WELP-UP/pull/183)) has been merged to `main` at source SHA `932e702a41be1247ef0c1ef8ba76a7f0f559315f`. Its pull-request CI passed, including Secret Scanning, lint, typecheck, the transaction/protocol regression suites, product/accessibility contract tests, Vercel deploy-gate tests and the Next.js production build.
+
+The follow-up corrects the stale `/api/pools` transaction-blocker wording and adds an explicit `mainnetDammV2LpClaimsEnabled: false` field to `/api/status` plus `dammV2LpClaimsEnabled: false` to the compatibility API. The Production smoke test now asserts that both Mainnet DAMM migration and LP claims remain disabled.
+
+**Important release boundary:** this source follow-up is merged but is not yet deployed. The live alias still serves SHA `d46819cbdead1abb92b34673fe1483b8ddd2b581` from deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`. Therefore the old pool-directory blocker text is still present in the live `/api/pools` response, and the explicit LP-claims flag is not yet exposed by the live status endpoint. Publish the merged `main` source only through the manual Production workflow, then repeat the live API and deployment-SHA checks.
+
 ## Initial audit baseline (superseded by the current release below)
 
 At the time of this review:
@@ -56,7 +64,7 @@ The mainnetDbcFeeClaimsEnabled flag refers to the global partner-claim switch. I
 
 The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. The broader creatorLaunchesEndToEndVerified field remains false because a first receipt does not certify every wallet/device combination, standalone buy/sell behaviour or the complete release. The status API now reports that receipt separately instead of saying no first launch was recorded.
 
-## Changes merged and verified in Production
+## Changes merged and verified in Production (PR #182) and Main follow-up (PR #183)
 
 - Add a defensive Metaplex MetadataV1 account decoder.
 - Keep Helius DAS as the first metadata source, then fall back to the mint's canonical Metaplex metadata PDA when DAS indexing is incomplete.
@@ -67,7 +75,7 @@ The first Mainnet creator launch and atomic first-buy receipt is recorded for 18
 - Update release documentation, tests and the Production deployment smoke check to expect the explicit role-specific status.
 - Add CODEOWNERS and a branch-protection setup runbook.
 
-PR #182 is merged and its exact commit is now deployed to welpup.fun. The live status endpoint reports the same release SHA, and the live pool feed returns token metadata from the new fallback path.
+PR #182 is merged and its exact commit is deployed to welpup.fun. The live status endpoint reports the same release SHA, and the live pool feed returns token metadata from the new fallback path. PR #183 separately corrects pool-directory blocker copy and adds the explicit LP-claims status flag; those changes are in `main` but await the next manual Production release.
 
 ## Remaining account-level work
 
