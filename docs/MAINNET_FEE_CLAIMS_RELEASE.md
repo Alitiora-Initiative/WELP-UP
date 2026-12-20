@@ -20,6 +20,7 @@ After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. 
 - `MAINNET_DBC_FEE_CLAIMS_ENABLED` is hard-coded to `false`.
 - The existing Devnet claim helper remains Devnet-only.
 - The feature branch adds a separate Mainnet quote-first creator/partner/partner-creation claim flow and a dedicated RPC endpoint. The Mainnet feature flag remains false, so no Mainnet claim can be submitted by this branch.
+- Mainnet withdrawal requires a Wallet Standard `signTransaction` capability. Sign-and-send-only wallets are deliberately rejected so WELP can inspect the signed bytes and verify the exact transaction before broadcast.
 - The Rewards page adds a claim review panel on the feature branch. Mainnet claim actions remain hidden while the release flag is false.
 - `/api/status` and `/api/meteora-dbc/status` expose `mainnetDbcFeeClaimsEnabled: false`.
 - Existing Devnet claim flows and Devnet certification evidence remain separate.
@@ -60,7 +61,7 @@ Do not change the feature flag or enable Mainnet claim buttons until every remai
 - [x] Keep DBC trading-fee claims unavailable after graduation. Partner/creator surplus and migration-fee withdrawals, plus DAMM v2 LP-position/escrow claims, remain distinct and outside this DBC trading-fee implementation.
 - [ ] Pass the full GitHub CI suite, lint, TypeScript typecheck, Next build and new fee-claim regression tests on the feature branch.
 - [ ] Review the dedicated RPC policy and the generated transaction layouts with an independent reviewer. Confirm signer and writable flags for the installed SDK version against the live program IDL.
-- [ ] Test each eligible claim on a controlled Mainnet pool using the exact creator and partner wallets. Record signed transaction, confirmed signature, destination balance delta and post-claim fee metrics.
+- [ ] Test each eligible claim on a controlled Mainnet pool using compatible wallets that expose `signTransaction`, with the exact creator and partner authorities. Record the reviewed message, signed transaction, confirmed signature, destination balance delta and post-claim fee metrics.
 - [ ] Prove partner pool-creation fee receipts separately from creator/partner trading-fee receipts, including the case of an already-claimed pool-creation fee.
 - [ ] Exercise negative cases: wrong creator, wrong partner, wrong pool/config, migrated DBC trading claim, zero balance, altered instruction, expired blockhash, insufficient funds, wallet rejection, RPC timeout and uncertain/duplicate submission.
 - [ ] Obtain code review and CI approval, then merge the feature branch.
