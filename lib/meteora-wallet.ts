@@ -295,6 +295,49 @@ export function getMeteoraWalletSignCapability(
   return unsupported('This connected account exposes neither Solana sign-transaction nor sign-and-send transaction support.');
 }
 
+/**
+ * Require the Wallet Standard signTransaction method without preferring
+ * signAndSendTransaction. Fee-claim callers must inspect the returned signed
+ * bytes and relay the exact message through WELP's allowlisted RPC.
+ */
+export function getMeteoraWalletSignOnlyCapability(
+  wallet: MeteoraWallet | null | undefined,
+  account: MeteoraWalletAccount | null | undefined,
+  chain: string,
+): MeteoraWalletSignCapability {
+  const base = { chain, transactionVersion: 'legacy' as const };
+  const unsupported = (reason: string): MeteoraWalletSignCapability => ({
+    ...base, supported: false, method: null, reason,
+  });
+  if (!wallet || !account) return unsupported('Connect a Solana wallet to check its sign-transaction feature.');
+  if (!wallet.chains.includes(chain) || (account.chains && !account.chains.includes(chain))) {
+    return unsupported(`The connected wallet account does not support ${chain}.`);
+  }
+  const standardAccount = wallet.standardAccount;
+  if (!standardAccount || standardAccount.address !== account.address) {
+    return unsupported('WELP could not map the connected UI account to the original Wallet Standard account. Reconnect before signing.');
+  }
+  const accountFeatures = account.features ?? standardAccount.features;
+  const signFeature = wallet.features[SIGN_TRANSACTION_FEATURE] as MeteoraSignTransactionFeature | undefined;
+  if (
+    signFeature
+    && typeof signFeature.signTransaction === 'function'
+    && supportsLegacyTransactions(signFeature.supportedTransactionVersions)
+    && (!accountFeatures || accountFeatures.includes(SIGN_TRANSACTION_FEATURE))
+  ) {
+    return {
+      ...base,
+      supported: true,
+      method: 'sign',
+      reason: 'Wallet Standard can sign a legacy Solana transaction without broadcasting it.',
+    };
+  }
+  if (wallet.featureResolutionErrors?.includes(SIGN_TRANSACTION_FEATURE)) {
+    return unsupported('The connected account advertises Solana signing, but WELP could not resolve its sign-transaction implementation.');
+  }
+  return unsupported('This connected wallet account does not expose legacy signTransaction. WELP requires a non-broadcast signature so it can inspect the exact claim before relay.');
+}
+
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 function encodeSignatureBase58(value: Uint8Array): string {
