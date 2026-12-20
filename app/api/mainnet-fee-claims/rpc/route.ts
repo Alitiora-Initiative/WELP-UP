@@ -11,7 +11,7 @@ import {
   launchpadRpc,
   LaunchpadRpcError,
 } from '@/lib/server/launchpad-rpc';
-import { ACTIVE_CLUSTER, MAINNET_DBC_FEE_CLAIMS_ENABLED } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -214,9 +214,6 @@ export async function POST(request: NextRequest) {
   }
 
   if (body.method === 'simulateTransaction' || body.method === 'sendTransaction') {
-    if (!MAINNET_DBC_FEE_CLAIMS_ENABLED) {
-      return jsonRpcError(id, -32001, 'Mainnet DBC fee claims remain locked until the dedicated release gate is approved. No claim was simulated or relayed.', 403);
-    }
     const optionsError = validateClaimOptions(body.method, body.params);
     if (optionsError) return jsonRpcError(id, -32601, optionsError, 403);
     let inspected: Awaited<ReturnType<typeof inspectMainnetDbcFeeClaimTransaction>>;
