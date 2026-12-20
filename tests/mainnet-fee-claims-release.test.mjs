@@ -17,6 +17,8 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(transactions, /export async function prepareWelpMainnetFeeClaim/);
   assert.match(transactions, /export async function submitWelpMainnetFeeClaim/);
   assert.match(transactions, /operation: 'fee_claim'/);
+  assert.match(transactions, /capability\.method !== 'sign'/);
+  assert.match(transactions, /sign-and-send-only wallets are not supported for fee withdrawals/);
   assert.match(transactions, /if \(!MAINNET_DBC_FEE_CLAIMS_ENABLED\)/);
   assert.match(transactions, /No wallet request was opened and nothing was signed or sent/);
   assert.match(transactions, /assertSameMessage\(expectedMessage, landed\.transaction\.message\.serialize\(\)\)/);
