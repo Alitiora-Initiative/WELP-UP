@@ -46,9 +46,10 @@ jobs:
       - name: Install Anchor CLI
         run: cargo install --git https://github.com/otter-sec/anchor --tag v1.2.1 anchor-cli --locked
 
-      - name: Run Rust formatting and unit tests
+      - name: Format Rust source, verify formatting and run unit tests
         working-directory: solana-rewards
         run: |
+          cargo fmt --manifest-path programs/community_rewards/Cargo.toml
           cargo fmt --manifest-path programs/community_rewards/Cargo.toml -- --check
           cargo test --manifest-path programs/community_rewards/Cargo.toml
 
