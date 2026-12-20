@@ -90,7 +90,7 @@ function withDiscoveryStatus(
 }
 
 const transactionBlockers = [
-  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified non-graduated pools; DBC fee claims remain disabled. A successful real-device Mainnet launch has not yet been recorded.',
+  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified, non-graduated pools. Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools; general WELP partner claims remain restricted to the exact one-pool admin pilot. The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026; broader wallet/device and standalone swap checks remain separate verification gates.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
 ];
 
