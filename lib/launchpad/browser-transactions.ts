@@ -29,6 +29,7 @@ import { encodeBase58 } from '@/lib/meteora-dbc';
 import {
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
+  getMeteoraWalletSignOnlyCapability,
   signAndSendMeteoraTransaction,
   signMeteoraLegacyTransaction,
   type MeteoraWallet,
@@ -506,7 +507,9 @@ async function submitPreparedTransaction(
   if (!new PublicKey(session.account.address).equals(internal.payer)) {
     throw new Error('The connected creator wallet changed after the cost quote. Refresh the quote before approving.');
   }
-  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
+  const capability = feeClaimOperation
+    ? getMeteoraWalletSignOnlyCapability(session.wallet, session.account, session.chain)
+    : getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
   if (!capability.supported || !capability.method) throw new Error(capability.reason);
   const expectedMessage = internal.transaction.serializeMessage();
   const serialized = internal.transaction.serialize({
@@ -1709,13 +1712,9 @@ export async function prepareWelpMainnetFeeClaim(
   if (!isMainnetDbcFeeClaimAllowed(input.poolAddress, payer.toBase58())) {
     throw new Error('This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot. No wallet request was opened.');
   }
-  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
+  const capability = getMeteoraWalletSignOnlyCapability(session.wallet, session.account, session.chain);
   if (!capability.supported || capability.method !== 'sign') {
-    throw new Error(
-      'Mainnet fee claims require a wallet with sign-transaction support. '
-      + 'WELP must inspect the signed message before relaying the exact claim through its protected RPC. '
-      + 'Sign-and-send-only wallets are not supported for fee withdrawals in this release.',
-    );
+    throw new Error(capability.reason || 'Mainnet fee claims require non-broadcast signTransaction support.');
   }
   const poolAddress = new PublicKey(input.poolAddress);
   const connection = connectionForMainnetFeeClaims();
@@ -1855,14 +1854,9 @@ export async function submitWelpMainnetFeeClaim(
   if (session.account.address !== draft.payerAddress) {
     throw new Error('The connected wallet changed after the fee-claim quote. Prepare a new quote for the authorized wallet.');
   }
-  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
+  const capability = getMeteoraWalletSignOnlyCapability(session.wallet, session.account, session.chain);
   if (!capability.supported || capability.method !== 'sign') {
-    throw new Error(
-      'Mainnet fee claims require a wallet with sign-transaction support. '
-      + 'WELP verifies the signed message before relaying it through the protected claim RPC; '
-      + 'sign-and-send-only wallets are not supported for fee withdrawals in this release. '
-      + 'No claim was submitted.',
-    );
+    throw new Error(capability.reason || 'Mainnet fee claims require non-broadcast signTransaction support. No claim was submitted.');
   }
 
   try {
