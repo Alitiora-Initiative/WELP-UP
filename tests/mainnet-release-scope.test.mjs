@@ -59,7 +59,8 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /creatorLaunchFirstMainnetReceiptRecorded: isMainnet/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
-  assert.match(compatibilityStatus, /feeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
+  assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
+    assert.match(compatibilityStatus, /anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
   assert.match(compatibilityStatus, /partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(compatibilityStatus, /dammV2LpClaimsEnabled: false/);
