@@ -316,8 +316,12 @@ export async function inspectMainnetDbcFeeClaimTransaction(
     const currentAmount = parsed.claimType === 'partner'
       ? BigInt(metrics.current.partnerQuoteFee.toString())
       : BigInt(metrics.current.creatorQuoteFee.toString());
-    if (currentAmount <= 0n || currentAmount !== parsed.maxQuoteAmount) {
-      return { ok: false, error: 'The signed claim amount no longer equals the live on-chain claimable SOL balance. Refresh the claim quote.' };
+    if (
+      currentAmount <= 0n
+      || parsed.maxQuoteAmount <= 0n
+      || parsed.maxQuoteAmount > currentAmount
+    ) {
+      return { ok: false, error: 'The signed claim amount exceeds the live on-chain claimable SOL balance. Refresh the claim quote.' };
     }
     if (parsed.claimType === 'partner') {
       if (!config.feeClaimer.equals(parsed.payer)) {
