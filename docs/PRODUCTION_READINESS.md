@@ -1,25 +1,24 @@
 # WELP UP Production Readiness
 
-**Latest release verification:** 20 December 2026, 16:27 UTC / 19:27 EAT  
-**Live Production SHA:** `d46819cbdead1abb92b34673fe1483b8ddd2b581`  
-**Vercel deployment:** `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru` — READY, serving `welpup.fun`.
+**Latest Vercel Production metadata check:** 20 December 2026, approximately 17:57 EAT
+**Live Production SHA:** `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`
+**Vercel deployment:** `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` — READY, alias `welpup.fun`, source branch `main`.
 
 ## Current release addendum — 20 December 2026
 
-PR #182 is merged and the reviewed `main` commit is deployed. The live `/api/status` response reports the exact release SHA, Mainnet, creator DBC fee claims enabled for original creators, general partner claims disabled, and the one-pool admin pilot enabled. Mainnet DAMM v2 migration and LP claims remain disabled. The live `/api/pools` response is HTTP 200 and operational, with complete Helius pagination, no scan errors and token name/symbol/image metadata for the discovered WELP pool.
+The Production alias now points to the exact current `main` commit `99a5cd0`, superseding the earlier `d46819c` deployment. Vercel deployment metadata confirms the READY deployment and custom-domain alias. This session did not obtain fresh direct responses from the public `/api/status` or `/api/pools` endpoints, so API runtime health is not newly asserted here.
 
-The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. This receipt does not certify every wallet/device combination or standalone buy/sell path. Runtime error clustering found no runtime errors in the preceding 24 hours. Post-merge CI run [50647675679](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50647675679) passed.
+The current source policy is role-specific: Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled; original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools; global partner claims are disabled except for the exact one-pool admin pilot; Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet position/escrow/lock evidence. The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. That receipt does not certify every wallet/device combination or standalone follow-up buy/sell reliability.
 
-**Remaining release blockers:** repository branch protection is not confirmed/enforced; GitHub repository description and the separate legacy Base44 page remain stale; broader wallet/device and standalone trade testing remains open; Mainnet DAMM v2 migration/LP claims must remain gated until funded Mainnet transaction and position/escrow/lock evidence exists.
+## Remaining verification and account-level work
+
+- Complete standalone buy/sell receipt tests and a controlled Trust Wallet extension/mobile plus at least one other mobile wallet verification matrix.
+- Repository branch protection is not confirmed/enforced; CODEOWNERS alone does not require review.
+- The GitHub repository description and separate legacy Base44 presentation may still describe the retired product and need a separate owner-controlled update or retirement.
+- Keep general partner claims, Mainnet DAMM v2 migration, LP claims and graduated-pool swaps gated until their respective authorization, funded migration, pool, position-NFT, escrow, ownership, balance and lock evidence is verified.
+- Treat public API health as unverified until a fresh response confirms the same deployed release SHA, expected flags and complete pool discovery.
 
 ---
-
-## Merged source follow-up — 20 December 2026, 16:40 UTC
-
-PR #183 is merged to `main` at SHA `932e702a41be1247ef0c1ef8ba76a7f0f559315f`. Its pull-request CI completed successfully, including the production build. It corrects the misleading pool-directory blocker and adds an explicit Mainnet DAMM LP-claims-disabled status field; the Production smoke test now fails closed if either Mainnet migration or LP claims are enabled.
-
-**This follow-up is not yet live.** The Production alias still serves `d46819cbdead1abb92b34673fe1483b8ddd2b581` from deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`. The pool directory therefore continues to return the older blocker text and the live `/api/status` endpoint does not yet expose `mainnetDammV2LpClaimsEnabled`. Use the manual Production workflow to publish `main`, then verify the exact SHA, both status endpoints and the pool feed before closing this release item.
-
 
 **Audit date:** 18 December 2026 (historical snapshot; see the 20 December audit addendum in `docs/PRODUCTION_AUDIT_2026-12-20.md`)  
 **Production release verified:** 18 December 2026, 14:16 UTC / 17:16 EAT
