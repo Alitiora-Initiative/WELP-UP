@@ -1697,6 +1697,14 @@ export async function prepareWelpMainnetFeeClaim(
     throw new Error('The Mainnet fee-claim preview is available only while WELP is pinned to Solana Mainnet.');
   }
   const payer = assertCreatorWallet(session);
+  const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
+  if (!capability.supported || capability.method !== 'sign') {
+    throw new Error(
+      'Mainnet fee claims require a wallet with sign-transaction support. '
+      + 'WELP must inspect the signed message before relaying the exact claim through its protected RPC. '
+      + 'Sign-and-send-only wallets are not supported for fee withdrawals in this release.',
+    );
+  }
   const poolAddress = new PublicKey(input.poolAddress);
   const connection = connectionForMainnetFeeClaims();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
