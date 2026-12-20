@@ -130,6 +130,7 @@ test('Mainnet creator claims require complete dynamic PoolConfig discovery befor
   assert.match(pools, /configDiscoveryComplete: false/);
   assert.match(pools, /configDiscoveryComplete: snapshots\.discoveryComplete === true/);
   assert.match(policy, /pagination\?\.complete !== true/);
+  assert.match(policy, /pagination\.configDiscoveryComplete !== true/);
 });
 
 test('Mainnet fee-claim readiness checker verifies authority and simulates only', () => {
