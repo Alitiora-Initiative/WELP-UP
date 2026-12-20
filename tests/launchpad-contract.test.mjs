@@ -206,8 +206,9 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(warRoom, /claimWelpPoolFee/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
-  assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint\)/);
-  assert.match(rewards, /Mainnet pilot: one verified WELP launch and its original Trust Wallet only/);
+  assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
+  assert.match(rewards, /Any connected wallet may claim only the accrued creator share/);
+  assert.match(rewards, /Partner claims restricted to the existing single-pool admin pilot/);
   assert.match(portfolio, /Selling unavailable/);
   assert.doesNotMatch(portfolio, /<button disabled[^>]*>.*Sell/s);
 });
