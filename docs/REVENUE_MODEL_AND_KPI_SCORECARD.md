@@ -14,7 +14,7 @@ Configured pool-creation fee: 0.01 SOL per created DBC pool.
 | Meteora | 10% | 0.001 SOL |
 | Total | 100% | 0.01 SOL |
 
-This is a configured split for a pool-creation transaction. It is separate from PoolConfig rent, transaction fees and trading fees. It is not live WELP income until the relevant Mainnet pool-creation workflow is enabled and the partner receipt is verified.
+This is the configured split for an eligible Mainnet pool-creation transaction. It is separate from PoolConfig rent, transaction fees and trading fees. Do not book it as collected WELP income until an on-chain transaction confirms the fee allocation and the partner amount has been claimed or otherwise reconciled.
 
 ### DBC trading-fee allocation
 
