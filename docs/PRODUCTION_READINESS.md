@@ -1,5 +1,20 @@
 # WELP UP Production Readiness
 
+**Latest release verification:** 20 December 2026, 16:27 UTC / 19:27 EAT  
+**Live Production SHA:** `d46819cbdead1abb92b34673fe1483b8ddd2b581`  
+**Vercel deployment:** `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru` — READY, serving `welpup.fun`.
+
+## Current release addendum — 20 December 2026
+
+PR #182 is merged and the reviewed `main` commit is deployed. The live `/api/status` response reports the exact release SHA, Mainnet, creator DBC fee claims enabled for original creators, general partner claims disabled, and the one-pool admin pilot enabled. Mainnet DAMM v2 migration and LP claims remain disabled. The live `/api/pools` response is HTTP 200 and operational, with complete Helius pagination, no scan errors and token name/symbol/image metadata for the discovered WELP pool.
+
+The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. This receipt does not certify every wallet/device combination or standalone buy/sell path. Runtime error clustering found no runtime errors in the preceding 24 hours. Post-merge CI run [50647675679](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50647675679) passed.
+
+**Remaining release blockers:** repository branch protection is not confirmed/enforced; GitHub repository description and the separate legacy Base44 page remain stale; broader wallet/device and standalone trade testing remains open; Mainnet DAMM v2 migration/LP claims must remain gated until funded Mainnet transaction and position/escrow/lock evidence exists.
+
+---
+
+
 **Audit date:** 18 December 2026 (historical snapshot; see the 20 December audit addendum in `docs/PRODUCTION_AUDIT_2026-12-20.md`)  
 **Production release verified:** 18 December 2026, 14:16 UTC / 17:16 EAT
 
