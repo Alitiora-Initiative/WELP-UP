@@ -6,6 +6,7 @@ import {
   Transaction,
 } from '@solana/web3.js';
 import {
+  CollectFeeMode,
   DynamicBondingCurveClient,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import {
@@ -18,9 +19,9 @@ import {
 } from '@/lib/meteora-dbc';
 import {
   ACTIVE_CLUSTER,
+  getRpcUrl,
   PARTNER_FEE_CLAIMER,
 } from '@/src/config/launchpad';
-import { getRpcUrl } from '@/src/config/launchpad';
 
 const DBC_PROGRAM = new PublicKey(METEORA_DBC_PROGRAM_ID);
 const PARTNER_TRADING_DISCRIMINATOR = Buffer.from('08ec5931987db151', 'hex');
@@ -261,20 +262,27 @@ export async function inspectMainnetDbcFeeClaimTransaction(
 
   const connection = new (await import('@solana/web3.js')).Connection(getRpcUrl('mainnet-beta'), 'confirmed');
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
-  const [poolInfo, pool, config] = await Promise.all([
+  const [poolInfo, configInfo, pool, config] = await Promise.all([
     connection.getAccountInfo(parsed.pool, 'confirmed'),
+    connection.getAccountInfo(new PublicKey(row.configAddress), 'confirmed'),
     client.state.getPool(parsed.pool),
     client.state.getPoolConfig(new PublicKey(row.configAddress)),
   ]);
-  if (!poolInfo || !poolInfo.owner.equals(DBC_PROGRAM) || poolInfo.executable || !pool || !config) {
+  if (
+    !poolInfo || !poolInfo.owner.equals(DBC_PROGRAM) || poolInfo.executable
+    || !configInfo || !configInfo.owner.equals(DBC_PROGRAM) || configInfo.executable
+    || !pool || !config
+  ) {
     return { ok: false, error: 'The live Mainnet pool or PoolConfig could not be verified as a Meteora DBC account.' };
   }
   if (
     !pool.poolState.config.equals(new PublicKey(row.configAddress))
     || pool.poolState.baseMint.toBase58() !== row.baseMint
     || pool.poolState.creator.toBase58() !== row.creator
+    || pool.poolState.creator.toBase58() !== config.leftoverReceiver.toBase58()
     || !config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))
     || !config.quoteMint.equals(NATIVE_MINT)
+    || config.collectFeeMode !== CollectFeeMode.QuoteToken
     || config.tokenType !== 0
     || config.tokenDecimal !== row.tokenDecimals
     || config.poolCreationFee.toString() !== '10000000'
