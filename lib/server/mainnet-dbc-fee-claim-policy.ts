@@ -22,6 +22,7 @@ import {
 import {
   ACTIVE_CLUSTER,
   getRpcUrl,
+  isMainnetDbcFeeClaimAllowed,
   PARTNER_FEE_CLAIMER,
 } from '@/src/config/launchpad';
 
@@ -245,6 +246,9 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   if (!transaction) return { ok: false, error: 'WELP accepts only a bounded, canonical base64 legacy transaction.' };
   const parsed = parseClaimIntent(transaction);
   if (typeof parsed === 'string') return { ok: false, error: parsed };
+  if (!isMainnetDbcFeeClaimAllowed(parsed.pool.toBase58(), parsed.payer.toBase58())) {
+    return { ok: false, error: 'This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot. No claim was simulated or relayed.' };
+  }
 
   if (method === 'sendTransaction') {
     if (transaction.signatures.length !== 1 || !transaction.signatures[0]?.signature || !transaction.verifySignatures(true)) {
