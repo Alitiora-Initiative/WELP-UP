@@ -1,3 +1,4 @@
+import { PublicKey, Transaction } from '@solana/web3.js';
 import { getWalletAccountFeature } from '@wallet-standard/ui-features';
 import { getWalletAccountForUiWalletAccount } from '@wallet-standard/ui-registry';
 
@@ -446,6 +447,34 @@ export async function signAndSendMeteoraTransaction(params: {
   if (!(signature instanceof Uint8Array) || signature.length !== 64) {
     throw new Error('The connected wallet returned an invalid Solana transaction signature.');
   }
+
+  // Wallet Standard signAndSend providers may return an RPC signature without
+  // giving the dapp the signed transaction bytes. Verify that signature against
+  // the exact reviewed legacy message and the connected fee-payer key before
+  // WELP treats the submission as a valid transaction.
+  let reviewedTransaction: Transaction;
+  try {
+    reviewedTransaction = Transaction.from(params.transaction);
+  } catch {
+    throw new Error('WELP could not decode the exact reviewed legacy transaction before signature verification.');
+  }
+  const walletPublicKey = new PublicKey(params.account.address);
+  if (!reviewedTransaction.feePayer?.equals(walletPublicKey)) {
+    throw new Error('The connected wallet is not the fee payer of the reviewed transaction. No wallet request was accepted.');
+  }
+
+  try {
+    reviewedTransaction.addSignature(walletPublicKey, signature);
+  } catch {
+    throw new Error('The wallet returned a signature that could not be attached to the reviewed transaction. Check wallet activity before retrying.');
+  }
+  if (!reviewedTransaction.verifySignatures(true)) {
+    throw new Error(
+      'The wallet returned a signature that does not verify against the exact transaction and connected wallet. '
+      + 'WELP has not accepted this as a successful transaction. Check wallet activity and Solana signature history before retrying; do not approve it again until the outcome is clear.',
+    );
+  }
+
   return { signature: encodeSignatureBase58(signature) };
 }
 
