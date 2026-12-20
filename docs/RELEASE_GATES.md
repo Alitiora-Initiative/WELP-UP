@@ -84,7 +84,9 @@ The Vercel project must have Git automatic deployments disabled for all branches
 - The shared partner-owned Mainnet Blitz and Titan PoolConfigs are both recorded as finalized and their Admin setup controls are permanently disabled. Runtime verification must read each exact receipt address, validate Meteora program ownership and decode the full immutable profile against the pinned SDK. If live verification is unavailable, show an unavailable state while leaving setup locked; do not create a replacement account.
 - For every newly supported Blitz supply/decimal/anti-sniper selection, verify a separate immutable profile. A changed selection must not reuse an incompatible config.
 - For each creator Mainnet launch, simulate and quote the exact transaction, verify the approved message, prove mint/freeze authorities are revoked, and inspect the resulting pool and mint state after confirmation.
-- Before fee claims can be enabled, verify live DBC fee metrics and enforce the recorded creator/partner authority. Claims during DBC curve trading are independent of graduation; after migration, DAMM v2 fees require a separate LP-position/escrow claim path.
+- **Creator DBC claims:** enabled in the current source only for the original on-chain creator of a completely discovered and verified, non-migrated WELP pool. The claim proxy must validate pool/config ownership, current fee metrics, positive claimable amount, exact SDK-rebuilt instructions and the connected creator's valid signature. Claims stop when the pool migrates.
+- **Partner DBC claims:** global partner claims remain disabled; only the exact one-pool admin pilot is allowed. Do not broaden the pilot without a separate review and Production release.
+- **DAMM v2 LP claims:** remain disabled until the migrated pool, position NFTs, escrow accounts, amounts and lock/unlock conditions are independently verified.
 - Before migration or liquidity-lock claims can be enabled, inspect the actual DAMM v2 position and escrow accounts, LP amounts, owner and lock/unlock conditions. A DBC migration flag alone is not proof of a permanent lock.
 
 ## Completed revised Devnet lifecycle (historical evidence)

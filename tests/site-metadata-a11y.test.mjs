@@ -11,7 +11,7 @@ test('public application routes define clear titles, descriptions and canonical 
     ['app/trade/page.tsx', /title: 'WELP trade terminal'/, /Mainnet DBC buys and sells use live quotes/],
     ['app/launch/page.tsx', /title: 'Launch a token'/, /review live Mainnet costs/],
     ['app/portfolio/page.tsx', /title: 'Wallet portfolio'/, /wallet’s SOL and verified WELP launchpad token holdings/],
-    ['app/rewards/page.tsx', /title: 'Creator and partner fees'/, /Mainnet fee-claim transactions are not enabled/],
+    ['app/rewards/page.tsx', /title: 'Creator and partner fees'/, /Verified WELP pool creators can claim eligible pre-graduation DBC trading fees; partner claims remain limited to the approved admin pilot/],
     ['app/system-status/page.tsx', /title: 'System status'/, /verified Blitz and Titan configurations/],
     ['app/safety/page.tsx', /title: 'Safety and transaction boundaries'/, /release gates for swaps, claims and migration/],
     ['app/privacy/page.tsx', /title: 'Privacy policy'/, /IPFS uploads, service logs and privacy requests/],

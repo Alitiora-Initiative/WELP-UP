@@ -3,7 +3,7 @@ import { LaunchpadRewards } from '@/components/LaunchpadRewards';
 
 export const metadata: Metadata = {
   title: 'Creator and partner fees',
-  description: 'Inspect accrued Meteora DBC creator, partner and protocol fee telemetry. Mainnet fee-claim transactions are not enabled.',
+  description: 'Inspect Meteora DBC creator, partner and protocol fees. Verified WELP pool creators can claim eligible pre-graduation DBC trading fees; partner claims remain limited to the approved admin pilot.',
   alternates: { canonical: '/rewards' },
 };
 

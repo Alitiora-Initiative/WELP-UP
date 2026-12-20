@@ -1,6 +1,9 @@
 import { Buffer } from 'node:buffer';
 import { calculateFeeSchedulerEndingBaseFeeBps } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { NextResponse } from 'next/server';
+import { PublicKey } from '@solana/web3.js';
+import { decodeMetaplexTokenMetadataAccount } from '@/lib/launchpad/metaplex-token-metadata';
+import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
 import {
   decodeMeteoraPoolTelemetry,
   formatBaseUnits,
@@ -32,6 +35,9 @@ export const revalidate = 5;
 const SUPPLY_BATCH_SIZE = 100;
 const SPL_TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const METAPLEX_TOKEN_METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
+const MAX_METADATA_JSON_FALLBACKS = 40;
+const MAX_METADATA_JSON_BYTES = 65_536;
 
 type RpcProgramAccount = {
   pubkey: string;
@@ -102,6 +108,44 @@ function readMintSupply(account: RpcMintAccount): { supply: bigint; decimals: nu
   return { supply: view.getBigUint64(36, true), decimals: bytes[44] };
 }
 
+type RpcMetadataAccount = { owner: string; data: [string, string] } | null;
+type RpcMultipleMetadataResult = { value: RpcMetadataAccount[] };
+
+function metaplexMetadataAddress(mint: string): string {
+  const mintKey = new PublicKey(mint);
+  const [address] = PublicKey.findProgramAddressSync(
+    [Buffer.from('metadata'), METAPLEX_TOKEN_METADATA_PROGRAM_ID.toBuffer(), mintKey.toBuffer()],
+    METAPLEX_TOKEN_METADATA_PROGRAM_ID,
+  );
+  return address.toBase58();
+}
+
+async function fetchMetadataImage(metadataUri: string): Promise<string | null> {
+  let metadataUrl: string;
+  try {
+    metadataUrl = resolvePublicIpfsMetadataUri(metadataUri);
+  } catch {
+    return null;
+  }
+  try {
+    const response = await fetch(metadataUrl, {
+      cache: 'force-cache',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const declaredLength = Number(response.headers.get('content-length') ?? 0);
+    if (declaredLength > MAX_METADATA_JSON_BYTES) return null;
+    const body = await response.text();
+    if (new TextEncoder().encode(body).byteLength > MAX_METADATA_JSON_BYTES) return null;
+    const parsed = JSON.parse(body) as { image?: unknown };
+    if (typeof parsed.image !== 'string') return null;
+    return resolvePublicIpfsMetadataUri(parsed.image);
+  } catch {
+    return null;
+  }
+}
+
 async function getTokenMetadata(
   mints: string[],
 ): Promise<Map<string, { name: string | null; symbol: string | null; image: string | null }>> {
@@ -117,8 +161,7 @@ async function getTokenMetadata(
         const rawImage = asset.content?.links?.image ?? null;
         if (typeof rawImage === 'string') {
           try {
-            const parsed = new URL(rawImage);
-            if (parsed.protocol === 'https:') image = parsed.toString();
+            image = resolvePublicIpfsMetadataUri(rawImage);
           } catch {
             image = null;
           }
@@ -130,7 +173,52 @@ async function getTokenMetadata(
         });
       }
     } catch {
-      // Metadata is supplemental; pool and mint addresses remain the source of truth.
+      // DAS is an index, not the source of truth. The on-chain Metaplex account below is the fallback.
+    }
+  }
+
+  const missingMetadataMints = mints.filter((mint) => {
+    const current = result.get(mint);
+    return !current?.name || !current?.symbol || !current?.image;
+  });
+  const metadataUris = new Map<string, string>();
+  for (let start = 0; start < missingMetadataMints.length; start += SUPPLY_BATCH_SIZE) {
+    const batch = missingMetadataMints.slice(start, start + SUPPLY_BATCH_SIZE);
+    const addresses = batch.map((mint) => metaplexMetadataAddress(mint));
+    try {
+      const response = await launchpadRpc<RpcMultipleMetadataResult>('getMultipleAccounts', [
+        addresses,
+        { commitment: 'confirmed', encoding: 'base64' },
+      ], 12_000);
+      batch.forEach((mint, index) => {
+        const account = response.value[index];
+        if (!account || account.owner !== METAPLEX_TOKEN_METADATA_PROGRAM_ID.toBase58()
+          || !Array.isArray(account.data) || account.data[1] !== 'base64') return;
+        const decoded = decodeMetaplexTokenMetadataAccount(Buffer.from(account.data[0], 'base64'));
+        if (!decoded) return;
+        const current = result.get(mint) ?? { name: null, symbol: null, image: null };
+        result.set(mint, {
+          name: current.name ?? decoded.name,
+          symbol: current.symbol ?? decoded.symbol,
+          image: current.image,
+        });
+        if (!current.image) metadataUris.set(mint, decoded.uri);
+      });
+    } catch {
+      // The pool remains discoverable when the optional Metaplex account read is unavailable.
+    }
+  }
+
+  // JSON/image fallback is deliberately bounded: a large directory must never
+  // turn a page view into hundreds of arbitrary outbound metadata requests.
+  const imageFallbacks = [...metadataUris.entries()].slice(0, MAX_METADATA_JSON_FALLBACKS);
+  for (let start = 0; start < imageFallbacks.length; start += 4) {
+    const batch = imageFallbacks.slice(start, start + 4);
+    const resolved = await Promise.all(batch.map(async ([mint, uri]) => [mint, await fetchMetadataImage(uri)] as const));
+    for (const [mint, image] of resolved) {
+      if (!image) continue;
+      const current = result.get(mint) ?? { name: null, symbol: null, image: null };
+      result.set(mint, { ...current, image });
     }
   }
   return result;

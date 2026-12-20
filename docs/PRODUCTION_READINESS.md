@@ -1,6 +1,6 @@
 # WELP UP Production Readiness
 
-**Audit date:** 18 December 2026  
+**Audit date:** 18 December 2026 (historical snapshot; see the 20 December audit addendum in `docs/PRODUCTION_AUDIT_2026-12-20.md`)  
 **Production release verified:** 18 December 2026, 14:16 UTC / 17:16 EAT
 
 ## Current release state
