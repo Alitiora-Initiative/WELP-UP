@@ -8,6 +8,7 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   const config = read('src/config/launchpad.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const rewards = read('components/LaunchpadRewards.tsx');
+  const warRoom = read('components/LaunchpadTokenWarRoom.tsx');
   const apiStatus = read('app/api/status/route.ts');
   const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
   const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
@@ -33,6 +34,11 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(rewards, /Simulation source slot:/);
   assert.match(rewards, /Network fee:/);
   assert.match(rewards, /Funding gap:/);
+  assert.match(warRoom, /prepareWelpMainnetFeeClaim/);
+  assert.match(warRoom, /submitWelpMainnetFeeClaim/);
+  assert.match(warRoom, /ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(warRoom, /Review Mainnet fee claim/);
+  assert.match(warRoom, /Destination wallet:/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
