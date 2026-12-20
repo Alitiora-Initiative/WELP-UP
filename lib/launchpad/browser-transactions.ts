@@ -156,6 +156,7 @@ type InternalPreparedTransaction = {
   extraSigners: Keypair[];
   operation?: 'creator_launch' | 'fee_claim' | 'fee_claim_pilot';
   feeClaimPoolAddress?: string;
+  feeClaimMintAddress?: string;
 };
 
 type InternalConfigDraft = InternalPreparedTransaction & {
@@ -211,6 +212,7 @@ export type WelpMainnetFeeClaimReceipt = WelpTransactionReceipt & {
 
 type InternalMainnetFeeClaimDraft = InternalPreparedTransaction & {
   poolAddress: string;
+  baseMintAddress: string;
   claimType: WelpClaimInput['claimType'];
   expectedAmountRaw: bigint;
 };
@@ -366,6 +368,7 @@ async function preparePricedTransaction(params: {
   expectedCredits?: Parameters<typeof quoteSolanaTransactionCosts>[0]['expectedCredits'];
   operation?: InternalPreparedTransaction['operation'];
   feeClaimPoolAddress?: string;
+  feeClaimMintAddress?: string;
 }): Promise<InternalPreparedTransaction & { costQuote: SolanaTransactionCostQuote }> {
   const latest = await params.connection.getLatestBlockhash('confirmed');
   params.transaction.instructions.unshift(
@@ -395,6 +398,7 @@ async function preparePricedTransaction(params: {
     extraSigners,
     operation: params.operation,
     feeClaimPoolAddress: params.feeClaimPoolAddress,
+    feeClaimMintAddress: params.feeClaimMintAddress,
     costQuote,
   };
 }
@@ -489,7 +493,11 @@ async function submitPreparedTransaction(
   const feeClaimAllowed = internal.operation === 'fee_claim'
     ? MAINNET_DBC_FEE_CLAIMS_ENABLED
     : internal.operation === 'fee_claim_pilot'
-      && isMainnetDbcFeeClaimAllowed(internal.feeClaimPoolAddress ?? '', internal.payer.toBase58());
+      && isMainnetDbcFeeClaimAllowed(
+        internal.feeClaimPoolAddress ?? '',
+        internal.payer.toBase58(),
+        internal.feeClaimMintAddress,
+      );
   if (
     ACTIVE_CLUSTER === 'mainnet-beta'
     && (
@@ -1726,6 +1734,9 @@ export async function prepareWelpMainnetFeeClaim(
   if (!pool || !poolInfo || !poolInfo.owner.equals(new PublicKey(METEORA_DBC_PROGRAM_ID)) || poolInfo.executable) {
     throw new Error('The selected pool is not a live Meteora DBC pool on Mainnet.');
   }
+  if (!isMainnetDbcFeeClaimAllowed(input.poolAddress, payer.toBase58(), pool.poolState.baseMint.toBase58())) {
+    throw new Error('The selected mint is outside the approved WELP Mainnet fee-claim pilot. No wallet request was opened.');
+  }
   const configAddress = pool.poolState.config;
   const config = await client.state.getPoolConfig(configAddress);
   if (!config) throw new Error('The selected Meteora PoolConfig could not be read from Mainnet.');
@@ -1819,6 +1830,7 @@ export async function prepareWelpMainnetFeeClaim(
     }],
     operation: MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'fee_claim' : 'fee_claim_pilot',
     feeClaimPoolAddress: poolAddress.toBase58(),
+    feeClaimMintAddress: pool.poolState.baseMint.toBase58(),
   });
   const draft: WelpMainnetFeeClaimDraft = {
     poolAddress: poolAddress.toBase58(),
@@ -1831,6 +1843,7 @@ export async function prepareWelpMainnetFeeClaim(
   pendingMainnetFeeClaimDrafts.set(draft, {
     ...prepared,
     poolAddress: poolAddress.toBase58(),
+    baseMintAddress: pool.poolState.baseMint.toBase58(),
     claimType: input.claimType,
     expectedAmountRaw,
   });
@@ -1848,7 +1861,7 @@ export async function submitWelpMainnetFeeClaim(
   }
   const internal = pendingMainnetFeeClaimDrafts.get(draft);
   if (!internal) throw new Error('This fee-claim quote has expired or was discarded. Prepare a fresh claim quote.');
-  if (!isMainnetDbcFeeClaimAllowed(internal.poolAddress, session.account.address)) {
+  if (!isMainnetDbcFeeClaimAllowed(internal.poolAddress, session.account.address, internal.baseMintAddress)) {
     throw new Error('This wallet and pool are outside the approved WELP Mainnet fee-claim pilot. Nothing was submitted.');
   }
   if (session.account.address !== draft.payerAddress) {
