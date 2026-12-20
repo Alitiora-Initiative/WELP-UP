@@ -361,15 +361,16 @@ test('wallet signing receives the original Wallet Standard account, not the Kit 
   };
   const standardAccount = {
     ...account,
-    publicKey: new Uint8Array(32).fill(9),
+    publicKey: walletKeypair.publicKey.toBytes(),
   };
   let receivedAccount;
+  const transaction = makeTransactionBytes();
   const feature = {
     version: '1.0.0',
     supportedTransactionVersions: ['legacy'],
     signAndSendTransaction: async (...requests) => {
       receivedAccount = requests[0].account;
-      return [{ signature: new Uint8Array(64).fill(7) }];
+      return [{ signature: signForTest(requests[0].transaction) }];
     },
   };
   const session = createMeteoraWalletSession(
@@ -384,7 +385,7 @@ test('wallet signing receives the original Wallet Standard account, not the Kit 
     wallet: session.wallet,
     account: session.account,
     chain,
-    transaction: Uint8Array.of(1, 2, 3),
+    transaction,
   });
   assert.equal(receivedAccount, standardAccount);
   assert.notEqual(receivedAccount, uiAccount);
@@ -446,19 +447,21 @@ test('wallet capability accepts legacy signers that omit supportedTransactionVer
 });
 
 test('session falls back to a UI account that is provably the wallet account', async () => {
-  const publicKey = new Uint8Array(32);
+  const uiKeypair = Keypair.generate();
+  const publicKey = uiKeypair.publicKey.toBytes();
   const uiAccount = {
-    address: '11111111111111111111111111111111',
+    address: uiKeypair.publicKey.toBase58(),
     publicKey,
     chains: [chain],
     features: ['solana:signAndSendTransaction'],
   };
   let receivedAccount;
+  const transaction = makeTransactionBytes(uiKeypair.publicKey);
   const feature = {
     version: '1.0.0',
     signAndSendTransaction: async (...requests) => {
       receivedAccount = requests[0].account;
-      return [{ signature: new Uint8Array(64).fill(3) }];
+      return [{ signature: signForTest(requests[0].transaction, uiKeypair) }];
     },
   };
   const session = createMeteoraWalletSession(
@@ -477,7 +480,7 @@ test('session falls back to a UI account that is provably the wallet account', a
     wallet: session.wallet,
     account: session.account,
     chain,
-    transaction: Uint8Array.of(1, 2, 3),
+    transaction,
   });
   assert.equal(receivedAccount, uiAccount);
 });
