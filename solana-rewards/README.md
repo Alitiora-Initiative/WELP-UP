@@ -43,7 +43,7 @@ Do not send the $2 to a wallet, pay a deployment site, or connect the WELP Mainn
 
 ## Toolchain
 
-The workspace pins Anchor 1.2.1 and Solana CLI 4.1.2. Anchor 1.2.1 is the selected stable v1 toolchain for this scaffold. Anchor's Windows setup guidance recommends WSL; run the commands below in Ubuntu/WSL, not Windows PowerShell.
+The workspace pins Anchor 1.2.2 and Solana CLI 4.1.2. Anchor 1.2.2 is the selected stable v1 toolchain for this scaffold. Anchor's Windows setup guidance recommends WSL; run the commands below in Ubuntu/WSL, not Windows PowerShell.
 
 Install the toolchain using the official Anchor/Anza instructions:
 
@@ -52,8 +52,8 @@ Install the toolchain using the official Anchor/Anza instructions:
 sh -c "$(curl -sSfL https://release.anza.xyz/v4.1.2/install)"
 
 cargo install --git https://github.com/otter-sec/anchor avm --force
-avm install 1.2.1
-avm use 1.2.1
+avm install 1.2.2
+avm use 1.2.2
 
 rustc --version
 cargo --version

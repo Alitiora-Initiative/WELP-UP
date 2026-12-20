@@ -44,7 +44,7 @@ jobs:
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
       - name: Install Anchor CLI
-        run: cargo install --git https://github.com/otter-sec/anchor --tag v1.2.1 anchor-cli --locked
+        run: cargo install --git https://github.com/otter-sec/anchor --tag v1.2.2 anchor-cli --locked
 
       - name: Format Rust source, verify formatting and run unit tests
         working-directory: solana-rewards
