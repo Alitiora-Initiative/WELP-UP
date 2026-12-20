@@ -27,7 +27,7 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 
 ## Current release boundary
 
-The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. A real Trust Wallet Mainnet creator launch and bundled first buy were confirmed on 18 December 2026 (signature `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`); the wallet receipt shows +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC buys/sells are enabled in `/trade` only for verified, non-graduated WELP pools; standalone follow-up buy/sell receipts still need a controlled real-device test. The partner/creator fee-claim, DAMM v2 migration/position-lock and graduated-pool swap paths remain separate disabled Mainnet features. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization.
+The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. A real Trust Wallet Mainnet creator launch and bundled first buy were confirmed on 18 December 2026 (signature `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`); the wallet receipt shows +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC buys/sells are enabled in `/trade` only for verified, non-graduated WELP pools; standalone follow-up buy/sell receipts still need a controlled real-device test. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. General WELP partner claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims and graduated-pool swaps remain separate gated Mainnet features. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization.
 
 ## Verified on Devnet — operator-only evidence
 
@@ -96,4 +96,7 @@ The current `/trade` page is a staged interface. Buy/Sell tabs are selectable fo
 - [x] Blitz Devnet migration submitted and confirmed in workflow [#50061480027](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027).
 - [x] Resulting DAMM v2 pool `FLYnwzaCB6cJfxYQC33sbNKvQ35ddndXT59hBGKckZEz` and two position accounts were read back; permanent-lock fields were observed, with zero unlocked and zero vested liquidity.
 - [ ] Titan funded migration remains untested.
-- [ ] Mainnet DBC/DAMM swaps, trading-fee claims and DAMM v2 migration remain disabled until each independent path is implemented, reviewed, tested and released.
+- [x] Mainnet DBC buys/sells are enabled for verified, non-graduated WELP pools; original-creator DBC fee claims are enabled for verified, non-migrated WELP pools.
+- [x] General WELP partner claims remain restricted to the exact single-pool admin pilot; no broad partner-claim permission is exposed.
+- [ ] Mainnet DAMM v2 migration and LP claims remain disabled until funded migration, position-NFT, escrow, ownership, balance and lock/unlock evidence is independently verified.
+- [ ] A separate graduated-pool DAMM v2 swap route requires its own quote, simulation, wallet approval and transaction receipts.
