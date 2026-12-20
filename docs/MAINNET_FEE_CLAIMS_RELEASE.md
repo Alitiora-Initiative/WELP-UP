@@ -4,7 +4,7 @@
 **Creator authorization: the connected wallet must equal the original creator stored in the live Meteora DBC pool account.**
 **Mainnet claim flow: quote-first simulation, exact Meteora SDK instruction rebuild, explicit wallet signature, signed-message verification, receipt and SOL balance-delta verification.**
 **The implementation is on the feature branch; it is not yet merged or production-deployed.**
-**Claims submitted by WELP during development: no.**
+**Claims submitted by WELP: no.**
 
 ## Scope and roles
 
@@ -12,7 +12,7 @@ WELP has three distinct Meteora DBC claim paths:
 
 - **Creator DBC trading fees:** enabled for every verified WELP Mainnet launch. A user can claim only the creator share belonging to a pool where their connected wallet is the original on-chain creator. No fixed creator address, pilot pool or Trust Wallet allowlist is used for this role.
 - **Partner DBC trading fees:** belong to the WELP partner fee-claimer recorded in the immutable PoolConfig. Global partner claims remain disabled; the existing one-pool admin pilot is a separate restricted exception.
-- **Partner pool-creation fee:** belongs only to the configured WELP partner fee-claimer. It is not a creator reward and remains under the same restricted partner pilot.
+- **Partner pool-creation fee claim:** belongs only to the configured WELP partner fee-claimer. It is not a creator reward and remains under the same restricted partner pilot.
 
 The browser checks the connected account against the on-chain pool creator before preparing a creator claim. The server independently checks that the pool and mint appear in the complete verified WELP directory, reads live Meteora pool/config/mint state, confirms the signer is the live pool creator, verifies the claimable balance, rebuilds the exact SDK instruction and compares instruction bytes and account flags before simulation or relay. Every user must sign their own transaction; WELP never holds the creator's wallet key.
 
@@ -24,7 +24,7 @@ DBC trading-fee claims are available only while the pool remains on the DBC curv
 - MAINNET_DBC_FEE_CLAIMS_ENABLED remains false for global WELP partner claims.
 - The one-pool partner pilot is retained only for the recorded WELP partner wallet, its verified pool and exact mint. It does not restrict creator claims.
 - The existing Devnet claim helper remains Devnet-only.
-- The Mainnet flow uses a dedicated fee-claim RPC endpoint. It does not share the DBC buy/sell broadcast allowlist.
+- The dedicated Mainnet fee-claim RPC policy uses a separate endpoint. It does not share the DBC buy/sell broadcast allowlist.
 - Mainnet claims require Wallet Standard signTransaction support so WELP can inspect the user's signed bytes before forwarding them. Sign-and-send-only wallets are rejected for fee claims.
 - Rewards and token detail pages expose creator claim controls only when the connected wallet is the original creator of that verified, not-yet-graduated pool. Partner controls remain separately restricted.
 - /api/status and /api/meteora-dbc/status report creator-claim availability separately from partner-claim availability.
