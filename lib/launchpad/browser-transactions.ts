@@ -1712,7 +1712,9 @@ export async function prepareWelpMainnetFeeClaim(
   if (!config) throw new Error('The selected Meteora PoolConfig could not be read from Mainnet.');
   if (
     !config.feeClaimer.equals(new PublicKey(PARTNER_FEE_CLAIMER))
+    || !config.leftoverReceiver.equals(pool.poolState.creator)
     || !config.quoteMint.equals(NATIVE_MINT)
+    || config.collectFeeMode !== CollectFeeMode.QuoteToken
     || config.tokenType !== 0
     || config.tokenDecimal < 6
     || config.tokenDecimal > 9
