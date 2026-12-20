@@ -1,6 +1,6 @@
 # WELP UP Production Readiness
 
-**Latest Vercel Production metadata check:** 20 December 2026, approximately 17:57 EAT
+**Latest Vercel Production metadata check:** 20 December 2026
 **Live Production SHA:** `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`
 **Vercel deployment:** `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` — READY, alias `welpup.fun`, source branch `main`.
 
@@ -23,7 +23,7 @@ The current source policy is role-specific: Mainnet creator launches and verifie
 **Audit date:** 18 December 2026 (historical snapshot; see the 20 December audit addendum in `docs/PRODUCTION_AUDIT_2026-12-20.md`)  
 **Production release verified:** 18 December 2026, 14:16 UTC / 17:16 EAT
 
-## Current release state
+## Historical release state — 18 December 2026
 
 - **Source SHA:** `5c42aba37c5eac58670a61bf69e4305ce74aa41c`.
 - **Vercel Production deployment:** `dpl_4AhsKz65zV8PLy1Rz44EaUz1LPut` (`welp-61etsjmli-jolse.vercel.app`), READY.
