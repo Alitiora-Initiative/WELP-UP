@@ -1,40 +1,33 @@
-# WELP-UP production audit — 20 December 2026
+## Latest Production deployment metadata — 20 December 2026, approximately 17:57 EAT
 
-**Scope:** public Production alias, live read APIs, current GitHub main, Vercel deployment metadata, selected UI routes, security/release documentation and CI records.
+Vercel now reports the Production alias on the latest `main` source. The current deployment metadata is:
 
-This is an audit snapshot, not a formal penetration test, independent smart-contract audit or on-chain accounting opinion.
+- **Release SHA:** `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`.
+- **Deployment:** `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, state `READY`, source branch `main`, alias `welpup.fun`.
+- **Previous release:** `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru` at `d46819c`, superseded.
+- **Code history:** PR #182 implemented the metadata fallback and role-specific creator-claim status; PR #183 corrected stale directory blocker wording and added the explicit LP-claims-disabled flag; PR #184 recorded the source-versus-Production release boundary. PR #184 merge commit is the current deployed SHA.
+- **Deployment verification boundary:** Vercel metadata confirms the alias, source SHA and READY state. This audit session could not obtain fresh public HTTP bodies from `/api/status` or `/api/pools`; do not infer their current runtime response from deployment metadata alone.
 
-## Latest Production release verification — 20 December 2026, 16:27 UTC
+## Current Mainnet product policy
 
-The latest reviewed source is merged to `main` and is serving the Production alias.
-
-- **PR #182:** [Fix Mainnet readiness messaging and token metadata fallback](https://github.com/Alitiora-Initiative/WELP-UP/pull/182), merged.
-- **Release SHA:** `d46819cbdead1abb92b34673fe1483b8ddd2b581`.
-- **Vercel Production deployment:** `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`, state `READY`, source branch `main`.
-- **Aliases:** `welpup.fun`, `welp-up.vercel.app`, and `welp-up-jolse.vercel.app`.
-- **CI:** post-merge run [50647675679](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50647675679) completed successfully.
-- **GET /api/status:** HTTP 200; `releaseSha` equals the deployed SHA; Mainnet creator claims are enabled; general partner claims are disabled; the exact single-pool admin pilot is enabled; Mainnet DAMM v2 migration and LP claims are disabled.
-- **GET /api/pools:** HTTP 200; `operational`; Helius cursor pagination complete; `scanErrors: []`; the discovered WELP pool now returns a token name, symbol and image.
-- **Runtime errors:** the Vercel error-cluster query reported no runtime errors in the preceding 24 hours. Individual runtime-log retrieval is not available for a full hour on the Hobby plan; this is a log-retention limitation, not evidence of an error.
-- **First Mainnet creator launch:** the 18 December 2026 atomic creator-launch + first-buy receipt is exposed by the live status endpoint. It proves that transaction only, not every wallet/device combination or standalone buy/sell reliability.
-
-| Feature | Live Production state |
+| Feature | Source policy |
 |---|---|
-| Original creator DBC fee claims | Enabled for the original creator of each verified, non-migrated WELP pool |
-| General WELP partner fee claims | Disabled |
-| Exact single-pool partner admin pilot | Enabled |
+| Mainnet creator launches | Enabled, quote/simulation/wallet-approved |
+| Verified non-graduated DBC buys/sells | Enabled, quote/simulation/wallet-approved |
+| Original-creator DBC fee claims | Enabled for eligible verified, non-migrated WELP pools |
+| General WELP partner claims | Disabled |
+| Exact one-pool partner admin pilot | Enabled |
 | Mainnet DAMM v2 migration | Disabled |
 | Mainnet DAMM v2 LP claims | Disabled |
 
-The pool directory is intentionally read-only for transaction submission. Its blockers now distinguish creator claims from partner claims and no longer say that the first Mainnet launch receipt is absent.
+The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. Broader standalone trade and wallet/device compatibility remain separate verification items.
 
-## Main branch follow-up — 20 December 2026, 16:40 UTC (not yet Production-deployed)
+## Main branch follow-up — merged and included in the current Production SHA
 
-PR #183 ([Fix stale Mainnet readiness and explicit DAMM LP claims gate](https://github.com/Alitiora-Initiative/WELP-UP/pull/183)) has been merged to `main` at source SHA `932e702a41be1247ef0c1ef8ba76a7f0f559315f`. Its pull-request CI passed, including Secret Scanning, lint, typecheck, the transaction/protocol regression suites, product/accessibility contract tests, Vercel deploy-gate tests and the Next.js production build.
+PR #183 added the explicit `mainnetDammV2LpClaimsEnabled: false` field to `/api/status`, the compatibility API field `dammV2LpClaimsEnabled: false`, corrected the old pool-directory text that falsely described all fee claims as disabled, and extended Production smoke assertions. PR #184 then clarified the merged-source and deployment boundary. The current Vercel deployment SHA includes these merged changes.
 
-The follow-up corrects the stale `/api/pools` transaction-blocker wording and adds an explicit `mainnetDammV2LpClaimsEnabled: false` field to `/api/status` plus `dammV2LpClaimsEnabled: false` to the compatibility API. The Production smoke test now asserts that both Mainnet DAMM migration and LP claims remain disabled.
 
-**Important release boundary:** this source follow-up is merged but is not yet deployed. The live alias still serves SHA `d46819cbdead1abb92b34673fe1483b8ddd2b581` from deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`. Therefore the old pool-directory blocker text is still present in the live `/api/pools` response, and the explicit LP-claims flag is not yet exposed by the live status endpoint. Publish the merged `main` source only through the manual Production workflow, then repeat the live API and deployment-SHA checks.
+## Initial audit baseline (superseded by the current release below)
 
 ## Initial audit baseline (superseded by the current release below)
 
