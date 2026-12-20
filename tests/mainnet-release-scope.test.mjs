@@ -13,6 +13,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   const systemStatus = read('components/LaunchpadSystemStatus.tsx');
   const whitepaper = read('app/whitepaper/page.tsx');
   const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const poolsRoute = read('app/api/pools/route.ts');
 
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
