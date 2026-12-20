@@ -6,7 +6,7 @@ Vercel now reports the Production alias on the latest `main` source. The current
 - **Deployment:** `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, state `READY`, source branch `main`, alias `welpup.fun`.
 - **Previous release:** `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru` at `d46819c`, superseded.
 - **Code history:** PR #182 implemented the metadata fallback and role-specific creator-claim status; PR #183 corrected stale directory blocker wording and added the explicit LP-claims-disabled flag; PR #184 recorded the source-versus-Production release boundary. PR #184 merge commit is the current deployed SHA.
-- **Deployment verification boundary:** Vercel metadata confirms the alias, source SHA and READY state. This audit session could not obtain fresh public HTTP bodies from `/api/status` or `/api/pools`; do not infer their current runtime response from deployment metadata alone.
+- **Live API verification — 20 December 2026, 17:59 UTC:** `GET /api/status`, `GET /api/meteora-dbc/status` and `GET /api/pools` returned HTTP 200 from Production. `/api/status` reported release SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`, Mainnet, verified DBC buys/sells enabled, original-creator fee claims enabled, general partner claims disabled, one-pool admin pilot enabled, DAMM v2 migration and LP claims disabled. `/api/meteora-dbc/status` reported both Blitz/Titan configs ready, DBC buy/sell enabled, creator claims true, global partner claims false, one-pool pilot true, migration/LP claims false. `/api/pools` reported `operational`, 1 discovered pool, complete Helius cursor pagination, no scan errors, not truncated. The pool metadata fields are present: `tokenName: Welpup.fun`, `tokenSymbol: WLP`, and a Pinata image URL. No missing token metadata defect was reproduced.
 
 ## Current Mainnet product policy
 
@@ -26,8 +26,6 @@ The first Mainnet creator launch and atomic first-buy receipt is recorded for 18
 
 PR #183 added the explicit `mainnetDammV2LpClaimsEnabled: false` field to `/api/status`, the compatibility API field `dammV2LpClaimsEnabled: false`, corrected the old pool-directory text that falsely described all fee claims as disabled, and extended Production smoke assertions. PR #184 then clarified the merged-source and deployment boundary. The current Vercel deployment SHA includes these merged changes.
 
-
-## Initial audit baseline (superseded by the current release below)
 
 ## Initial audit baseline (superseded by the current release below)
 
