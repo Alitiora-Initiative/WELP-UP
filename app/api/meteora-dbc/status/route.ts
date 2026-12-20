@@ -134,7 +134,7 @@ export async function GET() {
     dammV2MigrationEnabled: false,
     dammV2LpClaimsEnabled: false,
     dammV2DestinationConfigured: verifiedMigrationPolicies.length > 0
-      && verifiedMigrationPolicies.every((item) => item.policy.onChainMigrationConfigured),
+      && verifiedMigrationPolicies.every((item) => item.policy?.onChainMigrationConfigured === true),
     manualDammV2MigrationSubmissionEnabled: false,
     dammV2PositionFeeClaimsEnabled: false,
     migrationPolicy,
