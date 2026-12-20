@@ -22,6 +22,23 @@ export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr
 // Mainnet RPC policy and wallet-approved production verification are complete.
 export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
 
+// Narrow first-party pilot for the verified coin launched by the WELP
+// partner/creator Trust Wallet. The general Mainnet release remains disabled.
+// Both the browser and the server independently enforce this exact pool+wallet
+// pair; a different pool or signer cannot use the pilot endpoint.
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true;
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ';
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj';
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER;
+
+export function isMainnetDbcFeeClaimAllowed(poolAddress: string, payerAddress: string): boolean {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
+  if (MAINNET_DBC_FEE_CLAIMS_ENABLED) return true;
+  return MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED
+    && poolAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_POOL
+    && payerAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET;
+}
+
 // Mainnet creator launches are enabled. Each creator-owned PoolConfig and
 // atomic createPoolWithFirstBuy transaction is still simulated, quoted, checked
 // against the active Mainnet wallet, and explicitly approved by that wallet.
