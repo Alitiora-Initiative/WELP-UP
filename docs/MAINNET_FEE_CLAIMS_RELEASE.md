@@ -4,7 +4,7 @@
 **Pilot wallet: the recorded Trust Wallet address, verified as both creator and partner fee-claimer for the pilot pool.**  
 **Pilot scope: mint HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj / pool Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ only.**  
 **Readiness evidence: Mainnet read-only run #2 simulated all three claim types successfully on this pool.**  
-**Wallet claim flow: present on the feature branch; not yet merged, production-deployed or approved by a real Trust Wallet signature.**  
+**Wallet claim flow: present on the feature branch; CI passed on 20 December 2026, but it is not yet merged, production-deployed or approved by a real Trust Wallet signature.**  
 **Claims submitted by WELP: no.**
 
 ## Scope
@@ -63,7 +63,7 @@ Do not change the feature flag or enable Mainnet claim buttons until every remai
 - [x] Add a dedicated Mainnet fee-claim RPC policy, separate from the buy/sell and creator-launch proxies. It rebuilds the expected Meteora SDK instruction from live Mainnet state and rejects any additional or altered instruction.
 - [x] Add quote-first Rewards UX with claim amount, source slot, network fee, rent, destination wallet, refunds, net debit/funding gap and quote expiry.
 - [x] Keep DBC trading-fee claims unavailable after graduation. Partner/creator surplus and migration-fee withdrawals, plus DAMM v2 LP-position/escrow claims, remain distinct and outside this DBC trading-fee implementation.
-- [ ] Pass the full GitHub CI suite, lint, TypeScript typecheck, Next build and new fee-claim regression tests on the feature branch.
+- [x] Pass the full GitHub CI suite, lint, TypeScript typecheck, Next build and new fee-claim regression tests on the feature branch. Latest successful run: GitHub Actions 50594472983 on code head a2b163c61aef789b82b9f42bdcfc71ba5995cf5c (both Secret Scanning and Meteora DBC launchpad checks passed).
 - [ ] Review the dedicated RPC policy and the generated transaction layouts with an independent reviewer. Confirm signer and writable flags for the installed SDK version against the live program IDL.
 - [ ] Complete the first real Trust Wallet `signTransaction` approval for each pilot claim type. Record the reviewed message, signed transaction, confirmed signature, destination balance delta and post-claim fee metrics. No transaction may be submitted until the user approves it in Trust Wallet.
 - [ ] Prove partner pool-creation fee receipts separately from creator/partner trading-fee receipts, including the case of an already-claimed pool-creation fee.
