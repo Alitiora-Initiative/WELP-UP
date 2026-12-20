@@ -6,7 +6,7 @@
 
 ## Current release addendum — 20 December 2026
 
-The Production alias now points to the exact current `main` commit `99a5cd0`, superseding the earlier `d46819c` deployment. Vercel deployment metadata confirms the READY deployment and custom-domain alias. This session did not obtain fresh direct responses from the public `/api/status` or `/api/pools` endpoints, so API runtime health is not newly asserted here.
+The Production alias now points to the exact current `main` commit `99a5cd0`, superseding the earlier `d46819c` deployment. Vercel deployment metadata confirms the READY deployment and custom-domain alias. Live checks at 17:59 UTC returned HTTP 200 from `/api/status`, `/api/meteora-dbc/status` and `/api/pools`. All three reported the `99a5cd0` release. The pool feed was operational with 1 pool, complete Helius pagination and no scan errors; its `Welpup.fun` / `WLP` identity and Pinata image were present.
 
 The current source policy is role-specific: Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled; original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools; global partner claims are disabled except for the exact one-pool admin pilot; Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet position/escrow/lock evidence. The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. That receipt does not certify every wallet/device combination or standalone follow-up buy/sell reliability.
 
