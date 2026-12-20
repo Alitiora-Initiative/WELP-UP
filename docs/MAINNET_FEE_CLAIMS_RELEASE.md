@@ -13,7 +13,7 @@ WELP has three distinct Meteora DBC fee-claim instruction paths:
 - Partner DBC trading-fee claim. Only the wallet matching the on-chain PoolConfig fee claimer may claim it, and only while the pool remains on the DBC curve.
 - Creator DBC trading-fee claim. Only the wallet recorded as the on-chain pool creator may claim it, and only while the pool remains on the DBC curve.
 
-After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. DAMM v2 position/escrow fee claims require a separate integration and verification.
+After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. Meteora also exposes distinct post-migration partner/creator surplus-withdrawal and migration-fee-withdrawal instructions; these are separate from trading-fee claims and are not implemented or enabled by this release. DAMM v2 position/escrow fee claims require their own integration and verification.
 
 ## Current code boundary
 
@@ -57,7 +57,7 @@ Do not change the feature flag or enable Mainnet claim buttons until every remai
 - [x] Run the read-only readiness workflow on Mainnet. Run #2, GitHub Actions 50581203979, completed successfully on 20 December 2026. One verified Blitz pool was inspected; all three candidate claim instructions simulated; there were zero blocked simulations, zero partial-directory errors and no signatures or submissions.
 - [x] Add a dedicated Mainnet fee-claim RPC policy, separate from the buy/sell and creator-launch proxies. It rebuilds the expected Meteora SDK instruction from live Mainnet state and rejects any additional or altered instruction.
 - [x] Add quote-first Rewards UX with claim amount, source slot, network fee, rent, destination wallet, refunds, net debit/funding gap and quote expiry.
-- [x] Keep DBC trading-fee claims unavailable after graduation and keep DAMM v2 LP-position/escrow claims outside this DBC implementation.
+- [x] Keep DBC trading-fee claims unavailable after graduation. Partner/creator surplus and migration-fee withdrawals, plus DAMM v2 LP-position/escrow claims, remain distinct and outside this DBC trading-fee implementation.
 - [ ] Pass the full GitHub CI suite, lint, TypeScript typecheck, Next build and new fee-claim regression tests on the feature branch.
 - [ ] Review the dedicated RPC policy and the generated transaction layouts with an independent reviewer. Confirm signer and writable flags for the installed SDK version against the live program IDL.
 - [ ] Test each eligible claim on a controlled Mainnet pool using the exact creator and partner wallets. Record signed transaction, confirmed signature, destination balance delta and post-claim fee metrics.
@@ -72,4 +72,5 @@ Do not change the feature flag or enable Mainnet claim buttons until every remai
 - The configured pool-creation fee is 0.01 SOL, with a 0.009 SOL WELP partner share and 0.001 SOL Meteora share. Actual claim proceeds must be verified on-chain.
 - The read-only checker may report fees accrued, a claim transaction simulated, or a simulation blocked. It never means funds have been collected.
 - Mainnet fee claims are independent of Mainnet DBC buy/sell availability. Enabling one feature must not enable another.
+- Meteora's separate `partnerWithdrawSurplus`, `creatorWithdrawSurplus`, `partnerWithdrawMigrationFee` and `creatorWithdrawMigrationFee` paths are not included here. A later graduation-rewards milestone must separately decode eligibility, authority, amount, simulation and wallet receipts for them.
 
