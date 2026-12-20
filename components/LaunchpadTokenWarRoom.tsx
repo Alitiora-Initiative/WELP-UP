@@ -6,7 +6,6 @@ import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, Refresh
 import './launchpad-war-room.css';
 import {
   ACTIVE_CLUSTER,
-  MAINNET_DBC_FEE_CLAIMS_ENABLED,
   isMainnetDbcFeeClaimAllowed,
 } from '@/src/config/launchpad';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
