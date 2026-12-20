@@ -58,7 +58,7 @@ type ConfigRow = {
 type PoolFeed = {
   state?: string;
   error?: string;
-  pagination?: { complete?: boolean };
+  pagination?: { complete?: boolean; configDiscoveryComplete?: boolean };
   launchpadConfigs?: ConfigRow[];
   new?: PoolRow[];
   graduating?: PoolRow[];
@@ -211,8 +211,8 @@ async function fetchVerifiedPool(poolAddress: string): Promise<{ row: PoolRow; c
   });
   if (!response.ok) throw new Error('The verified WELP pool directory returned HTTP ' + response.status + '.');
   const feed = await response.json() as PoolFeed;
-  if (feed.state !== 'operational' || feed.pagination?.complete !== true) {
-    throw new Error('The WELP pool directory is not fully operational and completely paginated. No claim was relayed.');
+  if (feed.state !== 'operational' || feed.pagination?.complete !== true || feed.pagination.configDiscoveryComplete !== true) {
+    throw new Error('The WELP pool or creator PoolConfig directory is not fully operational and completely paginated. No claim was relayed.');
   }
   const rows = [...(feed.new ?? []), ...(feed.graduating ?? []), ...(feed.graduated ?? [])];
   const row = rows.find((item) => item.poolAddress === poolAddress);
