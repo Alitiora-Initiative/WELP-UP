@@ -27,6 +27,7 @@ import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured, launchpadRpc, L
 import { ACTIVE_CLUSTER, PARTNER_FEE_CLAIMER, type WelpLaunchTier } from '@/src/config/launchpad';
 import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
 import { getDevnetCertifiedTokenMetadata } from '@/lib/launchpad/devnet-certified-metadata';
+import { assessWelpMigrationPolicy, METEORA_DBC_KEEPER_DOCS_URL, METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS, METEORA_MANUAL_MIGRATOR_URL } from '@/lib/launchpad/meteora-migration-policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -572,6 +573,32 @@ export async function GET() {
     const everyTierReady = verifiedTierNames.has('blitz') && verifiedTierNames.has('titan') && scanErrors.length === 0;
     const state = everyTierReady ? 'operational' : 'partial';
     const primaryBlitz = readySnapshots.find((snapshot) => snapshot.tier === 'blitz') ?? readySnapshots[0];
+    const migrationProfiles = readySnapshots.map((snapshot) => ({
+      tier: snapshot.tier,
+      configAddress: snapshot.address,
+      policy: assessWelpMigrationPolicy({
+        cluster: ACTIVE_CLUSTER,
+        migrationOption: snapshot.config.migrationOption,
+        quoteMint: snapshot.config.quoteMint,
+        migrationQuoteThresholdLamports: snapshot.config.migrationQuoteThresholdRaw,
+        partnerPermanentLockedLiquidityPercentage: snapshot.config.partnerPermanentLockedLiquidityPercentage,
+        creatorPermanentLockedLiquidityPercentage: snapshot.config.creatorPermanentLockedLiquidityPercentage,
+        partnerLiquidityPercentage: snapshot.config.partnerLiquidityPercentage,
+        creatorLiquidityPercentage: snapshot.config.creatorLiquidityPercentage,
+        partnerVestingPercentage: snapshot.config.partnerLiquidityVesting.vestingPercentage,
+        creatorVestingPercentage: snapshot.config.creatorLiquidityVesting.vestingPercentage,
+      }),
+    }));
+    const migrationPolicy = {
+      cluster: ACTIVE_CLUSTER,
+      publishedWsolKeeperThresholdSol: '10',
+      publishedWsolKeeperThresholdLamports: METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS,
+      keeperDocumentationUrl: METEORA_DBC_KEEPER_DOCS_URL,
+      manualMigratorUrl: METEORA_MANUAL_MIGRATOR_URL,
+      manualMigrationSubmissionEnabled: false,
+      dammV2PositionFeeClaimsEnabled: false,
+      profiles: migrationProfiles,
+    };
 
     return NextResponse.json({
       state,
@@ -623,6 +650,7 @@ export async function GET() {
       graduating: graduatingPools,
       graduated: graduatedPools,
       launchTransactionsEnabled: false,
+      migrationPolicy,
       transactionBlockers: Array.from(new Set(readySnapshots.flatMap((snapshot) => snapshot.blockers))),
       scanErrors,
       unavailableTiers,

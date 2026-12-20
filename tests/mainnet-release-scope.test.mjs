@@ -56,6 +56,17 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.doesNotMatch(configDiscovery, /DBC fee claims remain disabled|successful real-device Mainnet launch has not yet been recorded/);
   assert.match(status, /mainnetMigrationEnabled: false/);
   assert.match(status, /mainnetDammV2LpClaimsEnabled: false/);
+  assert.match(status, /mainnetDammV2DestinationConfigured/);
+  assert.match(status, /mainnetDammV2ManualMigrationSubmissionEnabled: false/);
+  assert.match(status, /mainnetDammV2PositionFeeClaimsEnabled: false/);
+  assert.match(compatibilityStatus, /dammV2DestinationConfigured/);
+  assert.match(compatibilityStatus, /manualDammV2MigrationSubmissionEnabled: false/);
+  const migrationPolicy = read('lib/launchpad/meteora-migration-policy.ts');
+  assert.match(migrationPolicy, /METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS = '10000000000'/);
+  assert.match(migrationPolicy, /actualPositionLockVerified: false/);
+  assert.match(poolsRoute, /migrationPolicy,/);
+  assert.match(discovery, /DBC graduation to DAMM v2/);
+  assert.match(discovery, /automatic migration eligibility is unconfirmed/);
   assert.match(status, /creatorLaunchFirstMainnetReceiptRecorded: isMainnet/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);

@@ -14,6 +14,7 @@ import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/se
 import { getSolUsd } from '@/lib/server/sol-usd';
 import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '@/src/config/mainnet-initialization-history';
 import devnetCertificationArchive from '@/public/launchpad/devnet-certifications.json';
+import { assessWelpMigrationPolicy, METEORA_DBC_KEEPER_DOCS_URL, METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS, METEORA_MANUAL_MIGRATOR_URL } from '@/lib/launchpad/meteora-migration-policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,6 +73,34 @@ export async function GET() {
     && latestDevnetMigration.dammV2.unlockedLiquidity === '0'
     && latestDevnetMigration.dammV2.vestedLiquidity === '0',
   );
+  const migrationProfiles = ready.map((snapshot) => ({
+    tier: snapshot.tier,
+    configAddress: snapshot.address,
+    policy: assessWelpMigrationPolicy({
+      cluster: ACTIVE_CLUSTER,
+      migrationOption: snapshot.config.migrationOption,
+      quoteMint: snapshot.config.quoteMint,
+      migrationQuoteThresholdLamports: snapshot.config.migrationQuoteThresholdRaw,
+      partnerPermanentLockedLiquidityPercentage: snapshot.config.partnerPermanentLockedLiquidityPercentage,
+      creatorPermanentLockedLiquidityPercentage: snapshot.config.creatorPermanentLockedLiquidityPercentage,
+      partnerLiquidityPercentage: snapshot.config.partnerLiquidityPercentage,
+      creatorLiquidityPercentage: snapshot.config.creatorLiquidityPercentage,
+      partnerVestingPercentage: snapshot.config.partnerLiquidityVesting.vestingPercentage,
+      creatorVestingPercentage: snapshot.config.creatorLiquidityVesting.vestingPercentage,
+    }),
+  }));
+  const allVerifiedConfigsTargetDammV2 = migrationProfiles.length > 0
+    && migrationProfiles.every((profile) => profile.policy.onChainMigrationConfigured);
+  const mainnetMigrationPolicy = {
+    cluster: ACTIVE_CLUSTER,
+    publishedWsolKeeperThresholdSol: '10',
+    publishedWsolKeeperThresholdLamports: METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS,
+    keeperDocumentationUrl: METEORA_DBC_KEEPER_DOCS_URL,
+    manualMigratorUrl: METEORA_MANUAL_MIGRATOR_URL,
+    manualMigrationSubmissionEnabled: false,
+    dammV2PositionFeeClaimsEnabled: false,
+    profiles: migrationProfiles,
+  };
   const checks = [
     {
       name: 'Solana RPC',
@@ -125,7 +154,7 @@ export async function GET() {
       name: 'Wallet transactions',
       state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending' : 'Mainnet creator launches disabled') : 'Devnet only',
       detail: isMainnet
-        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A first Mainnet creator launch with an atomic first buy was confirmed on 18 December 2026 (receipt recorded below). This does not certify standalone buys/sells or every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot; DAMM v2 migration remains disabled.'
+        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A first Mainnet creator launch with an atomic first buy was confirmed on 18 December 2026 (receipt recorded below). This does not certify standalone buys/sells or every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot. DBC PoolConfigs select DAMM v2; published keeper eligibility and WELP-managed migration/LP-claim features are reported separately.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
@@ -139,11 +168,16 @@ export async function GET() {
       } : {}),
     },
     {
-      name: 'DAMM v2 migration and LP lock',
-      state: devnetMigrationVerified ? 'Devnet Blitz verified · Mainnet gated' : 'Not submitted / unverified',
-      detail: devnetMigrationVerified && latestDevnetMigration
-        ? 'A live Blitz migration passed on Solana Devnet in GitHub Actions run #' + latestDevnetMigration.workflowRunId + '. The existing pool already held ' + latestDevnetMigration.finalQuoteReserveSol + ' SOL against the ' + latestDevnetMigration.migrationThresholdSol + ' SOL threshold, so this run required no additional buy. DAMM v2 pool ' + latestDevnetMigration.dammV2.dammPoolAddress + ' exists with ' + latestDevnetMigration.dammV2.positionCount + ' positions; permanent-lock fields were observed with zero unlocked and zero vested liquidity. This proves only the tested Blitz Devnet path. Titan migration and all Mainnet migration/LP-lock claims remain unverified; Mainnet migration remains disabled.'
-        : 'Migration transaction evidence is not yet recorded. Position NFTs, escrow accounts and permanent lock conditions must be verified from the resulting DAMM v2 accounts before claiming a lock.',
+      name: 'DAMM v2 destination, keeper rule and LP positions',
+      state: allVerifiedConfigsTargetDammV2
+        ? 'DAMM v2 configured · automatic keeper eligibility not fully established'
+        : 'DAMM v2 configuration unavailable or incomplete',
+      detail: (isMainnet
+        ? 'Verified Mainnet DBC PoolConfigs select DAMM v2 and expose their decoded LP allocation per profile. Meteora’s published standard WSOL keeper rule lists an exact 10 SOL migration threshold; WELP Blitz/Titan use custom SDK-derived thresholds, so that standard rule does not confirm their automatic migration. Meteora documents other conditional keeper rules that WELP has not independently checked for these pools. WELP’s own manual migration submission and DAMM v2 position-fee claim features remain disabled. The configured 50/50 permanent-lock allocation is not proof of created or locked positions.'
+        : 'The active application is not on Mainnet; Mainnet keeper eligibility is not evaluated.')
+        + (devnetMigrationVerified && latestDevnetMigration
+          ? ' A separate Blitz Devnet migration was confirmed in workflow #' + latestDevnetMigration.workflowRunId + ', with ' + latestDevnetMigration.dammV2.positionCount + ' positions and zero unlocked/vested liquidity. That is Devnet-only proof.'
+          : ' No Mainnet DAMM v2 position/escrow lock proof is recorded.'),
     },
   ];
   const unavailable = checks.some((item) => item.state === 'Unavailable');
@@ -151,6 +185,7 @@ export async function GET() {
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
     mainnetClusterActive: isMainnet,
+    // Legacy broad switch; read mainnetClusterActive and the role-/feature-specific flags below.
     mainnetEnabled: false,
     tradingEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,
@@ -171,8 +206,15 @@ export async function GET() {
       transactionUrl: 'https://explorer.solana.com/tx/' + FIRST_MAINNET_CREATOR_LAUNCH.signature + '?cluster=mainnet-beta',
     } : null,
     mainnetConfigInitializationEnabled: false,
+    // Legacy WELP-app switches: false means WELP does not submit its own Mainnet
+    // migration transaction or expose DAMM v2 position-fee claims. It does not
+    // override the immutable DBC PoolConfig destination or Meteora's keeper.
     mainnetMigrationEnabled: false,
     mainnetDammV2LpClaimsEnabled: false,
+    mainnetDammV2DestinationConfigured: isMainnet && allVerifiedConfigsTargetDammV2,
+    mainnetDammV2ManualMigrationSubmissionEnabled: false,
+    mainnetDammV2PositionFeeClaimsEnabled: false,
+    mainnetDammV2MigrationPolicy: mainnetMigrationPolicy,
     devnetMigration: devnetMigrationVerified && latestDevnetMigration ? {
       verified: true,
       network: 'devnet',
@@ -193,7 +235,7 @@ export async function GET() {
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet DBC buys and sells are enabled for verified non-graduated pools; creator claims are enabled for the original creator of each verified WELP pool; partner claims remain restricted to the one-pool admin pilot; DAMM v2 migration remains disabled; Blitz DAMM v2 migration has separate Devnet-only proof'
+        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet DBC buys and sells are enabled for verified non-graduated pools; creator claims are enabled for the original creator of each verified WELP pool; partner claims remain restricted to the one-pool admin pilot; DBC PoolConfigs target DAMM v2; custom WSOL keeper eligibility is not established; WELP manual migration and position-fee claims remain disabled; Blitz has separate Devnet-only migration proof'
         : 'Devnet launchpad configuration checks complete',
     tiers: tierSnapshots.map((snapshot) => snapshot.ok
       ? {

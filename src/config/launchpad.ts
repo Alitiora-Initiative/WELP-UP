@@ -70,7 +70,9 @@ export const MAINNET_DBC_SWAPS_ENABLED = true;
 export const MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 export const MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 
-// No Mainnet migration submission until position and lock verification passes.
+// WELP's own manual Mainnet migration submission stays disabled until its
+// transaction path and post-migration position/escrow checks are implemented.
+// This does not disable DAMM v2 in the immutable DBC PoolConfig or Meteora's keeper.
 export const MAINNET_DAMM_V2_MIGRATION_ENABLED = false;
 
 export function getDbcConfigForTier(tier: WelpLaunchTier, cluster: SolanaCluster = ACTIVE_CLUSTER): string {

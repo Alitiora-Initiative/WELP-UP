@@ -103,3 +103,8 @@ PR #182 is merged and its exact commit is deployed to welpup.fun. The live statu
 - It does not claim that general WELP partner fee claims are open.
 - It does not claim that every wallet/device combination or every standalone trade path has passed independent verification.
 - It does not claim an independent security audit or a physical-device compatibility certification.
+
+
+## Additional migration-policy audit finding (20 December 2026)
+
+The earlier release notes conflated the WELP application’s manual migration/LP-fee-claim switches with the on-chain DBC PoolConfig destination and Meteora’s independent Mainnet keeper. The verified WELP configs do select DAMM v2 and encode the intended 50/50 permanent-lock allocation. However, Meteora’s current published keeper guide lists an exact 10 SOL threshold for standard WSOL pools; WELP’s Blitz/Titan thresholds differ, and the additional conditional keeper rules are not verified for WELP pools. Consequently, automatic keeper migration must be labelled unconfirmed. WELP does not submit its own Mainnet migration transactions or expose a DAMM v2 position-fee claim flow. The current Mainnet pool feed has no migrated WELP pool or resulting position NFTs/escrows to inspect. The implementation PR separates these states in the API, Liquidity page, safety/status copy and regression tests. See [Meteora DBC keeper documentation](https://docs.meteora.ag/developer-guides/dbc) and [Release Gates](RELEASE_GATES.md).

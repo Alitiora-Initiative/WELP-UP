@@ -10,6 +10,7 @@ import {
   MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
   PARTNER_FEE_CLAIMER,
 } from '@/src/config/launchpad';
+import { assessWelpMigrationPolicy, METEORA_DBC_KEEPER_DOCS_URL, METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS, METEORA_MANUAL_MIGRATOR_URL } from '@/lib/launchpad/meteora-migration-policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,18 @@ export async function GET() {
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
         leftoverReceiver: snapshot.config.leftoverReceiver,
         isPartnerOwned: snapshot.config.leftoverReceiver === PARTNER_FEE_CLAIMER,
+        migrationPolicy: assessWelpMigrationPolicy({
+          cluster: ACTIVE_CLUSTER,
+          migrationOption: snapshot.config.migrationOption,
+          quoteMint: snapshot.config.quoteMint,
+          migrationQuoteThresholdLamports: snapshot.config.migrationQuoteThresholdRaw,
+          partnerPermanentLockedLiquidityPercentage: snapshot.config.partnerPermanentLockedLiquidityPercentage,
+          creatorPermanentLockedLiquidityPercentage: snapshot.config.creatorPermanentLockedLiquidityPercentage,
+          partnerLiquidityPercentage: snapshot.config.partnerLiquidityPercentage,
+          creatorLiquidityPercentage: snapshot.config.creatorLiquidityPercentage,
+          partnerVestingPercentage: snapshot.config.partnerLiquidityVesting.vestingPercentage,
+          creatorVestingPercentage: snapshot.config.creatorLiquidityVesting.vestingPercentage,
+        }),
         config: {
           quoteMint: snapshot.config.quoteMint,
           migrationOption: snapshot.config.migrationOption,
@@ -74,6 +87,21 @@ export async function GET() {
   const primaryBlitz = primaryForTier('blitz');
   const primaryTitan = primaryForTier('titan');
   const additionalCreatorOwnedConfigCount = tiers.filter((item) => item.ok && !item.isPartnerOwned).length;
+  const verifiedMigrationPolicies = tiers.flatMap((item) =>
+    'migrationPolicy' in item
+      ? [{ tier: item.tier, address: item.address, policy: item.migrationPolicy }]
+      : [],
+  );
+  const migrationPolicy = {
+    cluster: ACTIVE_CLUSTER,
+    publishedWsolKeeperThresholdSol: '10',
+    publishedWsolKeeperThresholdLamports: METEORA_MAINNET_WSOL_KEEPER_THRESHOLD_LAMPORTS,
+    keeperDocumentationUrl: METEORA_DBC_KEEPER_DOCS_URL,
+    manualMigratorUrl: METEORA_MANUAL_MIGRATOR_URL,
+    manualMigrationSubmissionEnabled: false,
+    dammV2PositionFeeClaimsEnabled: false,
+    profiles: verifiedMigrationPolicies,
+  };
   return NextResponse.json({
     provider: 'Meteora Dynamic Bonding Curve',
     mode: 'Verified Blitz/Titan and creator config discovery',
@@ -101,8 +129,15 @@ export async function GET() {
     mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     mainnetDbcCreatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
+    // These compatibility flags describe WELP-managed actions only; they do not
+    // change the immutable DBC destination or disable Meteora's independent keeper.
     dammV2MigrationEnabled: false,
     dammV2LpClaimsEnabled: false,
+    dammV2DestinationConfigured: verifiedMigrationPolicies.length > 0
+      && verifiedMigrationPolicies.every((item) => item.policy?.onChainMigrationConfigured === true),
+    manualDammV2MigrationSubmissionEnabled: false,
+    dammV2PositionFeeClaimsEnabled: false,
+    migrationPolicy,
   }, {
     status: snapshots.some((snapshot) => snapshot.ok) || snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
     headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },

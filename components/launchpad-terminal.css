@@ -417,3 +417,28 @@
   .wl-directory-pagination { align-items:stretch; flex-direction:column; }
   .wl-directory-pagination > div { justify-content:space-between; }
 }
+
+
+/* Mainnet DBC graduation and DAMM v2 position-verification policy. */
+.wl-liquidity-policy { display:grid; gap:14px; margin:14px 0; padding:18px; border:1px solid #dce2d6; border-radius:16px; background:#fff; color:#17211c; }
+.wl-liquidity-policy-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.wl-liquidity-policy-heading h2 { margin:7px 0 0; color:#17211c; font:750 22px var(--terminal-display,sans-serif); }
+.wl-liquidity-policy > p,.wl-liquidity-policy-caveat { margin:0; color:#536157; font-size:12px; line-height:1.7; }
+.wl-liquidity-policy-profiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; }
+.wl-liquidity-policy-profiles article { display:grid; gap:10px; min-width:0; padding:13px; border:1px solid #e0e7dc; border-radius:11px; background:#f8faf6; }
+.wl-liquidity-policy-profiles article > div:first-child { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.wl-liquidity-policy-profiles strong { color:#24352a; font:750 12px var(--terminal-mono,monospace); }
+.wl-liquidity-policy-profiles article > div:first-child span { color:#5c6c60; font:10px var(--terminal-mono,monospace); }
+.wl-liquidity-policy-profiles dl { display:grid; grid-template-columns:1fr auto; gap:7px 10px; margin:0; }
+.wl-liquidity-policy-profiles dl div { display:contents; }
+.wl-liquidity-policy-profiles dt { color:#657269; font-size:10px; }
+.wl-liquidity-policy-profiles dd { margin:0; color:#25372c; font:650 10px var(--terminal-mono,monospace); text-align:right; }
+.wl-liquidity-policy-profiles article p { margin:0; color:#66756a; font-size:10px; line-height:1.6; }
+.wl-liquidity-policy-profiles article small { color:#7a877c; font:9px var(--terminal-mono,monospace); overflow-wrap:anywhere; }
+.wl-liquidity-policy-links { display:flex; flex-wrap:wrap; gap:9px; }
+.wl-liquidity-policy-links a { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 10px; border:1px solid #d8e2d4; border-radius:8px; background:#f8faf6; color:#304338; font-size:10px; font-weight:650; text-decoration:none; }
+.wl-liquidity-policy-links a:hover { border-color:#a9c68f; background:#eef5e8; }
+@media(max-width:650px) {
+  .wl-liquidity-policy { padding:13px; }
+  .wl-liquidity-policy-heading { flex-direction:column; }
+}

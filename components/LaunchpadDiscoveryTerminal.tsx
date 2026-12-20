@@ -94,6 +94,35 @@ type PoolFeed = {
     graduationMarketCapSol: string;
     migrationQuoteThresholdSol: string;
   }>;
+  migrationPolicy?: {
+    cluster: 'mainnet-beta' | 'devnet';
+    publishedWsolKeeperThresholdSol: string;
+    keeperDocumentationUrl: string;
+    manualMigratorUrl: string;
+    manualMigrationSubmissionEnabled: boolean;
+    dammV2PositionFeeClaimsEnabled: boolean;
+    profiles: Array<{
+      tier: 'blitz' | 'titan';
+      configAddress: string;
+      policy: {
+        destination: string;
+        onChainMigrationConfigured: boolean;
+        migrationQuoteThresholdSol: string;
+        keeper: { wsolRuleApplies: boolean; publishedWsolThresholdMatches: boolean; note: string };
+        lpAllocation: {
+          partnerPermanentLockedPercent: number;
+          creatorPermanentLockedPercent: number;
+          partnerUnlockedPercent: number;
+          creatorUnlockedPercent: number;
+          partnerVestingPercent: number;
+          creatorVestingPercent: number;
+          matchesWelpConfiguredTarget: boolean;
+          isConfigurationOnly: boolean;
+          actualPositionLockVerified: boolean;
+        };
+      };
+    }>;
+  };
   solUsd?: number | null;
   total?: number;
   truncated?: boolean;
@@ -629,13 +658,49 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
           <div>
             <div className="wl-eyebrow"><i /> LIVE CURVE + MIGRATION DATA</div>
             <h1>Liquidity <span>and locks.</span></h1>
-            <p>Track active bonding curves and confirmed migrations. Lock details appear only when position and escrow evidence can be verified independently.</p>
+            <p>Track active DBC curves and confirmed DAMM v2 migrations. The on-chain destination and locked-LP allocation are shown separately from keeper eligibility and actual position/escrow proof.</p>
           </div>
           <button type="button" className="wl-liquidity-refresh" onClick={() => void refresh()}>
             <RefreshCw size={14} /> Refresh live data
           </button>
         </header>
         {error ? <p className="wl-liquidity-error" role="status">{error}</p> : null}
+        <section className="wl-liquidity-policy" aria-labelledby="wl-liquidity-policy-title">
+          <div className="wl-liquidity-policy-heading">
+            <div>
+              <div className="wl-eyebrow"><i /> MIGRATION ROUTE CONFIGURATION</div>
+              <h2 id="wl-liquidity-policy-title">DBC graduation to DAMM v2</h2>
+            </div>
+            <span className="wl-lock-status-unknown">KEEPER ELIGIBILITY NOT ASSUMED</span>
+          </div>
+          <p>WELP’s verified DBC PoolConfigs select DAMM v2. Their decoded configuration targets 50% permanently locked for the partner and 50% permanently locked for the creator, with zero unlocked or vesting allocation. These are on-chain configuration settings—not proof that a DAMM v2 pool or position NFTs already exist.</p>
+          {feed?.migrationPolicy?.profiles?.length ? (
+            <div className="wl-liquidity-policy-profiles">
+              {feed.migrationPolicy.profiles.map((profile) => (
+                <article key={profile.configAddress}>
+                  <div><strong>{profile.tier.toUpperCase()}</strong><span>{profile.policy.migrationQuoteThresholdSol} SOL quote threshold</span></div>
+                  <dl>
+                    <div><dt>Destination</dt><dd>{profile.policy.destination}</dd></div>
+                    <div><dt>Partner permanent lock</dt><dd>{profile.policy.lpAllocation.partnerPermanentLockedPercent}%</dd></div>
+                    <div><dt>Creator permanent lock</dt><dd>{profile.policy.lpAllocation.creatorPermanentLockedPercent}%</dd></div>
+                    <div><dt>Unlocked / vesting</dt><dd>{profile.policy.lpAllocation.partnerUnlockedPercent + profile.policy.lpAllocation.creatorUnlockedPercent}% / {profile.policy.lpAllocation.partnerVestingPercent + profile.policy.lpAllocation.creatorVestingPercent}%</dd></div>
+                    <div><dt>Matches WELP target</dt><dd>{profile.policy.lpAllocation.matchesWelpConfiguredTarget ? 'Yes · config verified' : 'No · review required'}</dd></div>
+                    <div><dt>Published WSOL keeper row</dt><dd>{profile.policy.keeper.wsolRuleApplies ? profile.policy.keeper.publishedWsolThresholdMatches ? 'Matches 10 SOL rule' : 'Does not match 10 SOL rule' : 'Not assessed for this quote mint'}</dd></div>
+                  </dl>
+                  <p>{profile.policy.keeper.note}</p>
+                  <small>PoolConfig {shortAddress(profile.configAddress)}</small>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p>{loading ? 'Loading verified on-chain migration configuration…' : 'Verified migration configuration is currently unavailable; no keeper or lock assumption is made.'}</p>
+          )}
+          <p className="wl-liquidity-policy-caveat">Meteora also documents additional conditional keeper rules. WELP does not currently verify those conditions for each pool, so automatic migration eligibility is unconfirmed. WELP’s own manual migration submission and DAMM v2 position-fee claim features are not enabled.</p>
+          <div className="wl-liquidity-policy-links">
+            <a href={feed?.migrationPolicy?.keeperDocumentationUrl || 'https://docs.meteora.ag/developer-guides/dbc'} target="_blank" rel="noreferrer">Meteora keeper rules <ExternalLink size={13} /></a>
+            <a href={feed?.migrationPolicy?.manualMigratorUrl || 'https://migrator.meteora.ag/'} target="_blank" rel="noreferrer">Meteora Manual Migrator <ExternalLink size={13} /></a>
+          </div>
+        </section>
         <div className="wl-liquidity-columns">
           <PoolColumn
             title="Active bonding curves"
@@ -1017,7 +1082,7 @@ export function LaunchpadDiscoveryTerminal({ directory = false, stages = false, 
       <section className="wl-release-strip" aria-label="Wallet and launch safety notes">
         <div className="wl-release-card wl-release-wallet"><span className="wl-release-icon"><ShieldCheck size={18} aria-hidden="true" /></span><span>Wallet control remains with you. No private key is sent to WELP.</span></div>
         <div className="wl-release-card wl-release-countdown"><span className="wl-release-icon"><Clock3 size={18} aria-hidden="true" /></span><span>Anti-sniper countdowns follow the verified PoolConfig activation schedule. Remaining periods and seconds are derived from current on-chain time or slot data.</span></div>
-        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Getting started: connect a Solana wallet, launch with a live quote and wallet approval, then explore verified pools. Mainnet buys and sells work for verified, non-graduated DBC pools. Original creators can claim eligible DBC fees for verified non-graduated WELP pools; WELP partner claims remain limited to the approved admin pilot. Mainnet DAMM v2 migration and LP claims remain gated pending position and lock verification. <a href="/system-status">See platform status</a>.</span></div>
+        <div className="wl-release-card wl-release-quickbuy"><span className="wl-release-icon"><Wallet size={18} aria-hidden="true" /></span><span>Getting started: connect a Solana wallet, launch with a live quote and wallet approval, then explore verified pools. Mainnet buys and sells work for verified, non-graduated DBC pools. Original creators can claim eligible DBC fees for verified non-graduated WELP pools; WELP partner claims remain limited to the approved admin pilot. DBC configs target DAMM v2 with a 50/50 permanent-lock allocation. Meteora keeper eligibility is unconfirmed for WELP’s custom WSOL thresholds; WELP manual migration submission and position-fee claims remain off until verified. <a href="/system-status">See platform status</a>.</span></div>
       </section>
 
       <footer className="wl-footer">
