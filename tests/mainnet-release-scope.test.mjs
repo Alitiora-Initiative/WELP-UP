@@ -105,9 +105,9 @@ test('creator outreach and CLI help reflect the current Mainnet launch boundary'
   assert.match(outreach, /ending-fee cap.*1% to 5%/);
   assert.doesNotMatch(outreach, /1%[–-]15%|1\.\.15/);
   assert.match(outreach, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
-  assert.match(outreach, /first successful real-device end-to-end Mainnet creator launch has not yet been recorded/);
+  assert.match(outreach, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
   assert.doesNotMatch(outreach, /public Mainnet launches are not enabled yet|public Mainnet token-launch workflow is not enabled yet/);
-  assert.match(referral, /first successful real-device Mainnet end-to-end launch is not yet recorded/);
+  assert.match(referral, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
   assert.doesNotMatch(referral, /public Mainnet token creation, swaps and fee claims are disabled/);
   assert.match(cli, /anti-sniper-ending-fee 1\.\.5/);
   assert.match(whitepaper, /read-only receipt and expense record/);
@@ -121,9 +121,9 @@ test('Mainnet docs distinguish code enablement from successful real-device verif
   const founder = read('docs/FOUNDING_CREATOR_PROGRAM.md');
   const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
   assert.match(integration, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path/);
-  assert.match(integration, /has not yet passed a successful real-device Mainnet end-to-end test/);
+  assert.match(integration, /18 December creator launch and first-buy receipt is recorded, but standalone buy\/sell and broader wallet\/device certification remain distinct checks/);
   assert.match(terminal, /enabled for Mainnet signing and broadcast in source/);
-  assert.match(terminal, /has not yet passed a successful real-device Mainnet launch test/);
+  assert.match(terminal, /first Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026/);
   assert.match(readiness, /daily Production deployment allowance/);
   assert.match(readiness, /manual-only/);
   assert.match(founder, /ending-fee cap is 1%–5%/);
