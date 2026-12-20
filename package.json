@@ -14,7 +14,7 @@
     "prepare": "node scripts/install-git-hooks.mjs",
     "test:git-hooks": "node --experimental-strip-types --test tests/git-hooks.test.mjs",
     "test:meteora-dbc": "node --experimental-strip-types --test tests/meteora-dbc.test.mjs",
-    "test:launchpad-directory": "node --experimental-strip-types --test tests/launchpad-directory.test.mjs tests/devnet-certified-metadata.test.mjs",
+    "test:launchpad-directory": "node --experimental-strip-types --test tests/launchpad-directory.test.mjs tests/devnet-certified-metadata.test.mjs tests/metaplex-token-metadata.test.mjs",
     "test:meteora-wallet": "node --experimental-strip-types --test tests/meteora-wallet.test.mjs tests/creator-wallet-compatibility.test.mjs",
     "test:homepage-contract": "node --test tests/homepage-contract.test.mjs",
     "test:product-contract": "node --test tests/product-docs-contract.test.mjs",
