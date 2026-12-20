@@ -259,6 +259,9 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   const verified = await fetchVerifiedPool(parsed.pool.toBase58());
   if (!verified) return { ok: false, error: 'This pool is not a currently verified WELP Mainnet launch. No claim was relayed.' };
   const { row, configRow } = verified;
+  if (!isMainnetDbcFeeClaimAllowed(parsed.pool.toBase58(), parsed.payer.toBase58(), row.baseMint)) {
+    return { ok: false, error: 'The verified pool mint is outside the approved WELP Mainnet fee-claim pilot. No claim was simulated or relayed.' };
+  }
   if (
     row.poolKind !== 'virtual'
     || row.poolType !== 'spl'
