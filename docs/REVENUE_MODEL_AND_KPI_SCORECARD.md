@@ -1,6 +1,6 @@
 # WELP UP revenue model and growth scorecard
 
-**Status:** planning model. No forecast is a promise of revenue. Current Mainnet token creation, swaps and fee claims are disabled.
+**Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC fee claims are enabled for verified, non-migrated WELP pools; general WELP partner claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims remain gated.
 
 ## 1. Revenue streams in the current configuration
 
