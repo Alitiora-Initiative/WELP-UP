@@ -6,6 +6,7 @@ import {
   MAINNET_DBC_BUYS_ENABLED,
   MAINNET_DBC_SELLS_ENABLED,
   MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
   MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
   PARTNER_FEE_CLAIMER,
 } from '@/src/config/launchpad';
@@ -92,7 +93,9 @@ export async function GET() {
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,
     mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
     feeClaimsEnabled: false,
+    creatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
+    mainnetDbcCreatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
     dammV2MigrationEnabled: false,
   }, {
