@@ -288,7 +288,7 @@ const pendingMainnetFeeClaimDrafts = new WeakMap<WelpMainnetFeeClaimDraft, Inter
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
-    throw new Error('This helper is Devnet-only. Mainnet buys and sells use the separate quote-first prepareWelpMainnetBuy/prepareWelpMainnetSell flow; Mainnet fee claims remain disabled. Nothing was signed or sent by this Devnet-only function.');
+    throw new Error('This helper is Devnet-only. Mainnet buys and sells use the separate quote-first prepareWelpMainnetBuy/prepareWelpMainnetSell flow; Mainnet creator and restricted partner fee claims use the separate quote-first prepareWelpMainnetFeeClaim flow. Nothing was signed or sent by this Devnet-only function.');
   }
   if (session.chain !== 'solana:devnet') {
     throw new Error('This token or pool transaction is not enabled on Solana Mainnet. Use the separate Mainnet PoolConfig initializer only.');
