@@ -7,19 +7,19 @@
 
 ## Current addendum — 20 December 2026
 
-Vercel deployment metadata reports `welpup.fun` on READY deployment `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, source SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182` from `main`. This supersedes the 17 December deployment information below. This session did not independently retrieve current public API bodies or conduct a live wallet/browser transaction.
+Vercel deployment metadata reports `welpup.fun` on READY deployment `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, source SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182` from `main`. This was the Production release during the 20 December API verification; PR #185 has since merged new source to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`, which is not yet the Production deployment. Live `/api/status`, `/api/meteora-dbc/status` and `/api/pools` responses were retrieved at 17:59 UTC and returned HTTP 200. No live wallet/browser transaction was signed during this audit.
 
 The current Mainnet feature boundary is: creator-owned launches and verified, non-graduated DBC buys/sells enabled; original-creator DBC fee claims enabled for verified, non-migrated WELP pools; general partner claims disabled except the exact single-pool admin pilot; Mainnet DAMM v2 migration and LP claims disabled. A successful Mainnet creator launch and atomic first buy is recorded for 18 December 2026; this does not certify every wallet/device or standalone trade path.
 
 ### Wallet-provider compatibility finding
 
-Trust Wallet's Solana browser-extension provider has a public, unresolved issue reporting signatures that do not verify against the advertised public key and transactions that fail to land. The issue describes a particular browser-extension test environment; it is not evidence that every Trust Wallet version, mobile app or platform is affected. The upstream provider repository is archived. WELP's sign-and-send path previously validated only that the provider returned 64 bytes and did not locally prove that the signature matched the exact reviewed transaction and connected fee-payer key. A patch now adds this verification and regression tests on the review branch. See [Trust Wallet provider issue #777](https://github.com/TrustWallet/trust-web3-provider/issues/777). This is an integration compatibility issue, not a claim that the recorded 18 December Mainnet launch receipt is invalid.
+Trust Wallet's Solana browser-extension provider has a public, unresolved issue reporting signatures that do not verify against the advertised public key and transactions that fail to land. The issue describes a particular browser-extension test environment; it is not evidence that every Trust Wallet version, mobile app or platform is affected. The upstream provider repository is archived. WELP's sign-and-send path previously validated only that the provider returned 64 bytes and did not locally prove that the signature matched the exact reviewed transaction and connected fee-payer key. PR #185 merged this verification and its regression tests to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`. The PR CI run [50660988976](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50660988976) and post-merge `main` CI run [50661125508](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50661125508) both passed, including wallet tests, the production build and dependency audit. This change is not yet deployed to the Production alias. See [Trust Wallet provider issue #777](https://github.com/TrustWallet/trust-web3-provider/issues/777). This is an integration compatibility issue, not a claim that the recorded 18 December Mainnet launch receipt is invalid.
 
 ### Remaining verification
 
-- Run wallet signature regression tests and complete CI on the patch branch before merge.
-- Verify Trust Wallet browser-extension and mobile versions separately, plus Phantom/Solflare on real devices; verify rejection, timeout and uncertain submission handling.
-- Complete standalone Mainnet buy and sell receipt tests.
+- Complete controlled Trust Wallet browser-extension and mobile tests separately, plus Phantom/Solflare on real devices; verify rejection, timeout and uncertain-submission handling.
+- Complete separate standalone Mainnet buy and sell receipt tests; the 18 December launch + first-buy receipt does not prove those flows.
+- Publish merged `main` through the protected manual Production workflow, then verify deployed SHA and the three public status/feed APIs again.
 - Keep general partner claims, DAMM v2 migration and LP claims under their existing gates until separate authorization and on-chain position/escrow evidence exists.
 
 ## Historical follow-up snapshot — 17 December 2026
