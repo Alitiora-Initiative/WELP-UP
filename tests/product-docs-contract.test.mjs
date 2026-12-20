@@ -26,7 +26,9 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(limits, /successful 18 December 2026 Trust Wallet receipt.*133\.996229 WLP/);
   assert.match(limits, /Original-creator DBC trading-fee claims are enabled only for the original creator/i);
   assert.match(limits, /General WELP partner trading-fee claims outside the exact single-pool admin pilot/);
-  assert.match(limits, /Mainnet DAMM v2 migration and post-migration LP fee claims/);
+  assert.match(limits, /WELP-managed Mainnet DAMM v2 migration submission and integrated post-migration position-fee claims/);
+  assert.match(limits, /published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools/);
+  assert.match(limits, /does not establish automatic migration/);
   assert.match(limits, /Use Mainnet DBC buy\/sell on verified, non-graduated WELP pools through `\/trade`/);
   assert.match(whitepaper, /Meteora Dynamic Bonding Curve/);
   assert.match(architecture, /Meteora Dynamic Bonding Curve/);
