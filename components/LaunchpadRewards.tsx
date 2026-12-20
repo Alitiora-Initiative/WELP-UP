@@ -16,6 +16,7 @@ import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import {
   ACTIVE_CLUSTER,
   MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
   PARTNER_FEE_CLAIMER,
   isMainnetDbcFeeClaimAllowed,
 } from '@/src/config/launchpad';
@@ -155,8 +156,10 @@ export function LaunchpadRewards() {
     setClaiming(key);
     try {
       if (ACTIVE_CLUSTER === 'mainnet-beta') {
-        if (!isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletSession.account.address, pool.baseMint)) {
-          throw new Error('This Mainnet coin or connected wallet is outside the approved single-pool Trust Wallet claim pilot. No wallet request was opened.');
+        if (!isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletSession.account.address, pool.baseMint, claimType)) {
+          throw new Error(claimType === 'creator'
+            ? 'Only the original creator wallet can claim creator fees for this verified WELP coin.'
+            : 'This partner-fee claim is outside the approved WELP partner claim scope. No wallet request was opened.');
         }
         const draft = await prepareWelpMainnetFeeClaim(walletSession, {
           poolAddress: pool.poolAddress,
@@ -214,13 +217,20 @@ export function LaunchpadRewards() {
       if (type === 'creator') return pool.creator === walletAddress;
       return pool.partnerFeeClaimer === walletAddress;
     }
-    if (ACTIVE_CLUSTER !== 'mainnet-beta' || !isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint)) return false;
+    if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
     if (type === 'partner_creation') {
-      return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
+      return isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+        && pool.partnerFeeClaimer === walletAddress
+        && BigInt(pool.poolCreationFeeRaw) > 0n;
     }
     if (pool.migrated) return false;
-    if (type === 'creator') return pool.creator === walletAddress;
-    return pool.partnerFeeClaimer === walletAddress;
+    if (type === 'creator') {
+      return MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED
+        && isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+        && pool.creator === walletAddress;
+    }
+    return isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+      && pool.partnerFeeClaimer === walletAddress;
   }
 
   return (
@@ -236,8 +246,8 @@ export function LaunchpadRewards() {
         <div><small>DBC TRADING FEES</small><strong>{sol(total)} SOL</strong><span>Lifetime DBC partner/creator fee metric (net of protocol share)</span></div>
       </section>
       <section className="wl-reward-actions">
-        <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Creator wallet rewards</h2><p>Connect the wallet that created a coin. It can claim that pool’s accrued DBC creator share, provided the pool has not graduated.</p><p className="wl-claim-status">{walletAddress ? 'Connected ' + short(walletAddress) : 'Connect a Solana wallet from the top navigation.'}</p></article>
-        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>Only the public partner fee-claimer address encoded in each pool’s immutable PoolConfig can claim WELP’s 40% DBC trading-fee share and separate 90% pool-creation fee share. Pool-creation fees can be claimed independently of graduation; no private key is stored by WELP.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet claims only · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet DBC fee claims enabled · wallet approval required' : 'Mainnet pilot: one verified WELP launch and its original Trust Wallet only · wallet approval required'}</p></article>
+        <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Creator wallet rewards</h2><p>Any connected wallet may claim only the accrued creator share for verified WELP coins where it is the original on-chain creator. DBC creator fees can be claimed while the coin remains on the DBC curve.</p><p className="wl-claim-status">{walletAddress ? 'Connected ' + short(walletAddress) : 'Connect a Solana wallet from the top navigation.'} · {MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED ? 'Mainnet creator claims enabled for verified launches' : 'Mainnet creator claims disabled'}</p></article>
+        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>WELP partner trading and pool-creation fees belong to the configured partner fee-claimer, not individual coin creators. They remain separately restricted; creators cannot claim WELP’s partner share.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet partner claims · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet partner claims enabled · wallet approval required' : 'Partner claims restricted to the existing single-pool admin pilot · wallet approval required'}</p></article>
       </section>
       {claimError ? <div className="wl-rewards-error" role="alert">{claimError}</div> : null}
       {mainnetClaimDraft ? (
@@ -283,7 +293,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Mainnet creator and partner fee claims remain disabled in this release. The configured 90% WELP pool-creation share is shown separately from accrued DBC trading fees; when claims are enabled, it is independent of graduation. DAMM v2 LP fee collection remains separately gated.</p>
+      <p className="wl-rewards-note">Mainnet creator DBC fee claims are enabled for every verified WELP launch and can only be collected by that pool’s original on-chain creator. WELP partner trading and pool-creation claims remain separately restricted. DBC trading claims stop after graduation; DAMM v2 LP fee collection needs its own claim integration.</p>
     </main>
   );
 }
