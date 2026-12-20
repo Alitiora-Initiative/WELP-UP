@@ -24,8 +24,8 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(transactions, /operation: MAINNET_DBC_FEE_CLAIMS_ENABLED \? 'fee_claim' : 'fee_claim_pilot'/);
   assert.match(transactions, /feeClaimPoolAddress: poolAddress\.toBase58\(\)/);
   assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(input\.poolAddress, payer\.toBase58\(\)\)/);
-  assert.match(transactions, /capability\.method !== 'sign'/);
-  assert.match(transactions, /sign-and-send-only wallets are not supported for fee withdrawals/);
+  assert.match(transactions, /getMeteoraWalletSignOnlyCapability/);
+  assert.match(transactions, /non-broadcast signTransaction support/);
   assert.match(transactions, /internal\.operation === 'fee_claim_pilot'/);
   assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(internal\.poolAddress, session\.account\.address\)/);
   assert.match(transactions, /No wallet request was opened and nothing was signed or sent/);
@@ -63,6 +63,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   const policy = read('lib/server/mainnet-dbc-fee-claim-policy.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const config = read('src/config/launchpad.ts');
+  const wallet = read('lib/meteora-wallet.ts');
 
   for (const required of [
     'isSameOrigin(request)',
@@ -72,6 +73,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'isMainnetDbcFeeClaimAllowed',
     'inspectMainnetDbcFeeClaimTransaction',
     'verifySignatures(true)',
+    'getMeteoraWalletSignOnlyCapability',
     'getPoolFeeMetrics',
     'parsed.maxQuoteAmount > currentAmount',
     'client.partner.claimPartnerTradingFee',
@@ -90,7 +92,9 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   }
 
   assert.match(policy, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
-  assert.match(config, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
+  assert.match(transactions, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
+  assert.match(wallet, /export function getMeteoraWalletSignOnlyCapability/);
+  assert.match(wallet, /Trust's own Wallet Standard adapter exposes both methods/);
   assert.match(policy, /The wallet transaction differs from the exact SDK-built WELP fee-claim message/);
   assert.match(policy, /Only the original on-chain pool creator can claim creator trading fees/);
   assert.match(policy, /Only the recorded WELP partner fee-claimer can claim partner trading fees/);
