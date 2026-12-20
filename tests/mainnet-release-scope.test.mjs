@@ -37,7 +37,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /creatorLaunchesEndToEndVerified: false/);
   assert.match(status, /tradingEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(status, /mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED/);
-  assert.match(status, /Creator launch path enabled · live device check pending/);
+  assert.match(status, /Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending/);
   assert.match(status, /mainnetConfigInitializationEnabled: false/);
   assert.match(status, /mainnetPartnerConfigsImmutable/);
   assert.match(status, /Mainnet DBC buys and sells are enabled for verified, non-graduated pools/);
