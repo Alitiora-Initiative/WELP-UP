@@ -189,7 +189,8 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(token, /Mainnet DBC buys and sells use live quotes/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
-  assert.match(token, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address, pool\.baseMint, claimType\)/);
+  assert.match(token, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletSession\.account\.address, pool\.baseMint, claimType\)/);
+  assert.match(token, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address, pool\.baseMint, 'creator'\)/);
   assert.match(token, /Only the original on-chain creator can claim this coin’s creator fees/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
