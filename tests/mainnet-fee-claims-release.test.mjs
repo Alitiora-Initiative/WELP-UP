@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Mainnet DBC fee-claim release flag stays hard-disabled', () => {
+test('Mainnet DBC fee claims remain release-gated independently of trading and creator launches', () => {
   const config = read('src/config/launchpad.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -13,20 +13,67 @@ test('Mainnet DBC fee-claim release flag stays hard-disabled', () => {
   const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
 
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(transactions, /export async function prepareWelpMainnetFeeClaim/);
+  assert.match(transactions, /export async function submitWelpMainnetFeeClaim/);
+  assert.match(transactions, /operation: 'fee_claim'/);
+  assert.match(transactions, /if \(!MAINNET_DBC_FEE_CLAIMS_ENABLED\)/);
+  assert.match(transactions, /No wallet request was opened and nothing was signed or sent/);
+  assert.match(transactions, /assertSameMessage\(expectedMessage, landed\.transaction\.message\.serialize\(\)\)/);
 
-  const claimIndex = transactions.indexOf('export async function claimWelpPoolFee');
-  const mainnetGuardIndex = transactions.indexOf("if (ACTIVE_CLUSTER === 'mainnet-beta')", claimIndex);
-  const devnetWalletIndex = transactions.indexOf('const payer = assertDevnetWallet(session);', claimIndex);
-  assert.ok(claimIndex >= 0 && mainnetGuardIndex > claimIndex && devnetWalletIndex > mainnetGuardIndex,
-    'Mainnet must be rejected before reaching the Devnet-only claim builder');
-  assert.match(transactions.slice(mainnetGuardIndex, devnetWalletIndex), /No wallet request was opened and nothing was signed or sent/);
+  const devnetClaimIndex = transactions.indexOf('export async function claimWelpPoolFee');
+  const mainnetGuardIndex = transactions.indexOf("if (ACTIVE_CLUSTER === 'mainnet-beta')", devnetClaimIndex);
+  const devnetWalletIndex = transactions.indexOf('const payer = assertDevnetWallet(session);', devnetClaimIndex);
+  assert.ok(devnetClaimIndex >= 0 && mainnetGuardIndex > devnetClaimIndex && devnetWalletIndex > mainnetGuardIndex,
+    'The legacy Devnet claim helper must reject Mainnet before reaching its Devnet-only builder');
 
-  assert.match(rewards, /ACTIVE_CLUSTER !== 'devnet'/);
+  assert.match(rewards, /ACTIVE_CLUSTER !== 'mainnet-beta' \|\| !MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(rewards, /Mainnet DBC fee claims disabled · read-only accrual checks only/);
+  assert.match(rewards, /Review fee claim before wallet approval/);
+  assert.match(rewards, /Destination wallet:/);
+  assert.match(rewards, /Simulation source slot:/);
+  assert.match(rewards, /Network fee:/);
+  assert.match(rewards, /Funding gap:/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
   assert.match(productionDeploy, /Mainnet DBC fee claims must remain disabled until the dedicated release milestone/);
+});
+
+test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim instructions', () => {
+  const route = read('app/api/mainnet-fee-claims/rpc/route.ts');
+  const policy = read('lib/server/mainnet-dbc-fee-claim-policy.ts');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+
+  for (const required of [
+    'isSameOrigin(request)',
+    'isHeliusCredentialConfigured()',
+    'MAX_REQUEST_BODY_BYTES',
+    'MAX_REQUESTS_PER_WINDOW',
+    'MAINNET_DBC_FEE_CLAIMS_ENABLED',
+    'inspectMainnetDbcFeeClaimTransaction',
+    'verifySignatures(true)',
+    'getPoolFeeMetrics',
+    'client.partner.claimPartnerTradingFee',
+    'client.creator.claimCreatorTradingFee',
+    'client.partner.claimPartnerPoolCreationFee',
+    'exactInstructionList(transaction, rebuilt)',
+    'pool.poolState.isMigrated === 1',
+    'config.feeClaimer.equals(parsed.payer)',
+    'pool.poolState.creator.equals(parsed.payer)',
+    'config.leftoverReceiver.toBase58()',
+    'CollectFeeMode.QuoteToken',
+    'pagination?.complete !== true',
+  ]) {
+    assert.ok(route.includes(required) || policy.includes(required) || transactions.includes(required),
+      'missing required Mainnet claim control: ' + required);
+  }
+
+  assert.match(route, /Mainnet DBC fee claims remain locked until the dedicated release gate is approved/);
+  assert.match(policy, /The wallet transaction differs from the exact SDK-built WELP fee-claim message/);
+  assert.match(policy, /Only the original on-chain pool creator can claim creator trading fees/);
+  assert.match(policy, /Only the recorded WELP partner fee-claimer can claim partner trading fees/);
+  assert.match(policy, /DBC trading-fee claims are unavailable after migration/);
+  assert.doesNotMatch(policy, /sendRawTransaction|sendTransaction\s*\(|sendAndConfirmTransaction|Keypair|PRIVATE_KEY|SECRET_KEY/);
 });
 
 test('Mainnet fee-claim readiness checker verifies authority and simulates only', () => {
