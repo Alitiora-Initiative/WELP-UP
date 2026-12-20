@@ -88,11 +88,11 @@ Creator token launches are enabled. The remaining Mainnet release checks are:
 2. Both shared partner-owned Mainnet PoolConfigs, Blitz and Titan, are finalized and decoded. They are separate from each creator's own immutable config.
 3. Each creator launch must verify or create an exact creator-owned PoolConfig, quote and approve the config transaction, then quote and approve one atomic pool-plus-first-buy transaction.
 4. Verify creator-owned config discovery, `/api/pools`, token detail and portfolio directory ownership using real Mainnet accounts before describing public listing as verified.
-5. Keep DBC swaps, creator/partner fee claims and DAMM v2 migration disabled until their independent venue, authority and position-verification gates pass.
+5. Keep existing Mainnet DBC buys/sells enabled only for verified, non-graduated WELP pools and original-creator fee claims enabled only for verified, non-migrated pools. Keep general partner claims restricted to the exact single-pool pilot. Mainnet DAMM v2 migration and LP claims remain disabled until funded Mainnet position/escrow/lock verification passes.
 6. Verify Trust Wallet and at least one other mobile wallet on real devices before claiming broad mobile-wallet compatibility.
 7. Continue security, dependency, deployment and responsive browser checks for each release.
 
-The production app is pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`. Keep `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''` empty as intentional discovery placeholders; the live runtime searches for and validates accounts whose fee claimer is the WELP partner wallet. Both Blitz and Titan are discovered and verified dynamically; partner setup is closed. Creator-owned token/pool launches use their separate quote-first wallet approval flow. DBC swaps, fee claims, DAMM v2 migration and any custom Rust program deployment are not enabled.
+The production app is pinned to `ACTIVE_CLUSTER = 'mainnet-beta'`. Keep `MAINNET_DBC_CONFIG = ''` and `MAINNET_TITAN_DBC_CONFIG = ''` empty as intentional discovery placeholders; the live runtime searches for and validates accounts whose fee claimer is the WELP partner wallet. Both Blitz and Titan are discovered and verified dynamically; partner setup is closed. Creator-owned token/pool launches use their separate quote-first wallet approval flow. Mainnet DBC buys/sells are enabled for verified, non-graduated WELP pools; original-creator DBC claims are enabled for verified, non-migrated pools; general partner claims remain restricted to the one-pool admin pilot. Mainnet DAMM v2 migration, LP claims, graduated-pool swaps and any custom Rust program deployment are not enabled.
 
 ## 8. Official references
 
