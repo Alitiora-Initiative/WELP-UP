@@ -14,12 +14,20 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
 
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ'/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj'/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER/);
+  assert.match(config, /export function isMainnetDbcFeeClaimAllowed/);
   assert.match(transactions, /export async function prepareWelpMainnetFeeClaim/);
   assert.match(transactions, /export async function submitWelpMainnetFeeClaim/);
-  assert.match(transactions, /operation: 'fee_claim'/);
+  assert.match(transactions, /operation: MAINNET_DBC_FEE_CLAIMS_ENABLED \? 'fee_claim' : 'fee_claim_pilot'/);
+  assert.match(transactions, /feeClaimPoolAddress: poolAddress\.toBase58\(\)/);
+  assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(input\.poolAddress, payer\.toBase58\(\)\)/);
   assert.match(transactions, /capability\.method !== 'sign'/);
   assert.match(transactions, /sign-and-send-only wallets are not supported for fee withdrawals/);
-  assert.match(transactions, /if \(!MAINNET_DBC_FEE_CLAIMS_ENABLED\)/);
+  assert.match(transactions, /internal\.operation === 'fee_claim_pilot'/);
+  assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(internal\.poolAddress, session\.account\.address\)/);
   assert.match(transactions, /No wallet request was opened and nothing was signed or sent/);
   assert.match(transactions, /assertSameMessage\(expectedMessage, landed\.transaction\.message\.serialize\(\)\)/);
 
@@ -29,8 +37,8 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.ok(devnetClaimIndex >= 0 && mainnetGuardIndex > devnetClaimIndex && devnetWalletIndex > mainnetGuardIndex,
     'The legacy Devnet claim helper must reject Mainnet before reaching its Devnet-only builder');
 
-  assert.match(rewards, /ACTIVE_CLUSTER !== 'mainnet-beta' \|\| !MAINNET_DBC_FEE_CLAIMS_ENABLED/);
-  assert.match(rewards, /Mainnet DBC fee claims disabled · read-only accrual checks only/);
+  assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress\)/);
+  assert.match(rewards, /Mainnet pilot: one verified WELP launch and its original Trust Wallet only/);
   assert.match(rewards, /Review fee claim before wallet approval/);
   assert.match(rewards, /Destination wallet:/);
   assert.match(rewards, /Simulation source slot:/);
@@ -38,11 +46,14 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(rewards, /Funding gap:/);
   assert.match(warRoom, /prepareWelpMainnetFeeClaim/);
   assert.match(warRoom, /submitWelpMainnetFeeClaim/);
-  assert.match(warRoom, /ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(warRoom, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address\)/);
+  assert.match(warRoom, /Mainnet pilot: only this verified WELP launch and its original Trust Wallet/);
   assert.match(warRoom, /Review Mainnet fee claim/);
   assert.match(warRoom, /Destination wallet:/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(apiStatus, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(dbcStatus, /mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
   assert.match(productionDeploy, /Mainnet DBC fee claims must remain disabled until the dedicated release milestone/);
 });
@@ -57,7 +68,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'isHeliusCredentialConfigured()',
     'MAX_REQUEST_BODY_BYTES',
     'MAX_REQUESTS_PER_WINDOW',
-    'MAINNET_DBC_FEE_CLAIMS_ENABLED',
+    'isMainnetDbcFeeClaimAllowed',
     'inspectMainnetDbcFeeClaimTransaction',
     'verifySignatures(true)',
     'getPoolFeeMetrics',
@@ -77,7 +88,8 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
       'missing required Mainnet claim control: ' + required);
   }
 
-  assert.match(route, /Mainnet DBC fee claims remain locked until the dedicated release gate is approved/);
+  assert.match(policy, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
+  assert.match(config, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
   assert.match(policy, /The wallet transaction differs from the exact SDK-built WELP fee-claim message/);
   assert.match(policy, /Only the original on-chain pool creator can claim creator trading fees/);
   assert.match(policy, /Only the recorded WELP partner fee-claimer can claim partner trading fees/);
