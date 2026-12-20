@@ -7,8 +7,8 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 - [x] Add server-side Jupiter Price API v3, DEX Screener token-pairs and GeckoTerminal pool/OHLCV context to verified WELP token details.
 - [x] Keep aggregator data read-only and separate from on-chain DBC state; cache external reads and show provider provenance/failures.
 - [ ] Validate and configure Stryke's exact Solana OHLCV API contract before connecting it.
-- [ ] Complete Mainnet partner/creator fee-claim release gates, including a successful quoted wallet-approved receipt and post-claim reconciliation.
-- [ ] Complete DAMM v2 Mainnet migration, position-lock read-back and graduated-pool swap route before enabling graduated trading.
+- [ ] Complete broader creator-fee-claim verification across multiple independent creator wallets/pools, including negative cases, a successful wallet-approved claim receipt and post-claim reconciliation. Keep general partner claims restricted to the exact admin pilot until separately reviewed.
+- [ ] Complete funded DAMM v2 Mainnet migration and independently verify the resulting pool, both position NFTs, escrow ownership/balances and lock/unlock conditions. Only then consider LP claims and a separate graduated-pool swap route.
 
 ## Delivered: launchpad read model
 

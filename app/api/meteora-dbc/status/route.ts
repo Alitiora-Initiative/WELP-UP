@@ -98,6 +98,7 @@ export async function GET() {
     mainnetDbcCreatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
     dammV2MigrationEnabled: false,
+    dammV2LpClaimsEnabled: false,
   }, {
     status: snapshots.some((snapshot) => snapshot.ok) || snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
     headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=10' },

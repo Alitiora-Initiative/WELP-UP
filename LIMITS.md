@@ -15,6 +15,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - View the completed funded Blitz Devnet-to-DAMM v2 migration record, including the resulting pool and two position lock-field read-backs. This certifies one Devnet test pool only.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
+- Claim eligible DBC trading fees as the original on-chain creator of a verified, non-migrated WELP pool, subject to live verification, exact SDK transaction simulation and wallet approval. General WELP partner claims remain restricted to the exact single-pool admin pilot.
 - Read connected-wallet SOL and configured DBC token holdings.
 - Use the WELP trading terminal for quote-first Mainnet DBC buys and sells on verified non-graduated WELP pools. Graduated pools are rejected by the DBC route.
 - Inspect the health/configuration checks on the system-status page.
@@ -26,7 +27,8 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 ## Not enabled
 
-- Creator/partner trading-fee claims and DAMM v2 migration on Mainnet. These remain separate disabled features; successful Devnet Blitz migration does not change these Mainnet gates. Mainnet DBC buys and sells are enabled only for verified, non-graduated pools.
+- General WELP partner trading-fee claims outside the exact single-pool admin pilot; these remain disabled. Original-creator DBC trading-fee claims are enabled only for the original creator of a verified, non-migrated WELP pool.
+- Mainnet DAMM v2 migration and post-migration LP fee claims. They remain disabled until a funded Mainnet migration and independent DAMM pool, position-NFT, escrow, ownership, balance and lock/unlock verification pass. Successful Devnet Blitz migration does not change these Mainnet gates.
 - DAMM v2 migration submission from the current workflow.
 - Any Mainnet permanent-LP-lock claim: only the tested Blitz Devnet pool currently has recorded two-position permanent-lock fields, with zero unlocked and zero vested liquidity.
 - DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.

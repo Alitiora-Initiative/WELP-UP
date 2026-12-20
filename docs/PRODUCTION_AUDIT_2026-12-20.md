@@ -4,7 +4,31 @@
 
 This is an audit snapshot, not a formal penetration test, independent smart-contract audit or on-chain accounting opinion.
 
-## Verified Production baseline
+## Latest Production release verification — 20 December 2026, 16:27 UTC
+
+The latest reviewed source is merged to `main` and is serving the Production alias.
+
+- **PR #182:** [Fix Mainnet readiness messaging and token metadata fallback](https://github.com/Alitiora-Initiative/WELP-UP/pull/182), merged.
+- **Release SHA:** `d46819cbdead1abb92b34673fe1483b8ddd2b581`.
+- **Vercel Production deployment:** `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`, state `READY`, source branch `main`.
+- **Aliases:** `welpup.fun`, `welp-up.vercel.app`, and `welp-up-jolse.vercel.app`.
+- **CI:** post-merge run [50647675679](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50647675679) completed successfully.
+- **GET /api/status:** HTTP 200; `releaseSha` equals the deployed SHA; Mainnet creator claims are enabled; general partner claims are disabled; the exact single-pool admin pilot is enabled; Mainnet DAMM v2 migration and LP claims are disabled.
+- **GET /api/pools:** HTTP 200; `operational`; Helius cursor pagination complete; `scanErrors: []`; the discovered WELP pool now returns a token name, symbol and image.
+- **Runtime errors:** the Vercel error-cluster query reported no runtime errors in the preceding 24 hours. Individual runtime-log retrieval is not available for a full hour on the Hobby plan; this is a log-retention limitation, not evidence of an error.
+- **First Mainnet creator launch:** the 18 December 2026 atomic creator-launch + first-buy receipt is exposed by the live status endpoint. It proves that transaction only, not every wallet/device combination or standalone buy/sell reliability.
+
+| Feature | Live Production state |
+|---|---|
+| Original creator DBC fee claims | Enabled for the original creator of each verified, non-migrated WELP pool |
+| General WELP partner fee claims | Disabled |
+| Exact single-pool partner admin pilot | Enabled |
+| Mainnet DAMM v2 migration | Disabled |
+| Mainnet DAMM v2 LP claims | Disabled |
+
+The pool directory is intentionally read-only for transaction submission. Its blockers now distinguish creator claims from partner claims and no longer say that the first Mainnet launch receipt is absent.
+
+## Initial audit baseline (superseded by the current release below)
 
 At the time of this review:
 
@@ -32,7 +56,7 @@ The mainnetDbcFeeClaimsEnabled flag refers to the global partner-claim switch. I
 
 The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. The broader creatorLaunchesEndToEndVerified field remains false because a first receipt does not certify every wallet/device combination, standalone buy/sell behaviour or the complete release. The status API now reports that receipt separately instead of saying no first launch was recorded.
 
-## Changes prepared on this branch
+## Changes merged and verified in Production
 
 - Add a defensive Metaplex MetadataV1 account decoder.
 - Keep Helius DAS as the first metadata source, then fall back to the mint's canonical Metaplex metadata PDA when DAS indexing is incomplete.
@@ -43,19 +67,19 @@ The first Mainnet creator launch and atomic first-buy receipt is recorded for 18
 - Update release documentation, tests and the Production deployment smoke check to expect the explicit role-specific status.
 - Add CODEOWNERS and a branch-protection setup runbook.
 
-These changes are source/PR work. They are not live on welpup.fun until the reviewed branch is merged and the protected Production workflow publishes and verifies the resulting SHA.
+PR #182 is merged and its exact commit is now deployed to welpup.fun. The live status endpoint reports the same release SHA, and the live pool feed returns token metadata from the new fallback path.
 
 ## Remaining account-level work
 
-1. **Branch protection:** the audit found GitHub main unprotected. CODEOWNERS alone does not enforce review. A repository ruleset/branch-protection policy must require a pull request, one approval, code-owner review, the CI checks, stale-review dismissal, resolved review threads, no force-push and no branch deletion. The connected GitHub operations available in this session can read repository state and edit files/PRs, but cannot change repository administration settings.
-2. **GitHub repository description:** the repository metadata description still describes an older market-research/Jupiter console. The README and application copy are being aligned, but repository-description editing is not available through the connected GitHub operations used here.
-3. **Legacy Base44 surface:** an older Base44 WELP presentation remains independently hosted/indexed. It is not part of this GitHub repository or the linked Vercel project, so it cannot be safely edited from this repository connection. Update or retire that hosted project separately and remove conflicting fee statements.
-4. **Production promotion:** do not bypass the manual Production workflow. After review and merge, publish once through the protected workflow from main, then verify the exact releaseSha, claims flags, pool feed and metadata on welpup.fun.
-5. **Mainnet DAMM v2:** do not turn this flag on yet. A successful Devnet migration and position read-back are not Mainnet migration evidence. A Mainnet release needs a quote-first, simulated, wallet-signed migration, uncertain-submission recovery, verified DAMM v2 pool, both position NFTs, escrow ownership, exact LP amounts and lock/unlock conditions before the UI may call liquidity permanently locked.
+1. **Branch protection:** a repository ruleset was not found in the GitHub rulesets listing. CODEOWNERS alone does not enforce review. Configure a ruleset for `main` requiring a pull request, one approval, code-owner review, the CI checks, stale-review dismissal, resolved review threads, no force-push and no branch deletion. The connected GitHub integration cannot change repository administration settings; the setup runbook is `docs/BRANCH_PROTECTION.md`.
+2. **GitHub repository description:** the repository's description still refers to the older market-research/Jupiter console. The connector available here can read repository metadata and update files/PRs but cannot edit the repository description.
+3. **Legacy Base44 surface:** the older `welp-vault-prime.base44.app` presentation is a separate hosted project, outside this GitHub repository and Vercel project. It must be updated or retired separately; this repository connection cannot safely publish changes to it.
+4. **Broader wallet/device verification:** the first Mainnet creator-launch receipt is recorded, but standalone buy/sell tests and a matrix of independent wallet/device combinations are not certified by that receipt. Complete the controlled tests before describing broad compatibility.
+5. **Mainnet DAMM v2:** keep migration and LP claims disabled. A successful Devnet migration is not Mainnet evidence. A Mainnet release needs a quote-first, simulated, wallet-signed migration, uncertain-submission recovery, verified DAMM v2 pool, both position NFTs, escrow ownership, exact LP amounts and lock/unlock conditions before the UI may claim permanent liquidity locks.
 
 ## What this audit does not claim
 
 - It does not claim that Mainnet DAMM v2 migration is enabled or safe to submit.
 - It does not claim that general WELP partner fee claims are open.
-- It does not claim that code on GitHub is already running on Production.
+- It does not claim that every wallet/device combination or every standalone trade path has passed independent verification.
 - It does not claim an independent security audit or a physical-device compatibility certification.

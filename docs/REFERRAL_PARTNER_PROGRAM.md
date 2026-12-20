@@ -63,7 +63,7 @@ First documented, creator-confirmed introduction is the proposed default. Existi
 Partners must:
 - Disclose that they may earn referral compensation.
 - Make only approved, truthful product claims.
-- Describe the product boundary accurately: creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code after live quotes, simulation and explicit wallet approval, but the first successful real-device Mainnet end-to-end launch is not yet recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
+- Describe the product boundary accurately: the first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026, while broader wallet/device and standalone trade checks remain open. Verified-pool DBC buys/sells and original-creator DBC fee claims are enabled with eligibility checks; global partner claims remain restricted to the exact one-pool admin pilot; Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and position/escrow/lock verification.
 - Explain token and trading risks.
 - Follow X, Telegram, Discord and other platform rules.
 - Respect opt-outs and community moderation rules.

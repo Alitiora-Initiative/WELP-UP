@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('Mainnet creator launches and verified-pool swaps are separated from gated claims and migration', () => {
   const config = read('src/config/launchpad.ts');
+  const configDiscovery = read('lib/server/launchpad-config.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const status = read('app/api/status/route.ts');
   const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
@@ -45,12 +46,17 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
+  assert.match(configDiscovery, /Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools/);
+  assert.match(configDiscovery, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
+  assert.doesNotMatch(configDiscovery, /DBC fee claims remain disabled|successful real-device Mainnet launch has not yet been recorded/);
   assert.match(status, /mainnetMigrationEnabled: false/);
+  assert.match(status, /mainnetDammV2LpClaimsEnabled: false/);
   assert.match(status, /creatorLaunchFirstMainnetReceiptRecorded: isMainnet/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
+  assert.match(compatibilityStatus, /dammV2LpClaimsEnabled: false/);
   assert.match(systemStatus, /First Mainnet launch receipt recorded · broader wallet\/device checks pending/);
   assert.match(systemStatus, /Original creators can claim eligible DBC trading fees only for verified, non-graduated WELP pools/);
   assert.match(discovery, /Mainnet buys and sells work for verified, non-graduated DBC pools/);
@@ -79,6 +85,8 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /expect\(status\.mainnetDbcSellsEnabled === true/);
   assert.match(workflow, /Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending/);
   assert.match(workflow, /expect\(status\.mainnetPartnerConfigsImmutable === true/);
+  assert.match(workflow, /expect\(status\.mainnetMigrationEnabled === false/);
+  assert.match(workflow, /expect\(status\.mainnetDammV2LpClaimsEnabled === false/);
   assert.match(workflow, /expect\(status\.sharedPartnerConfigCount === 2/);
   assert.match(workflow, /attempt <= 15/);
   assert.match(workflow, /candidate\?\.releaseSha === expectedSha/);
@@ -97,9 +105,9 @@ test('creator outreach and CLI help reflect the current Mainnet launch boundary'
   assert.match(outreach, /ending-fee cap.*1% to 5%/);
   assert.doesNotMatch(outreach, /1%[–-]15%|1\.\.15/);
   assert.match(outreach, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
-  assert.match(outreach, /first successful real-device end-to-end Mainnet creator launch has not yet been recorded/);
+  assert.match(outreach, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
   assert.doesNotMatch(outreach, /public Mainnet launches are not enabled yet|public Mainnet token-launch workflow is not enabled yet/);
-  assert.match(referral, /first successful real-device Mainnet end-to-end launch is not yet recorded/);
+  assert.match(referral, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
   assert.doesNotMatch(referral, /public Mainnet token creation, swaps and fee claims are disabled/);
   assert.match(cli, /anti-sniper-ending-fee 1\.\.5/);
   assert.match(whitepaper, /read-only receipt and expense record/);
@@ -113,9 +121,9 @@ test('Mainnet docs distinguish code enablement from successful real-device verif
   const founder = read('docs/FOUNDING_CREATOR_PROGRAM.md');
   const productAudit = read('docs/PRODUCT_AUDIT_FLYWHEEL_TRADE_BUDGET_2026-12-16.md');
   assert.match(integration, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in the code path/);
-  assert.match(integration, /has not yet passed a successful real-device Mainnet end-to-end test/);
+  assert.match(integration, /18 December creator launch and first-buy receipt is recorded, but standalone buy\/sell and broader wallet\/device certification remain distinct checks/);
   assert.match(terminal, /enabled for Mainnet signing and broadcast in source/);
-  assert.match(terminal, /has not yet passed a successful real-device Mainnet launch test/);
+  assert.match(terminal, /first Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026/);
   assert.match(readiness, /daily Production deployment allowance/);
   assert.match(readiness, /manual-only/);
   assert.match(founder, /ending-fee cap is 1%–5%/);

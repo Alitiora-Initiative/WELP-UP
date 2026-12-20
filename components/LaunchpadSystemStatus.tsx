@@ -16,6 +16,7 @@ type Status = {
   mainnetDbcCreatorFeeClaimsEnabled?: boolean;
   mainnetDbcFeeClaimsPilotEnabled?: boolean;
   mainnetMigrationEnabled?: boolean;
+  mainnetDammV2LpClaimsEnabled?: boolean;
   creatorLaunchFirstMainnetReceiptRecorded?: boolean;
   creatorLaunchFirstMainnetReceipt?: { recordedAt?: string; signature?: string; mint?: string; pool?: string; transactionUrl?: string } | null;
   devnetMigration?: { verified?: boolean; network?: string; tier?: string; workflowRunId?: number; workflowRunUrl?: string; dammV2PoolAddress?: string; positionCount?: number; permanentLockVerified?: boolean; unlockedLiquidity?: string; vestedLiquidity?: string };

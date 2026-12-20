@@ -169,6 +169,7 @@ export async function GET() {
     } : null,
     mainnetConfigInitializationEnabled: false,
     mainnetMigrationEnabled: false,
+    mainnetDammV2LpClaimsEnabled: false,
     devnetMigration: devnetMigrationVerified && latestDevnetMigration ? {
       verified: true,
       network: 'devnet',

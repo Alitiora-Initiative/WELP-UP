@@ -21,7 +21,7 @@ We're speaking with a small group of creators to validate the live, quote-first 
 
 ## 3. Short version
 
-Hey [name], I noticed [specific project detail]. I'm building WELP UP for Solana creators who want to understand their launch settings, anti-sniper schedule and fee split before launch. Creator-owned Mainnet PoolConfig setup and the atomic DBC pool-plus-first-buy flow are enabled in code with live quotes, simulation and wallet approval; the first successful real-device end-to-end Mainnet creator launch has not yet been recorded. We're recruiting creators for feedback and readiness sessions. Open to a short overview?
+Hey [name], I noticed [specific project detail]. I'm building WELP UP for Solana creators who want to understand their launch settings, anti-sniper schedule and fee split before launch. Creator-owned Mainnet PoolConfig setup and the atomic DBC pool-plus-first-buy flow have a confirmed receipt dated 18 December 2026; broader wallet/device and standalone swap verification remain open. We're recruiting creators for feedback and readiness sessions. Open to a short overview?
 
 ## 4. If they reply "send details"
 
@@ -29,7 +29,7 @@ Thanks. WELP UP is built around Meteora Dynamic Bonding Curve. The documented pr
 
 The anti-sniper schedule starts at 99%, with a creator-selected 1–5 minute duration, linear or exponential decay, and an ending-fee cap selected from 1% to 5%. The selected cap is enforced against the actual Meteora SDK schedule and is shown before approval.
 
-Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code after live cost quotes, exact-message simulation, explicit Wallet Standard approval and on-chain read-back. A successful real-device Mainnet creator launch has not yet been recorded. The partner-only `/admin` page is a read-only receipt and expense record for the already finalized, immutable shared Blitz and Titan configs; neither may be initialized again. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
+Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled after live quotes, exact-message simulation, explicit Wallet Standard approval and on-chain read-back. The first Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026; broader wallet/device and standalone buy/sell verification remain open. The partner-only `/admin` page is a read-only receipt and expense record for the already finalized, immutable shared Blitz and Titan configs; neither may be initialized again. Verified-pool DBC buys/sells and original-creator DBC fee claims are enabled; general partner claims remain restricted to the exact admin pilot. DAMM v2 Mainnet migration and LP claims remain disabled.
 
 What are the three things you would most want to control or verify before using a launchpad?
 
@@ -55,7 +55,7 @@ Do not continue contacting a person who asks not to be contacted.
 
 ## 7. Message to a community administrator
 
-Hi [name] — I help build WELP UP, a Solana/Meteora DBC launchpad project. I'm not asking to post promotions in your group. I'd like to ask whether you would be open to a short conversation about what community owners need from token-launch infrastructure, including fee transparency and launch configuration. Creator-owned Mainnet launch setup and pool-plus-first-buy code are enabled, but the first successful real-device end-to-end launch has not yet been recorded. Mainnet swaps, fee claims and DAMM v2 migration remain disabled, so this is a research and product-feedback conversation. Are conversations like this welcome?
+Hi [name] — I help build WELP UP, a Solana/Meteora DBC launchpad project. I'm not asking to post promotions in your group. I'd like to ask whether you would be open to a short conversation about what community owners need from token-launch infrastructure, including fee transparency and launch configuration. The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. Verified-pool DBC buys/sells and original-creator fee claims are enabled within eligibility checks; general partner claims remain restricted to the admin pilot, while DAMM v2 Mainnet migration and LP claims remain disabled. This is a product-feedback conversation, not a request to buy a token. Are conversations like this welcome?
 
 ## 8. Message to a potential ecosystem partner
 
@@ -71,7 +71,7 @@ Blitz and Titan profiles. Creator-selectable anti-sniper decay. Clear fee econom
 
 We're speaking with a small first group of creators to learn what launch infrastructure should make easier — and what it must prove.
 
-Creator-owned Mainnet launch setup and the atomic DBC pool-plus-first-buy flow are enabled in code, but the first successful real-device end-to-end launch has not yet been recorded. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled. We're looking for feedback, not asking anyone to buy a token.
+The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. Broader wallet/device and standalone swap verification remain open. Verified-pool DBC buys/sells and original-creator fee claims are enabled; general partner claims remain restricted to the admin pilot and DAMM v2 migration/LP claims remain disabled. We're looking for feedback, not asking anyone to buy a token.
 
 ## 10. Discovery call structure
 
@@ -94,7 +94,7 @@ A prospect is qualified only when most answers are clear:
 - Can they explain their token supply and allocation?
 - Are they willing to disclose token authorities and launch fees?
 - Do they understand that buyers can lose all funds?
-- Do they understand that the creator launch flow still needs its first successful real-device Mainnet end-to-end verification, and that swaps, fee claims and DAMM v2 migration remain disabled?
+- Do they understand that a first creator launch receipt exists, while broader wallet/device and standalone trade checks remain open; partner claims outside the pilot and Mainnet DAMM v2 migration/LP claims remain disabled?
 - Do they have a real decision-maker available?
 - What is the next decision date?
 

@@ -3,7 +3,7 @@
 **Current code state: creator DBC trading-fee claims enabled for every verified WELP launch; global WELP partner claims remain disabled, except for the existing one-pool admin pilot.**
 **Creator authorization: the connected wallet must equal the original creator stored in the live Meteora DBC pool account.**
 **Mainnet claim flow: quote-first simulation, exact Meteora SDK instruction rebuild, explicit wallet signature, signed-message verification, receipt and SOL balance-delta verification.**
-**The implementation is on the feature branch; it is not yet merged or production-deployed.**
+**Production verification:** merged to `main` and deployed to `welpup.fun` on 20 December 2026 as release SHA `d46819cbdead1abb92b34673fe1483b8ddd2b581` (Vercel deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`, READY). The live status API reports creator claims enabled, global partner claims disabled and the exact one-pool admin pilot enabled.
 **Claims submitted by WELP: no.**
 
 ## Scope and roles
