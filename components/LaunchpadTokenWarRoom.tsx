@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
-import { ACTIVE_CLUSTER, MAINNET_DBC_FEE_CLAIMS_ENABLED } from '@/src/config/launchpad';
+import {
+  ACTIVE_CLUSTER,
+  MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  isMainnetDbcFeeClaimAllowed,
+} from '@/src/config/launchpad';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import {
@@ -239,8 +243,8 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
     setClaimBusy(claimType);
     try {
       if (ACTIVE_CLUSTER === 'mainnet-beta') {
-        if (!MAINNET_DBC_FEE_CLAIMS_ENABLED) {
-          throw new Error('Mainnet DBC fee claims remain disabled in this release. No wallet request was opened.');
+        if (!isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletSession.account.address)) {
+          throw new Error('This Mainnet coin or connected wallet is outside the approved single-pool Trust Wallet claim pilot. No wallet request was opened.');
         }
         const draft = await prepareWelpMainnetFeeClaim(walletSession, {
           poolAddress: pool.poolAddress,
@@ -540,12 +544,12 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
               </div>
               <p className="wl-audit-note">These amounts are accrued SOL fee telemetry. DBC trading-fee claims require the original creator or configured partner wallet and are only available while the pool remains on the DBC curve. DAMM v2 LP fee collection uses a separate position/escrow integration.</p>
-              <p className="wl-audit-note">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet fee claims · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet DBC fee claims enabled · wallet approval required' : 'Mainnet DBC fee claims disabled · read-only accrual checks only'}</p>
+              <p className="wl-audit-note">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet fee claims · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet DBC fee claims enabled · wallet approval required' : 'Mainnet pilot: only this verified WELP launch and its original Trust Wallet can prepare a claim'}</p>
               <div className="wl-claim-controls">
-                <button type="button" disabled={(ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
+                <button type="button" disabled={(ACTIVE_CLUSTER === 'mainnet-beta' && (!connected || !isMainnetDbcFeeClaimAllowed(pool.poolAddress, connected.account.address))) || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
                   {claimBusy === 'creator' ? 'Preparing…' : 'Claim creator fees'}
                 </button>
-                <button type="button" disabled={(ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
+                <button type="button" disabled={(ACTIVE_CLUSTER === 'mainnet-beta' && (!connected || !isMainnetDbcFeeClaimAllowed(pool.poolAddress, connected.account.address))) || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
                   {claimBusy === 'partner' ? 'Preparing…' : 'Claim partner fees'}
                 </button>
               </div>
