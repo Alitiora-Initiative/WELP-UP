@@ -90,7 +90,7 @@ The DBC migrated flag is not proof of 100% permanent locking. DAMM v2 position/e
 
 ## Transaction release gate
 
-`MAINNET_CREATOR_LAUNCHES_ENABLED` is true in the current source. The creator flow can prepare, simulate, quote, request wallet approval and submit creator-owned PoolConfig and atomic DBC pool-plus-first-buy transactions on Mainnet. This is a code-path enablement statement, not evidence that a real Trust Wallet transaction has succeeded. Keep the first live launch behind manual operator review and verify the confirmed transaction, pool, mint supply, decimals and revoked mint/freeze authorities before calling the flow production-proven. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
+`MAINNET_CREATOR_LAUNCHES_ENABLED` is true in the current source, and the first Mainnet creator launch plus atomic first-buy receipt is recorded for 18 December 2026. The API reports that receipt separately from the broader end-to-end certification flag: standalone buy/sell tests and broader wallet/device verification remain open. Mainnet DBC buys/sells are enabled for verified, non-graduated WELP pools. Mainnet creator DBC fee claims are enabled for the original creator of each verified, non-migrated pool; general partner claims remain restricted to the one-pool admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled until a funded Mainnet migration and position/escrow lock verification pass.
 - Public UI atomic first-buy on Devnet.
 - Devnet DBC buy/sell swaps.
 - Devnet creator/partner DBC fee claims for the on-chain creator/fee-claimer only.
