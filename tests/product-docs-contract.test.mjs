@@ -189,7 +189,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(token, /Mainnet DBC buys and sells use live quotes/);
   assert.match(token, /claimWelpPoolFee/);
   assert.doesNotMatch(token, /executeWelpSwap/);
-  assert.match(token, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address\)/);
+  assert.match(token, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address, pool\.baseMint\)/);
   assert.match(token, /Mainnet pilot: only this verified WELP launch and its original Trust Wallet/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
