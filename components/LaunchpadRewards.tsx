@@ -155,7 +155,7 @@ export function LaunchpadRewards() {
     setClaiming(key);
     try {
       if (ACTIVE_CLUSTER === 'mainnet-beta') {
-        if (!isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletSession.account.address)) {
+        if (!isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletSession.account.address, pool.baseMint)) {
           throw new Error('This Mainnet coin or connected wallet is outside the approved single-pool Trust Wallet claim pilot. No wallet request was opened.');
         }
         const draft = await prepareWelpMainnetFeeClaim(walletSession, {
@@ -214,7 +214,7 @@ export function LaunchpadRewards() {
       if (type === 'creator') return pool.creator === walletAddress;
       return pool.partnerFeeClaimer === walletAddress;
     }
-    if (ACTIVE_CLUSTER !== 'mainnet-beta' || !isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress)) return false;
+    if (ACTIVE_CLUSTER !== 'mainnet-beta' || !isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint)) return false;
     if (type === 'partner_creation') {
       return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
     }
