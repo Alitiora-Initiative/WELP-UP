@@ -18,6 +18,16 @@ import devnetCertificationArchive from '@/public/launchpad/devnet-certifications
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+// Public transaction receipt already recorded for the first successful Mainnet
+// creator launch and bundled first buy. The broader multi-wallet/device and
+// standalone buy/sell certification remains a separate release gate.
+const FIRST_MAINNET_CREATOR_LAUNCH = {
+  recordedAt: '2026-12-18',
+  signature: '2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE',
+  mint: 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj',
+  pool: 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ',
+};
+
 export async function GET() {
   const [snapshots, solUsd] = await Promise.all([
     discoverWelpLaunchpadConfigs(),
@@ -113,9 +123,9 @@ export async function GET() {
     },
     {
       name: 'Wallet transactions',
-      state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch path enabled · live device check pending' : 'Mainnet creator launches disabled') : 'Devnet only',
+      state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending' : 'Mainnet creator launches disabled') : 'Devnet only',
       detail: isMainnet
-        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A successful real-device creator Mainnet launch has not yet been recorded. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot; DAMM v2 migration remains disabled.'
+        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A first Mainnet creator launch with an atomic first buy was confirmed on 18 December 2026 (receipt recorded below). This does not certify standalone buys/sells or every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot; DAMM v2 migration remains disabled.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
@@ -139,6 +149,14 @@ export async function GET() {
     mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
     creatorLaunchesEnabled: isMainnet && MAINNET_CREATOR_LAUNCHES_ENABLED,
     creatorLaunchesEndToEndVerified: false,
+    creatorLaunchFirstMainnetReceiptRecorded: isMainnet,
+    creatorLaunchFirstMainnetReceipt: isMainnet ? {
+      recordedAt: FIRST_MAINNET_CREATOR_LAUNCH.recordedAt,
+      signature: FIRST_MAINNET_CREATOR_LAUNCH.signature,
+      mint: FIRST_MAINNET_CREATOR_LAUNCH.mint,
+      pool: FIRST_MAINNET_CREATOR_LAUNCH.pool,
+      transactionUrl: 'https://explorer.solana.com/tx/' + FIRST_MAINNET_CREATOR_LAUNCH.signature + '?cluster=mainnet-beta',
+    } : null,
     mainnetConfigInitializationEnabled: false,
     mainnetMigrationEnabled: false,
     devnetMigration: devnetMigrationVerified && latestDevnetMigration ? {
