@@ -1835,8 +1835,8 @@ export async function submitWelpMainnetFeeClaim(
     throw new Error('The connected wallet changed after the fee-claim quote. Prepare a new quote for the authorized wallet.');
   }
   const capability = getMeteoraWalletSignCapability(session.wallet, session.account, session.chain);
-  if (!capability.supported || capability.method !== 'sign') {
-    throw new Error('This wallet must support sign-transaction so WELP can relay the exact reviewed claim through its protected Mainnet RPC. Reconnect with a compatible wallet; no claim was submitted.');
+  if (!capability.supported || !capability.method) {
+    throw new Error(capability.reason || 'This wallet cannot approve Solana fee-claim transactions.');
   }
 
   try {
