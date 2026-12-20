@@ -13,8 +13,11 @@ export const ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta';
 
 export const DEVNET_DBC_CONFIG = 'B8sk5nvDhN4hjMkiqeHijDuEVQX72dprzm2nQyqyuF84'; // Blitz profile
 export const DEVNET_TITAN_DBC_CONFIG = 'FYvj6o93qChSM8QJxxyRZLQxCZMQmfb46w61faMTx1PC';
-export const MAINNET_DBC_CONFIG = ''; // Blitz profile; remains disabled
-export const MAINNET_TITAN_DBC_CONFIG = '';
+// Empty discovery hints are intentional: runtime scans and verifies the on-chain
+// WELP-owned PoolConfigs by recorded receipt/address and immutable SDK profile.
+// They are not feature switches and do not disable Mainnet trading or creator claims.
+export const MAINNET_DBC_CONFIG = ''; // Blitz discovery placeholder
+export const MAINNET_TITAN_DBC_CONFIG = ''; // Titan discovery placeholder
 export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr';
 
 // Creator DBC trading-fee claims are available to every verified WELP
