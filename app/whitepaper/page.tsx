@@ -23,7 +23,7 @@ export default function WhitepaperPage() {
       <article className="editorial-article">
         <header className="editorial-hero">
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 2.1</span><span>17 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
+          <div className="editorial-meta"><span>VERSION 2.2</span><span>20 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
           <h1>WELP UP<span>!</span></h1>
           <p className="editorial-deck">A non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve state and staged DAMM v2 verification.</p>
         </header>
