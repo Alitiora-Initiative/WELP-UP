@@ -51,6 +51,7 @@ The checker verifies the Mainnet genesis hash, reads the complete verified WELP 
 - [x] Creator claim authorization is role-specific: any verified WELP pool's original on-chain creator may claim that pool's creator share.
 - [x] Partner trading and pool-creation fees remain restricted to the WELP partner fee-claimer and are not exposed as creator rewards.
 - [x] The Mainnet fee-claim RPC independently verifies the complete directory, live on-chain pool/config/mint, creator authority, role-specific claim amount and exact SDK-built transaction.
+- [x] Mainnet `/api/pools` is fail-closed when cursor-paginated creator PoolConfig discovery is missing, interrupted or contains a matching WELP candidate that failed profile validation. The directory now fails closed unless Helius cursor pagination for creator-owned PoolConfigs completes and every matching WELP profile candidate passes validation; `/api/pools` returns an unavailable/incomplete response instead of marking the default-only fallback as complete.
 - [x] Quote-first UX shows claim proceeds, source slot, network fee, rent, destination wallet, refunds, net debit/funding gap and quote expiry.
 - [x] DBC trading-fee claims are blocked after graduation; DAMM v2 LP fee claims remain a separate future integration.
 - [x] The initial Trust Wallet readiness run (#2, GitHub Actions 50581203979) simulated the three claim types for the original pilot pool. It submitted no signatures or transactions. This evidence does not substitute for tests using other creator wallets and pools.
