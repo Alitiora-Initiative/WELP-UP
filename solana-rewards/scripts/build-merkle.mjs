@@ -79,7 +79,16 @@ function hashParent(left, right) {
 }
 
 export function verifyProof(leaf, proof, expectedRoot) {
-  let node = Buffer.from(leaf);
+  const leafBytes = Buffer.from(leaf);
+  if (leafBytes.length !== 32) throw new Error('Merkle leaf must be exactly 32 bytes.');
+  if (!Array.isArray(proof) || proof.length > 32) {
+    throw new Error('Merkle proof must be an array of at most 32 nodes.');
+  }
+  if (typeof expectedRoot !== 'string' || !/^[0-9a-f]{64}$/.test(expectedRoot)) {
+    throw new Error('Expected Merkle root must be 32-byte lowercase hex.');
+  }
+
+  let node = leafBytes;
   for (const siblingHex of proof) {
     if (typeof siblingHex !== 'string' || !/^[0-9a-f]{64}$/.test(siblingHex)) {
       throw new Error('Each Merkle proof node must be 32-byte lowercase hex.');
@@ -88,7 +97,7 @@ export function verifyProof(leaf, proof, expectedRoot) {
     const [first, second] = Buffer.compare(node, sibling) <= 0 ? [node, sibling] : [sibling, node];
     node = sha256(Buffer.concat([Buffer.from([1]), first, second]));
   }
-  return node.toString('hex') === Buffer.from(expectedRoot).toString('hex');
+  return node.equals(Buffer.from(expectedRoot, 'hex'));
 }
 
 function buildTree(leaves) {

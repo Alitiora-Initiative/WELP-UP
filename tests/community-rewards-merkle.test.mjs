@@ -55,6 +55,11 @@ test('Merkle manifest is deterministic and produces verifiable proof material', 
       true,
       `proof for allocation index ${entry.index} should match the campaign root`,
     );
+    assert.equal(
+      verifyProof(hashLeaf(first.manifest.campaignPda, entry.index, entry.recipient, (BigInt(entry.amount) + 1n).toString()), entry.proof, first.manifest.merkleRoot),
+      false,
+      `modified amount for allocation index ${entry.index} must fail verification`,
+    );
   }
 });
 
