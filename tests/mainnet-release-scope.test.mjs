@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('Mainnet creator launches and verified-pool swaps are separated from gated claims and migration', () => {
   const config = read('src/config/launchpad.ts');
+  const configDiscovery = read('lib/server/launchpad-config.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const status = read('app/api/status/route.ts');
   const compatibilityStatus = read('app/api/meteora-dbc/status/route.ts');
@@ -45,12 +46,17 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
+  assert.match(configDiscovery, /Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools/);
+  assert.match(configDiscovery, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
+  assert.doesNotMatch(configDiscovery, /DBC fee claims remain disabled|successful real-device Mainnet launch has not yet been recorded/);
   assert.match(status, /mainnetMigrationEnabled: false/);
+  assert.match(status, /mainnetDammV2LpClaimsEnabled: false/);
   assert.match(status, /creatorLaunchFirstMainnetReceiptRecorded: isMainnet/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
+  assert.match(compatibilityStatus, /dammV2LpClaimsEnabled: false/);
   assert.match(systemStatus, /First Mainnet launch receipt recorded · broader wallet\/device checks pending/);
   assert.match(systemStatus, /Original creators can claim eligible DBC trading fees only for verified, non-graduated WELP pools/);
   assert.match(discovery, /Mainnet buys and sells work for verified, non-graduated DBC pools/);
@@ -79,6 +85,8 @@ test('Production deployment is manual-only to protect the Vercel daily allowance
   assert.match(workflow, /expect\(status\.mainnetDbcSellsEnabled === true/);
   assert.match(workflow, /Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending/);
   assert.match(workflow, /expect\(status\.mainnetPartnerConfigsImmutable === true/);
+  assert.match(workflow, /expect\(status\.mainnetMigrationEnabled === false/);
+  assert.match(workflow, /expect\(status\.mainnetDammV2LpClaimsEnabled === false/);
   assert.match(workflow, /expect\(status\.sharedPartnerConfigCount === 2/);
   assert.match(workflow, /attempt <= 15/);
   assert.match(workflow, /candidate\?\.releaseSha === expectedSha/);
