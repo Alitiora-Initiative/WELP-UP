@@ -191,7 +191,9 @@ export function LaunchpadRewards() {
       setMainnetClaimMint('');
       await refresh();
     } catch (caught) {
-      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted.');
+      setMainnetClaimDraft(null);
+      setMainnetClaimMint('');
+      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted. Prepare a fresh quote before trying again.');
     } finally {
       setClaiming('');
     }
