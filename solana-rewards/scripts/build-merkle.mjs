@@ -78,6 +78,19 @@ function hashParent(left, right) {
   return sha256(Buffer.concat([Buffer.from([1]), first, second]));
 }
 
+export function verifyProof(leaf, proof, expectedRoot) {
+  let node = Buffer.from(leaf);
+  for (const siblingHex of proof) {
+    if (typeof siblingHex !== 'string' || !/^[0-9a-f]{64}$/.test(siblingHex)) {
+      throw new Error('Each Merkle proof node must be 32-byte lowercase hex.');
+    }
+    const sibling = Buffer.from(siblingHex, 'hex');
+    const [first, second] = Buffer.compare(node, sibling) <= 0 ? [node, sibling] : [sibling, node];
+    node = sha256(Buffer.concat([Buffer.from([1]), first, second]));
+  }
+  return node.toString('hex') === Buffer.from(expectedRoot).toString('hex');
+}
+
 function buildTree(leaves) {
   if (!Array.isArray(leaves) || leaves.length === 0) throw new Error('At least one allocation is required.');
 

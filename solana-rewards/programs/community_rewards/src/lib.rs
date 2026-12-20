@@ -275,7 +275,11 @@ pub mod welp_community_rewards {
     claim_deadline: i64
 )]
 pub struct CreateCampaign<'info> {
-    #[account(mut)]
+    #[account(
+        mut,
+        constraint = allocation_count > 0 && allocation_count <= MAX_ALLOCATION_COUNT
+            @ RewardsError::InvalidAllocationCount
+    )]
     pub creator: Signer<'info>,
 
     pub reward_mint: Account<'info, Mint>,

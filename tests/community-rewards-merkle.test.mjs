@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Keypair } from '@solana/web3.js';
-import { buildManifest } from '../solana-rewards/scripts/build-merkle.mjs';
+import { buildManifest, hashLeaf, verifyProof } from '../solana-rewards/scripts/build-merkle.mjs';
 
 function inputWithRecipients() {
   return {
@@ -42,6 +42,20 @@ test('Merkle manifest is deterministic and produces verifiable proof material', 
   );
   assert.ok(allocations.every((entry) => Array.isArray(entry.proof)));
   assert.ok(allocations.every((entry) => entry.proof.every((node) => /^[0-9a-f]{64}$/.test(node))));
+
+  for (const entry of allocations) {
+    const leaf = hashLeaf(
+      first.manifest.campaignPda,
+      entry.index,
+      entry.recipient,
+      entry.amount,
+    );
+    assert.equal(
+      verifyProof(leaf, entry.proof, first.manifest.merkleRoot),
+      true,
+      `proof for allocation index ${entry.index} should match the campaign root`,
+    );
+  }
 });
 
 test('allocation order does not change the root because recipients are sorted by public-key bytes', () => {
