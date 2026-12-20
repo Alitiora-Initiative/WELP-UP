@@ -20,10 +20,10 @@ After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. 
 ## Current code boundary
 
 - `MAINNET_DBC_FEE_CLAIMS_ENABLED` remains hard-coded to `false` for the general release.
-- A separate, explicit pilot allowlist permits only the recorded Trust Wallet signer and the single verified pool listed above. The browser, fee-claim builder and server-side RPC policy independently enforce that exact pair.
+- A separate, explicit pilot allowlist permits only the recorded Trust Wallet signer, the single verified pool and its exact mint listed above. The browser, fee-claim builder and server-side RPC policy independently enforce that pool+mint+signer triple.
 - The existing Devnet claim helper remains Devnet-only.
 - The feature branch adds a separate Mainnet quote-first creator/partner/partner-creation claim flow and a dedicated RPC endpoint. The global Mainnet feature flag remains false; only the exact pilot pool+wallet pair may prepare and submit after fresh simulation and explicit Trust Wallet approval.
-- Mainnet withdrawal requires a Wallet Standard `signTransaction` capability. Sign-and-send-only wallets are deliberately rejected so WELP can inspect the signed bytes and verify the exact transaction before broadcast.
+- Mainnet withdrawal requires a Wallet Standard `signTransaction` capability. Trust Wallet's adapter exposes both `signTransaction` and `signAndSendTransaction`; the claim flow explicitly uses the non-broadcast signing method so WELP can inspect the signed bytes and verify the exact transaction before relay. Sign-and-send-only wallets are rejected for fee claims.
 - The Rewards page and token detail page show claim controls only for the allowlisted pilot wallet/pool pair. Other Mainnet launches remain read-only.
 - `/api/status` and `/api/meteora-dbc/status` keep `mainnetDbcFeeClaimsEnabled: false` and separately report `mainnetDbcFeeClaimsPilotEnabled: true`.
 - Existing Devnet claim flows and Devnet certification evidence remain separate.
