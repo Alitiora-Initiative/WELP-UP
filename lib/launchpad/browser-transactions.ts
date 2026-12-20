@@ -145,7 +145,14 @@ export type WelpPoolDraft = {
   expiresAtBlockHeight: number;
 };
 
-
+type InternalPreparedTransaction = {
+  connection: Connection;
+  transaction: Transaction;
+  payer: PublicKey;
+  blockhash: string;
+  lastValidBlockHeight: number;
+  extraSigners: Keypair[];
+};
 
 type InternalConfigDraft = InternalPreparedTransaction & {
   configKeypair: Keypair;
@@ -177,7 +184,10 @@ export type WelpTradeInput = {
   tokenDecimals: number;
 };
 
-
+export type WelpClaimInput = {
+  poolAddress: string;
+  claimType: 'creator' | 'partner' | 'partner_creation';
+};
 
 export type WelpMainnetBuyInput = {
   poolAddress: string;
@@ -242,7 +252,7 @@ type InternalMainnetSellDraft = InternalPreparedTransaction & {
   minimumAmountOut: BN;
 };
 
-
+const pendingMainnetSellDrafts = new WeakMap<WelpMainnetSellDraft, InternalMainnetSellDraft>();
 
 function assertDevnetWallet(session: WelpWalletSession): PublicKey {
   if (ACTIVE_CLUSTER !== 'devnet') {
@@ -282,7 +292,16 @@ function connectionForActiveCluster(): Connection {
 /** Mainnet DBC trades use the server-side Helius proxy. The browser never
  * receives the Helius key; the proxy accepts bounded reads, WELP-verified
  * pool simulations and only the exact wallet-signed WELP DBC swap. */
-
+function connectionForMainnetTrade(): Connection {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    throw new Error('Mainnet DBC trading requires the active Mainnet cluster.');
+  }
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet DBC trade RPC access requires the WELP same-origin trade service.');
+  }
+  const endpoint = new URL('/api/mainnet-trade/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
+}
 
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
   if (session.chain !== activeChain()) {
@@ -305,7 +324,8 @@ async function preparePricedTransaction(params: {
   extraSigners?: Keypair[];
   computeUnits: number;
   accountHints?: Parameters<typeof quoteSolanaTransactionCosts>[0]['accountHints'];
-
+  additionalCharges?: Parameters<typeof quoteSolanaTransactionCosts>[0]['additionalCharges'];
+}): Promise<InternalPreparedTransaction & { costQuote: SolanaTransactionCostQuote }> {
   const latest = await params.connection.getLatestBlockhash('confirmed');
   params.transaction.instructions.unshift(
     ComputeBudgetProgram.setComputeUnitLimit({ units: params.computeUnits }),
@@ -321,14 +341,18 @@ async function preparePricedTransaction(params: {
     payer: params.payer,
     transaction: params.transaction,
     commitment: 'confirmed',
-
+    accountHints: params.accountHints,
+    additionalCharges: params.additionalCharges,
+  });
   return {
     connection: params.connection,
     transaction: params.transaction,
     payer: params.payer,
     blockhash: latest.blockhash,
     lastValidBlockHeight: latest.lastValidBlockHeight,
-
+    extraSigners,
+    costQuote,
+  };
 }
 
 function assertSameMessage(expected: Uint8Array, actual: Uint8Array): void {
@@ -417,7 +441,9 @@ async function submitPreparedTransaction(
   internal: InternalPreparedTransaction,
   onStage?: (stage: string) => void,
 ): Promise<WelpTransactionReceipt> {
-
+  if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) {
+    throw new Error('Mainnet creator launch signing remains locked until the Trust Wallet real-device signing and confirmation test is recorded. The transaction was prepared and priced, but no wallet request was opened.');
+  }
   if (session.chain !== activeChain() || !session.account.address) {
     throw new Error('The connected wallet or Solana network changed after the cost quote. Refresh the quote before approving.');
   }
@@ -1611,5 +1637,5 @@ export async function claimWelpPoolFee(
   });
 }
 
-
+/** Keep the DBC program identity available to client-side diagnostics. */
 export const WELP_DBC_PROGRAM_ADDRESS = METEORA_DBC_PROGRAM_ID;
