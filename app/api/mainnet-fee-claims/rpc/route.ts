@@ -103,6 +103,20 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function safeClaimError(error: unknown): { status: number; message: string } {
+  const rpcError = error instanceof LaunchpadRpcError ? error : null;
+  const status = rpcError?.status ?? 503;
+  const raw = error instanceof Error
+    ? error.message
+    : 'WELP could not verify the live Mainnet fee-claim transaction.';
+  const message = raw
+    .replace(/(api-key=)[^&\\s"']+/gi, '$1[redacted]')
+    .replace(/(Authorization:\\s*Bearer\\s+)[^\\s"']+/gi, '$1[redacted]')
+    .slice(0, 700);
+  return { status, message };
+}
+
+
 function validCommitment(value: unknown): boolean {
   return value === undefined || value === 'confirmed';
 }
@@ -205,7 +219,13 @@ export async function POST(request: NextRequest) {
     }
     const optionsError = validateClaimOptions(body.method, body.params);
     if (optionsError) return jsonRpcError(id, -32601, optionsError, 403);
-    const inspected = await inspectMainnetDbcFeeClaimTransaction(body.method, body.params);
+    let inspected: Awaited<ReturnType<typeof inspectMainnetDbcFeeClaimTransaction>>;
+    try {
+      inspected = await inspectMainnetDbcFeeClaimTransaction(body.method, body.params);
+    } catch (error) {
+      const failure = safeClaimError(error);
+      return jsonRpcError(id, -32000, failure.message, failure.status);
+    }
     if (!inspected.ok) return jsonRpcError(id, -32001, inspected.error, 403);
   } else {
     const validationError = validateMainnetDbcTradeRpcRequest(body.method, body.params);
