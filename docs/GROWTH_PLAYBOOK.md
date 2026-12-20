@@ -2,7 +2,7 @@
 
 **Owner:** WELP UP founding team  
 **Purpose:** Acquire the first qualified creators, turn successful pilots into repeat customers, and build distribution without depending on paid advertising.  
-**Status:** The first Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026. Mainnet DBC buys and sells are enabled for verified, non-graduated WELP pools; original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools. General partner claims remain restricted to the exact single-pool admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and independent position/escrow/lock verification. Broader wallet/device and standalone buy/sell certification remain separate checks.
+**Status:** The first Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026. Mainnet DBC buys and sells are enabled for verified, non-graduated WELP pools; original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools. General partner claims remain restricted to the exact single-pool admin pilot. DBC PoolConfigs target DAMM v2 and encode the 50/50 permanent-lock allocation, but WELP’s custom WSOL thresholds do not match Meteora’s published standard 10 SOL keeper row. Other conditional keeper eligibility is unverified. WELP manual migration submission and integrated DAMM v2 position-fee claims remain disabled; see docs/RELEASE_GATES.md. Broader wallet/device and standalone buy/sell certification remain separate checks.
 
 ## 1. The strategic decision
 
@@ -24,7 +24,7 @@ As of the current repository release:
 - The live application is pinned to Solana Mainnet.
 - Both partner-owned Blitz and Titan Mainnet PoolConfigs are initialized and verified; Admin displays their finalized receipts and itemized costs and permanently locks both setup controls.
 - Titan is also finalized. Neither shared partner tier can be initialized again; any creator-specific PoolConfig is a separate creator-owned account and flow.
-- Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code; the first real-device creator transaction still needs to be recorded and independently checked.
+- Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code; one Trust Wallet Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026. Additional wallet/device combinations and standalone buy/sell receipts remain to be tested.
 - Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within verified-pool rules; global partner claims remain restricted to the exact one-pool admin pilot. DAMM v2 Mainnet migration and LP claims remain disabled.
 - The creator metadata workspace can prepare metadata; it does not mean a token or pool has been launched.
 - Historical Blitz and Titan Devnet lifecycle evidence is test evidence, not Mainnet launch proof.

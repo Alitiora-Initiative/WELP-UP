@@ -98,7 +98,9 @@ test('Mainnet config initialization is not a token launch or a Mainnet cluster a
   assert.match(component, /Mainnet DBC buys and sells are enabled on the trade desk for verified, non-graduated WELP pools/);
   assert.match(component, /Original creators can claim eligible DBC fees for verified, non-migrated WELP pools/);
   assert.match(component, /general partner claims remain restricted to the exact single-pool admin pilot/);
-  assert.match(component, /Mainnet DAMM v2 migration and LP claims remain disabled/);
+  assert.match(component, /PoolConfigs select DAMM v2/);
+  assert.match(component, /published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools/);
+  assert.match(component, /manual migration submission and integrated DAMM v2 position-fee claims remain disabled/);
   assert.doesNotMatch(component, /Mainnet creator launches remain disabled/);
   assert.match(transactions, /Transaction was submitted with signature/);
   assert.match(transactions, /Do not retry yet/);
