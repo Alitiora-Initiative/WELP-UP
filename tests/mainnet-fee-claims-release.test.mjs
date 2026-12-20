@@ -61,6 +61,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'inspectMainnetDbcFeeClaimTransaction',
     'verifySignatures(true)',
     'getPoolFeeMetrics',
+    'parsed.maxQuoteAmount > currentAmount',
     'client.partner.claimPartnerTradingFee',
     'client.creator.claimCreatorTradingFee',
     'client.partner.claimPartnerPoolCreationFee',
