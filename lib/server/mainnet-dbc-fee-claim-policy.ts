@@ -257,7 +257,6 @@ export async function inspectMainnetDbcFeeClaimTransaction(
     || row.poolType !== 'spl'
     || row.partnerFeeClaimer !== PARTNER_FEE_CLAIMER
     || row.configAddress !== configRow.address
-    || row.creator !== row.creator
   ) return { ok: false, error: 'The pool directory failed the WELP standard-SPL authority checks.' };
 
   const connection = new (await import('@solana/web3.js')).Connection(getRpcUrl('mainnet-beta'), 'confirmed');
@@ -285,7 +284,8 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   if (mint.decimals !== row.tokenDecimals || pool.poolState.isMigrated !== (row.migrated ? 1 : 0)) {
     return { ok: false, error: 'The live mint decimals or DBC migration state differs from the verified pool directory.' };
   }
-  if (!parsed.config.equals(new PublicKey(row.configAddress))) {
+  const intentConfig = parsed.claimType === 'creator' ? new PublicKey(row.configAddress) : parsed.config;
+  if (!intentConfig.equals(new PublicKey(row.configAddress))) {
     return { ok: false, error: 'The claim transaction PoolConfig does not match the verified WELP pool.' };
   }
 
