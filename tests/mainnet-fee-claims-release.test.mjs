@@ -44,7 +44,7 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(rewards, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /original on-chain creator/);
-  assert.match(rewards, /partner claims remain restricted/);
+  assert.match(rewards, /Partner claims restricted/);
   assert.match(rewards, /Review fee claim before wallet approval/);
   assert.match(rewards, /Destination wallet:/);
   assert.match(rewards, /Simulation source slot:/);
@@ -53,7 +53,7 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(warRoom, /prepareWelpMainnetFeeClaim/);
   assert.match(warRoom, /submitWelpMainnetFeeClaim/);
   assert.match(warRoom, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address, pool\.baseMint, 'creator'\)/);
-  assert.match(warRoom, /creator claims are enabled for every verified WELP coin/);
+  assert.match(warRoom, /Creator claims are enabled for every verified WELP coin/);
   assert.match(warRoom, /Review Mainnet fee claim/);
   assert.match(warRoom, /Destination wallet:/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
@@ -106,7 +106,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_MINT/);
   assert.match(config, /claimType === 'creator'/);
   assert.match(config, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
-  assert.match(transactions, /Only the original creator wallet can claim creator fees/);
+  assert.match(transactions, /Connect the original creator wallet recorded on this DBC pool/);
   assert.match(wallet, /export function getMeteoraWalletSignOnlyCapability/);
   assert.match(wallet, /Trust's own Wallet Standard adapter exposes both methods/);
   assert.match(policy, /The wallet transaction differs from the exact SDK-built WELP fee-claim message/);
