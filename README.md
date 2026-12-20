@@ -130,10 +130,7 @@ The one-billion-token, six-decimal Blitz and Titan test PoolConfigs have histori
 
 ## Transaction boundary
 
-DBC buy and sell transactions from `/trade` are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval. The following remain disabled on Mainnet and require separate implementation and release approval:
-
-- creator and partner DBC trading-fee claims;
-- DAMM v2 migration submission and permanent-liquidity-lock claims.
+DBC buy and sell transactions from `/trade` are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval. Mainnet creator DBC trading-fee claims are enabled in the current source for the original creator of each verified, non-migrated WELP pool. General WELP partner claims remain disabled except for the exact single-pool admin pilot. Mainnet DAMM v2 migration submission and post-migration LP claims remain disabled until funded Mainnet migration and position/escrow lock verification pass.
 
 A displayed DBC migration flag is not proof that the resulting DAMM v2 position or escrow is permanently locked. Unknown account state must remain labelled unknown or unverified.
 
