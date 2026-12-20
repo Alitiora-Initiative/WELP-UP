@@ -150,11 +150,13 @@ export async function GET() {
   return NextResponse.json({
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
+    mainnetClusterActive: isMainnet,
     mainnetEnabled: false,
     tradingEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,
     mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED,
+    mainnetDbcAnyFeeClaimsEnabled: isMainnet && (MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED),
     mainnetDbcPartnerFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
