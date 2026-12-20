@@ -1,13 +1,30 @@
-# WELP-UP Web3 and production security audit
+# WELP-UP Web3 and production security audit — historical review with current addendum
 
-**Review date:** 17 December 2026  
+**Original review date:** 17 December 2026 (historical baseline; see current addendum below)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
-**Verified Production deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` (READY; alias `welpup.fun`), source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7`.  
-**Protected Production workflow:** [run #30 — 50011563798](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50011563798), success.  
-**Main CI:** [run 50007332987](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50007332987), success.
+**Original reviewed deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` at source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7` (superseded).  
 
-## Current follow-up status — 17 December 2026
+## Current addendum — 20 December 2026
+
+Vercel deployment metadata reports `welpup.fun` on READY deployment `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, source SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182` from `main`. This supersedes the 17 December deployment information below. This session did not independently retrieve current public API bodies or conduct a live wallet/browser transaction.
+
+The current Mainnet feature boundary is: creator-owned launches and verified, non-graduated DBC buys/sells enabled; original-creator DBC fee claims enabled for verified, non-migrated WELP pools; general partner claims disabled except the exact single-pool admin pilot; Mainnet DAMM v2 migration and LP claims disabled. A successful Mainnet creator launch and atomic first buy is recorded for 18 December 2026; this does not certify every wallet/device or standalone trade path.
+
+### Wallet-provider compatibility finding
+
+Trust Wallet's Solana browser-extension provider has a public, unresolved issue reporting signatures that do not verify against the advertised public key and transactions that fail to land. The issue describes a particular browser-extension test environment; it is not evidence that every Trust Wallet version, mobile app or platform is affected. The upstream provider repository is archived. WELP's sign-and-send path previously validated only that the provider returned 64 bytes and did not locally prove that the signature matched the exact reviewed transaction and connected fee-payer key. A patch now adds this verification and regression tests on the review branch. See [Trust Wallet provider issue #777](https://github.com/TrustWallet/trust-web3-provider/issues/777). This is an integration compatibility issue, not a claim that the recorded 18 December Mainnet launch receipt is invalid.
+
+### Remaining verification
+
+- Run wallet signature regression tests and complete CI on the patch branch before merge.
+- Verify Trust Wallet browser-extension and mobile versions separately, plus Phantom/Solflare on real devices; verify rejection, timeout and uncertain submission handling.
+- Complete standalone Mainnet buy and sell receipt tests.
+- Keep general partner claims, DAMM v2 migration and LP claims under their existing gates until separate authorization and on-chain position/escrow evidence exists.
+
+## Historical follow-up snapshot — 17 December 2026
+
+## Historical follow-up status — 17 December 2026
 
 ### Verified Production release — workflow #30
 
@@ -50,7 +67,7 @@ No additional partner setup, wallet signing, SOL payment, swap, fee claim or DAM
 
 WELP-UP uses the server-side Helius Mainnet RPC credential for cursor-paginated pool and PoolConfig discovery. Solana RPC responses remain the source of truth. A push webhook is not required for this read path, so the optional Raw webhook receiver, its dedicated authentication secret and the dashboard registration workflow are being removed from the application. No Helius webhook should be created for WELP-UP. This does not affect Mainnet RPC health, the pool scanner, or the verified Blitz/Titan partner PoolConfigs.
 
-## Current deployed feature set
+## Historical deployed feature set — 17 December 2026
 
 - Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy config constants. It reports partner setup immutable only when both accounts are read from RPC, decoded as Meteora DBC accounts and match their expected SDK profiles; each finalized transaction link is included.
 - Config-account and VirtualPool discovery use Helius `getProgramAccountsV2` cursor pagination. The scan follows the cursor until null; repeated cursors and invalid pages fail visibly. The hard 250-pool response ceiling is removed.

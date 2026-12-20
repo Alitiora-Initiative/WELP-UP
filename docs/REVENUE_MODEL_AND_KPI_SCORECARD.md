@@ -1,6 +1,6 @@
 # WELP UP revenue model and growth scorecard
 
-**Status:** planning model. No forecast is a promise of revenue. Current Mainnet token creation, swaps and fee claims are disabled.
+**Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC fee claims are enabled for verified, non-migrated WELP pools; general WELP partner claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims remain gated.
 
 ## 1. Revenue streams in the current configuration
 
@@ -14,7 +14,7 @@ Configured pool-creation fee: 0.01 SOL per created DBC pool.
 | Meteora | 10% | 0.001 SOL |
 | Total | 100% | 0.01 SOL |
 
-This is a configured split for a pool-creation transaction. It is separate from PoolConfig rent, transaction fees and trading fees. It is not live WELP income until the relevant Mainnet pool-creation workflow is enabled and the partner receipt is verified.
+This is the configured split for an eligible Mainnet pool-creation transaction. It is separate from PoolConfig rent, transaction fees and trading fees. Do not book it as collected WELP income until an on-chain transaction confirms the fee allocation and the partner amount has been claimed or otherwise reconciled.
 
 ### DBC trading-fee allocation
 

@@ -13,6 +13,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   const systemStatus = read('components/LaunchpadSystemStatus.tsx');
   const whitepaper = read('app/whitepaper/page.tsx');
   const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const poolsRoute = read('app/api/pools/route.ts');
 
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
@@ -43,11 +44,15 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /mainnetPartnerConfigsImmutable/);
   assert.match(status, /Mainnet DBC buys and sells are enabled for verified, non-graduated pools/);
   assert.match(status, /mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED/);
+  assert.match(status, /mainnetClusterActive: isMainnet/);
   assert.match(status, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(status, /mainnetDbcAnyFeeClaimsEnabled: isMainnet && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
+  assert.match(status, /mainnetDbcPartnerFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(configDiscovery, /Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools/);
   assert.match(configDiscovery, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
+  assert.match(poolsRoute, /transactionBlockers: Array\.from\(new Set\(readySnapshots\.flatMap\(\(snapshot\) => snapshot\.blockers\)\)\)/);
   assert.doesNotMatch(configDiscovery, /DBC fee claims remain disabled|successful real-device Mainnet launch has not yet been recorded/);
   assert.match(status, /mainnetMigrationEnabled: false/);
   assert.match(status, /mainnetDammV2LpClaimsEnabled: false/);
@@ -55,6 +60,8 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
+    assert.match(compatibilityStatus, /anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
+  assert.match(compatibilityStatus, /partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(compatibilityStatus, /dammV2LpClaimsEnabled: false/);
   assert.match(systemStatus, /First Mainnet launch receipt recorded · broader wallet\/device checks pending/);
@@ -63,7 +70,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(discovery, /Original creators can claim eligible DBC fees for verified non-graduated WELP pools/);
   assert.match(whitepaper, /Creator launches are enabled; DBC buys and sells are enabled/);
   assert.match(whitepaper, /The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction/);
-  assert.match(whitepaper, /first real-device launch must be confirmed on-chain/);
+  assert.match(whitepaper, /A Trust Wallet Mainnet creator launch and atomic first buy were confirmed on 18 December 2026/);
 });
 
 test('security scanner remains pinned to an immutable action commit', () => {

@@ -50,7 +50,7 @@ export function SafetyPage() {
         <div>
           <div className="wl-safety-release-kicker">GETTING STARTED</div>
           <h2>Launch, explore, then trade</h2>
-          <p>Connect your Solana wallet, prepare a token launch and review the live cost quote. Your wallet simulates and approves the transaction. After launch, find verified pools in Explore; open a token page to review pool activity. Mainnet buys and sells are available for verified, non-graduated DBC pools. Fee claims and DAMM v2 migration are still disabled.</p>
+          <p>Connect your Solana wallet, prepare a token launch and review the live cost quote. Your wallet simulates and approves the transaction. After launch, find verified pools in Explore; open a token page to review pool activity. Mainnet DBC buys and sells are available for verified, non-graduated WELP pools. Original creators can claim eligible DBC trading fees for verified, non-migrated WELP pools. General WELP partner claims remain limited to the exact single-pool admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and position/escrow/lock verification.</p>
           <p><Link href="/launch">Launch a token</Link> · <Link href="/">Explore pools</Link> · <Link href="/system-status">Check live platform status</Link></p>
         </div>
       </section>
@@ -60,7 +60,7 @@ export function SafetyPage() {
         <div>
           <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
           <h2>Some actions are gated</h2>
-          <p>Creator launches and Mainnet buys and sells on verified, non-graduated pools use live quotes, simulation and wallet approval. Creator and partner fee claims and DAMM v2 migration submission remain disabled pending their own Mainnet checks.</p>
+          <p>Creator launches and Mainnet DBC buys/sells on verified, non-graduated pools use live quotes, simulation and wallet approval. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. General partner claims are disabled except for the exact single-pool admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and position/escrow/lock verification.</p>
         </div>
         <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
       </section>

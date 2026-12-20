@@ -13,7 +13,7 @@ const chapters = [
   ['04', 'Creator metadata', 'Image validation, short-lived Pinata signed uploads and Metaplex-style IPFS metadata.'],
   ['05', 'Target economics', 'Blitz 18→35 SOL FDV and Titan 28→85 SOL FDV, exact quote-reserve thresholds and creator-selected anti-sniper schedules.'],
   ['06', 'Graduation and liquidity', 'DAMM v2 migration state is distinct from verified permanent LP locking.'],
-  ['07', 'Transaction release gates', 'Creator-owned Mainnet launches are enabled in code; Blitz migration is verified on Devnet; Mainnet swaps, claims and migration remain gated.'],
+  ['07', 'Transaction release gates', 'Mainnet creator launches and verified-pool DBC buys/sells are enabled; original-creator DBC fee claims are enabled; partner claims and DAMM v2 migration/LP claims remain restricted.'],
   ['08', 'Risks', 'Smart-contract, liquidity, token, RPC, wallet and irreversible transaction risks.'],
 ];
 
@@ -23,7 +23,7 @@ export default function WhitepaperPage() {
       <article className="editorial-article">
         <header className="editorial-hero">
           <div className="eyebrow"><i className="eyebrow-dot" /> OFFICIAL TECHNICAL PUBLICATION</div>
-          <div className="editorial-meta"><span>VERSION 2.1</span><span>17 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
+          <div className="editorial-meta"><span>VERSION 2.2</span><span>20 DECEMBER 2026</span><span>SOLANA / METEORA</span></div>
           <h1>WELP UP<span>!</span></h1>
           <p className="editorial-deck">A non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve state and staged DAMM v2 verification.</p>
         </header>
@@ -32,7 +32,7 @@ export default function WhitepaperPage() {
           <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
           <div>
             <strong>Current product status</strong>
-            <p>Both shared partner-owned Blitz and Titan PoolConfigs are finalized on Mainnet and permanently closed to reinitialization. Creator-owned Mainnet PoolConfig and pool launch flows are distinct from the partner setup. Mainnet DBC buys and sells are enabled for verified non-graduated pools; DBC fee claims and DAMM v2 migration submission remain disabled. This is a technical design document, not an investment offer or independent audit.</p>
+            <p>Both shared partner-owned Blitz and Titan PoolConfigs are finalized on Mainnet and permanently closed to reinitialization. Creator-owned Mainnet PoolConfig and pool launch flows are distinct from the partner setup. Mainnet DBC buys and sells are enabled for verified, non-graduated WELP pools. Original creators can claim eligible DBC trading fees for verified, non-migrated WELP pools; general WELP partner claims remain restricted to the exact single-pool admin pilot. DAMM v2 migration and LP claims remain disabled pending funded Mainnet position/escrow/lock verification. This is a technical design document, not an investment offer or independent audit.</p>
           </div>
         </section>
 
@@ -91,7 +91,7 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">05 / TARGET ECONOMICS</span>
           <h2>Configuration targets are not deployment facts.</h2>
           <p>WELP has two immutable tier targets. Blitz starts at an 18 SOL initial FDV and targets 35 SOL graduation FDV, with an SDK-derived 14.617236932 SOL quote-reserve threshold. Titan starts at 28 SOL and targets 85 SOL graduation FDV, with a 30.995538807 SOL quote-reserve threshold. Blitz supply is creator-selected from 1 to 1,000,000,000 whole tokens; Titan supply is fixed at 1,000,000,000. Both support 6–9 base decimals. Each creator selects a 1–5 minute linear or exponential anti-sniper schedule starting at 99% and ending at an SDK-verified fee no higher than the selected 1%–5% cap.</p>
-          <p>The per-pool launch fee is 0.01 SOL, split 0.009 SOL to the WELP partner and 0.001 SOL to Meteora. Meteora receives 20% of gross DBC trading fees; the remaining 80% is split equally, giving 40% of gross fees to the creator and 40% to WELP. Creator and partner DBC fee balances accrue during curve trading, but Mainnet fee-claim transactions remain disabled. The actual verified PoolConfig always takes precedence over UI targets.</p>
+          <p>The per-pool launch fee is 0.01 SOL, split 0.009 SOL to the WELP partner and 0.001 SOL to Meteora. Meteora receives 20% of gross DBC trading fees; the remaining 80% is split equally, giving 40% of gross fees to the creator and 40% to WELP. Creator and partner DBC fee balances accrue during curve trading. Original creators can claim eligible fees from verified, non-migrated WELP pools; general WELP partner claims remain disabled except for the exact single-pool admin pilot. The actual verified PoolConfig always takes precedence over UI targets.</p>
         </section>
 
         <section className="editorial-section" id="chapter-06">
@@ -104,8 +104,8 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-07">
           <span className="editorial-section-number">07 / TRANSACTION RELEASE GATES</span>
           <h2>Creator launches are enabled; DBC buys and sells are enabled.</h2>
-          <p>The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction after a live cost quote, exact-message simulation and explicit wallet approval. The partner-only Admin page displays both finalized receipts, exact timestamps and itemized setup expenses; both setup controls are permanently disabled. Admin does not launch tokens. This code enablement is not proof of a successful Mainnet transaction: the first real-device launch must be confirmed on-chain and its pool, mint supply, decimals and revoked mint/freeze authorities independently read back.</p>
-          <p>Mainnet DBC buys and sells are enabled for verified non-graduated pools; creator/partner fee claims and DAMM v2 migration submission remain disabled. The successful Blitz Devnet migration is test-network evidence only and does not enable any Mainnet transaction. A successful Mainnet creator launch, Mainnet swap, fee claim or Mainnet DAMM v2 migration must each be independently verified before it is described as production-proven.</p>
+          <p>The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction after a live cost quote, exact-message simulation and explicit wallet approval. The partner-only Admin page displays both finalized receipts, exact timestamps and itemized setup expenses; both setup controls are permanently disabled. Admin does not launch tokens. A Trust Wallet Mainnet creator launch and atomic first buy were confirmed on 18 December 2026; the receipt proves that transaction only, not every wallet/device combination or standalone follow-up trades.</p>
+          <p>Mainnet DBC buys and sells are enabled for verified, non-graduated WELP pools. Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools; general partner claims remain disabled except for the exact single-pool admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled until funded Mainnet migration and position/escrow/lock verification are complete. The successful Blitz Devnet migration is test-network evidence only and does not enable Mainnet migration. The 18 December creator-launch receipt is not a substitute for separate standalone buy/sell or broader wallet/device testing.</p>
         </section>
 
         <section className="editorial-section" id="chapter-08">

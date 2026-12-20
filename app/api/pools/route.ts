@@ -623,7 +623,7 @@ export async function GET() {
       graduating: graduatingPools,
       graduated: graduatedPools,
       launchTransactionsEnabled: false,
-      transactionBlockers: readySnapshots.flatMap((snapshot) => snapshot.blockers),
+      transactionBlockers: Array.from(new Set(readySnapshots.flatMap((snapshot) => snapshot.blockers))),
       scanErrors,
       unavailableTiers,
       updatedAt: new Date().toISOString(),

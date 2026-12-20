@@ -217,7 +217,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /Combined partner setup debit: 0\.0060764 SOL/);
   assert.match(readiness, /confirm_production_deploy=true/);
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
-  assert.match(security, /Current follow-up status — 17 December 2026/);
+  assert.match(security, /Historical follow-up status — 17 December 2026/);
   assert.match(readiness, /same-origin Helius-backed creator RPC route and wallet-signed transaction relay/i);
   assert.match(readiness, /Do not attempt a Mainnet creator launch from the current Production deployment/i);
   assert.match(readiness, /Creator-launch RPC boundary \(Production path; simulation validator correction pending PR #155\)/);

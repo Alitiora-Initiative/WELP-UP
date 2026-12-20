@@ -52,7 +52,7 @@ A deliberate deployment must not happen until all of these gates pass:
 8. Verify the Production target, READY status and `welpup.fun` alias.
 9. Smoke-test `/`, `/trade`, `/coins`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
 10. Confirm API routes return sourced live data or honest unavailable/configuration states.
-11. Keep token launch, swaps, claims and migration disabled until their own on-chain release gates pass.
+11. Treat each transaction path independently: maintain creator launches, verified-pool DBC buys/sells and eligible original-creator DBC claims only within their existing Mainnet gates; keep general WELP partner claims restricted to the exact single-pool pilot; keep DAMM v2 migration, LP claims and graduated-pool swaps disabled until their separate Mainnet evidence gates pass.
 12. Record the new deployment ID/SHA and the previous known-good rollback target.
 
 ## Failure handling
