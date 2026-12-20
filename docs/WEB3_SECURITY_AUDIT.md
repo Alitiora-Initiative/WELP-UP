@@ -24,7 +24,7 @@ Trust Wallet's Solana browser-extension provider has a public, unresolved issue 
 
 ## Historical follow-up snapshot — 17 December 2026
 
-## Current follow-up status — 17 December 2026
+## Historical follow-up status — 17 December 2026
 
 ### Verified Production release — workflow #30
 
@@ -67,7 +67,7 @@ No additional partner setup, wallet signing, SOL payment, swap, fee claim or DAM
 
 WELP-UP uses the server-side Helius Mainnet RPC credential for cursor-paginated pool and PoolConfig discovery. Solana RPC responses remain the source of truth. A push webhook is not required for this read path, so the optional Raw webhook receiver, its dedicated authentication secret and the dashboard registration workflow are being removed from the application. No Helius webhook should be created for WELP-UP. This does not affect Mainnet RPC health, the pool scanner, or the verified Blitz/Titan partner PoolConfigs.
 
-## Current deployed feature set
+## Historical deployed feature set — 17 December 2026
 
 - Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy config constants. It reports partner setup immutable only when both accounts are read from RPC, decoded as Meteora DBC accounts and match their expected SDK profiles; each finalized transaction link is included.
 - Config-account and VirtualPool discovery use Helius `getProgramAccountsV2` cursor pagination. The scan follows the cursor until null; repeated cursors and invalid pages fail visibly. The hard 250-pool response ceiling is removed.
