@@ -237,7 +237,9 @@ export function LaunchpadRewards() {
         <section className="wl-claim-status" aria-label="Review Mainnet fee claim">
           <div><strong>Review fee claim before wallet approval</strong></div>
           <p>{mainnetClaimDraft.claimType.replace('_', ' ')} · {short(mainnetClaimDraft.poolAddress)}</p>
+          <p>Destination wallet: <strong>{short(mainnetClaimDraft.payerAddress)}</strong></p>
           <p>Expected claim proceeds: <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong></p>
+          <p>Simulation source slot: {mainnetClaimDraft.costQuote.simulationSlot}</p>
           <p>Network fee: {mainnetClaimDraft.costQuote.transactionFeeSol} SOL</p>
           <p>Permanent account rent: {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</p>
           <p>Temporary rent (returned in transaction): {mainnetClaimDraft.costQuote.temporaryRentSol} SOL</p>
