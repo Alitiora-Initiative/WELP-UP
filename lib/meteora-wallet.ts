@@ -465,7 +465,7 @@ export async function signAndSendMeteoraTransaction(params: {
   // giving the dapp the signed transaction bytes. Verify that signature against
   // the exact reviewed legacy message and connected fee-payer key.
   try {
-    reviewedTransaction.addSignature(walletPublicKey, signature);
+    reviewedTransaction.addSignature(walletPublicKey, Buffer.from(signature));
   } catch {
     throw new Error('The wallet returned a signature that could not be attached to the reviewed transaction. Check wallet activity before retrying.');
   }
