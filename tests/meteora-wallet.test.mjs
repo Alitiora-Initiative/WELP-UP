@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Keypair, SystemProgram, Transaction } from '@solana/web3.js';
 import {
   createMeteoraWalletSession,
   getMeteoraWalletCapability,
@@ -11,11 +12,35 @@ import {
 } from '../lib/meteora-wallet.ts';
 
 const chain = 'solana:mainnet';
+const walletKeypair = Keypair.generate();
 const account = {
-  address: 'Vote111111111111111111111111111111111111111',
+  address: walletKeypair.publicKey.toBase58(),
   chains: [chain],
   features: ['solana:signAndSendTransaction'],
 };
+
+function makeTransactionBytes(payer = walletKeypair.publicKey) {
+  const transaction = new Transaction({
+    feePayer: payer,
+    recentBlockhash: Keypair.generate().publicKey.toBase58(),
+  }).add(SystemProgram.transfer({
+    fromPubkey: payer,
+    toPubkey: payer,
+    lamports: 0,
+  }));
+  return new Uint8Array(transaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  }));
+}
+
+function signForTest(transactionBytes, signer = walletKeypair) {
+  const transaction = Transaction.from(transactionBytes);
+  transaction.partialSign(signer);
+  const signature = transaction.signatures.find((entry) => entry.publicKey.equals(signer.publicKey))?.signature;
+  if (!signature) throw new Error('Test transaction did not produce the expected signature.');
+  return new Uint8Array(signature);
+}
 
 function makeWallet(overrides = {}) {
   const feature = {
@@ -67,13 +92,13 @@ test('wallet capability rejects an account that omits the sign-and-send feature'
   assert.match(capability.reason, /selected wallet account/);
 });
 
-test('sign-and-send passes the original transaction bytes and returns the wallet signature', async () => {
-  const transaction = Uint8Array.of(1, 2, 3, 4);
+test('sign-and-send passes the original transaction bytes and verifies the returned wallet signature', async () => {
+  const transaction = makeTransactionBytes();
   let received;
   const wallet = makeWallet({
     signAndSendTransaction: async (...requests) => {
       received = requests[0];
-      return [{ signature: new Uint8Array(64).fill(7) }];
+      return [{ signature: signForTest(received.transaction) }];
     },
   });
 
@@ -82,6 +107,7 @@ test('sign-and-send passes the original transaction bytes and returns the wallet
   assert.equal(received.account, account);
   assert.equal(received.chain, chain);
   assert.equal(received.options.preflightCommitment, 'confirmed');
+  assert.equal(received.options.skipPreflight, false);
   assert.equal(typeof result.signature, 'string');
   assert.ok(result.signature.length > 80);
 });
@@ -96,9 +122,40 @@ test('sign-and-send rejects empty transaction bytes before wallet invocation', a
 test('sign-and-send rejects malformed wallet signatures', async () => {
   const wallet = makeWallet({ signAndSendTransaction: async () => [{ signature: new Uint8Array(32) }] });
   await assert.rejects(
-    () => signAndSendMeteoraTransaction({ wallet, account, chain, transaction: Uint8Array.of(1) }),
+    () => signAndSendMeteoraTransaction({ wallet, account, chain, transaction: makeTransactionBytes() }),
     /invalid Solana transaction signature/,
   );
+});
+
+test('sign-and-send rejects a 64-byte signature that does not verify for the reviewed transaction', async () => {
+  const wallet = makeWallet({
+    signAndSendTransaction: async () => [{ signature: new Uint8Array(64).fill(7) }],
+  });
+  await assert.rejects(
+    () => signAndSendMeteoraTransaction({ wallet, account, chain, transaction: makeTransactionBytes() }),
+    /does not verify against the exact transaction and connected wallet/,
+  );
+});
+
+test('sign-and-send refuses a transaction whose fee payer differs from the connected wallet', async () => {
+  const otherWallet = Keypair.generate();
+  let called = false;
+  const wallet = makeWallet({
+    signAndSendTransaction: async () => {
+      called = true;
+      return [{ signature: signForTest(makeTransactionBytes(otherWallet.publicKey), otherWallet) }];
+    },
+  });
+  await assert.rejects(
+    () => signAndSendMeteoraTransaction({
+      wallet,
+      account,
+      chain,
+      transaction: makeTransactionBytes(otherWallet.publicKey),
+    }),
+    /not the fee payer of the reviewed transaction/,
+  );
+  assert.equal(called, false);
 });
 
 
