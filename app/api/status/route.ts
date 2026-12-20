@@ -129,6 +129,16 @@ export async function GET() {
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
+      name: 'First Mainnet creator launch + first buy',
+      state: isMainnet ? 'Receipt recorded · 18 December 2026' : 'Not applicable on Devnet',
+      detail: isMainnet
+        ? 'The recorded transaction created WELP mint ' + FIRST_MAINNET_CREATOR_LAUNCH.mint + ' in DBC pool ' + FIRST_MAINNET_CREATOR_LAUNCH.pool + '. This proves the first creator launch and atomic first buy only; it does not certify standalone buys/sells, every wallet or every device.'
+        : 'This Mainnet receipt does not apply to Devnet.',
+      ...(isMainnet ? {
+        transactionUrl: 'https://explorer.solana.com/tx/' + FIRST_MAINNET_CREATOR_LAUNCH.signature + '?cluster=mainnet-beta',
+      } : {}),
+    },
+    {
       name: 'DAMM v2 migration and LP lock',
       state: devnetMigrationVerified ? 'Devnet Blitz verified · Mainnet gated' : 'Not submitted / unverified',
       detail: devnetMigrationVerified && latestDevnetMigration
