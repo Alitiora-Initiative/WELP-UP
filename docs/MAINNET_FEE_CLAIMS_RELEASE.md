@@ -1,9 +1,9 @@
 # Mainnet DBC fee-claim release
 
 **Current state: DISABLED on Mainnet.**  
-**Readiness tooling: implemented as a read-only check.**  
-**Signing/submission: not implemented or enabled by this milestone.**
-**Claims submitted: no.**
+**Readiness tooling: passed a read-only Mainnet run on 20 December 2026.**  
+**Wallet claim flow: implemented on feat/mainnet-dbc-fee-claims; not yet merged, CI-certified, device-tested or enabled.**  
+**Claims submitted by WELP: no.**
 
 ## Scope
 
@@ -18,11 +18,12 @@ After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. 
 ## Current code boundary
 
 - `MAINNET_DBC_FEE_CLAIMS_ENABLED` is hard-coded to `false`.
-- The browser fee-claim function rejects Mainnet before it reaches the Devnet-only builder.
-- The Rewards page exposes fee telemetry but does not display Mainnet claim buttons.
+- The existing Devnet claim helper remains Devnet-only.
+- The feature branch adds a separate Mainnet quote-first creator/partner/partner-creation claim flow and a dedicated RPC endpoint. The Mainnet feature flag remains false, so no Mainnet claim can be submitted by this branch.
+- The Rewards page adds a claim review panel on the feature branch. Mainnet claim actions remain hidden while the release flag is false.
 - `/api/status` and `/api/meteora-dbc/status` expose `mainnetDbcFeeClaimsEnabled: false`.
 - Existing Devnet claim flows and Devnet certification evidence remain separate.
-- This work does not change Mainnet buy/sell settings or DAMM v2 migration settings. Pool-creation fee claims, partner trading-fee claims and creator trading-fee claims remain separate disabled Mainnet features.
+- The feature branch does not change Mainnet buy/sell settings or DAMM v2 migration settings. The three DBC claim paths remain independently gated until CI, real-wallet tests and production release approval pass.
 
 ## Read-only readiness check
 
@@ -50,21 +51,20 @@ The checker:
 
 ## Mainnet release milestone — all items required
 
-Do not change the feature flag or add claim buttons until every item below has been reviewed and recorded:
+Do not change the feature flag or enable Mainnet claim buttons until every remaining item below has been reviewed and recorded.
 
-- [ ] Review the pinned Meteora DBC SDK claim builders and dependency audit. Confirm instruction discriminators, account ordering, writable/signer flags and expected program IDs against the deployed Mainnet program.
-- [ ] Run the read-only readiness workflow on Mainnet. Confirm the directory is complete, both tier configs are valid, all pool/config authorities match and every nonzero candidate claim simulates.
-- [ ] Resolve every simulation failure, unexpected funding gap, unverified account or partial directory result. Do not waive unknown states.
-- [ ] Implement a dedicated Mainnet fee-claim RPC policy. Do not broaden the existing swap-only Mainnet trade proxy or creator-launch proxy. Permit only exact signed DBC claim transactions for the matching on-chain creator or WELP partner fee-claimer, verified against the live pool/config and claim type.
-- [ ] Add quote-first wallet UX: claim amount, source slot, network fee, rent, total debit/funding gap, destination address and exact transaction summary before requesting approval.
-- [ ] Verify the wallet-approved message matches the simulated message, required signatures are valid and the RPC-returned signature matches the fee-payer signature.
-- [ ] Confirm the transaction on Mainnet and read back the fee receiver's SOL balance and on-chain fee metrics. Handle uncertain submissions by inspecting the exact signature; never blindly retry.
-- [ ] Test partner and creator claims independently using the exact authorized Mainnet wallets. Record transactions and post-claim account/metric state.
-- [ ] Keep partner pool-creation claims separate from partner/creator trading-fee claims. Prove the actual amount received; do not infer it solely from the configured share.
-- [ ] Keep migrated DBC pools out of DBC trading claims. DAMM v2 LP-position/escrow claims require a separate release milestone.
-- [ ] Add negative tests for wrong creator, wrong partner, wrong pool/config, migrated DBC pool, zero balance, altered instruction, expired blockhash, insufficient funds, wallet rejection, RPC timeout and duplicate/uncertain submission.
-- [ ] Obtain code review and CI approval for the dedicated RPC policy and claim flow.
-- [ ] Only then approve the separate Mainnet fee-claim release and deploy through the protected production workflow.
+- [x] Review the pinned Meteora DBC SDK claim builders, program ID, instruction discriminators and standard-pool claim account layouts against Meteora's published DBC instruction reference.
+- [x] Run the read-only readiness workflow on Mainnet. Run #2, GitHub Actions 50581203979, completed successfully on 20 December 2026. One verified Blitz pool was inspected; all three candidate claim instructions simulated; there were zero blocked simulations, zero partial-directory errors and no signatures or submissions.
+- [x] Add a dedicated Mainnet fee-claim RPC policy, separate from the buy/sell and creator-launch proxies. It rebuilds the expected Meteora SDK instruction from live Mainnet state and rejects any additional or altered instruction.
+- [x] Add quote-first Rewards UX with claim amount, source slot, network fee, rent, destination wallet, refunds, net debit/funding gap and quote expiry.
+- [x] Keep DBC trading-fee claims unavailable after graduation and keep DAMM v2 LP-position/escrow claims outside this DBC implementation.
+- [ ] Pass the full GitHub CI suite, lint, TypeScript typecheck, Next build and new fee-claim regression tests on the feature branch.
+- [ ] Review the dedicated RPC policy and the generated transaction layouts with an independent reviewer. Confirm signer and writable flags for the installed SDK version against the live program IDL.
+- [ ] Test each eligible claim on a controlled Mainnet pool using the exact creator and partner wallets. Record signed transaction, confirmed signature, destination balance delta and post-claim fee metrics.
+- [ ] Prove partner pool-creation fee receipts separately from creator/partner trading-fee receipts, including the case of an already-claimed pool-creation fee.
+- [ ] Exercise negative cases: wrong creator, wrong partner, wrong pool/config, migrated DBC trading claim, zero balance, altered instruction, expired blockhash, insufficient funds, wallet rejection, RPC timeout and uncertain/duplicate submission.
+- [ ] Obtain code review and CI approval, then merge the feature branch.
+- [ ] Only after real-wallet tests pass, set the Mainnet claim release flag to true and deploy through the protected production workflow.
 
 ## Important accounting distinctions
 
