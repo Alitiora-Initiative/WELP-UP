@@ -151,6 +151,7 @@ export async function GET() {
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
     mainnetClusterActive: isMainnet,
+    // Legacy broad switch; read mainnetClusterActive and the role-/feature-specific flags below.
     mainnetEnabled: false,
     tradingEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,

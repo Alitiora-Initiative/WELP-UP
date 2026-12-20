@@ -28,8 +28,8 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 ## Not enabled
 
 - General WELP partner trading-fee claims outside the exact single-pool admin pilot; these remain disabled. Original-creator DBC trading-fee claims are enabled only for the original creator of a verified, non-migrated WELP pool.
-- Mainnet DAMM v2 migration and post-migration LP fee claims. They remain disabled until a funded Mainnet migration and independent DAMM pool, position-NFT, escrow, ownership, balance and lock/unlock verification pass. Successful Devnet Blitz migration does not change these Mainnet gates.
-- DAMM v2 migration submission from the current workflow.
+- WELP-managed Mainnet DAMM v2 migration submission and integrated post-migration position-fee claims. WELP DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target, with zero unlocked or vesting allocation. This is configuration, not proof of a migrated DAMM v2 position. Meteora’s published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools; WELP Blitz/Titan use 14.617236932 / 30.995538807 SOL, so that standard row does not establish automatic migration. Other conditional keeper rules have not been verified for these pools. WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain disabled; see docs/RELEASE_GATES.md. The successful Devnet Blitz migration is not Mainnet position proof.
+- Mainnet DAMM v2 migration submission from the WELP application/workflow; this does not disable Meteora's independent keeper or the on-chain DAMM v2 destination.
 - Any Mainnet permanent-LP-lock claim: only the tested Blitz Devnet pool currently has recorded two-position permanent-lock fields, with zero unlocked and zero vested liquidity.
 - DAMM v2 swaps for graduated pools and Jupiter routing fallback. Each requires its own venue integration and transaction proof.
 

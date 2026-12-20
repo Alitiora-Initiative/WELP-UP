@@ -426,3 +426,9 @@ All prices and plan details below were checked for this planning report on 16 De
 - USD/KES published reference for 16 December 2026: https://radiogeneration.co.ke/business/markets/exchange-rates/usd
 
 **Financial and engineering note:** The prices in this report are planning inputs, not investment, legal, tax or engineering guarantees. All Mainnet transaction costs must be queried from the actual network and exact compiled transaction. Smart-contract audit and contractor work must be scoped with written bids.
+
+## Current-status correction (20 December 2026)
+
+The 17 December follow-up above is a historical snapshot and must not be treated as the current Mainnet status. Since then, a Trust Wallet Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026; Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within verified-pool rules. General partner claims remain restricted to the exact one-pool admin pilot.
+
+For migration, the immutable WELP DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation. Meteora's published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools, while WELP Blitz/Titan use custom 14.617236932 / 30.995538807 SOL thresholds. Additional conditional keeper eligibility is not verified for WELP pools, so automatic migration must not be promised. WELP's manual migration submission and integrated DAMM v2 position-fee claims remain disabled. See [docs/RELEASE_GATES.md](RELEASE_GATES.md) and [docs/PRODUCTION_AUDIT_2026-12-20.md](PRODUCTION_AUDIT_2026-12-20.md) for the current evidence boundary.

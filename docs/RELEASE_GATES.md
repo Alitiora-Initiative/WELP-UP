@@ -77,6 +77,18 @@ The Vercel project must have Git automatic deployments disabled for all branches
 - A source merge does not authorize deployment. Manual deployment requires an explicitly approved release, verified quota and one controlled production build.
 - Never create a Vercel deployment to test whether quota has reset.
 
+## Mainnet DBC-to-DAMM v2 migration: keeper, manual route and LP positions
+
+Treat these as separate states:
+
+1. **On-chain destination:** the verified WELP Blitz and Titan DBC PoolConfigs select DAMM v2. Their decoded LP distribution config is 50% partner permanently locked and 50% creator permanently locked, with 0% unlocked and 0% vesting allocation. This is an immutable configuration target; it is not proof that a DAMM v2 pool, position NFT or escrow account exists.
+2. **Meteora automatic keeper:** the current [Meteora DBC Developer Guide](https://docs.meteora.ag/developer-guides/dbc) says the Mainnet keeper migrates completed pools with enough quote liquidity and publishes an exact **10 SOL** threshold for standard WSOL quote pools. WELP Blitz uses **14.617236932 SOL** and Titan **30.995538807 SOL**, so neither matches that published WSOL threshold row. Meteora also documents additional conditional rules for certain quote assets; WELP does not currently verify those extra conditions for each pool. Therefore automatic keeper migration is **not established** for WELP's custom WSOL profiles and must not be promised or labelled guaranteed.
+3. **WELP-managed manual migration:** the WELP application does not currently submit a Mainnet DAMM v2 migration transaction. Its legacy `mainnetMigrationEnabled=false` / `dammV2MigrationEnabled=false` fields describe this WELP-managed transaction path only; they do not disable the on-chain DAMM v2 destination in the PoolConfig or override Meteora's keeper. Meteora's [Manual Migrator](https://migrator.meteora.ag/) supports Mainnet and Devnet as an external path; using it still requires independent pool readiness, transaction review, wallet approval and confirmation.
+4. **Post-migration LP fees and locks:** WELP does not currently expose an integrated DAMM v2 position-fee claim flow. A migrated pool is not enough to prove permanent locking: inspect each position NFT, position account, escrow/owner, LP amounts, permanent-locked amount, unlocked amount and vesting amount. Only report a permanent lock when the live on-chain position/escrow state proves it. Positions can continue earning fees while liquidity is locked; that does not mean WELP's claim interface is already implemented.
+5. **Current evidence:** the funded Blitz migration and two-position lock read-back is Devnet-only. The live Mainnet WELP pool feed currently reports no migrated WELP pool, so there are no Mainnet DAMM v2 positions to inspect yet. Preserve the separate Devnet proof and do not use it as Mainnet evidence.
+
+The status APIs expose this policy independently from WELP manual-migration and LP-fee-claim switches. Do not change launch thresholds to 10 SOL merely to match the keeper row: those thresholds are SDK-derived from the selected curve/FDV profile and changing them changes launch economics. Any redesign requires a separate reviewed product decision and new immutable PoolConfigs.
+
 ## On-chain verification gates
 
 - PoolConfig accounts must be owned by the Meteora DBC program and match the pinned SDK's account discriminator and full decoded profile.
