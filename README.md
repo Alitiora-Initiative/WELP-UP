@@ -152,7 +152,7 @@ WELP UP is an early-stage software interface for interacting with public blockch
 
 ## Release boundaries
 
-WELP separates live Mainnet DBC buys/sells and creator launches from fee claims and DAMM v2 migration. This feature branch implements creator claims for each verified pool's original on-chain creator, with live authority checks, quote-first simulation, the user's own wallet signature, exact transaction validation and confirmed receipt checks. WELP partner trading/pool-creation claims remain restricted to the existing one-pool admin pilot. The read-only checker at `scripts/mainnet-fee-claims-check.ts` still reports `claimsSubmitted: false` and never signs or broadcasts; it is readiness evidence, not a live claim. The feature branch is not production until it passes review, CI, merge and deployment.
+WELP separates live Mainnet DBC buys/sells and creator launches from fee claims and DAMM v2 migration. The current `main` source implements creator claims for each verified pool's original on-chain creator, with live authority checks, quote-first simulation, the user's own wallet signature, exact transaction validation and confirmed receipt checks. WELP partner trading/pool-creation claims remain restricted to the existing one-pool admin pilot. The read-only checker at `scripts/mainnet-fee-claims-check.ts` still reports `claimsSubmitted: false` and never signs or broadcasts; it is readiness evidence, not a live claim. Confirm the exact Production release SHA and deployed `/api/status` flags before describing creator claims as live on the public domain.
 
 ## Architecture and trust boundaries
 
