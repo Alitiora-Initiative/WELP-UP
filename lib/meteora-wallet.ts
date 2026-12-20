@@ -468,7 +468,7 @@ export async function signMeteoraLegacyTransaction(params: {
     throw new Error('The connected wallet address does not match the required WELP partner fee-claimer wallet.');
   }
 
-  const capability = getMeteoraWalletSignCapability(params.wallet, params.account, params.chain);
+  const capability = getMeteoraWalletSignOnlyCapability(params.wallet, params.account, params.chain);
   if (!capability.supported) throw new Error(capability.reason);
 
   const standardAccount = params.wallet.standardAccount;
