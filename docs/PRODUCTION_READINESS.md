@@ -14,6 +14,12 @@ The first Mainnet creator launch and atomic first-buy receipt is recorded for 18
 
 ---
 
+## Merged source follow-up — 20 December 2026, 16:40 UTC
+
+PR #183 is merged to `main` at SHA `932e702a41be1247ef0c1ef8ba76a7f0f559315f`. Its pull-request CI completed successfully, including the production build. It corrects the misleading pool-directory blocker and adds an explicit Mainnet DAMM LP-claims-disabled status field; the Production smoke test now fails closed if either Mainnet migration or LP claims are enabled.
+
+**This follow-up is not yet live.** The Production alias still serves `d46819cbdead1abb92b34673fe1483b8ddd2b581` from deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`. The pool directory therefore continues to return the older blocker text and the live `/api/status` endpoint does not yet expose `mainnetDammV2LpClaimsEnabled`. Use the manual Production workflow to publish `main`, then verify the exact SHA, both status endpoints and the pool feed before closing this release item.
+
 
 **Audit date:** 18 December 2026 (historical snapshot; see the 20 December audit addendum in `docs/PRODUCTION_AUDIT_2026-12-20.md`)  
 **Production release verified:** 18 December 2026, 14:16 UTC / 17:16 EAT
