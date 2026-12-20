@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
 import { discoverWelpLaunchpadConfigs, getDecodedAntiSniperSettings } from '@/lib/server/launchpad-config';
-import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, MAINNET_DBC_FEE_CLAIMS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
+import {
+  ACTIVE_CLUSTER,
+  MAINNET_CREATOR_LAUNCHES_ENABLED,
+  MAINNET_DBC_BUYS_ENABLED,
+  MAINNET_DBC_SELLS_ENABLED,
+  MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
+  PARTNER_FEE_CLAIMER,
+} from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,6 +93,7 @@ export async function GET() {
     mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
     feeClaimsEnabled: false,
     mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
+    mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
     dammV2MigrationEnabled: false,
   }, {
     status: snapshots.some((snapshot) => snapshot.ok) || snapshots.every((snapshot) => snapshot.state === 'not_configured') ? 200 : 503,
