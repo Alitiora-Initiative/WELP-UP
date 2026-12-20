@@ -56,7 +56,8 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
-  assert.match(productionDeploy, /Mainnet DBC fee claims must remain disabled until the dedicated release milestone/);
+  assert.match(productionDeploy, /General Mainnet DBC fee claims must remain disabled/);
+  assert.match(productionDeploy, /mainnetDbcFeeClaimsPilotEnabled === true/);
 });
 
 test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim instructions', () => {
