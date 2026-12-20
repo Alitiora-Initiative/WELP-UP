@@ -177,7 +177,7 @@ export async function GET() {
   // can serve this cached response during 5xx failures instead of amplifying
   // provider rate limits with a fresh full-chain scan on every visitor.
   const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
-  let snapshots: LaunchpadConfigSnapshot[];
+  let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigs>>;
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
   } catch (error) {
