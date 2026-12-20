@@ -92,7 +92,10 @@ export async function GET() {
     tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcBuysEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED,
     mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
-    feeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && (MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED),
+    // Legacy compatibility field: preserves the historical global partner-claims switch.
+    // Use anyFeeClaimsEnabled and creatorFeeClaimsEnabled for actual claim availability.
+    feeClaimsEnabled: false,
+    anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && (MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED),
     partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     creatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
