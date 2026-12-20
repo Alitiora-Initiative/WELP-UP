@@ -27,7 +27,8 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(transactions, /getMeteoraWalletSignOnlyCapability/);
   assert.match(transactions, /non-broadcast signTransaction support/);
   assert.match(transactions, /internal\.operation === 'fee_claim_pilot'/);
-  assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(internal\.poolAddress, session\.account\.address\)/);
+  assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(internal\.poolAddress, session\.account\.address, internal\.baseMintAddress\)/);
+  assert.match(transactions, /feeClaimMintAddress: pool\.poolState\.baseMint\.toBase58\(\)/);
   assert.match(transactions, /No wallet request was opened and nothing was signed or sent/);
   assert.match(transactions, /assertSameMessage\(expectedMessage, landed\.transaction\.message\.serialize\(\)\)/);
 
@@ -37,7 +38,7 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.ok(devnetClaimIndex >= 0 && mainnetGuardIndex > devnetClaimIndex && devnetWalletIndex > mainnetGuardIndex,
     'The legacy Devnet claim helper must reject Mainnet before reaching its Devnet-only builder');
 
-  assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress\)/);
+  assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint\)/);
   assert.match(rewards, /Mainnet pilot: one verified WELP launch and its original Trust Wallet only/);
   assert.match(rewards, /Review fee claim before wallet approval/);
   assert.match(rewards, /Destination wallet:/);
@@ -46,7 +47,7 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(rewards, /Funding gap:/);
   assert.match(warRoom, /prepareWelpMainnetFeeClaim/);
   assert.match(warRoom, /submitWelpMainnetFeeClaim/);
-  assert.match(warRoom, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address\)/);
+  assert.match(warRoom, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, connected\.account\.address, pool\.baseMint\)/);
   assert.match(warRoom, /Mainnet pilot: only this verified WELP launch and its original Trust Wallet/);
   assert.match(warRoom, /Review Mainnet fee claim/);
   assert.match(warRoom, /Destination wallet:/);
@@ -92,6 +93,8 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   }
 
   assert.match(policy, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
+  assert.match(policy, /isMainnetDbcFeeClaimAllowed\(parsed\.pool\.toBase58\(\), parsed\.payer\.toBase58\(\), row\.baseMint\)/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_MINT/);
   assert.match(transactions, /This Mainnet fee claim is outside the approved WELP single-pool Trust Wallet pilot/);
   assert.match(wallet, /export function getMeteoraWalletSignOnlyCapability/);
   assert.match(wallet, /Trust's own Wallet Standard adapter exposes both methods/);
