@@ -55,9 +55,9 @@ export function isMainnetDbcFeeClaimAllowed(
     && (baseMint === undefined || baseMint === MAINNET_DBC_FEE_CLAIMS_PILOT_MINT);
 }
 
-// Mainnet creator launches are enabled. Each creator-owned PoolConfig and
-// no-purchase DBC pool-creation transaction is simulated, quoted, checked
-// against the active Mainnet wallet, and explicitly approved by that wallet.
+// Mainnet creator launches are enabled. Each creator-owned PoolConfig and DBC
+// pool-creation transaction (with an optional bundled first buy) is simulated,
+// quoted, checked against the active Mainnet wallet, and explicitly approved.
 export const MAINNET_CREATOR_LAUNCHES_ENABLED = true;
 
 // Mainnet DBC buy and sell (resell) signing is enabled for verified,
