@@ -172,7 +172,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(creator, /prepareWelpLaunchConfig/);
   assert.match(creator, /prepareWelpLaunchPool/);
   assert.match(creator, /LiveCostBreakdown/);
-  assert.match(creator, /Prepare pool \\+ optional first-buy quote/);
+  assert.match(creator, /Prepare pool \+ optional first-buy quote/);
   assert.match(creator, /first buy is optional/i);
   assert.match(creator, /Preparing a quote does not move funds/);
   assert.match(creator, /fundingGapLamports > 0/);
@@ -189,8 +189,8 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(creator, /Launch a token/);
-  assert.match(creator, /Launch token \\+ optional first buy/);
-  assert.match(creator, /Launch token \\+ optional first buy/);
+  assert.match(creator, /Launch token without a purchase/);
+  assert.match(creator, /Launch token \+ optional first buy/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(token, /Mainnet DBC buys and sells use live quotes/);
