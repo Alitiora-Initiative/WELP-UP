@@ -77,7 +77,7 @@ test('WELP launch tiers retain exact quote-reserve targets', () => {
 test('pool creation fee is 0.01 SOL with the declared 90/10 partner/protocol split', () => {
   const { config, poolCreationFeeSplit } = buildWelpCurveConfig();
   assert.equal(config.poolCreationFee.toString(), '10000000');
-  assert.equal(config.enableFirstSwapWithMinFee, false, 'new WELP launch configs must not enable a bundled-purchase fee exception');
+  assert.equal(config.enableFirstSwapWithMinFee, true, 'new WELP launch configs allow the optional bundled creator first buy; later trades do not get this exception');
   assert.equal(poolCreationFeeSplit.partnerLamports, '9000000');
   assert.equal(poolCreationFeeSplit.meteoraLamports, '1000000');
   assert.equal(
