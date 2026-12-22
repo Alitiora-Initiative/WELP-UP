@@ -231,7 +231,7 @@ export function buildWelpCurveConfig(options: BuildWelpCurveConfigOptions = {}) 
       collectFeeMode: CollectFeeMode.QuoteToken,
       creatorTradingFeePercentage: WELP_CURVE_TARGETS.creatorTradingFeePercent,
       poolCreationFee: poolCreationFeeSol,
-      enableFirstSwapWithMinFee: true,
+      enableFirstSwapWithMinFee: false,
     },
     migration: {
       migrationOption: MigrationOption.MET_DAMM_V2,
