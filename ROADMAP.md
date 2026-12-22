@@ -100,3 +100,104 @@ The current `/trade` page is a staged interface. Buy/Sell tabs are selectable fo
 - [x] General WELP partner claims remain restricted to the exact single-pool admin pilot; no broad partner-claim permission is exposed.
 - [ ] WELP’s verified DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target, with zero unlocked or vesting allocation. Those settings describe the config, not a migrated DAMM v2 position. Meteora’s published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools; WELP Blitz/Titan use 14.617236932 / 30.995538807 SOL, so that standard WSOL rule does not establish automatic migration. Meteora documents additional conditional keeper rules that WELP has not verified for these pools. WELP’s own manual migration submission and integrated DAMM v2 position-fee claims remain disabled; see [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md) for the full evidence boundary.
 - [ ] A separate graduated-pool DAMM v2 swap route requires its own quote, simulation, wallet approval and transaction receipts.
+
+
+---
+
+## Owner-maintained implementation backlog and session rules — 22 December 2026
+
+> **Status: backlog only.** Recording these items does not authorise implementation, on-chain transactions, feature-flag changes, deployments, or pull requests. Work on one selected task per session. Keep feature flags disabled until the required Devnet evidence and owner-approved small Mainnet receipt exist.
+
+### Master session and security rules
+
+1. Do ONE task per session. Read the relevant files before editing and list them first.
+2. Never handle private keys or seed phrases. The server never signs. Every transaction is built with the pinned SDK, simulated, shown to the user with its cost, then approved in their wallet.
+3. Server relays accept only the exact instruction shape for that action. Reject extra instructions, extra signers, unknown programs and wrong accounts. Never add a generic RPC passthrough.
+4. Follow the patterns in `lib/server/mainnet-dbc-trade-rpc-policy.ts` and `mainnet-dbc-fee-claim-policy.ts`.
+5. Do not invent SDK methods. Check the installed type definitions.
+6. New features ship with their flag set to false. Only the owner flips a flag, after Devnet proof and one small Mainnet receipt.
+7. Write tests for success and rejection cases. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Do not weaken or delete a test to make it pass.
+8. End with: files changed, test output, what is NOT verified, and manual steps for the owner.
+
+### Task 1 — Stop bad configs taking the directory offline
+
+In `lib/server/launchpad-config.ts`, a third party's PoolConfig that names WELP as fee claimer and leftover receiver, but fails validation, currently sets `discoveryComplete=false`.
+
+- Change discovery so invalid creator candidates are logged and excluded.
+- `discoveryComplete=false` only for RPC reads or pagination failures.
+- An RPC failure while re-reading a candidate must still count as incomplete.
+- Keep Admin able to see rejected candidates.
+- Add a test with one valid and one hostile config.
+- Cache discovery briefly so each trade simulation does not rescan the program.
+- Always re-read the selected pool and config live before transaction preparation/signing.
+
+### Task 2 — Harden before adding money features
+
+- Require a wallet-signed, expiring, single-use message for `/api/upload-metadata`.
+- Use a shared rate-limit store or Vercel Firewall rules on upload and RPC routes.
+- Add Content-Security-Policy, `frame-ancestors 'none'`, `nosniff` and Referrer-Policy.
+- Test wallet connection and Pinata upload afterwards.
+- Pin all GitHub Actions to full commit SHAs.
+- Fix the failing test in `tests/mainnet-release-scope.test.mjs` by correcting the outreach document to match the real release state.
+
+### Task 3 — General partner fee claims
+
+- Today `MAINNET_DBC_FEE_CLAIMS_ENABLED=false` and partner claims work only for one pilot pool.
+- Extend to every verified WELP pool, payable only to `PARTNER_FEE_CLAIMER`.
+- Use `claimPartnerTradingFee` or `claimPartnerTradingFee2`, matching what the existing pilot builds.
+- Re-read the claimable amount on-chain, rebuild the expected instructions on the server and require that wallet's signature.
+- Show pre-claim amount and confirmed balance change.
+- Check whether claims are still possible on migrated pools with unclaimed DBC fees; current code blocks them. Verify against the program on Devnet before changing it.
+- Assess `partnerWithdrawSurplus`, `creatorWithdrawSurplus` and `withdrawLeftover` as separate, separately flagged actions.
+
+### Task 4 — DBC to DAMM v2 migration
+
+- Add a Migrate action, shown only when a verified pool's quote reserve has reached its threshold and it is not yet migrated.
+- Use the SDK's `migrateToDammV2` and any prerequisite instructions it requires.
+- The connected wallet pays. Show the full cost.
+- Handle two users migrating at once: re-read state before signing and after any error.
+- Position NFT keypairs generated by the SDK may sign locally in the browser and must never be stored or sent.
+- After confirmation read back the DAMM v2 pool, both position accounts, owners, and locked, unlocked and vested liquidity. Display only what was read.
+- Test both Blitz and Titan on Devnet first.
+
+### Task 5 — DAMM v2 position fee claims
+
+- Using `cp-amm-sdk`, find the connected wallet's positions with `getPositionsByUser`.
+- Filter to verified WELP migrated pools, and claim with `claimPositionFee` or `claimPositionFee2`.
+- Ownership is proven by the position NFT, not by a stored creator address.
+- Claiming must never remove liquidity: reject any instruction other than the claim and required token account setup or cleanup.
+
+### Task 6 — Trading after graduation
+
+- For migrated pools, quote and swap on the verified DAMM v2 pool with `cp-amm-sdk` (`getQuote2`, `swap2`).
+- Show minimum output, slippage, price impact and fees.
+- Derive or read the DAMM pool address from the migration; never accept one from the client unchecked.
+- Add its own strict relay policy.
+- Jupiter routing is a later, optional task.
+
+### Task 7 — Release
+
+- For each feature: Devnet receipt, then owner-approved small Mainnet receipt, then flag on.
+- Update `/api/status`, `/api/meteora-dbc/status`, safety pages and README so they state exactly what is live.
+- Some status fields are hardcoded false: derive them from the flags.
+
+### Owner decision — how pools migrate
+
+Meteora's published keeper rule for SOL pools is a 10 SOL threshold. Blitz (14.617 SOL) and Titan (30.996 SOL) do not match it.
+
+| Option | Effect | Trade-off |
+|---|---|---|
+| Your own Migrate button (Task 4) | Keeps current economics | Someone must click and pay |
+| Meteora Manual Migrator (`migrator.meteora.ag`) | Works without new code | Manual, outside your app |
+| New 10 SOL configs | Matches the keeper rule | Changes valuations; needs new configs, and code must still recognise old pools |
+| Ask Meteora about its conditional rule | Might cover current pools | Unconfirmed for SOL |
+
+**Owner preference:** Task 4, with the Manual Migrator as the backup. Do not change Blitz/Titan economics or replace their existing configurations without a separate explicit owner decision.
+
+### Before real volume
+
+Get an independent review of the relay policies, claim paths and migration code. AI-written tests can share the AI's blind spots.
+
+### Execution rule
+
+This roadmap section is the literal owner backlog, not an implementation request. When the owner says “add this to your TODO list,” preserve the supplied item in Memory and this repository backlog. Do not silently convert a TODO into code changes, a commit implementing features, a PR, a wallet action, an on-chain config change or a deployment. When asked to implement, work on only the explicitly selected task and follow the session rules above.
