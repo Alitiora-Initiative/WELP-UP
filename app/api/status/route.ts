@@ -19,14 +19,28 @@ import { assessWelpMigrationPolicy, METEORA_DBC_KEEPER_DOCS_URL, METEORA_MAINNET
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Public transaction receipt already recorded for the first successful Mainnet
-// creator launch and bundled first buy. The broader multi-wallet/device and
-// standalone buy/sell certification remains a separate release gate.
+// Historical receipt for the first Mainnet creator launch. This legacy launch
+// included a creator purchase; new WELP launches create the pool without one.
+// On-chain history is immutable and must be preserved rather than rewritten.
 const FIRST_MAINNET_CREATOR_LAUNCH = {
   recordedAt: '2026-12-18',
+  tokenName: 'Welpup.fun',
+  ticker: 'WLP',
   signature: '2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE',
   mint: 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj',
   pool: 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ',
+  creatorPoolConfig: 'BuAnjJuYtZxxEgCdZDnVf94CxKi93m4bWKJpYtHYV3Nu',
+  wallet: PARTNER_FEE_CLAIMER,
+  tokenSupply: '20000000',
+  tokenDecimals: 6,
+  legacyBundledPurchaseSol: '0.000123000',
+  legacyTokenOutput: '133.996229',
+  actualNetWalletDebitSol: '0.026251200',
+  networkFeeSol: '0.000010000',
+  permanentAccountRentSol: '0.006118200',
+  welpPoolCreationFeeSol: '0.010000000',
+  metaplexMetadataCreationFeeSol: '0.010000000',
+  quoteOutcome: 'finalized',
 };
 
 export async function GET() {
@@ -154,14 +168,14 @@ export async function GET() {
       name: 'Wallet transactions',
       state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending' : 'Mainnet creator launches disabled') : 'Devnet only',
       detail: isMainnet
-        ? 'Creator-owned Mainnet PoolConfig setup and atomic DBC pool + first-buy launches are enabled in code after a fresh quote, transaction simulation, exact wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. A first Mainnet creator launch with an atomic first buy was confirmed on 18 December 2026 (receipt recorded below). This does not certify standalone buys/sells or every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot. DBC PoolConfigs select DAMM v2; published keeper eligibility and WELP-managed migration/LP-claim features are reported separately.'
+        ? 'Creator-owned Mainnet PoolConfig setup and DBC pool creation without a bundled purchase are enabled after a fresh quote, exact transaction simulation, wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. New launch PoolConfigs disable Meteora’s minimum-fee first-swap exception. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. The first Mainnet creator-launch transaction on 18 December 2026 is preserved below as a historical legacy receipt: it included a 0.000123 SOL purchase, credited 133.996229 WLP and debited 0.026251200 SOL net. New launches do not include that purchase; a later buy is a separate trade action. This does not certify every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot. DBC PoolConfigs select DAMM v2; published keeper eligibility and WELP-managed migration/LP-claim features are reported separately.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
-      name: 'First Mainnet creator launch + first buy',
+      name: 'Historical first Mainnet creator launch receipt',
       state: isMainnet ? 'Receipt recorded · 18 December 2026' : 'Not applicable on Devnet',
       detail: isMainnet
-        ? 'The recorded transaction created WELP mint ' + FIRST_MAINNET_CREATOR_LAUNCH.mint + ' in DBC pool ' + FIRST_MAINNET_CREATOR_LAUNCH.pool + '. This proves the first creator launch and atomic first buy only; it does not certify standalone buys/sells, every wallet or every device.'
+        ? 'Legacy transaction for ' + FIRST_MAINNET_CREATOR_LAUNCH.tokenName + ' (' + FIRST_MAINNET_CREATOR_LAUNCH.ticker + ') created mint ' + FIRST_MAINNET_CREATOR_LAUNCH.mint + ' in pool ' + FIRST_MAINNET_CREATOR_LAUNCH.pool + '. Finalized historical net debit: ' + FIRST_MAINNET_CREATOR_LAUNCH.actualNetWalletDebitSol + ' SOL = account rent ' + FIRST_MAINNET_CREATOR_LAUNCH.permanentAccountRentSol + ' + WELP pool fee ' + FIRST_MAINNET_CREATOR_LAUNCH.welpPoolCreationFeeSol + ' + Metaplex metadata fee ' + FIRST_MAINNET_CREATOR_LAUNCH.metaplexMetadataCreationFeeSol + ' + legacy purchase ' + FIRST_MAINNET_CREATOR_LAUNCH.legacyBundledPurchaseSol + ' + network fee ' + FIRST_MAINNET_CREATOR_LAUNCH.networkFeeSol + '. The historical purchase received ' + FIRST_MAINNET_CREATOR_LAUNCH.legacyTokenOutput + ' WLP. This is historical evidence only; new launches do not bundle a purchase.'
         : 'This Mainnet receipt does not apply to Devnet.',
       ...(isMainnet ? {
         transactionUrl: 'https://explorer.solana.com/tx/' + FIRST_MAINNET_CREATOR_LAUNCH.signature + '?cluster=mainnet-beta',
@@ -255,6 +269,7 @@ export async function GET() {
           address: snapshot.address,
           error: snapshot.error,
         }),
+    creatorLaunchPurchaseBundled: false,
     verifiedConfigCount: ready.length,
     sharedPartnerConfigCount: verifiedSharedTierCount,
     additionalCreatorOwnedConfigCount,
