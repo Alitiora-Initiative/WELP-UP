@@ -12,7 +12,7 @@ test('Token Launch uses orange selectively instead of recoloring the full page',
   assert.match(accent, /\.wl-pin-button,[\s\S]*?background:\s*#e97835/);
   assert.match(accent, /\.wl-tier-option\.is-selected[\s\S]*?border-color:\s*var\(--wl-launch-accent\)/);
   assert.match(accent, /\.wl-tier-option\.is-selected[\s\S]*?background:\s*#f5faf4/);
-  assert.match(accent, /\.wl-preview-buy-button[\s\S]*?background:\s*#a8d66d/);
+  assert.match(accent, /\.wl-prepare-pool-button[\s\S]*?background:\s*#a8d66d/);
 });
 
 test('creator page retains neutral panels and form controls', () => {
