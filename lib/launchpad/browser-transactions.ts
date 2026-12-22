@@ -1095,7 +1095,7 @@ export async function submitWelpLaunchPool(
       throw new Error('The newly created token still has an active mint or freeze authority. Confirmed signature: ' + receipt.signature);
     }
     const confirmedFirstBuyMinimumAmountOut = internal.firstBuyMinimumAmountOut;
-    let confirmedFirstBuyReceipt: Pick<WelpPoolReceipt, 'firstBuySol' | 'firstBuyMinimumTokenAmountRaw'> | {} = {};
+    let confirmedFirstBuyReceipt: Pick<WelpPoolReceipt, 'firstBuySol' | 'firstBuyMinimumTokenAmountRaw'> = {};
     if (internal.firstBuyQuote) {
       if (!internal.input.firstBuySol || !confirmedFirstBuyMinimumAmountOut || confirmedFirstBuyMinimumAmountOut.isZero()) {
         throw new Error('The optional creator first-buy quote is no longer valid. Confirmed signature: ' + receipt.signature);
