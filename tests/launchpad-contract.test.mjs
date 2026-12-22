@@ -179,7 +179,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(launchStudio, /prepareWelpLaunchPool/);
   assert.match(launchStudio, /LiveCostBreakdown/);
   assert.match(launchStudio, /Launch a token/);
-  assert.match(launchStudio, /Launch token \+ first buy/);
+  assert.match(launchStudio, /Create token pool/);
   assert.doesNotMatch(launchStudio, /0\.008185|0\.015004|0\.033189|estimatedLaunchSubtotalSol/);
   assert.match(launchStudio, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
@@ -190,7 +190,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(quotes, /simulateTransaction/);
   assert.match(quotes, /preBalances/);
   assert.match(quotes, /postBalances/);
-  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy/);
+  assert.match(transactions, /client\.creator\.createPool\(/);
   assert.match(transactions, /METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS/);
   assert.match(transactions, /New Metaplex token metadata account/);
   assert.match(launchStudio, /Metaplex Token Metadata creation fee/);
