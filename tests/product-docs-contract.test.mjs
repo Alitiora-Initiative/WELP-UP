@@ -18,7 +18,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /WELP is pinned to Solana Mainnet/i);
-  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation without a bundled purchase/i);
+  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an optional first buy/i);
   assert.match(readme, /Mainnet DBC buys and sells remain enabled for verified non-graduated pools/i);
   assert.match(readme, /creator DBC fee claims are enabled.*WELP partner claims remain restricted to the exact one-pool admin pilot/i);
   assert.match(readme, /automatic migration/i);
@@ -45,7 +45,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(productAudit, /45\.612775739 SOL/);
   assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(launchTiers, /creator-owned PoolConfig setup and DBC pool creation without a bundled purchase are enabled/i);
+  assert.match(launchTiers, /creator-owned PoolConfig setup and DBC pool creation with an optional first buy are enabled/i);
   assert.match(launchTiers, /partner-owned Mainnet Blitz PoolConfig is finalized/);
   assert.match(launchTiers, /Titan is finalized at/);
   assert.match(launchTiers, /both are locked against repeat setup/);
@@ -172,13 +172,14 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(creator, /prepareWelpLaunchConfig/);
   assert.match(creator, /prepareWelpLaunchPool/);
   assert.match(creator, /LiveCostBreakdown/);
-  assert.match(creator, /Prepare pool-creation cost quote/);
-  assert.match(creator, /no token purchase is bundled into launch/i);
+  assert.match(creator, /Prepare pool \\+ optional first-buy quote/);
+  assert.match(creator, /first buy is optional/i);
   assert.match(creator, /Preparing a quote does not move funds/);
   assert.match(creator, /fundingGapLamports > 0/);
   assert.match(creator, /No wallet request was opened/);
   assert.match(creator, /step="0\.000000001"/);
   assert.match(transactions, /client\.creator\.createPool\(/);
+  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
   assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
   assert.match(quotes, /getMinimumBalanceForRentExemption/);
   assert.match(quotes, /getFeeForMessage/);
@@ -188,7 +189,8 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(creator, /Launch a token/);
-  assert.match(creator, /Create token pool/);
+  assert.match(creator, /Launch token without a purchase/);
+  assert.match(creator, /Launch token \\+ optional first buy/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(token, /Mainnet DBC buys and sells use live quotes/);
@@ -233,7 +235,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /0\.007759872 SOL/);
   assert.match(releaseGates, /30\.983605565 SOL/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
-  assert.match(readiness, /strict no-purchase DBC pool-creation transaction/i);
+  assert.match(readiness, /strict no-purchase DBC pool-creation transaction and exact atomic optional-first-buy bundle/i);
   assert.match(readiness, /HTTP `getSignatureStatuses` polling and blockhash-expiry checks/);
   assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
   assert.match(readiness, /These are server-rendered HTML, API and served-CSS checks/);
