@@ -44,6 +44,7 @@ type CreatorLaunchFormDraft = {
   antiSniperDecayMode: WelpAntiSniperDecayMode;
   endingFeePreset: string;
   customEndingFeePercent: string;
+  firstBuySol: string;
   pinned: UploadResult | null;
 };
 
@@ -87,6 +88,7 @@ export function LaunchpadCreateCoin() {
   const [antiSniperDecayMode, setAntiSniperDecayMode] = useState<WelpAntiSniperDecayMode>('exponential');
   const [endingFeePreset, setEndingFeePreset] = useState('1');
   const [customEndingFeePercent, setCustomEndingFeePercent] = useState('5');
+  const [firstBuySol, setFirstBuySol] = useState('');
     const [uploading, setUploading] = useState(false);
   const [uploadStage, setUploadStage] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -131,6 +133,7 @@ export function LaunchpadCreateCoin() {
             setAntiSniperDecayMode(saved.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
             setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved.endingFeePreset ?? '') ? saved.endingFeePreset! : '1');
             setCustomEndingFeePercent(typeof saved.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
+            setFirstBuySol(typeof saved.firstBuySol === 'string' ? saved.firstBuySol : '');
             if (saved.pinned
               && typeof saved.pinned.imageUri === 'string'
               && typeof saved.pinned.metadataUri === 'string') {
@@ -165,6 +168,7 @@ export function LaunchpadCreateCoin() {
         antiSniperDecayMode,
         endingFeePreset,
         customEndingFeePercent,
+        firstBuySol,
         pinned,
       };
       window.localStorage.setItem(CREATOR_LAUNCH_DRAFT_KEY, JSON.stringify(draft));
@@ -188,6 +192,7 @@ export function LaunchpadCreateCoin() {
     antiSniperDecayMode,
     endingFeePreset,
     customEndingFeePercent,
+    firstBuySol,
     pinned,
   ]);
 
@@ -345,6 +350,7 @@ export function LaunchpadCreateCoin() {
         name,
         symbol,
         metadataUri: pinned.metadataUri,
+        firstBuySol: firstBuySol.trim() || undefined,
       });
       setPoolDraft(draft);
     } catch (caught) {
@@ -362,6 +368,11 @@ export function LaunchpadCreateCoin() {
       if (!activeConfigAddress) throw new Error('Find or create and verify this creator-funded PoolConfig first.');
       if (!poolDraft || poolDraft.configAddress !== activeConfigAddress) {
         throw new Error('Prepare a fresh pool-creation cost quote before launch.');
+      }
+      const selectedFirstBuy = firstBuySol.trim();
+      const quotedFirstBuy = poolDraft.firstBuyPreview?.firstBuySol ?? '';
+      if (selectedFirstBuy !== quotedFirstBuy) {
+        throw new Error('Your optional first-buy amount changed after the quote. Prepare a fresh quote before approving.');
       }
       if (poolDraft.costQuote.fundingGapLamports > 0) {
         throw new Error('The live pool quote shows a funding gap of ' + poolDraft.costQuote.fundingGapSol + ' SOL. Add funds, then prepare a fresh quote. No wallet request was opened.');
@@ -511,7 +522,7 @@ export function LaunchpadCreateCoin() {
   return (
     <main className="wl-studio-page">
       <div className="wl-studio-head">
-        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Launch your <span>next coin.</span></h1><p>Choose a launch profile, publish your token metadata, then review the live Solana cost quote. Your wallet approves the creator config and pool creation separately; no token purchase is bundled into launch.</p></div>
+        <div><div className="wl-studio-eyebrow">WELP UP / CREATOR STUDIO</div><h1>Launch your <span>next coin.</span></h1><p>Choose a launch profile, publish your token metadata, then review the live Solana cost quote. A first buy is optional: leave it blank to create the pool without a purchase, or choose your own amount and approve it in your wallet.</p></div>
         <div className="wl-studio-head-actions">
           <Link href="#launch-configuration" className="wl-launch-token-cta">Launch a token <ArrowUpRight size={16} /></Link>
           <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
@@ -634,10 +645,16 @@ export function LaunchpadCreateCoin() {
               <div className="wl-studio-panel-head"><div><span>05 / ON-CHAIN LAUNCH · {ACTIVE_CLUSTER === 'devnet' ? 'DEVNET' : 'SOLANA MAINNET'}</span><h2>Launch your Meteora coin</h2></div><LockKeyhole size={18} /></div>
               <section className="wl-launch-review" aria-labelledby="wl-launch-review-title">
                 <div className="wl-studio-panel-head"><div><span>04 / FINAL REVIEW</span><h3 id="wl-launch-review-title">Review every setting and payment</h3></div><CheckCircle2 size={18} /></div>
+                <label className="wl-first-buy-field">
+                  <span>Optional first buy (SOL)</span>
+                  <input type="number" inputMode="decimal" min="0.000000001" step="0.000000001" aria-describedby="wl-first-buy-help" value={firstBuySol} disabled={launching || Boolean(poolReceipt)} onChange={(event) => { setFirstBuySol(event.target.value); clearPoolLaunchState(); setLaunchError(''); }} />
+                  <small id="wl-first-buy-help">Leave blank to launch without buying tokens. Enter a positive SOL amount to bundle your own purchase into the same pool-creation transaction. WELP sets no fixed maximum; the practical limit is your available wallet balance, Solana’s transaction limits, the on-chain amount range and the live executable quote. The quote shows the exact SOL spend, minimum token output, 5% maximum slippage, account rent and network fee before you sign. Only this optional bundled first swap receives Meteora’s minimum-fee exception; later trades follow the timestamp-based anti-sniper schedule.</small>
+                </label>
                 <button className="wl-pin-button wl-prepare-pool-button" type="button" disabled={preparingPool || launching || !connected || !activeConfigAddress || !pinned?.metadataUri} onClick={() => void preparePoolQuote()}>
-                  {preparingPool ? 'Simulating pool creation and quoting all costs…' : 'Prepare pool-creation cost quote'}
+                  {preparingPool ? 'Simulating launch and quoting all costs…' : firstBuySol.trim() ? 'Prepare pool + optional first-buy quote' : 'Prepare pool-creation quote'}
                 </button>
-                {poolDraft ? <LiveCostBreakdown quote={poolDraft.costQuote} title="Pool-creation cost quote · no initial purchase" /> : poolReceipt ? <LiveCostBreakdown quote={poolReceipt.costQuote} title="Confirmed pool-creation cost" /> : null}
+                {poolDraft ? <LiveCostBreakdown quote={poolDraft.costQuote} title={poolDraft.firstBuyPreview ? 'Pool creation + optional first-buy cost quote' : 'Pool-creation cost quote · no initial purchase'} /> : poolReceipt ? <LiveCostBreakdown quote={poolReceipt.costQuote} title={poolReceipt.firstBuySol ? 'Confirmed pool creation + optional first buy' : 'Confirmed pool-creation cost'} /> : null}
+                {poolDraft?.firstBuyPreview ? <div className="wl-transaction-cost-quote" role="status"><strong>Optional first-buy quote</strong><span>Purchase: {poolDraft.firstBuyPreview.firstBuySol} SOL · {poolDraft.firstBuyPreview.firstBuyLamports} lamports</span><span>Minimum token output: {poolDraft.firstBuyPreview.minimumTokenAmount}</span><span>Maximum slippage: {(poolDraft.firstBuyPreview.slippageBps / 100).toFixed(2)}%</span><span>Fee treatment: Meteora minimum-fee exception for this bundled launch swap only</span></div> : null}
                 {poolQuoteError ? <div className="wl-studio-error" role="alert">{poolQuoteError}</div> : null}
                 <table className="wl-launch-review-table">
                   <tbody>
@@ -655,7 +672,7 @@ export function LaunchpadCreateCoin() {
                     <tr><th>Bonding curve / graduation</th><td>Meteora DBC → DAMM v2 · 1.00% migrated-pool fee tier</td></tr>
                     <tr><th>Graduation quote reserve</th><td>{tier === 'blitz' ? '14.617236932 SOL' : '30.995538807 SOL'}</td></tr>
                     <tr><th>Anti-sniper schedule</th><td>99% opening → {endingFeePreset === 'custom' ? customEndingFeePercent : endingFeePreset}% maximum ending · {Number(antiSniperDurationSeconds) / 60} min · {antiSniperDecayMode}</td></tr>
-                    <tr><th>Launch purchase</th><td>No purchase is bundled. Creators and communities trade later through the separate verified-pool trade flow.</td></tr>
+                    <tr><th>Launch purchase</th><td>{poolDraft?.firstBuyPreview ? 'Optional bundled purchase: ' + poolDraft.firstBuyPreview.firstBuySol + ' SOL. This transaction includes the first buy.' : 'None. This pool is being created without a purchase; you and the community can trade later.'}</td></tr>
                     <tr><th>Opening DBC fee</th><td>99% at timestamp activation, decaying toward the SDK-derived ending rate; the schedule does not wait for trading volume.</td></tr>
                     <tr><th>DBC trading-fee split</th><td>20% Meteora · 40% WELP partner · 40% creator</td></tr>
                     <tr><th>Post-migration LP target</th><td>50% partner-locked · 50% creator-locked (on-chain lock must be verified after migration)</td></tr>
@@ -692,7 +709,7 @@ export function LaunchpadCreateCoin() {
                   </div>
                 </div>
               )}
-              {configDraft?.costQuote ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt?.costQuote ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : reusedConfigAddress ? <div className="wl-transaction-cost-quote" role="status"><strong>Existing creator-owned PoolConfig verified</strong><span>Config address: {reusedConfigAddress}</span><span>Creator config rent: 0 SOL · no setup transaction needed</span><small>WELP re-read this config from Solana and matched the creator wallet, fee claimer, Blitz/Titan profile, supply, decimals, anti-sniper schedule and migration settings. The minimum-fee exception is disabled.</small></div> : null}
+              {configDraft?.costQuote ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt?.costQuote ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : reusedConfigAddress ? <div className="wl-transaction-cost-quote" role="status"><strong>Existing creator-owned PoolConfig verified</strong><span>Config address: {reusedConfigAddress}</span><span>Creator config rent: 0 SOL · no setup transaction needed</span><small>WELP re-read this config from Solana and matched the creator wallet, fee claimer, Blitz/Titan profile, supply, decimals, anti-sniper schedule and migration settings. Meteora’s minimum-fee first-swap exception is available only if you choose a bundled first buy.</small></div> : null}
               {configReceipt ? (
                 <div className="wl-pinned-result">
                   <CheckCircle2 size={18} />
@@ -725,7 +742,7 @@ export function LaunchpadCreateCoin() {
                   ) : null}
                   {(configReceipt || reusedConfigAddress) && poolDraft ? (
                     <button className="wl-pin-button" type="button" disabled={launching || !connected || (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_CREATOR_LAUNCHES_ENABLED) || poolDraft.costQuote.fundingGapLamports > 0} onClick={() => void createCoinPool()}>
-                      {launching ? (launchStage || 'Waiting for wallet…') : poolDraft.costQuote.fundingGapLamports > 0 ? 'Add ' + poolDraft.costQuote.fundingGapSol + ' SOL, then refresh quote' : 'Create token pool (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
+                      {launching ? (launchStage || 'Waiting for wallet…') : poolDraft.costQuote.fundingGapLamports > 0 ? 'Add ' + poolDraft.costQuote.fundingGapSol + ' SOL, then refresh quote' : poolDraft.firstBuyPreview ? 'Launch token + optional first buy (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)' : 'Launch token without a purchase (' + poolDraft.costQuote.netWalletDebitSol + ' SOL simulated debit)'} <ArrowUpRight size={15} />
                     </button>
                   ) : null}
                 </>
@@ -750,7 +767,7 @@ export function LaunchpadCreateCoin() {
               <div><dt>Selected ending fee</dt><dd>{endingFeePreset === 'custom' ? customEndingFeePercent + '%' : endingFeePreset + '%'}</dd></div>
               <div><dt>LP allocation target</dt><dd>50% creator / 50% partner</dd></div>
             </dl>
-            <p>The selected schedule is timestamp-based and decays once per second from 99% to the creator-selected 1%–15% ending-fee cap. No purchase is bundled into pool creation; the timestamp-based schedule starts at pool activation and applies to later trades. The DBC anti-sniper fee is separate from the 1.00% DAMM v2 graduated-pool fee. These settings are immutable in the PoolConfig.</p>
+            <p>The selected schedule is timestamp-based and decays once per second from 99% to the creator-selected 1%–15% ending-fee cap. If you bundle an optional first buy into pool creation, Meteora applies the minimum-fee exception to that swap only. If you leave the field blank, the first later trade follows the opening 99% fee and timestamp-based decay. The DBC anti-sniper fee is separate from the 1.00% DAMM v2 graduated-pool fee. These settings are immutable in the PoolConfig.</p>
           </section>
 
           <section className="wl-studio-panel wl-live-coin-preview" aria-live="polite" aria-label="Live token appearance preview">
@@ -789,7 +806,7 @@ export function LaunchpadCreateCoin() {
             ) : <p className="wl-studio-muted">After uploading, the image and metadata JSON will be pinned separately. The metadata URI can then be used by a supported DBC create-pool transaction.</p>}
           </section>
 
-          <div className="wl-studio-lock"><div><strong>Metadata must be pinned before launch</strong><span>After publishing metadata, prepare and approve the creator-owned PoolConfig, then review and approve the DBC pool-creation transaction. No token purchase is required or bundled at launch; trading is a separate wallet-approved action.</span></div></div>
+          <div className="wl-studio-lock"><div><strong>Metadata must be pinned before launch</strong><span>After publishing metadata, prepare and approve the creator-owned PoolConfig, then review and approve DBC pool creation. You may leave the optional first-buy amount blank, or include any amount supported by your wallet and the live transaction quote; trading after launch remains a separate wallet-approved action.</span></div></div>
         </aside>
       </div>
     </main>
