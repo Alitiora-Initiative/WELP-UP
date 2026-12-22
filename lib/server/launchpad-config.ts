@@ -90,7 +90,7 @@ function withDiscoveryStatus(
 }
 
 const transactionBlockers = [
-  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified, non-graduated pools. Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools; general WELP partner claims remain restricted to the exact one-pool admin pilot. The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026; broader wallet/device and standalone swap checks remain separate verification gates.',
+  'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified, non-graduated pools. Original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools; general WELP partner claims remain restricted to the exact one-pool admin pilot. The first Mainnet creator launch receipt is finalized for 18 December 2026. New creator launches create the DBC pool without a bundled purchase; standalone buys and sells remain separate wallet-approved actions.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
 ];
 
@@ -405,7 +405,7 @@ async function getLaunchpadConfigSnapshotAtAddress(
         priorPrice = point.sqrtPriceRaw;
       }
     }
-    if (config.enableFirstSwapWithMinFee !== 1) unsupported.push('The PoolConfig must enable Meteora’s minimum-fee first swap so the creator’s atomic launch buy is not charged the 99% opening anti-sniper fee.');
+    if (config.enableFirstSwapWithMinFee !== 0) unsupported.push('This PoolConfig has the legacy minimum-fee purchase exception enabled; new WELP launches require that exception to be disabled because no purchase is bundled into pool creation.');
     if (
       config.migrationBaseThresholdRaw <= 0n
       || config.preMigrationTokenSupplyRaw <= 0n
