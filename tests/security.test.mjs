@@ -57,6 +57,7 @@ test('active API routes remain server-read-only except creator metadata publicat
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
   const status = read('app/api/status/route.ts');
   const upload = read('app/api/upload-metadata/route.ts');
+  const nextConfig = read('next.config.ts');
   assert.match(pools, /getLaunchpadConfigSnapshot|discoverWelpLaunchpadConfigState/);
   assert.match(detail, /getPoolDetail|decodeMeteoraPoolTelemetry/);
   assert.match(portfolio, /getProgramAccounts|getTokenAccountsByOwner/);
@@ -66,5 +67,17 @@ test('active API routes remain server-read-only except creator metadata publicat
   assert.match(upload, /checkRateLimit\(request\)/);
   assert.match(upload, /MAX_REQUEST_BODY_BYTES/);
   assert.match(upload, /Retry-After/);
+  assert.match(nextConfig, /Content-Security-Policy/);
+  assert.match(nextConfig, /frame-ancestors 'none'/);
+  assert.match(nextConfig, /X-Content-Type-Options/);
+  assert.match(nextConfig, /Referrer-Policy/);
+  for (const workflow of [
+    '.github/workflows/ci.yml',
+    '.github/workflows/devnet-stage1-e2e.yml',
+    '.github/workflows/devnet-migration-check.yml',
+    '.github/workflows/devnet-funded-damm-migration.yml',
+    '.github/workflows/mainnet-fee-claims-check.yml',
+    '.github/workflows/sync-vercel-production-secrets.yml',
+  ]) assert.doesNotMatch(read(workflow), /uses:\s*[^\s]+@(v\d|main|master)/, workflow + ' must pin every external action to a full commit SHA');
   assert.doesNotMatch(pools + detail + portfolio + status + upload, /Keypair\.fromSecretKey|PARTNER_PRIVATE_KEY/);
 });
