@@ -6,16 +6,10 @@ import {
   Keypair,
   PublicKey,
   SystemProgram,
-  SYSVAR_INSTRUCTIONS_PUBKEY,
   Transaction,
   TransactionInstruction,
 } from '@solana/web3.js';
 import {
-  ASSOCIATED_TOKEN_PROGRAM_ID,
-  createAssociatedTokenAccountIdempotentInstruction,
-  createCloseAccountInstruction,
-  createSyncNativeInstruction,
-  getAssociatedTokenAddressSync,
   NATIVE_MINT,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
@@ -36,7 +30,6 @@ const EVENT_AUTHORITY = PublicKey.findProgramAddressSync(
 )[0];
 const CREATE_CONFIG2 = Buffer.from([9, 202, 24, 203, 143, 212, 252, 81]);
 const INITIALIZE_POOL = Buffer.from([140, 85, 215, 176, 102, 54, 104, 79]);
-const SWAP = Buffer.from([248, 198, 158, 145, 225, 117, 135, 200]);
 const CREATOR = Keypair.generate();
 
 function validate(method, params) {
@@ -102,10 +95,8 @@ function deriveMintMetadata(mint) {
 }
 
 function makePoolSimulation({
-  includeWrappedSolAta = true,
-  referralSentinel = DBC_PROGRAM,
   wrongMintMetadata = false,
-  writableSwapConfig = false,
+  writableInitConfig = false,
   extraProgramSigner = false,
 } = {}) {
   const mint = Keypair.generate();
@@ -113,12 +104,9 @@ function makePoolSimulation({
   const pool = deriveDbcPoolAddress(NATIVE_MINT, mint.publicKey, config);
   const baseVault = deriveDbcTokenVaultAddress(pool, mint.publicKey);
   const quoteVault = deriveDbcTokenVaultAddress(pool, NATIVE_MINT);
-  const wrappedSolAta = getAssociatedTokenAddressSync(NATIVE_MINT, CREATOR.publicKey, true, TOKEN_PROGRAM_ID);
-  const baseAta = getAssociatedTokenAddressSync(mint.publicKey, CREATOR.publicKey, true, TOKEN_PROGRAM_ID);
-  const amountIn = 25_000_000n;
 
   const initialize = instruction(DBC_PROGRAM, [
-    { pubkey: config, isSigner: false, isWritable: false },
+    { pubkey: config, isSigner: false, isWritable: writableInitConfig },
     { pubkey: POOL_AUTHORITY, isSigner: false, isWritable: false },
     { pubkey: CREATOR.publicKey, isSigner: true, isWritable: false },
     { pubkey: mint.publicKey, isSigner: true, isWritable: true },
@@ -133,31 +121,8 @@ function makePoolSimulation({
     { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
     { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false },
-    { pubkey: DBC_PROGRAM, isSigner: false, isWritable: false },
-  ], Buffer.concat([INITIALIZE_POOL, Buffer.alloc(1, 1)]));
-
-  const swapData = Buffer.alloc(24);
-  SWAP.copy(swapData, 0);
-  swapData.writeBigUInt64LE(amountIn, 8);
-  swapData.writeBigUInt64LE(1n, 16);
-  const swap = instruction(DBC_PROGRAM, [
-    { pubkey: POOL_AUTHORITY, isSigner: false, isWritable: false },
-    { pubkey: config, isSigner: false, isWritable: writableSwapConfig },
-    { pubkey: pool, isSigner: false, isWritable: true },
-    { pubkey: wrappedSolAta, isSigner: false, isWritable: true },
-    { pubkey: baseAta, isSigner: false, isWritable: true },
-    { pubkey: baseVault, isSigner: false, isWritable: true },
-    { pubkey: quoteVault, isSigner: false, isWritable: true },
-    { pubkey: mint.publicKey, isSigner: false, isWritable: false },
-    { pubkey: NATIVE_MINT, isSigner: false, isWritable: false },
-    { pubkey: CREATOR.publicKey, isSigner: true, isWritable: true },
-    { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-    { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-    { pubkey: referralSentinel, isSigner: false, isWritable: false },
-    { pubkey: EVENT_AUTHORITY, isSigner: false, isWritable: false },
     { pubkey: DBC_PROGRAM, isSigner: extraProgramSigner, isWritable: false },
-    { pubkey: SYSVAR_INSTRUCTIONS_PUBKEY, isSigner: false, isWritable: false },
-  ], swapData);
+  ], Buffer.concat([INITIALIZE_POOL, Buffer.alloc(1, 1)]));
 
   const tx = new Transaction({
     feePayer: CREATOR.publicKey,
@@ -166,34 +131,6 @@ function makePoolSimulation({
   tx.add(
     ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
     initialize,
-  );
-  if (includeWrappedSolAta) {
-    tx.add(createAssociatedTokenAccountIdempotentInstruction(
-      CREATOR.publicKey,
-      wrappedSolAta,
-      CREATOR.publicKey,
-      NATIVE_MINT,
-      TOKEN_PROGRAM_ID,
-      ASSOCIATED_TOKEN_PROGRAM_ID,
-    ));
-  }
-  tx.add(
-    createAssociatedTokenAccountIdempotentInstruction(
-      CREATOR.publicKey,
-      baseAta,
-      CREATOR.publicKey,
-      mint.publicKey,
-      TOKEN_PROGRAM_ID,
-      ASSOCIATED_TOKEN_PROGRAM_ID,
-    ),
-    SystemProgram.transfer({
-      fromPubkey: CREATOR.publicKey,
-      toPubkey: wrappedSolAta,
-      lamports: Number(amountIn),
-    }),
-    createSyncNativeInstruction(wrappedSolAta, TOKEN_PROGRAM_ID),
-    swap,
-    createCloseAccountInstruction(wrappedSolAta, CREATOR.publicKey, CREATOR.publicKey, [], TOKEN_PROGRAM_ID),
   );
   tx.partialSign(mint);
   return tx;
@@ -236,7 +173,7 @@ test('creator PoolConfig simulation rejects an unexpected instruction', () => {
   assert.match(validate('simulateTransaction', [encode(tx)]), /fixed compute limit followed by one create_config2/);
 });
 
-test('creator pool simulation accepts SDK pool plus first buy with a new WSOL ATA', () => {
+test('creator pool simulation accepts a no-purchase SDK DBC pool creation transaction', () => {
   const tx = makePoolSimulation();
   assert.equal(validate('simulateTransaction', [encode(tx), {
     encoding: 'base64',
@@ -246,14 +183,20 @@ test('creator pool simulation accepts SDK pool plus first buy with a new WSOL AT
   }]), null);
 });
 
-test('creator pool simulation rejects a missing idempotent WSOL ATA instruction', () => {
-  const tx = makePoolSimulation({ includeWrappedSolAta: false });
-  assert.match(validate('simulateTransaction', [encode(tx)]), /exact eight-instruction/);
+test('creator pool simulation rejects every extra instruction outside pool creation', () => {
+  const tx = makePoolSimulation();
+  tx.add(SystemProgram.transfer({
+    fromPubkey: CREATOR.publicKey,
+    toPubkey: Keypair.generate().publicKey,
+    lamports: 1,
+  }));
+  assert.match(validate('simulateTransaction', [encode(tx)]), /fixed compute limit followed by one no-purchase DBC pool initialization/);
 });
 
-test('creator pool simulation rejects an invalid referral sentinel', () => {
-  const tx = makePoolSimulation({ referralSentinel: PublicKey.default });
-  assert.match(validate('simulateTransaction', [encode(tx)]), /instruction sysvar/);
+test('creator pool simulation rejects a legacy bundled-purchase instruction', () => {
+  const tx = makePoolSimulation();
+  tx.add(instruction(DBC_PROGRAM, [], Buffer.alloc(24, 1)));
+  assert.match(validate('simulateTransaction', [encode(tx)]), /fixed compute limit followed by one no-purchase DBC pool initialization/);
 });
 
 test('creator pool simulation rejects a non-derived Metaplex metadata PDA', () => {
@@ -262,7 +205,7 @@ test('creator pool simulation rejects a non-derived Metaplex metadata PDA', () =
 });
 
 test('creator pool simulation rejects an unexpected writable DBC config account', () => {
-  const tx = makePoolSimulation({ writableSwapConfig: true });
+  const tx = makePoolSimulation({ writableInitConfig: true });
   assert.match(validate('simulateTransaction', [encode(tx)]), /unexpected signer or writable account/);
 });
 
@@ -295,7 +238,7 @@ test('creator broadcast accepts a fully signed exact create_config2 transaction'
   assert.equal(validateBroadcast(tx), null);
 });
 
-test('creator broadcast accepts a fully signed exact atomic pool plus first-buy transaction', () => {
+test('creator broadcast accepts a fully signed exact no-purchase DBC pool-creation transaction', () => {
   const tx = makePoolSimulation();
   tx.partialSign(CREATOR);
   assert.equal(validateBroadcast(tx), null);
