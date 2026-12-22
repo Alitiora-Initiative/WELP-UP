@@ -38,7 +38,8 @@ test('creator config discovery only exposes independently verified configs owned
   const browser = read('lib/launchpad/browser-transactions.ts');
   const studio = read('components/LaunchpadCreateCoin.tsx');
 
-  assert.match(route, /discoverWelpLaunchpadConfigs/);
+  assert.match(route, /discoverWelpLaunchpadConfigState/);
+  assert.match(route, /if \(!discovery\.discoveryComplete\)/);
   assert.match(route, /snapshot\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
   assert.match(route, /snapshot\.config\.leftoverReceiver === creator/);
   assert.match(route, /Cache-Control.*no-store/);
@@ -49,12 +50,40 @@ test('creator config discovery only exposes independently verified configs owned
     'the first Helius VirtualPool page must omit a null cursor as well as PoolConfig discovery');
   assert.match(discovery, /paginationKey === null \? \{\} : \{ paginationKey \}/,
     'the initial Helius V2 page must omit a null cursor and subsequent pages must send only a real cursor');
-  assert.match(discovery, /getSdkConfigMismatches\(decoded, 'blitz', entry\.pubkey\)/);
+  assert.match(discovery, /getSdkConfigMismatches\(candidate, 'blitz', entry\.pubkey\)/);
   assert.match(browser, /const existingConfig = await client\.state\.getPoolConfig\(address\)/);
   assert.match(browser, /assertConfigMatchesSelection\(existingConfig, input, creator\)/);
   assert.match(browser, /reusedExisting: true/);
   assert.match(studio, /prepareWelpLaunchConfig/);
   assert.match(studio, /existing creator-owned WELP PoolConfigs/);
+});
+
+test('PoolConfig discovery distinguishes rejected candidates from an incomplete RPC scan and exposes admin diagnostics', () => {
+  const discovery = read('lib/server/launchpad-config.ts');
+  const pools = read('app/api/pools/route.ts');
+  const status = read('app/api/status/route.ts');
+  assert.match(discovery, /discoveryComplete: boolean/);
+  assert.match(discovery, /CANDIDATE_DISCOVERY_TTL_MS = 15_000/);
+  assert.match(discovery, /getAccountInfo/);
+  assert.match(discovery, /discoveryComplete = false/);
+  assert.match(discovery, /rejected PoolConfig candidate/);
+  assert.match(pools, /if \(!discovery\.discoveryComplete\)/);
+  assert.match(status, /rejectedPoolConfigCandidates: discovery\.rejectedCandidates/);
+  for (const path of [
+    'app/api/pools/[mint]/route.ts',
+    'app/api/portfolio/[owner]/route.ts',
+    'app/api/launchpad/configs/[creator]/route.ts',
+    'app/api/meteora-dbc/status/route.ts',
+    'app/api/mainnet-trade/rpc/route.ts',
+  ]) {
+    const caller = read(path);
+    assert.match(caller, /discoverWelpLaunchpadConfigState/);
+    assert.match(caller, /discoveryComplete/);
+  }
+  assert.match(discovery, /if \(snapshot\.ok\) dynamic\.push\(snapshot\)/,
+    'a valid candidate is included only after full independent snapshot validation');
+  assert.match(discovery, /else \{\s*console\.warn\('\[launchpad-config\] rejected PoolConfig candidate'/,
+    'a hostile candidate is logged and excluded without marking discovery incomplete');
 });
 
 test('verified public pool directory ties each listed pool to the verified config creator address', () => {

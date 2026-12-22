@@ -82,7 +82,7 @@ test('Mainnet automatic discovery includes creator configs and pool accounts thr
   assert.match(configs, /paginationKey/);
   assert.match(configs, /PARTNER_FEE_CLAIMER/);
   assert.match(configs, /getSdkConfigMismatches/);
-  assert.match(pools, /discoverWelpLaunchpadConfigs/);
+  assert.match(pools, /discoverWelpLaunchpadConfigState/);
   assert.match(pools, /getProgramAccountsV2/);
   assert.match(pools, /paginationKey/);
   assert.match(pools, /complete: true/);

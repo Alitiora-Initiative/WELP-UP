@@ -8,7 +8,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
 import { formatRawUnits } from '@/lib/launchpad-economics';
-import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigState } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
 
@@ -49,7 +49,9 @@ export async function GET(
   const { owner } = await context.params;
   if (!validOwner(owner)) return NextResponse.json({ error: 'A valid Solana public key is required.' }, { status: 400 });
 
-  const snapshots = await discoverWelpLaunchpadConfigs();
+  const discovery = await discoverWelpLaunchpadConfigState();
+  const snapshots = discovery.snapshots;
+  if (!discovery.discoveryComplete) return NextResponse.json({ state: 'rpc_unavailable', error: 'PoolConfig discovery is incomplete.', discoveryComplete: false, owner, sol: null, tokens: [], launchTransactionsEnabled: false }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   const ready = snapshots.filter(
     (snapshot): snapshot is Extract<import('@/lib/server/launchpad-config').LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok,
   );

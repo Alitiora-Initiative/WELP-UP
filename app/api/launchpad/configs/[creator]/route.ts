@@ -1,6 +1,6 @@
 import { PublicKey } from '@solana/web3.js';
 import { NextRequest, NextResponse } from 'next/server';
-import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigState } from '@/lib/server/launchpad-config';
 import { PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,9 @@ export async function GET(
   }
 
   try {
-    const snapshots = await discoverWelpLaunchpadConfigs();
+    const discovery = await discoverWelpLaunchpadConfigState();
+    if (!discovery.discoveryComplete) return NextResponse.json({ state: 'rpc_unavailable', error: 'PoolConfig discovery is incomplete.', discoveryComplete: false, configs: [] }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    const snapshots = discovery.snapshots;
     const configs = snapshots
       .filter((snapshot) => snapshot.ok)
       .filter((snapshot) => snapshot.partnerFeeClaimer === PARTNER_FEE_CLAIMER)

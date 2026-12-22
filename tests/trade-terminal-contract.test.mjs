@@ -18,7 +18,7 @@ test('the trading desk lists only pools returned by the verified WELP directory 
   assert.match(trade, /selectedDetail\?\.recentTrades/);
   assert.match(trade, /No parsed on-chain swaps yet/);
   assert.match(trade, /pool\.baseMint && pool\.poolAddress && pool\.configAddress/);
-  assert.match(poolApi, /discoverWelpLaunchpadConfigs/);
+  assert.match(poolApi, /discoverWelpLaunchpadConfigState/);
   assert.match(poolApi, /launchTransactionsEnabled: false/);
   assert.doesNotMatch(trade, /mock|sample token|fake price|demo trade/i);
 });

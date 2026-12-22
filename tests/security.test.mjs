@@ -57,7 +57,7 @@ test('active API routes remain server-read-only except creator metadata publicat
   const portfolio = read('app/api/portfolio/[owner]/route.ts');
   const status = read('app/api/status/route.ts');
   const upload = read('app/api/upload-metadata/route.ts');
-  assert.match(pools, /getLaunchpadConfigSnapshot|discoverWelpLaunchpadConfigs/);
+  assert.match(pools, /getLaunchpadConfigSnapshot|discoverWelpLaunchpadConfigState/);
   assert.match(detail, /getPoolDetail|decodeMeteoraPoolTelemetry/);
   assert.match(portfolio, /getProgramAccounts|getTokenAccountsByOwner/);
   assert.match(status, /mainnetEnabled: false/);

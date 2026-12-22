@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { discoverWelpLaunchpadConfigs, type LaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigState, type LaunchpadConfigSnapshot } from '@/lib/server/launchpad-config';
 import { ACTIVE_CLUSTER, MAINNET_CREATOR_LAUNCHES_ENABLED, MAINNET_DBC_BUYS_ENABLED, MAINNET_DBC_SELLS_ENABLED, MAINNET_DBC_FEE_CLAIMS_ENABLED, PARTNER_FEE_CLAIMER } from '@/src/config/launchpad';
 import { isHeliusCredentialConfigured, isLaunchpadRpcConfigured } from '@/lib/server/launchpad-rpc';
 import { getSolUsd } from '@/lib/server/sol-usd';
@@ -10,10 +10,11 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const [snapshots, solUsd] = await Promise.all([
-    discoverWelpLaunchpadConfigs(),
+  const [discovery, solUsd] = await Promise.all([
+    discoverWelpLaunchpadConfigState(),
     getSolUsd(),
   ]);
+  const snapshots = discovery.snapshots;
   const ready = snapshots.filter((snapshot) => snapshot.ok);
   // One public status row per shared tier: a discovered, SDK-verified account
   // wins over the intentionally empty environment placeholder.
@@ -119,6 +120,8 @@ export async function GET() {
   ];
   const unavailable = checks.some((item) => item.state === 'Unavailable');
   return NextResponse.json({
+    discoveryComplete: discovery.discoveryComplete,
+    rejectedPoolConfigCandidates: discovery.rejectedCandidates,
     provider: 'Meteora Dynamic Bonding Curve',
     cluster: ACTIVE_CLUSTER,
     mainnetEnabled: false,

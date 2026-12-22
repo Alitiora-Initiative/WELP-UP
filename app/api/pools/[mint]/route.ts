@@ -9,7 +9,7 @@ import {
   METEORA_DBC_VIRTUAL_POOL_DATA_SIZE,
 } from '@/lib/meteora-dbc';
 import { calculateFeeWindow, formatScheduledFeePercent, formatRawUnits } from '@/lib/launchpad-economics';
-import { discoverWelpLaunchpadConfigs } from '@/lib/server/launchpad-config';
+import { discoverWelpLaunchpadConfigState } from '@/lib/server/launchpad-config';
 import { launchpadRpc, LaunchpadRpcError } from '@/lib/server/launchpad-rpc';
 
 export const runtime = 'nodejs';
@@ -131,9 +131,11 @@ export async function GET(
     return NextResponse.json({ state: 'invalid_mint', error: 'A valid 32-byte Solana mint address is required.' }, { status: 400 });
   }
 
-  let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigs>>;
+  let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigState>>['snapshots'];
   try {
-    snapshots = await discoverWelpLaunchpadConfigs();
+    const discovery = await discoverWelpLaunchpadConfigState();
+    snapshots = discovery.snapshots;
+    if (!discovery.discoveryComplete) return NextResponse.json({ state: 'rpc_unavailable', error: 'PoolConfig discovery is incomplete.', discoveryComplete: false }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const rpcError = error instanceof LaunchpadRpcError ? error : null;
     const message = error instanceof Error ? error.message : 'Launchpad configuration discovery failed.';

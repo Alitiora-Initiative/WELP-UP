@@ -73,6 +73,12 @@ export type LaunchpadConfigSnapshot =
       blockers: string[];
     };
 
+export type LaunchpadConfigDiscovery = {
+  snapshots: LaunchpadConfigSnapshot[];
+  discoveryComplete: boolean;
+  rejectedCandidates: Array<{ address: string; tier: WelpLaunchTier | null; error: string }>;
+};
+
 const transactionBlockers = [
   'The pool directory is read-only. Creator-owned Mainnet launches use a separate quote-first, simulated and wallet-approved flow; Mainnet DBC buys and sells are enabled for verified non-graduated pools; DBC fee claims remain disabled. A successful real-device Mainnet launch has not yet been recorded.',
   'The DAMM v2 migration builder and both resulting position/escrow accounts must be checked before the interface can claim permanent LP locking.',
@@ -510,7 +516,12 @@ function identifyPartnerTierCandidate(config: MeteoraDbcPoolConfig): WelpLaunchT
  * immutable in Meteora DBC; each creator-selected Blitz profile has its own
  * PoolConfig and must be decoded before its pools may be indexed.
  */
-export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSnapshot[]> {
+type ConfigAccount = { pubkey: string; account: { owner: string; executable: boolean; data: [string, string] } };
+type ConfigPage = { accounts?: ConfigAccount[]; paginationKey?: string | null; totalResults?: number };
+let candidateAddressCache: { key: string; expiresAt: number; addresses: string[] } | null = null;
+const CANDIDATE_DISCOVERY_TTL_MS = 15_000;
+
+export async function discoverWelpLaunchpadConfigState(): Promise<LaunchpadConfigDiscovery> {
   // The finalized partner receipts are the canonical address references for
   // the two shared Mainnet configs. Empty legacy environment constants must
   // never make an initialized account appear absent.
@@ -530,26 +541,25 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
   const discoveryFeeClaimer = ACTIVE_CLUSTER === 'devnet'
     ? defaults.find((snapshot): snapshot is Extract<LaunchpadConfigSnapshot, { ok: true }> => snapshot.ok)?.config.feeClaimer ?? ''
     : PARTNER_FEE_CLAIMER;
-  if (!discoveryFeeClaimer || !isHeliusCredentialConfigured()) return defaults;
+  const rejectedCandidates: LaunchpadConfigDiscovery['rejectedCandidates'] = [];
+  let discoveryComplete = defaults.every((snapshot) => snapshot.ok || snapshot.state !== 'rpc_unavailable');
+  if (!discoveryFeeClaimer || !isHeliusCredentialConfigured()) {
+    return { snapshots: defaults, discoveryComplete, rejectedCandidates };
+  }
 
   // Dynamic discovery is best-effort. A rate-limited or failing RPC must
   // degrade to the verified partner defaults below, never throw through
   // /api/status or /api/meteora-dbc/status as an empty HTTP 500.
   try {
 
-  type ConfigAccount = {
-    pubkey: string;
-    account: { owner: string; executable: boolean; data: [string, string] };
-  };
-  type ConfigPage = {
-    accounts?: ConfigAccount[];
-    paginationKey?: string | null;
-    totalResults?: number;
-  };
   const accounts: ConfigAccount[] = [];
-  const usedCursors = new Set<string>();
-  let paginationKey: string | null = null;
-  do {
+  const cacheKey = ACTIVE_CLUSTER + ':' + discoveryFeeClaimer;
+  if (candidateAddressCache?.key === cacheKey && candidateAddressCache.expiresAt > Date.now()) {
+    accounts.push(...candidateAddressCache.addresses.map((pubkey) => ({ pubkey, account: { owner: '', executable: false, data: ['', 'base64'] as [string, string] } })));
+  } else {
+    const usedCursors = new Set<string>();
+    let paginationKey: string | null = null;
+    do {
     const page: ConfigPage = await launchpadRpc<ConfigPage>('getProgramAccountsV2', [
       METEORA_DBC_PROGRAM_ID,
       {
@@ -576,37 +586,67 @@ export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSna
     }
     if (next) usedCursors.add(next);
     paginationKey = next;
-  } while (paginationKey !== null);
+    } while (paginationKey !== null);
+    candidateAddressCache = { key: cacheKey, expiresAt: Date.now() + CANDIDATE_DISCOVERY_TTL_MS, addresses: accounts.map(({ pubkey }) => pubkey) };
+  }
 
   const known = new Set(defaults.map((snapshot) => snapshot.address).filter(Boolean));
   const dynamic: LaunchpadConfigSnapshot[] = [];
   for (const entry of accounts) {
-    if (entry.account.executable || known.has(entry.pubkey) || !Array.isArray(entry.account.data)) continue;
-    const decoded = decodeMeteoraPoolConfig(
-      entry.account.owner,
-      new Uint8Array(Buffer.from(entry.account.data[0], 'base64')),
-    );
-    if (!decoded || decoded.feeClaimer !== discoveryFeeClaimer) continue;
+    if (known.has(entry.pubkey)) continue;
+    let liveAccount: RpcAccountInfo | null;
+    try {
+      liveAccount = (await launchpadRpc<{ value: RpcAccountInfo | null }>('getAccountInfo', [entry.pubkey, { encoding: 'base64', commitment: 'confirmed' }])).value;
+    } catch (error) {
+      discoveryComplete = false;
+      rejectedCandidates.push({ address: entry.pubkey, tier: null, error: error instanceof Error ? error.message : 'RPC reread failed.' });
+      continue;
+    }
+    const decoded = liveAccount && !liveAccount.executable && Array.isArray(liveAccount.data)
+      ? decodeMeteoraPoolConfig(liveAccount.owner, new Uint8Array(Buffer.from(liveAccount.data[0], 'base64')))
+      : null;
+    if (!decoded || decoded.feeClaimer !== discoveryFeeClaimer) {
+      const error = liveAccount
+        ? 'PoolConfig candidate no longer matches the WELP fee-claimer filter.'
+        : 'PoolConfig candidate disappeared before its live re-read.';
+      console.warn('[launchpad-config] rejected PoolConfig candidate', { address: entry.pubkey, error });
+      rejectedCandidates.push({ address: entry.pubkey, tier: null, error });
+      continue;
+    }
+    if (decoded && getConfiguredWholeTokenSupply(decoded) === null) continue;
 
-    const supply = getConfiguredWholeTokenSupply(decoded);
-    if (supply === null) continue;
-    const blitzMatch = getSdkConfigMismatches(decoded, 'blitz', entry.pubkey).length === 0;
-    const titanMatch = !blitzMatch && getSdkConfigMismatches(decoded, 'titan', entry.pubkey).length === 0;
+    const candidate = decoded;
+    const blitzMatch = getSdkConfigMismatches(candidate, 'blitz', entry.pubkey).length === 0;
+    const titanMatch = !blitzMatch && getSdkConfigMismatches(candidate, 'titan', entry.pubkey).length === 0;
     const tier: WelpLaunchTier | null = blitzMatch
       ? 'blitz'
       : titanMatch
         ? 'titan'
-        : identifyPartnerTierCandidate(decoded);
-    if (!tier) continue;
-
+        : identifyPartnerTierCandidate(candidate);
+    if (!tier) {
+      const error = 'PoolConfig candidate does not match an approved WELP launch profile.';
+      console.warn('[launchpad-config] rejected PoolConfig candidate', { address: entry.pubkey, error });
+      rejectedCandidates.push({ address: entry.pubkey, tier: null, error });
+      continue;
+    }
     const snapshot = await getLaunchpadConfigSnapshotAtAddress(tier, entry.pubkey);
-    // RPC read failure must not make an existing account look absent to Admin.
-    // Keep the discovered address and its explicit unavailable state visible.
-    dynamic.push(snapshot);
+    if (snapshot.ok) dynamic.push(snapshot);
+    else if (snapshot.state === 'rpc_unavailable') {
+      discoveryComplete = false;
+      rejectedCandidates.push({ address: entry.pubkey, tier, error: snapshot.error });
+    } else {
+      console.warn('[launchpad-config] rejected PoolConfig candidate', { address: entry.pubkey, error: snapshot.error });
+      rejectedCandidates.push({ address: entry.pubkey, tier, error: snapshot.error });
+    }
     known.add(entry.pubkey);
   }
-  return [...defaults, ...dynamic];
+  return { snapshots: [...defaults, ...dynamic], discoveryComplete, rejectedCandidates };
   } catch {
-    return defaults;
+    candidateAddressCache = null;
+    return { snapshots: defaults, discoveryComplete: false, rejectedCandidates };
   }
+}
+
+export async function discoverWelpLaunchpadConfigs(): Promise<LaunchpadConfigSnapshot[]> {
+  return (await discoverWelpLaunchpadConfigState()).snapshots;
 }

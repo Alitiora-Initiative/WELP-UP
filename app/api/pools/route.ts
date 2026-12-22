@@ -16,7 +16,7 @@ import {
   formatScheduledFeePercent,
 } from '@/lib/launchpad-economics';
 import {
-  discoverWelpLaunchpadConfigs,
+  discoverWelpLaunchpadConfigState,
   type LaunchpadConfigSnapshot,
 } from '@/lib/server/launchpad-config';
 import { getSolUsd } from '@/lib/server/sol-usd';
@@ -179,7 +179,11 @@ export async function GET() {
   const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
   let snapshots: LaunchpadConfigSnapshot[];
   try {
-    snapshots = await discoverWelpLaunchpadConfigs();
+    const discovery = await discoverWelpLaunchpadConfigState();
+    snapshots = discovery.snapshots;
+    if (!discovery.discoveryComplete) {
+      return NextResponse.json({ state: 'rpc_unavailable', error: 'PoolConfig discovery is incomplete because an RPC read or pagination step failed.', discoveryComplete: false, launchpadConfigs: snapshots.map(snapshotSummary), total: 0, new: [], graduating: [], graduated: [] }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
   } catch (error) {
     const rpcError = error instanceof LaunchpadRpcError ? error : null;
     const message = rpcError?.message ?? (error instanceof Error ? error.message : 'Launchpad configuration discovery failed.');

@@ -12,7 +12,7 @@ import {
   METEORA_DBC_PROGRAM_ID,
 } from '@/lib/meteora-dbc';
 import {
-  discoverWelpLaunchpadConfigs,
+  discoverWelpLaunchpadConfigState,
   type LaunchpadConfigSnapshot,
 } from '@/lib/server/launchpad-config';
 import {
@@ -136,7 +136,9 @@ function getVerifiedConfig(
 }
 
 async function verifyTradePool(intent: MainnetDbcTradeIntent) {
-  const snapshots = await discoverWelpLaunchpadConfigs();
+  const discovery = await discoverWelpLaunchpadConfigState();
+  if (!discovery.discoveryComplete) return { ok: false as const, error: 'PoolConfig discovery is incomplete because an RPC read or pagination step failed. No quote or transaction was relayed.' };
+  const snapshots = discovery.snapshots;
   const snapshot = getVerifiedConfig(snapshots, intent.configAddress);
   if (!snapshot) {
     return {
