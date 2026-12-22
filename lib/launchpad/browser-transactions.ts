@@ -105,6 +105,18 @@ export type WelpConfigReceipt = {
   reusedExisting: boolean;
 };
 
+export type WelpFirstBuyPreview = {
+  configAddress: string;
+  firstBuySol: string;
+  firstBuyLamports: string;
+  minimumAmountOutRaw: string;
+  minimumTokenAmount: string;
+  tokenDecimals: WelpTokenDecimals;
+  actualEndingFeeBps: number;
+  slippageBps: 500;
+  feeTreatment: 'meteora-minimum-fee-first-swap';
+};
+
 export type WelpPoolReceipt = WelpTransactionReceipt & {
   mint: string;
   pool: string;
