@@ -18,7 +18,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /WELP is pinned to Solana Mainnet/i);
-  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an optional first buy/i);
+  assert.match(readme, /The optional-first-buy implementation on branch `fix\/no-automatic-first-buy-20261222` offers a blank-by-default field: blank creates only the pool; a positive creator-selected amount bundles one quoted first swap/i);
   assert.match(readme, /Mainnet DBC buys and sells remain enabled for verified non-graduated pools/i);
   assert.match(readme, /creator DBC fee claims are enabled.*WELP partner claims remain restricted to the exact one-pool admin pilot/i);
   assert.match(readme, /automatic migration/i);
