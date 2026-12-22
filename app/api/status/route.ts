@@ -168,7 +168,7 @@ export async function GET() {
       name: 'Wallet transactions',
       state: isMainnet ? (MAINNET_CREATOR_LAUNCHES_ENABLED ? 'Creator launch enabled · first Mainnet launch receipt recorded; broader device checks pending' : 'Mainnet creator launches disabled') : 'Devnet only',
       detail: isMainnet
-        ? 'Creator-owned Mainnet PoolConfig setup and DBC pool creation without a bundled purchase are enabled after a fresh quote, exact transaction simulation, wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. New launch PoolConfigs disable Meteora’s minimum-fee first-swap exception. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. The first Mainnet creator-launch transaction on 18 December 2026 is preserved below as a historical legacy receipt: it included a 0.000123 SOL purchase, credited 133.996229 WLP and debited 0.026251200 SOL net. New launches do not include that purchase; a later buy is a separate trade action. This does not certify every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot. DBC PoolConfigs select DAMM v2; published keeper eligibility and WELP-managed migration/LP-claim features are reported separately.'
+        ? 'Creator-owned Mainnet PoolConfig setup and DBC pool creation with an optional first purchase are enabled after a fresh quote, exact transaction simulation, wallet-message integrity checks, explicit wallet approval, confirmation and on-chain pool/mint read-back. Creators may leave the first-buy field blank to create only the pool, or enter their own amount to bundle one first swap. New creator PoolConfigs enable Meteora’s minimum-fee exception only for that optional bundled swap; subsequent trades follow the normal anti-sniper schedule. The partner-owned Blitz and Titan configs are already initialized and their setup is permanently closed. The first Mainnet creator-launch transaction on 18 December 2026 is preserved below as historical evidence: it included a 0.000123 SOL purchase, credited 133.996229 WLP and debited 0.026251200 SOL net. That amount was the old launch’s actual chosen purchase, not a required or default purchase for new launches. This does not certify every wallet/device combination. Mainnet DBC buys and sells are enabled for verified, non-graduated pools with live quotes, simulation and wallet approval; creator DBC fee claims are enabled for the recorded creator of every verified WELP pool, while WELP partner fee claims remain separately restricted to the one-pool admin pilot. DBC PoolConfigs select DAMM v2; published keeper eligibility and WELP-managed migration/LP-claim features are reported separately.'
         : 'Devnet creator config/pool creation, DBC buys/sells and eligible fee claims require explicit approval from the matching connected Devnet wallet.',
     },
     {
@@ -269,7 +269,8 @@ export async function GET() {
           address: snapshot.address,
           error: snapshot.error,
         }),
-    creatorLaunchPurchaseBundled: false,
+    creatorLaunchInitialBuyOptional: true,
+    creatorLaunchInitialBuyRequired: false,
     verifiedConfigCount: ready.length,
     sharedPartnerConfigCount: verifiedSharedTierCount,
     additionalCreatorOwnedConfigCount,
