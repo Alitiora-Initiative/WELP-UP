@@ -175,6 +175,7 @@ type InternalPoolDraft = InternalPreparedTransaction & {
   client: DynamicBondingCurveClient;
   input: CreateWelpPoolInput;
   firstBuyQuote?: ReturnType<DynamicBondingCurveClient['pool']['getQuoteFromInputAmount']>;
+  firstBuyMinimumAmountOut?: BN;
 };
 type InternalMainnetBuyDraft = InternalPreparedTransaction & {
   input: WelpMainnetBuyInput;
@@ -959,7 +960,8 @@ export async function prepareWelpLaunchPool(
       eligibleForFirstSwapWithMinFee: onChainConfig.enableFirstSwapWithMinFee === 1,
     })
     : null;
-  if (firstBuyQuote && (!firstBuyQuote.minimumAmountOut || firstBuyQuote.minimumAmountOut.isZero())) {
+  const firstBuyMinimumAmountOut = firstBuyQuote?.minimumAmountOut;
+  if (firstBuyAmount && (!firstBuyMinimumAmountOut || firstBuyMinimumAmountOut.isZero())) {
     throw new Error('Meteora returned no positive minimum token output for the optional initial buy. No wallet request was opened.');
   }
 
@@ -976,13 +978,13 @@ export async function prepareWelpLaunchPool(
       config: configAddress,
       baseMint: mintKeypair.publicKey,
     };
-    const transaction = firstBuyAmount && firstBuyQuote
+    const transaction = firstBuyAmount && firstBuyQuote && firstBuyMinimumAmountOut
       ? await client.creator.createPoolWithFirstBuy({
         createPoolParam,
         firstBuyParam: {
           buyer: creator,
           buyAmount: firstBuyAmount,
-          minimumAmountOut: firstBuyQuote.minimumAmountOut,
+          minimumAmountOut: firstBuyMinimumAmountOut,
           referralTokenAccount: null,
         },
       })
@@ -999,7 +1001,7 @@ export async function prepareWelpLaunchPool(
       { label: 'WELP pool-creation fee (0.009 SOL partner share / 0.001 SOL Meteora share)', lamports: 10_000_000 },
       { label: 'Metaplex Token Metadata creation fee', lamports: METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS },
     ];
-    if (firstBuyAmount && firstBuyQuote) {
+    if (firstBuyAmount && firstBuyQuote && firstBuyMinimumAmountOut) {
       const firstBuyLamports = Number(firstBuyAmount.toString());
       if (!Number.isSafeInteger(firstBuyLamports)) {
         throw new Error('The optional first-buy amount exceeds the exact wallet cost-quote display range. Reduce it to an amount supported by the wallet balance.');
@@ -1020,13 +1022,13 @@ export async function prepareWelpLaunchPool(
       additionalCharges,
     });
 
-    const firstBuyPreview: WelpFirstBuyPreview | undefined = firstBuyAmount && firstBuyQuote
+    const firstBuyPreview: WelpFirstBuyPreview | undefined = firstBuyAmount && firstBuyQuote && firstBuyMinimumAmountOut
       ? {
         configAddress: configAddress.toBase58(),
         firstBuySol: input.firstBuySol!.trim(),
         firstBuyLamports: firstBuyAmount.toString(),
-        minimumAmountOutRaw: firstBuyQuote.minimumAmountOut.toString(),
-        minimumTokenAmount: formatRawUnits(BigInt(firstBuyQuote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
+        minimumAmountOutRaw: firstBuyMinimumAmountOut.toString(),
+        minimumTokenAmount: formatRawUnits(BigInt(firstBuyMinimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
         tokenDecimals: input.tokenDecimals,
         actualEndingFeeBps: buildWelpCurveConfig(input).antiSniper.actualEndingFeeBps,
         slippageBps: 500,
@@ -1041,7 +1043,7 @@ export async function prepareWelpLaunchPool(
       costQuote: prepared.costQuote,
       expiresAtBlockHeight: prepared.lastValidBlockHeight,
     };
-    pendingPoolDrafts.set(draft, { ...prepared, mintKeypair, poolAddress, client, input, ...(firstBuyQuote ? { firstBuyQuote } : {}) });
+    pendingPoolDrafts.set(draft, { ...prepared, mintKeypair, poolAddress, client, input, ...(firstBuyQuote ? { firstBuyQuote } : {}), ...(firstBuyMinimumAmountOut ? { firstBuyMinimumAmountOut } : {}) });
     kept = true;
     return draft;
   } finally {
@@ -1092,7 +1094,7 @@ export async function submitWelpLaunchPool(
     if (mint.mintAuthority !== null || mint.freezeAuthority !== null) {
       throw new Error('The newly created token still has an active mint or freeze authority. Confirmed signature: ' + receipt.signature);
     }
-    if (internal.firstBuyQuote && (!internal.firstBuyQuote.minimumAmountOut || internal.firstBuyQuote.minimumAmountOut.isZero())) {
+    if (internal.firstBuyQuote && (!internal.firstBuyMinimumAmountOut || internal.firstBuyMinimumAmountOut.isZero())) {
       throw new Error('The optional creator first-buy quote is no longer valid. Confirmed signature: ' + receipt.signature);
     }
     return {
@@ -1107,7 +1109,7 @@ export async function submitWelpLaunchPool(
       freezeAuthorityRevoked: true,
       ...(internal.firstBuyQuote && internal.input.firstBuySol ? {
         firstBuySol: internal.input.firstBuySol.trim(),
-        firstBuyMinimumTokenAmountRaw: internal.firstBuyQuote.minimumAmountOut.toString(),
+        firstBuyMinimumTokenAmountRaw: internal.firstBuyMinimumAmountOut!.toString(),
       } : {}),
       costQuote: draft.costQuote,
     };
