@@ -83,7 +83,6 @@ export type CreateWelpPoolInput = CreateWelpConfigInput & {
   name: string;
   symbol: string;
   metadataUri: string;
-  firstBuySol: string;
 };
 
 export type WelpTransactionReceipt = {
@@ -104,18 +103,6 @@ export type WelpConfigReceipt = {
   reusedExisting: boolean;
 };
 
-export type WelpFirstBuyPreview = {
-  configAddress: string;
-  firstBuySol: string;
-  firstBuyLamports: string;
-  minimumAmountOutRaw: string;
-  minimumTokenAmount: string;
-  tokenDecimals: WelpTokenDecimals;
-  actualEndingFeeBps: number;
-  slippageBps: 500;
-  feeTreatment: 'meteora-minimum-fee-first-swap';
-};
-
 export type WelpPoolReceipt = WelpTransactionReceipt & {
   mint: string;
   pool: string;
@@ -125,8 +112,6 @@ export type WelpPoolReceipt = WelpTransactionReceipt & {
   configAddress: string;
   mintAuthorityRevoked: boolean;
   freezeAuthorityRevoked: boolean;
-  firstBuySol: string;
-  firstBuyMinimumTokenAmountRaw: string;
   costQuote: SolanaTransactionCostQuote;
 };
 
@@ -144,7 +129,6 @@ export type WelpPoolDraft = {
   mint: string;
   pool: string;
   configAddress: string;
-  firstBuyPreview: WelpFirstBuyPreview;
   costQuote: SolanaTransactionCostQuote;
   expiresAtBlockHeight: number;
 };
@@ -173,7 +157,6 @@ type InternalPoolDraft = InternalPreparedTransaction & {
   poolAddress: PublicKey;
   client: DynamicBondingCurveClient;
   input: CreateWelpPoolInput;
-  firstBuyQuote: ReturnType<DynamicBondingCurveClient['pool']['getQuoteFromInputAmount']>;
 };
 type InternalMainnetBuyDraft = InternalPreparedTransaction & {
   input: WelpMainnetBuyInput;
@@ -730,7 +713,7 @@ export function assertConfigMatchesSelection(
   if (!config.leftoverReceiver.equals(creator)) {
     throw new Error('This PoolConfig was created for a different creator wallet. Create a new per-launch config rather than reusing it.');
   }
-  if (config.enableFirstSwapWithMinFee !== 1) throw new Error('The selected PoolConfig must enable the minimum-fee first swap for the creator’s bundled launch buy.');
+  if (config.enableFirstSwapWithMinFee !== 0) throw new Error('This PoolConfig has the legacy minimum-fee purchase exception enabled. WELP no longer bundles a launch purchase, so create a matching PoolConfig with that exception disabled.');
   if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error('The selected PoolConfig does not collect SOL/WSOL quote fees.');
   if (config.migrationOption !== MigrationOption.MET_DAMM_V2) throw new Error('The selected PoolConfig does not graduate to Meteora DAMM v2.');
   if (config.migrationFeeOption !== MigrationFeeOption.FixedBps100) throw new Error('The selected PoolConfig does not use the 1.00% DAMM v2 fee tier.');
@@ -930,7 +913,7 @@ export async function submitWelpLaunchConfig(
   }
 }
 
-/** Build and simulate the atomic DBC pool + first-buy transaction and quote every newly funded account. */
+/** Build and simulate DBC pool creation without bundling a token purchase. */
 export async function prepareWelpLaunchPool(
   session: WelpWalletSession,
   input: CreateWelpPoolInput,
@@ -946,47 +929,19 @@ export async function prepareWelpLaunchPool(
   const onChainConfig = await client.state.getPoolConfig(configAddress);
   assertConfigMatchesSelection(onChainConfig, input, creator);
 
-  const firstBuyAmount = toRawAmount(input.firstBuySol, 9);
-  const currentPoint = await getCurrentPoint(connection, onChainConfig.activationType);
-  const firstBuyQuote = client.pool.getQuoteFromInputAmount({
-    config: onChainConfig,
-    swapBaseForQuote: false,
-    amountIn: firstBuyAmount,
-    swapMode: SwapMode.ExactIn,
-    slippageBps: 500,
-    currentPoint,
-    eligibleForFirstSwapWithMinFee: onChainConfig.enableFirstSwapWithMinFee === 1,
-  });
-  if (!firstBuyQuote.minimumAmountOut || firstBuyQuote.minimumAmountOut.isZero()) {
-    throw new Error('Meteora returned no positive minimum token output for the initial buy. No wallet request was opened.');
-  }
-
   const mintKeypair = Keypair.generate();
   const poolAddress = deriveDbcPoolAddress(NATIVE_MINT, mintKeypair.publicKey, configAddress);
   let kept = false;
   try {
-    const transaction = await client.creator.createPoolWithFirstBuy({
-      createPoolParam: {
-        name: input.name.trim(),
-        symbol: input.symbol,
-        uri: publicMetadataUri,
-        payer: creator,
-        poolCreator: creator,
-        config: configAddress,
-        baseMint: mintKeypair.publicKey,
-      },
-      firstBuyParam: {
-        buyer: creator,
-        buyAmount: firstBuyAmount,
-        minimumAmountOut: firstBuyQuote.minimumAmountOut,
-        referralTokenAccount: null,
-      },
+    const transaction = await client.creator.createPool({
+      name: input.name.trim(),
+      symbol: input.symbol,
+      uri: publicMetadataUri,
+      payer: creator,
+      poolCreator: creator,
+      config: configAddress,
+      baseMint: mintKeypair.publicKey,
     });
-    const firstBuyLamports = Number(firstBuyAmount.toString());
-    if (!Number.isSafeInteger(firstBuyLamports)) {
-      throw new Error('The initial buy amount is too large to be represented safely in a wallet cost breakdown.');
-    }
-    const wrappedSolAta = getAssociatedTokenAddressSync(NATIVE_MINT, creator, true, TOKEN_PROGRAM_ID);
     const prepared = await preparePricedTransaction({
       connection,
       payer: creator,
@@ -999,36 +954,21 @@ export async function prepareWelpLaunchPool(
         { address: poolAddress, label: 'Meteora DBC virtual pool' },
         { address: deriveDbcTokenVaultAddress(poolAddress, mintKeypair.publicKey), label: 'New base-token vault' },
         { address: deriveDbcTokenVaultAddress(poolAddress, NATIVE_MINT), label: 'New SOL quote vault' },
-        { address: getAssociatedTokenAddressSync(mintKeypair.publicKey, creator, false, TOKEN_PROGRAM_ID), label: 'Creator token account' },
-        { address: wrappedSolAta, label: 'Temporary wrapped-SOL account', temporaryRentSpaceBytes: ACCOUNT_SIZE, expectClosed: true },
       ],
       additionalCharges: [
         { label: 'WELP pool-creation fee (0.009 SOL partner share / 0.001 SOL Meteora share)', lamports: 10_000_000 },
         { label: 'Metaplex Token Metadata creation fee', lamports: METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS },
-        { label: 'Creator initial buy', lamports: firstBuyLamports },
       ],
     });
 
-    const firstBuyPreview: WelpFirstBuyPreview = {
-      configAddress: configAddress.toBase58(),
-      firstBuySol: input.firstBuySol,
-      firstBuyLamports: firstBuyAmount.toString(),
-      minimumAmountOutRaw: firstBuyQuote.minimumAmountOut.toString(),
-      minimumTokenAmount: formatRawUnits(BigInt(firstBuyQuote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
-      tokenDecimals: input.tokenDecimals,
-      actualEndingFeeBps: buildWelpCurveConfig(input).antiSniper.actualEndingFeeBps,
-      slippageBps: 500,
-      feeTreatment: 'meteora-minimum-fee-first-swap',
-    };
     const draft: WelpPoolDraft = {
       mint: mintKeypair.publicKey.toBase58(),
       pool: poolAddress.toBase58(),
       configAddress: configAddress.toBase58(),
-      firstBuyPreview,
       costQuote: prepared.costQuote,
       expiresAtBlockHeight: prepared.lastValidBlockHeight,
     };
-    pendingPoolDrafts.set(draft, { ...prepared, mintKeypair, poolAddress, client, input, firstBuyQuote });
+    pendingPoolDrafts.set(draft, { ...prepared, mintKeypair, poolAddress, client, input });
     kept = true;
     return draft;
   } finally {
@@ -1079,10 +1019,6 @@ export async function submitWelpLaunchPool(
     if (mint.mintAuthority !== null || mint.freezeAuthority !== null) {
       throw new Error('The newly created token still has an active mint or freeze authority. Confirmed signature: ' + receipt.signature);
     }
-    const confirmedMinimumAmountOut = internal.firstBuyQuote.minimumAmountOut;
-    if (!confirmedMinimumAmountOut || confirmedMinimumAmountOut.isZero()) {
-      throw new Error('The prepared first-buy quote is no longer valid. Refresh it before launching.');
-    }
     return {
       ...receipt,
       mint: draft.mint,
@@ -1093,8 +1029,6 @@ export async function submitWelpLaunchPool(
       configAddress: draft.configAddress,
       mintAuthorityRevoked: true,
       freezeAuthorityRevoked: true,
-      firstBuySol: internal.input.firstBuySol,
-      firstBuyMinimumTokenAmountRaw: confirmedMinimumAmountOut.toString(),
       costQuote: draft.costQuote,
     };
   } finally {
@@ -1113,47 +1047,6 @@ export async function createWelpLaunchConfig(
     discardWelpLaunchConfigDraft(draft);
     throw error;
   }
-}
-
-export async function previewWelpFirstBuy(
-  session: WelpWalletSession,
-  input: CreateWelpPoolInput,
-): Promise<WelpFirstBuyPreview> {
-  const payer = assertDevnetWallet(session);
-  const connection = connectionForDevnet();
-  const client = new DynamicBondingCurveClient(connection, 'confirmed');
-  const configAddress = new PublicKey(input.configAddress);
-  const config = await client.state.getPoolConfig(configAddress);
-  assertConfigMatchesSelection(config, input, payer);
-
-  const firstBuyAmount = toRawAmount(input.firstBuySol, 9);
-  const currentPoint = await getCurrentPoint(connection, config.activationType);
-  const quote = client.pool.getQuoteFromInputAmount({
-    config,
-    swapBaseForQuote: false,
-    amountIn: firstBuyAmount,
-    swapMode: SwapMode.ExactIn,
-    slippageBps: 500,
-    currentPoint,
-    eligibleForFirstSwapWithMinFee: config.enableFirstSwapWithMinFee === 1,
-  });
-  if (!quote.minimumAmountOut || quote.minimumAmountOut.isZero()) {
-    throw new Error('Meteora returned no positive minimum token output for the initial buy.');
-  }
-
-  const expectedSchedule = buildWelpCurveConfig(input).antiSniper;
-
-  return {
-    configAddress: configAddress.toBase58(),
-    firstBuySol: input.firstBuySol,
-    firstBuyLamports: firstBuyAmount.toString(),
-    minimumAmountOutRaw: quote.minimumAmountOut.toString(),
-    minimumTokenAmount: formatRawUnits(BigInt(quote.minimumAmountOut.toString()), input.tokenDecimals, input.tokenDecimals),
-    tokenDecimals: input.tokenDecimals,
-    actualEndingFeeBps: expectedSchedule.actualEndingFeeBps,
-    slippageBps: 500,
-    feeTreatment: 'meteora-minimum-fee-first-swap',
-  };
 }
 
 export async function createWelpLaunchPool(
