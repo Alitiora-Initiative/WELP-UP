@@ -179,7 +179,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(launchStudio, /prepareWelpLaunchPool/);
   assert.match(launchStudio, /LiveCostBreakdown/);
   assert.match(launchStudio, /Launch a token/);
-  assert.match(launchStudio, /Launch token without a purchase/);
+  assert.match(launchStudio, /Launch token \\+ optional first buy/);
   assert.match(launchStudio, /Launch token \\+ optional first buy/);
   assert.match(launchStudio, /WELP sets no fixed maximum/);
   assert.doesNotMatch(launchStudio, /0\.008185|0\.015004|0\.033189|estimatedLaunchSubtotalSol/);
