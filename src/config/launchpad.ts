@@ -56,7 +56,7 @@ export function isMainnetDbcFeeClaimAllowed(
 }
 
 // Mainnet creator launches are enabled. Each creator-owned PoolConfig and
-// atomic createPoolWithFirstBuy transaction is still simulated, quoted, checked
+// no-purchase DBC pool-creation transaction is simulated, quoted, checked
 // against the active Mainnet wallet, and explicitly approved by that wallet.
 export const MAINNET_CREATOR_LAUNCHES_ENABLED = true;
 
