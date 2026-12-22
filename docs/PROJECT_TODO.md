@@ -25,6 +25,9 @@ This is the project backlog for the creator-launch purchase choice and community
 
 **Status: architecture research; not implemented. No donation wallet or liquidity-deposit transaction is enabled.**
 
+**SDK findings (22 December 2026):** the DAMM v2 generated `create_position` instruction describes its `payer` as "can be anyone", separately from the position `owner`. However, the SDK's convenience `createPositionAndAddLiquidity` method uses the same `owner` signer as the payer, token-account owner and signer for subsequent `addLiquidity`; `permanentLockPosition` also requires the position owner signer. Therefore "donor pays for a project-owned position" is not a one-call convenience method today. The project must choose one reviewed flow: (a) supporters donate both pool assets into a project/multisig treasury and the treasury owner signs position creation, liquidity addition and permanent lock; (b) an independently assembled instruction transaction uses a third-party payer only for account creation while the project owner controls the position and signs add-liquidity/lock, with both assets already held in project-owned token accounts; or (c) supporters keep ownership of their own positions and permanently lock them themselves, in which case the position is supporter-owned, not project-owned. Do not blur these models.
+
+
 ### Before DBC graduation: supporters can contribute to curve reserves by buying
 
 - [ ] Design an optional public "support the launch" / "buy the coin" entry point using the already-verified WELP DBC pool and ordinary, wallet-approved DBC buy transactions.
