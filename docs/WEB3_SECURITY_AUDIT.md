@@ -4,12 +4,14 @@
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
 **Original reviewed deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` at source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7` (superseded).  
+> **Current launch-flow correction — 22 December 2026:** New creator launches now use Meteora `createPool` without `createPoolWithFirstBuy`. The launch PoolConfig sets `enableFirstSwapWithMinFee=false`; the first later trade is not exempted from the timestamp-based anti-sniper schedule. The creator RPC simulation and broadcast allowlist now requires the fixed compute-limit plus exactly one no-purchase DBC pool-initialization instruction and rejects swap, WSOL, ATA and extra instructions. The 18 December 2026 WLP transaction remains an immutable historical legacy receipt: 0.000123 SOL purchase, 133.996229 WLP received, and 0.0262512 SOL actual net debit. This is an update to the current implementation; older sections below document prior design snapshots.
+
 
 ## Current addendum — 20 December 2026
 
 Vercel deployment metadata reports `welpup.fun` on READY deployment `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, source SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182` from `main`. This was the Production release during the 20 December API verification; PR #185 has since merged new source to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`, which is not yet the Production deployment. Live `/api/status`, `/api/meteora-dbc/status` and `/api/pools` responses were retrieved at 17:59 UTC and returned HTTP 200. No live wallet/browser transaction was signed during this audit.
 
-The current Mainnet feature boundary is: creator-owned launches and verified, non-graduated DBC buys/sells enabled; original-creator DBC fee claims enabled for verified, non-migrated WELP pools; general partner claims disabled except the exact single-pool admin pilot; DBC PoolConfigs target DAMM v2 with a 50/50 permanent-lock allocation; Meteora keeper eligibility is unconfirmed for WELP's custom WSOL thresholds; WELP manual migration submission and DAMM v2 position-fee claims remain disabled. A successful Mainnet creator launch and atomic first buy is recorded for 18 December 2026; this does not certify every wallet/device or standalone trade path.
+The current Mainnet feature boundary is: creator-owned launches and verified, non-graduated DBC buys/sells enabled; original-creator DBC fee claims enabled for verified, non-migrated WELP pools; general partner claims disabled except the exact single-pool admin pilot; DBC PoolConfigs target DAMM v2 with a 50/50 permanent-lock allocation; Meteora keeper eligibility is unconfirmed for WELP's custom WSOL thresholds; WELP manual migration submission and DAMM v2 position-fee claims remain disabled. A historical Mainnet creator-launch transaction is recorded for 18 December 2026; it included a 0.000123 SOL purchase. New launches do not bundle a purchase; this does not certify every wallet/device or standalone trade path.
 
 ### Wallet-provider compatibility finding
 
@@ -72,7 +74,7 @@ WELP-UP uses the server-side Helius Mainnet RPC credential for cursor-paginated 
 - Public status verification starts from the exact recorded Blitz and Titan receipt addresses, not empty legacy config constants. It reports partner setup immutable only when both accounts are read from RPC, decoded as Meteora DBC accounts and match their expected SDK profiles; each finalized transaction link is included.
 - Config-account and VirtualPool discovery use Helius `getProgramAccountsV2` cursor pagination. The scan follows the cursor until null; repeated cursors and invalid pages fail visibly. The hard 250-pool response ceiling is removed.
 - The `/coins` UI renders 24 entries per page, and each mint retains its own `/token/[mint]` detail page. The server-side API still performs a stateless complete scan; at substantially larger scale, add an indexed persistent read cache rather than weakening on-chain verification.
-- The Launch Studio has updated typography, lighter card surfaces and shorter onboarding copy. Creator Mainnet launch remains enabled in code behind exact quotes, simulation, explicit wallet approval and post-transaction read-back. A successful Trust Wallet Mainnet creator launch and atomic first buy was confirmed on 18 December 2026; this is one wallet/device receipt and does not certify every wallet or standalone buy/sell flow.
+- The Launch Studio has updated typography, lighter card surfaces and shorter onboarding copy. Creator Mainnet launch remains enabled in code behind exact quotes, simulation, explicit wallet approval and post-transaction read-back. A Trust Wallet Mainnet creator-launch receipt was confirmed on 18 December 2026; that legacy transaction included a purchase. New launches no longer bundle one and the receipt does not certify every wallet or standalone buy/sell flow.
 - Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within verified-pool rules; general partner claims remain restricted to the exact one-pool admin pilot. DBC PoolConfigs target DAMM v2, but automatic keeper eligibility for WELP's custom WSOL thresholds is unconfirmed; WELP manual migration submission is disabled and DAMM v2 position-fee claims are not integrated. No new wallet signing capability is added to those paths.
 
 Helius documents `getProgramAccountsV2` as cursor-paginated: its result includes accounts and paginationKey, and callers continue until the cursor is null. See the Helius SDK V2 RPC types: https://github.com/helius-labs/helius-sdk/blob/main/src/types/types.ts.
@@ -162,7 +164,7 @@ The source configuration matches the current tier specification:
 | Base decimals | 6–9 | 6–9 |
 | Quote-reserve threshold | 14.617236932 SOL | 30.995538807 SOL |
 
-Both profiles use a 99% opening timestamp anti-sniper fee, creator-selected 1–5 minute duration, linear or exponential decay, and a 1%–15% terminal-fee cap. The SDK-derived actual ending fee is checked against the cap. The PoolConfig enables Meteora's minimum-fee first-swap exception; WELP only uses that exception in the creator's bundled `createPoolWithFirstBuy` instruction with no referral account. The DBC config uses a 50% creator share of the post-protocol trading-fee share. With Meteora's 20% protocol share, the documented gross split is 40% creator, 40% partner and 20% protocol.
+Both profiles use a 99% opening timestamp anti-sniper fee, creator-selected 1–5 minute duration, linear or exponential decay, and a 1%–15% terminal-fee cap. The SDK-derived actual ending fee is checked against the cap. Historical PoolConfigs used Meteora's minimum-fee first-swap exception for `createPoolWithFirstBuy`. New WELP launch configs disable that exception and the current creator launch builder uses `createPool`, without a swap. The DBC config uses a 50% creator share of the post-protocol trading-fee share. With Meteora's 20% protocol share, the documented gross split is 40% creator, 40% partner and 20% protocol.
 
 The separate 0.01 SOL pool-creation fee is split 0.009 SOL to the partner and 0.001 SOL to Meteora. It is not part of PoolConfig initialization rent or transaction fees.
 
@@ -201,7 +203,7 @@ The following are future release gates, not passed controls:
 ## What is still not verified at the current source snapshot
 
 - Titan's finalized partner-owned Mainnet PoolConfig receipt is recorded above. Admin must not prepare or submit another Titan setup transaction.
-- A successful real-device creator Mainnet launch has not yet been recorded, even though creator-owned config and atomic pool-plus-first-buy launch code is enabled.
+- The 18 December 2026 real-device creator launch used a bundled purchase; the current new-launch path instead creates the pool without a purchase.
 - A full real-device Trust Wallet test of the Titan approval path is still outstanding. Blitz's partner transaction did succeed and is finalized; do not ask the partner to sign it again.
 - DAMM v2 position NFTs, escrow accounts, balances and permanent-lock conditions have not been independently decoded and verified on Mainnet.
 - Meteora's deployed on-chain programs have not been independently audited. This repository review is not a formal smart-contract audit or penetration test.
