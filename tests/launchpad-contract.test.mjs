@@ -179,7 +179,9 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(launchStudio, /prepareWelpLaunchPool/);
   assert.match(launchStudio, /LiveCostBreakdown/);
   assert.match(launchStudio, /Launch a token/);
-  assert.match(launchStudio, /Launch token without a purchase/);\n  assert.match(launchStudio, /Launch token \\+ optional first buy/);\n  assert.match(launchStudio, /WELP sets no fixed maximum/);
+  assert.match(launchStudio, /Launch token without a purchase/);
+  assert.match(launchStudio, /Launch token \\+ optional first buy/);
+  assert.match(launchStudio, /WELP sets no fixed maximum/);
   assert.doesNotMatch(launchStudio, /0\.008185|0\.015004|0\.033189|estimatedLaunchSubtotalSol/);
   assert.match(launchStudio, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(launchConfig, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
@@ -191,7 +193,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(quotes, /preBalances/);
   assert.match(quotes, /postBalances/);
   assert.match(transactions, /client\.creator\.createPool\(/);
-  assert.match(transactions, /client\\.creator\\.createPoolWithFirstBuy\\(/);
+  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
   assert.match(transactions, /METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS/);
   assert.match(transactions, /New Metaplex token metadata account/);
   assert.match(launchStudio, /Metaplex Token Metadata creation fee/);
@@ -597,8 +599,10 @@ test('creator launch controls use orange selectively on neutral page surfaces', 
 
   assert.match(css, /\.wl-studio-panel\s*\{[\s\S]*?background:\s*#fff/);
   assert.match(css, /\.wl-studio-fields input,[\s\S]*?background:\s*#fbfcf9/);
-  assert.doesNotMatch(theme, /(^|\n)html:has\(/);
-  assert.doesNotMatch(theme, /(^|\n)body:has\(/);
+  assert.doesNotMatch(theme, /(^|
+)html:has\(/);
+  assert.doesNotMatch(theme, /(^|
+)body:has\(/);
   assert.doesNotMatch(theme, /font-weight:\s*400\s*!important/);
 });
 
