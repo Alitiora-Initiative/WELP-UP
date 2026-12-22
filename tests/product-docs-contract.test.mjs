@@ -189,7 +189,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(creator, /Launch a token/);
-  assert.match(creator, /Launch token without a purchase/);
+  assert.match(creator, /Launch token \\+ optional first buy/);
   assert.match(creator, /Launch token \\+ optional first buy/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
@@ -235,7 +235,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /0\.007759872 SOL/);
   assert.match(releaseGates, /30\.983605565 SOL/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
-  assert.match(readiness, /strict no-purchase DBC pool-creation transaction and exact atomic optional-first-buy bundle/i);
+  assert.match(readiness, /two-instruction no-purchase SPL-token pool-initialization message.*eight-instruction SDK pool-plus-optional-first-buy message/i);
   assert.match(readiness, /HTTP `getSignatureStatuses` polling and blockhash-expiry checks/);
   assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
   assert.match(readiness, /These are server-rendered HTML, API and served-CSS checks/);
