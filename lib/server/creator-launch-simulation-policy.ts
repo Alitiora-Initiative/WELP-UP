@@ -2,14 +2,10 @@ import { Buffer } from 'node:buffer';
 import {
   ComputeBudgetProgram,
   PublicKey,
-  SYSVAR_INSTRUCTIONS_PUBKEY,
-  SystemInstruction,
   SystemProgram,
   Transaction,
 } from '@solana/web3.js';
 import {
-  ASSOCIATED_TOKEN_PROGRAM_ID,
-  getAssociatedTokenAddressSync,
   NATIVE_MINT,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
@@ -32,7 +28,6 @@ const EVENT_AUTHORITY = PublicKey.findProgramAddressSync(
 )[0];
 const CREATE_CONFIG2 = Buffer.from([9, 202, 24, 203, 143, 212, 252, 81]);
 const INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN = Buffer.from([140, 85, 215, 176, 102, 54, 104, 79]);
-const SWAP = Buffer.from([248, 198, 158, 145, 225, 117, 135, 200]);
 
 function decodeBoundedTransaction(encoded: unknown): Transaction | null {
   if (
@@ -120,54 +115,31 @@ function validateCreatorConfigSimulation(transaction: Transaction, creator: Publ
   return null;
 }
 
-function isAssociatedTokenCreate(
-  instruction: Transaction['instructions'][number],
-  creator: PublicKey,
-  baseMint: PublicKey,
-  wrappedSolAta: PublicKey,
-  baseAta: PublicKey,
-): boolean {
-  if (
-    !instruction.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)
-    || instruction.data.length !== 1
-    || instruction.data[0] !== 1
-    || instruction.keys.length !== 6
-  ) return false;
-  const [payer, ata, owner, mint, systemProgram, tokenProgram] = instruction.keys;
-  return payer.pubkey.equals(creator)
-    && owner.pubkey.equals(creator)
-    && systemProgram.pubkey.equals(SystemProgram.programId)
-    && tokenProgram.pubkey.equals(TOKEN_PROGRAM_ID)
-    && (
-      (mint.pubkey.equals(NATIVE_MINT) && ata.pubkey.equals(wrappedSolAta))
-      || (mint.pubkey.equals(baseMint) && ata.pubkey.equals(baseAta))
-    );
-}
-
 function validateCreatorPoolSimulation(transaction: Transaction, creator: PublicKey): string | null {
   const instructions = transaction.instructions;
-  if (instructions.length !== 8 || !isFixedComputeLimit(instructions[0])) {
-    return 'Creator pool simulation accepts only the exact eight-instruction SDK pool-plus-first-buy sequence.';
+  if (instructions.length !== 2 || !isFixedComputeLimit(instructions[0])) {
+    return 'Creator pool simulation accepts only the fixed compute limit followed by one no-purchase DBC pool initialization.';
   }
 
   const dbcInstructions = instructions
     .map((instruction, index) => ({ instruction, index }))
     .filter(({ instruction }) => instruction.programId.equals(DBC_PROGRAM));
-  if (dbcInstructions.length !== 2) {
-    return 'Creator pool simulation must contain exactly one DBC pool-initialization instruction and one DBC first-buy instruction.';
+  if (dbcInstructions.length !== 1) {
+    return 'Creator pool simulation must contain exactly one DBC pool-initialization instruction and no swap instruction.';
   }
-  const initEntry = dbcInstructions.find(({ instruction }) => instruction.data.subarray(0, 8).equals(INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN));
-  const swapEntry = dbcInstructions.find(({ instruction }) => instruction.data.subarray(0, 8).equals(SWAP));
-  if (!initEntry || !swapEntry || initEntry.index !== 1 || swapEntry.index !== 6) {
-    return 'Creator pool simulation must use the SDK SPL-token pool initialization followed by the first-buy swap in the exact SDK instruction order.';
+  const initEntry = dbcInstructions[0];
+  if (
+    initEntry.index !== 1
+    || !initEntry.instruction.data.subarray(0, 8).equals(INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN)
+  ) {
+    return 'Creator pool simulation accepts only the SDK SPL-token pool initialization with no bundled purchase.';
   }
 
-  const init = initEntry.instruction;
-  const initKeys = init.keys;
+  const initKeys = initEntry.instruction.keys;
   if (
     initKeys.length !== 16
-    || init.data.length < 9
-    || init.data.length > 1_100
+    || initEntry.instruction.data.length < 9
+    || initEntry.instruction.data.length > 1_100
     || initKeys[0].pubkey.equals(PublicKey.default)
     || !initKeys[1].pubkey.equals(POOL_AUTHORITY)
     || !initKeys[2].pubkey.equals(creator)
@@ -187,7 +159,7 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
     || !initKeys[14].pubkey.equals(EVENT_AUTHORITY)
     || !initKeys[15].pubkey.equals(DBC_PROGRAM)
   ) {
-    return 'Creator pool initialization accounts do not match the SDK-derived pool, vaults, creator, WSOL quote mint and Meteora program.';
+    return 'Creator pool initialization accounts do not match the SDK-derived pool, vaults, metadata PDA, creator, WSOL mint and Meteora program.';
   }
 
   const config = initKeys[0].pubkey;
@@ -195,113 +167,13 @@ function validateCreatorPoolSimulation(transaction: Transaction, creator: Public
   const pool = initKeys[5].pubkey;
   const baseVault = initKeys[6].pubkey;
   const quoteVault = initKeys[7].pubkey;
-  const wrappedSolAta = getAssociatedTokenAddressSync(NATIVE_MINT, creator, true, TOKEN_PROGRAM_ID);
-  const baseAta = getAssociatedTokenAddressSync(mint, creator, true, TOKEN_PROGRAM_ID);
-
+  const metadata = initKeys[8].pubkey;
   if (!hasExactTransactionPrivileges(
     transaction,
     [creator, mint],
-    [creator, mint, pool, baseVault, quoteVault, initKeys[8].pubkey, wrappedSolAta, baseAta],
+    [creator, mint, pool, baseVault, quoteVault, metadata],
   )) {
-    return 'Creator pool simulation contains an unexpected signer or writable account outside the SDK launch account set.';
-  }
-
-  const swap = swapEntry.instruction;
-  const swapKeys = swap.keys;
-  if (
-    swapKeys.length !== 16
-    || swap.data.length !== 24
-    || !swapKeys[0].pubkey.equals(POOL_AUTHORITY)
-    || !swapKeys[1].pubkey.equals(config)
-    || !swapKeys[2].pubkey.equals(pool)
-    || !swapKeys[3].pubkey.equals(wrappedSolAta)
-    || !swapKeys[4].pubkey.equals(baseAta)
-    || !swapKeys[5].pubkey.equals(baseVault)
-    || !swapKeys[6].pubkey.equals(quoteVault)
-    || !swapKeys[7].pubkey.equals(mint)
-    || !swapKeys[8].pubkey.equals(NATIVE_MINT)
-    || !swapKeys[9].pubkey.equals(creator)
-    || !swapKeys[10].pubkey.equals(TOKEN_PROGRAM_ID)
-    || !swapKeys[11].pubkey.equals(TOKEN_PROGRAM_ID)
-    || !swapKeys[12].pubkey.equals(DBC_PROGRAM)
-    || !swapKeys[13].pubkey.equals(EVENT_AUTHORITY)
-    || !swapKeys[14].pubkey.equals(DBC_PROGRAM)
-    || !swapKeys[15].pubkey.equals(SYSVAR_INSTRUCTIONS_PUBKEY)
-  ) {
-    return 'Creator first-buy accounts must use the matching creator ATAs, DBC pool, vaults, WSOL mint and instruction sysvar.';
-  }
-
-  const otherInstructions = instructions.slice(2);
-  const associatedInstructions = otherInstructions.filter((ix) => ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID));
-  const systemInstructions = otherInstructions.filter((ix) => ix.programId.equals(SystemProgram.programId));
-  const tokenInstructions = otherInstructions.filter((ix) => ix.programId.equals(TOKEN_PROGRAM_ID));
-  if (
-    otherInstructions.some((ix) => !ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)
-      && !ix.programId.equals(SystemProgram.programId)
-      && !ix.programId.equals(TOKEN_PROGRAM_ID)
-      && !ix.programId.equals(DBC_PROGRAM))
-    || !isAssociatedTokenCreate(instructions[2], creator, mint, wrappedSolAta, baseAta)
-    || !instructions[2].keys[1].pubkey.equals(wrappedSolAta)
-    || !isAssociatedTokenCreate(instructions[3], creator, mint, wrappedSolAta, baseAta)
-    || !instructions[3].keys[1].pubkey.equals(baseAta)
-    || !instructions[4].programId.equals(SystemProgram.programId)
-    || !instructions[5].programId.equals(TOKEN_PROGRAM_ID)
-    || !instructions[6].programId.equals(DBC_PROGRAM)
-    || !instructions[7].programId.equals(TOKEN_PROGRAM_ID)
-    || associatedInstructions.length !== 2
-    || associatedInstructions.some((ix) => !isAssociatedTokenCreate(ix, creator, mint, wrappedSolAta, baseAta))
-    || systemInstructions.length !== 1
-    || systemInstructions[0] !== instructions[4]
-    || tokenInstructions.length !== 2
-  ) {
-    return 'Creator pool simulation contains an unexpected program or token-account instruction.';
-  }
-
-  let transfer: ReturnType<typeof SystemInstruction.decodeTransfer>;
-  try {
-    transfer = SystemInstruction.decodeTransfer(systemInstructions[0]);
-  } catch {
-    return 'Creator pool simulation must contain only the SDK wrapped-SOL transfer.';
-  }
-  const amountIn = swap.data.readBigUInt64LE(8);
-  const minimumAmountOut = swap.data.readBigUInt64LE(16);
-  if (
-    !transfer.fromPubkey.equals(creator)
-    || !transfer.toPubkey.equals(wrappedSolAta)
-    || systemInstructions[0].keys.length !== 2
-    || transfer.lamports <= 0n
-    || transfer.lamports !== amountIn
-    || minimumAmountOut <= 0n
-  ) {
-    return 'Creator pool simulation wrapped-SOL funding must match the DBC first-buy input amount.';
-  }
-
-  const sync = tokenInstructions.find((ix) => ix.data.length === 1 && ix.data[0] === 17);
-  const close = tokenInstructions.find((ix) => ix.data.length === 1 && ix.data[0] === 9);
-  if (
-    tokenInstructions.length !== 2
-    || !sync
-    || !close
-    || sync.keys.length !== 1
-    || !sync.keys[0].pubkey.equals(wrappedSolAta)
-    || close.keys.length !== 3
-    || !close.keys[0].pubkey.equals(wrappedSolAta)
-    || !close.keys[1].pubkey.equals(creator)
-    || !close.keys[2].pubkey.equals(creator)
-  ) {
-    return 'Creator pool simulation must wrap and close only the creator temporary WSOL account.';
-  }
-
-  const transferIndex = instructions.indexOf(systemInstructions[0]);
-  const syncIndex = instructions.indexOf(sync);
-  const closeIndex = instructions.indexOf(close);
-  if (
-    transferIndex !== 4
-    || syncIndex !== 5
-    || swapEntry.index !== 6
-    || closeIndex !== 7
-  ) {
-    return 'Creator pool simulation instructions are not ordered as the SDK launch builder requires.';
+    return 'Creator pool transaction contains an unexpected signer or writable account outside the no-purchase SDK pool-create account set.';
   }
   return null;
 }
@@ -334,11 +206,10 @@ export function validateCreatorLaunchSimulationTransaction(
     return validateCreatorConfigSimulation(transaction, creator);
   }
   if (
-    dbcInstructions.length === 2
-    && dbcInstructions.some((ix) => ix.data.subarray(0, 8).equals(INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN))
-    && dbcInstructions.some((ix) => ix.data.subarray(0, 8).equals(SWAP))
+    dbcInstructions.length === 1
+    && dbcInstructions[0].data.subarray(0, 8).equals(INITIALIZE_VIRTUAL_POOL_WITH_SPL_TOKEN)
   ) {
     return validateCreatorPoolSimulation(transaction, creator);
   }
-  return 'Creator-launch simulation accepts only a WELP create_config2 or atomic SPL pool-plus-first-buy transaction.';
+  return 'Creator-launch simulation accepts only a WELP create_config2 or no-purchase SPL pool-creation transaction.';
 }
