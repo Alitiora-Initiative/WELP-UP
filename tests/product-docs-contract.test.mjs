@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { isValidFirstBuyAmount } from '../lib/launchpad/first-buy-amount.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const exists = (path) => existsSync(new URL('../' + path, import.meta.url));
@@ -19,7 +18,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /Solana RPC/i);
   assert.match(readme, /PINATA_JWT/);
   assert.match(readme, /WELP is pinned to Solana Mainnet/i);
-  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy/i);
+  assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation without a bundled purchase/i);
   assert.match(readme, /Mainnet DBC buys and sells remain enabled for verified non-graduated pools/i);
   assert.match(readme, /creator DBC fee claims are enabled.*WELP partner claims remain restricted to the exact one-pool admin pilot/i);
   assert.match(readme, /automatic migration/i);
@@ -46,7 +45,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(productAudit, /45\.612775739 SOL/);
   assert.match(productAudit, /no Git-triggered Vercel Preview or Production deployments/i);
   assert.match(launchTiers, /migration_quote_threshold[\s\S]*not a market-cap value/i);
-  assert.match(launchTiers, /creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled/i);
+  assert.match(launchTiers, /creator-owned PoolConfig setup and DBC pool creation without a bundled purchase are enabled/i);
   assert.match(launchTiers, /partner-owned Mainnet Blitz PoolConfig is finalized/);
   assert.match(launchTiers, /Titan is finalized at/);
   assert.match(launchTiers, /both are locked against repeat setup/);
@@ -173,14 +172,13 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(creator, /prepareWelpLaunchConfig/);
   assert.match(creator, /prepareWelpLaunchPool/);
   assert.match(creator, /LiveCostBreakdown/);
-  assert.match(creator, /Prepare pool \+ first-buy live cost quote/);
-  assert.match(creator, /initial buy amount/i);
-  assert.match(creator, /This is market capital—not a platform fee or account rent/);
+  assert.match(creator, /Prepare pool-creation cost quote/);
+  assert.match(creator, /no token purchase is bundled into launch/i);
   assert.match(creator, /Preparing a quote does not move funds/);
   assert.match(creator, /fundingGapLamports > 0/);
   assert.match(creator, /No wallet request was opened/);
   assert.match(creator, /step="0\.000000001"/);
-  assert.match(transactions, /client\.creator\.createPoolWithFirstBuy\(/);
+  assert.match(transactions, /client\.creator\.createPool\(/);
   assert.match(transactions, /eligibleForFirstSwapWithMinFee/);
   assert.match(quotes, /getMinimumBalanceForRentExemption/);
   assert.match(quotes, /getFeeForMessage/);
@@ -190,7 +188,7 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.doesNotMatch(creator, /0\.008185|0\.015004|0\.033189/);
   assert.match(creator, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(creator, /Launch a token/);
-  assert.match(creator, /Launch token \+ first buy/);
+  assert.match(creator, /Create token pool/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
   assert.match(token, /Mainnet DBC buys and sells use live quotes/);
@@ -235,7 +233,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /0\.007759872 SOL/);
   assert.match(releaseGates, /30\.983605565 SOL/);
   assert.match(readiness, /120 requests per source IP per 60 seconds/i);
-  assert.match(readiness, /exact eight-instruction atomic SPL-token pool-initialization plus first-buy bundle/i);
+  assert.match(readiness, /strict no-purchase DBC pool-creation transaction/i);
   assert.match(readiness, /HTTP `getSignatureStatuses` polling and blockhash-expiry checks/);
   assert.match(readiness, /no duplicate element IDs, images missing an `alt` attribute, unlabeled visible form controls, unnamed buttons or empty links/);
   assert.match(readiness, /These are server-rendered HTML, API and served-CSS checks/);
@@ -246,15 +244,6 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(productAudit, /Runtime discovery scans DBC PoolConfigs scoped to the WELP partner fee-claimer/);
   assert.match(costs, /Public-market discovery is implemented as scoped dynamic verification/);
   assert.doesNotMatch(costs, /Before enabling Mainnet creator launch, engineers must prove that the public directory/);
-});
-
-test('initial buy amount accepts positive SOL decimals up to nine places', () => {
-  for (const amount of ['0.000123', '0.000000001', '1', '12.345678901']) {
-    assert.equal(isValidFirstBuyAmount(amount), true, amount);
-  }
-  for (const amount of ['0', '0.0', '-0.01', '1.1234567890', '1e-3', 'NaN', '', '.01', '1.']) {
-    assert.equal(isValidFirstBuyAmount(amount), false, amount);
-  }
 });
 
 test('creator launch form restores local drafts without reusing expired transaction quotes', () => {
