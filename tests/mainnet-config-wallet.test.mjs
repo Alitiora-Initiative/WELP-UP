@@ -27,6 +27,9 @@ test('Mainnet wallet approval shares the active WELP wallet session', () => {
   assert.match(component, /dispatchConnectAsync/);
   assert.match(component, /30_000/);
   assert.match(component, /resetConnect/);
+  assert.match(component, /useWallets\(mainnetClient\)\.filter\(\(wallet\) => wallet\.chains\.includes\('solana:mainnet'\)\)/);
+  assert.doesNotMatch(component, /wallet\.features\.includes\('solana:signTransaction'\)/);
+  assert.doesNotMatch(component, /wallet\.features\.includes\('solana:signAndSendTransaction'\)/);
   assert.match(component, /PARTNER_FEE_CLAIMER/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_DBC_CONFIG = ''/);
@@ -75,7 +78,7 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(transactions, /confirmSubmittedMainnetConfigTransaction/);
   assert.match(transactions, /historicalStatusConfirmed/);
   assert.match(transactions, /expectedMessage/);
-  assert.match(component, /solana:signAndSendTransaction/);
+  assert.match(wallet, /solana:signAndSendTransaction/);
   assert.match(transactions, /verifySignatures\(true\)/);
   assert.match(transactions, /sendRawTransaction/);
   assert.match(transactions, /confirmTransaction/);
@@ -83,7 +86,7 @@ test('wallet prompt happens only after live cost quote and successful transactio
   assert.match(component, /Review & confirm in wallet/);
   assert.match(component, /isWelpMainnetConfigDraftPending/);
   assert.match(component, /Keep the reviewed quote available only when the wallet explicitly/);
-  assert.match(component, /solana:signTransaction/);
+  assert.match(wallet, /solana:signTransaction/);
   assert.match(component, /link\.trustwallet\.com\/open_url/);
   assert.match(component, /openInMobileWallet/);
   assert.match(component, /PoolConfig rent/);
@@ -257,7 +260,7 @@ test('Titan setup blocks on existing partner-owned candidate even when its profi
   assert.match(inventory, /identifyPartnerTierCandidate/);
   assert.match(inventory, /migrationQuoteThresholdRaw === BigInt\(profile\.migrationQuoteThresholdLamports\)/);
   assert.match(inventory, /const snapshot = await getLaunchpadConfigSnapshotAtAddress\(tier, entry\.pubkey\);[\s\S]*dynamic\.push\(snapshot\);[\s\S]*known\.add\(entry\.pubkey\);/);
-  assert.match(inventory, /RPC read failure must not make an existing account look absent to Admin/);
+  assert.match(inventory, /else if \(snapshot\.state === 'rpc_unavailable'\) \{\s*discoveryComplete = false;[\s\S]*rejectedCandidates\.push\(\{ address: entry\.pubkey, tier, error: snapshot\.error \}\);/);
   assert.match(dbcStatus, /partnerFeeClaimer: snapshot\.partnerFeeClaimer/);
   assert.match(component, /item\.partnerFeeClaimer === PARTNER_FEE_CLAIMER/);
   assert.match(component, /A different partner-owned Titan candidate was discovered/);
