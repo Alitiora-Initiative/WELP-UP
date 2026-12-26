@@ -4,7 +4,8 @@ import '@/components/launchpad-docs.css';
 
 export const metadata = {
   title: 'WELP UP Documentation',
-  description: 'Documentation for the WELP UP Meteora DBC launchpad.',
+  description: 'Documentation for WELP creator launches, verified-pool Mainnet DBC trading, fee boundaries and the Meteora DBC launchpad.',
+  alternates: { canonical: '/docs' },
 };
 
 const groups = [
