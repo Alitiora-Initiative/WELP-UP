@@ -215,7 +215,8 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /Any connected wallet may claim only the accrued creator share/);
   assert.match(rewards, /Partner claims restricted to the existing single-pool admin pilot/);
-  assert.match(portfolio, /Selling unavailable/);
+  assert.match(portfolio, /Mainnet DBC buys and sells are available only for verified, non-graduated pools/);
+  assert.doesNotMatch(portfolio, /Selling unavailable in this release|disabled WELP order preview only/);
   assert.doesNotMatch(portfolio, /<button disabled[^>]*>.*Sell/s);
 });
 
