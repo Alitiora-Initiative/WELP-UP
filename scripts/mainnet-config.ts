@@ -2,12 +2,8 @@ import { Connection, ComputeBudgetProgram, Keypair, PublicKey } from '@solana/we
 import { NATIVE_MINT } from '@solana/spl-token';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { buildWelpCurveConfig, type WelpAntiSniperDecayMode, type WelpLaunchTier, type WelpTokenDecimals } from '../lib/launchpad/meteora-config.ts';
-import {
-  getPublicRpcUrl,
-  MAINNET_DBC_CONFIG,
-  MAINNET_TITAN_DBC_CONFIG,
-  PARTNER_FEE_CLAIMER,
-} from '../src/config/launchpad.ts';
+import { MAINNET_PARTNER_INITIALIZATION_HISTORY } from '../src/config/mainnet-initialization-history.ts';
+import { getPublicRpcUrl, PARTNER_FEE_CLAIMER } from '../src/config/launchpad.ts';
 
 type TierConfig = {
   tier: WelpLaunchTier;
@@ -17,11 +13,11 @@ type TierConfig = {
 const TIER_CONFIGS: Record<WelpLaunchTier, TierConfig> = {
   blitz: {
     tier: 'blitz',
-    address: MAINNET_DBC_CONFIG,
+    address: MAINNET_PARTNER_INITIALIZATION_HISTORY.blitz.configAddress,
   },
   titan: {
     tier: 'titan',
-    address: MAINNET_TITAN_DBC_CONFIG,
+    address: MAINNET_PARTNER_INITIALIZATION_HISTORY.titan.configAddress,
   },
 };
 
