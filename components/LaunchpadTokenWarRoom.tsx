@@ -555,7 +555,7 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 </button>
               </div>
               {mainnetClaimDraft && mainnetClaimType ? (
-                <div className="wl-transaction-receipt" aria-label="Review Mainnet fee claim">
+                <section className="wl-transaction-receipt" aria-label="Review Mainnet fee claim" aria-live="polite">
                   <strong>Review {mainnetClaimType} claim before wallet approval</strong>
                   <p>Destination wallet: {short(mainnetClaimDraft.payerAddress)}</p>
                   <p>Expected claim proceeds: {mainnetClaimDraft.claimableAmountSol} SOL</p>
@@ -575,10 +575,10 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                       Cancel
                     </button>
                   </div>
-                </div>
+                </section>
               ) : null}
               {claimError ? <div className="wl-war-error" role="alert">{claimError}</div> : null}
-              {claimReceipt ? <div className="wl-transaction-receipt">{claimReceipt.type} fee claim confirmed{claimReceipt.receivedSolAmount ? ' · received ' + claimReceipt.receivedSolAmount + ' SOL' : ''}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
+              {claimReceipt ? <div className="wl-transaction-receipt" role="status" aria-live="polite">{claimReceipt.type} fee claim confirmed{claimReceipt.receivedSolAmount ? ' · received ' + claimReceipt.receivedSolAmount + ' SOL' : ''}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}
             </div>
           </section>
         </>

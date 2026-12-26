@@ -133,6 +133,20 @@ test('Safety and System Status share dark-orange surfaces and semantic states', 
   assert.match(theme, /\.wl-status-page, \.wl-safety-page[\s\S]*?outline: 2px solid #ff8a3d/);
 });
 
+test('wallet transaction confirmations and claim review are announced accessibly', () => {
+  const launch = read('components/LaunchpadCreateCoin.tsx');
+  const rewards = read('components/LaunchpadRewards.tsx');
+  const tokenDetails = read('components/LaunchpadTokenWarRoom.tsx');
+  const styles = read('app/terminal.css');
+
+  const launchReceipts = launch.match(/<div className="wl-pinned-result" role="status" aria-live="polite">/g) ?? [];
+  assert.equal(launchReceipts.length, 2, 'PoolConfig and token-pool confirmations must be live status messages');
+  assert.match(rewards, /\{claimReceipt \? <div className="wl-claim-status" role="status" aria-live="polite">/);
+  assert.match(tokenDetails, /<section className="wl-transaction-receipt" aria-label="Review Mainnet fee claim" aria-live="polite">/);
+  assert.match(tokenDetails, /\{claimReceipt \? <div className="wl-transaction-receipt" role="status" aria-live="polite">/);
+  assert.match(styles, /section\.wl-transaction-receipt\[aria-label="Review Mainnet fee claim"\]/);
+});
+
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
   const shell = read('components/TerminalShell.tsx');
   const styles = read('app/terminal.css');
