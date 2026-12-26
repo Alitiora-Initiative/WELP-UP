@@ -4656,8 +4656,23 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
   }
 }
 
-/* Navigation hover is deliberately text-only: keep the logo and icon steady.
-   These declarations must beat the legacy !important theme rules above. */
+/* Unified WELP orange brand accent across the active application shell.
+   Semantic success, warning, error and buy/sell states keep their own colors. */
+.command-site {
+  color-scheme: dark;
+  --command-accent: #ff8a3d;
+  --terminal-accent: #ff8a3d;
+  --terminal-accent-dim: rgb(255 138 61 / 16%);
+  --terminal-green: #60c995;
+  --terminal-red: #f07a72;
+  --terminal-yellow: #e6bd69;
+  --terminal-blue: #8eaff5;
+  --welp-lime: #ff8a3d;
+  --welp-lime-bright: #ffb27a;
+  --welp-lime-deep: #e97835;
+}
+
+/* Sidebar hover stays text-only; icon tiles remain neutral. */
 .command-site .command-nav-link:hover {
   border-color: transparent !important;
   background: transparent !important;
@@ -4671,27 +4686,83 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
   filter: none !important;
 }
 .command-site .command-nav-link:hover span {
-  color: #c7f36b !important;
-  text-shadow: 0 0 14px rgba(199, 243, 107, .28) !important;
+  color: #ff8a3d !important;
+  text-shadow: 0 0 14px rgba(255, 138, 61, .28) !important;
 }
 .command-site .command-nav-link.is-active {
   border-color: transparent !important;
-  background: rgba(199, 243, 107, .045) !important;
+  background: rgba(255, 138, 61, .06) !important;
   box-shadow: none !important;
   color: #dce8d1 !important;
+}
+.command-site .command-nav-link.is-active span {
+  color: #ff8a3d !important;
+  text-shadow: none !important;
 }
 .command-site .command-nav-link.is-active svg {
   color: #87927f !important;
   background: transparent !important;
   box-shadow: none !important;
 }
+.command-site .command-nav-active-indicator {
+  color: #ff8a3d !important;
+  background: #ff8a3d !important;
+}
 .command-site .command-nav-link.is-active:hover {
   border-color: transparent !important;
-  background: rgba(199, 243, 107, .045) !important;
+  background: rgba(255, 138, 61, .06) !important;
   box-shadow: none !important;
 }
 .command-site .command-nav-link.is-active:hover span {
-  color: #d8ff88 !important;
-  text-shadow: 0 0 15px rgba(199, 243, 107, .34) !important;
+  color: #ffb27a !important;
+  text-shadow: 0 0 15px rgba(255, 138, 61, .34) !important;
 }
 
+/* Route-level decorative accents use the same orange as the shell. */
+.command-site :is(
+  .wl-trade-eyebrow,
+  .wl-trade-hero h1 em,
+  .wl-trade-detail-links a,
+  .wl-trade-buy-quote > strong,
+  .wl-devnet-kicker,
+  .wl-devnet-chart-heading h1 small,
+  .wl-devnet-chart-panel-head span:first-child,
+  .wl-devnet-coin-mark,
+  .wl-devnet-back,
+  .wl-devnet-card-actions a,
+  .wl-devnet-info-panel a,
+  .wl-devnet-coin-address button,
+  .wl-evidence-kicker,
+  .wl-evidence-explorer-links a,
+  .wl-evidence-links a svg,
+  .wl-reward-actions article > div,
+  .wl-status-proof-link,
+  .wl-status-resource-links a,
+  .wl-admin-eyebrow
+) {
+  color: #ff8a3d !important;
+}
+.command-site .wl-devnet-kicker i,
+.command-site .wl-evidence-kicker i {
+  background: #ff8a3d !important;
+  box-shadow: 0 0 9px rgb(255 138 61 / 42%) !important;
+}
+.command-site .wl-devnet-coin-mark {
+  border-color: rgb(255 138 61 / 28%) !important;
+  background: rgb(255 138 61 / 12%) !important;
+}
+.command-site .wl-evidence-summary-icon {
+  border-color: rgb(255 138 61 / 28%) !important;
+  background: rgb(255 138 61 / 12%) !important;
+  color: #ff8a3d !important;
+}
+.command-site .wl-evidence-explorer-links a {
+  border-color: rgb(255 138 61 / 30%) !important;
+  background: rgb(255 138 61 / 9%) !important;
+}
+.command-site .wl-liquidity-refresh,
+.command-site .wl-admin-link {
+  border-color: rgb(255 138 61 / 38%) !important;
+  background: rgb(255 138 61 / 12%) !important;
+  color: #ffb27a !important;
+}

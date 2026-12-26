@@ -14,7 +14,7 @@ test('Trade navigation describes the enabled verified-pool Mainnet execution sco
 
 test('sidebar hover highlights only the navigation label, not the icon tile', () => {
   const css = read('app/terminal.css');
-  const finalOverrides = css.slice(css.lastIndexOf('/* Navigation hover is deliberately text-only'));
+  const finalOverrides = css.slice(css.lastIndexOf('/* Unified WELP orange brand accent'));
   const hover = finalOverrides.match(/\.command-site \.command-nav-link:hover\s*\{([^}]*)\}/);
   const icon = finalOverrides.match(/\.command-site \.command-nav-link:hover svg\s*\{([^}]*)\}/);
   const label = finalOverrides.match(/\.command-site \.command-nav-link:hover span\s*\{([^}]*)\}/);
@@ -28,10 +28,31 @@ test('sidebar hover highlights only the navigation label, not the icon tile', ()
   assert.match(hover[1], /border-color:\s*transparent\s*!important/);
   assert.match(icon[1], /color:\s*#87927f\s*!important/i);
   assert.match(icon[1], /background:\s*transparent\s*!important/);
-  assert.match(label[1], /color:\s*#c7f36b\s*!important/i);
+  assert.match(label[1], /color:\s*#ff8a3d\s*!important/i);
   assert.match(label[1], /text-shadow:.*!important/);
   assert.match(activeIcon[1], /background:\s*transparent\s*!important/);
   assert.match(activeIcon[1], /box-shadow:\s*none\s*!important/);
+  assert.match(finalOverrides, /\.command-site \.command-nav-link\.is-active span\s*\{[^}]*color:\s*#ff8a3d\s*!important/i);
+  assert.match(finalOverrides, /\.command-site \.command-nav-active-indicator\s*\{[^}]*background:\s*#ff8a3d\s*!important/i);
+});
+
+test('shared brand accents are orange while semantic status colors remain distinct', () => {
+  const css = read('app/terminal.css');
+  const brand = css.slice(css.lastIndexOf('/* Unified WELP orange brand accent'));
+  const trade = read('components/launchpad-trade.css');
+
+  assert.match(brand, /color-scheme:\s*dark/);
+  assert.match(brand, /--terminal-accent:\s*#ff8a3d/);
+  assert.match(brand, /--terminal-green:\s*#60c995/);
+  assert.match(brand, /--terminal-red:\s*#f07a72/);
+  assert.match(brand, /\.wl-trade-eyebrow[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(brand, /\.wl-devnet-kicker[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(brand, /\.wl-devnet-chart-panel-head span:first-child[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(brand, /\.wl-evidence-explorer-links a/);
+  assert.match(brand, /\.wl-evidence-kicker[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(brand, /\.wl-status-proof-link[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(trade, /\.wl-trade-tabs button\.is-active\.is-buy\{border-color:#8cc54e/);
+  assert.match(trade, /\.wl-trade-tabs button\.is-active\.is-sell\{border-color:#cb8176/);
 });
 
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
