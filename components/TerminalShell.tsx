@@ -35,7 +35,7 @@ const navGroups: NavGroup[] = [
       { label: 'Launchpad', href: '/', description: 'Discover verified Meteora DBC pools', icon: LayoutDashboard },
       { label: 'All coins', href: '/coins', description: 'Search every discovered WELP DBC pool', icon: Coins },
       { label: 'Devnet charts', href: '/devnet/coins', description: 'View certified Solana Devnet test coins and on-chain charts', icon: Activity },
-      { label: 'Trade', href: '/trade', description: 'Inspect verified pools; Mainnet order execution is still gated', icon: ArrowLeftRight },
+      { label: 'Trade', href: '/trade', description: 'Buy and sell verified, non-graduated WELP DBC pools with live quotes and wallet approval', icon: ArrowLeftRight },
       { label: 'Pool stages', href: '/pool-stages', description: 'Explore new, graduating and migrated pools', icon: Activity },
       { label: 'Launch a token', href: '/launch', description: 'Configure Blitz or Titan, publish metadata and launch a Meteora DBC coin', icon: Coins },
       { label: 'Creator fees', href: '/rewards', description: 'Read accrued creator and partner fees', icon: Wallet },
@@ -72,7 +72,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             {
               label: 'Partner administration',
               href: '/admin',
-              description: 'Initialize and verify WELP Mainnet PoolConfigs',
+              description: 'View finalized receipts and live verification for the WELP Mainnet Blitz and Titan PoolConfigs',
               icon: ShieldCheck,
             },
           ],

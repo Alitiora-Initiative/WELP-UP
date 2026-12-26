@@ -29,6 +29,22 @@ test('public application routes define clear titles, descriptions and canonical 
   assert.match(layout, /verified Meteora Dynamic Bonding Curve pools/);
 });
 
+test('public documentation and release copy reflects the current Mainnet state', () => {
+  const docs = read('app/docs/page.tsx');
+  const readme = read('README.md');
+  const roadmap = read('ROADMAP.md');
+
+  assert.match(docs, /Both shared partner-owned Blitz and Titan PoolConfigs are finalized/);
+  assert.doesNotMatch(docs, /partner Titan pending/i);
+  assert.match(docs, /creator-owned profiles are separate/);
+  assert.match(docs, /some creator launch, DBC trading and creator-claim paths are already enabled/i);
+  assert.doesNotMatch(readme, /accessible name in the pending UI refinement/i);
+  assert.match(readme, /Trade search control has a screen-reader accessible name/);
+  assert.match(roadmap, /original-creator DBC fee claims are enabled/i);
+  assert.match(roadmap, /General partner fee claims.*remain separate open release gates/i);
+  assert.doesNotMatch(roadmap, /Mainnet fee claims, DAMM v2 migration/i);
+});
+
 test('Trade search is discoverable to screen readers and uses a search input', () => {
   const trade = read('components/LaunchpadTradeDesk.tsx');
   assert.match(trade, /type="search"/);

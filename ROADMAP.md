@@ -40,7 +40,7 @@ The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and 
 - [x] Submit the funded Blitz DAMM v2 migration on Devnet after its existing pool reached the reserve threshold; read back the resulting DAMM v2 pool and both positions, and verify permanent-lock fields with zero unlocked and zero vested liquidity (workflow #50061480027).
 - [ ] Run the same funded migration and position/escrow verification for Titan on Devnet; do not infer Titan's result from Blitz.
 
-The archive records the Blitz and Titan Devnet launch/trade/fee-claim lifecycle, plus a completed funded Blitz-to-DAMM v2 migration. The migration produced an on-chain DAMM v2 pool with two positions whose permanent-lock fields were read back; unlocked and vested liquidity were both zero. This closes the Devnet migration proof for the tested Blitz pool only. Mainnet DBC buy/sell signing is enabled for verified non-graduated pools; Mainnet fee claims, DAMM v2 migration/LP-lock read-back and graduated-pool trading remain separate open release gates.
+The archive records the Blitz and Titan Devnet launch/trade/fee-claim lifecycles, plus a completed funded Blitz-to-DAMM v2 migration. The migration produced an on-chain DAMM v2 pool with two positions whose permanent-lock fields were read back; unlocked and vested liquidity were both zero. This closes the Devnet migration proof for the tested Blitz pool only. Mainnet DBC buy/sell signing and original-creator DBC fee claims are enabled for verified eligible pools. General partner fee claims, WELP-managed Mainnet DAMM v2 migration/LP-lock read-back and graduated-pool trading remain separate open release gates.
 
 ## Interface polish and accessibility
 

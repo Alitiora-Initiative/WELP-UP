@@ -48,7 +48,7 @@ The token detail page keeps WELP's parsed Mainnet DBC swap chart as the on-chain
 - Navigation hover is intentionally text-only: the label turns lime green with a restrained text glow; the brand mark and navigation icon do not receive a green tile or hover glow.
 - The active route uses a low-contrast surface and a small state indicator rather than a full bright green navigation block.
 - Keyboard focus remains visibly outlined. Reduced-motion preferences must be respected by transitions and animated content.
-- Public routes use specific page titles, accurate descriptions and canonical URLs; the Trade search control has an accessible name in the pending UI refinement.
+- Public routes use specific page titles, accurate descriptions and canonical URLs; the Trade search control has a screen-reader accessible name and uses `type=search`.
 - Search, filter and form inputs must have explicit accessible names or visible associated labels.
 - Layouts must remain usable at 375px mobile width, 760px tablet width, and 1024–1366px laptop widths without horizontal page overflow.
 
@@ -76,7 +76,7 @@ PINATA_JWT=
 
 Public cluster and DBC configuration lives in `src/config/launchpad.ts`:
 
-The passed Stage 1 Devnet certification now covers both one-billion-token/six-decimal tiers. Blitz and Titan each have a verified Meteora PoolConfig, test token and pool; each lifecycle completed pool creation with first buy, a follow-up buy, a sell, creator and partner fee claims, and live pool/detail/candles API checks. The workflow constructed—but did not submit—the DAMM v2 migration transaction. These are Devnet test tokens and are not Mainnet launches. The remaining migration release gate is a separate approved Devnet migration test that verifies the resulting DAMM v2 position and escrow lock state.
+The Stage 1 Devnet archive contains separate Blitz and Titan launch/trade/fee-claim lifecycle records. A later funded Blitz migration completed in workflow [#50061480027](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027): the resulting DAMM v2 pool and both position accounts were read back, with zero unlocked and zero vested liquidity. Titan's corresponding funded Devnet migration remains untested. These are Devnet results only and do not prove Mainnet migration or LP-lock state.
 
 The reported revised Blitz and Titan Devnet lifecycle tests used a 5% anti-sniper ending-fee cap and enabled Meteora's minimum-fee exception only for the bundled first buy in `createPoolWithFirstBuy`. The Creator Studio, shared Meteora config builder, server-side PoolConfig verifier and read-only Mainnet planner now enforce the same 1%–5% ending-fee range. The positive creator-selected first buy remains mandatory and is bundled atomically with pool creation; historical Devnet signatures and on-chain accounts are not rewritten. No additional Devnet lifecycle run is part of the remaining Mainnet work. The public JSON archive still shows the earlier 14 December receipts, so it must not be presented as the signature archive for the revised run until those newer receipts are published.
 
