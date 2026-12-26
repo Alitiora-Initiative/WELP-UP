@@ -5550,6 +5550,24 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
   background: linear-gradient(90deg, #e97835, #ffad78) !important;
   box-shadow: 0 0 12px rgb(255 138 61 / 24%);
 }
+.command-site .site-main .wl-claim-controls button {
+  min-height: 38px !important;
+  padding: 0 11px !important;
+  border: 1px solid rgb(255 138 61 / 40%) !important;
+  border-radius: 8px !important;
+  background: rgb(255 138 61 / 9%) !important;
+  color: #ffb27a !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+.command-site .site-main .wl-claim-controls button:hover:not(:disabled) {
+  border-color: #ff8a3d !important;
+  background: rgb(255 138 61 / 16%) !important;
+}
+.command-site .site-main .wl-claim-controls button:disabled {
+  opacity: .45 !important;
+  cursor: not-allowed !important;
+}
 .command-site .site-main .wl-trading-cta {
   min-height: 46px;
   border: 1px solid #ff8a3d !important;
