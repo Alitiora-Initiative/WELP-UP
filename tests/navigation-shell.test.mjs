@@ -118,6 +118,21 @@ test('Token Details follows the shared orange/charcoal system and preserves sema
   assert.match(detail, /rising \? '#a8d75b' : '#e7857b'/);
 });
 
+test('Safety and System Status share dark-orange surfaces and semantic states', () => {
+  const css = read('app/terminal.css');
+  const theme = css.slice(css.lastIndexOf('/* Safety and System Status: clear scope, dark surfaces and semantic states. */'));
+
+  assert.match(theme, /\.wl-status-card[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-status-pill\.is-good[\s\S]*?rgb\(96 201 149 \/ 11%\)/);
+  assert.match(theme, /\.wl-status-pill\.is-warning[\s\S]*?rgb\(230 189 105 \/ 9%\)/);
+  assert.match(theme, /\.wl-status-error[\s\S]*?rgb\(240 122 114 \/ 10%\)/);
+  assert.match(theme, /\.wl-status-boundary-copy[\s\S]*?display: grid/);
+  assert.match(theme, /\.wl-safety-card[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-safety-alert[\s\S]*?rgb\(230 189 105 \/ 9%\)/);
+  assert.match(theme, /\.wl-safety-release[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-status-page, \.wl-safety-page[\s\S]*?outline: 2px solid #ff8a3d/);
+});
+
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
   const shell = read('components/TerminalShell.tsx');
   const styles = read('app/terminal.css');
