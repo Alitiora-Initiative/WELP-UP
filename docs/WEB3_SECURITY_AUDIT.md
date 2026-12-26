@@ -5,22 +5,30 @@
 **Production domain:** https://welpup.fun  
 **Original reviewed deployment:** `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` at source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7` (superseded).  
 
-## Current addendum — 20 December 2026
+## Current addendum — 26 December 2026
 
-Vercel deployment metadata reports `welpup.fun` on READY deployment `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU`, source SHA `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182` from `main`. This was the Production release during the 20 December API verification; PR #185 has since merged new source to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`, which is not yet the Production deployment. Live `/api/status`, `/api/meteora-dbc/status` and `/api/pools` responses were retrieved at 17:59 UTC and returned HTTP 200. No live wallet/browser transaction was signed during this audit.
+**Production deployment:** Vercel reports deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` as `READY`, assigned to `welpup.fun`, from `main` at source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`. This deployment includes the site-copy corrections from PR #191.
 
-The current Mainnet feature boundary is: creator-owned launches and verified, non-graduated DBC buys/sells enabled; original-creator DBC fee claims enabled for verified, non-migrated WELP pools; general partner claims disabled except the exact single-pool admin pilot; DBC PoolConfigs target DAMM v2 with a 50/50 permanent-lock allocation; Meteora keeper eligibility is unconfirmed for WELP's custom WSOL thresholds; WELP manual migration submission and DAMM v2 position-fee claims remain disabled. A successful Mainnet creator launch and atomic first buy is recorded for 18 December 2026; this does not certify every wallet/device or standalone trade path.
+**Current repository head:** `main` is at `e7ab6fcac8c67a70645c9406569e127483f80935` after PR #192 merged. PR #192 updates roadmap, launch-tier and release-gate evidence plus documentation regression coverage; it does not change runtime transaction behavior. Its documentation correction is not yet on the Production alias. Do not treat the merged SHA as deployed until the protected Production workflow publishes it and the live release SHA is checked.
 
-### Wallet-provider compatibility finding
+**Production observations on 26 December 2026:**
+- `/api/health`: HTTP 200.
+- `/api/status`: HTTP 200; reports Mainnet and release SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`. Mainnet DBC trading, creator DBC claims and creator launches are enabled within their documented verification boundaries. General partner claims remain restricted to the exact single-pool Admin pilot.
+- `/api/pools`: HTTP 200; operational, one verified pool, complete cursor pagination, no scan errors and no truncated result.
+- Vercel production runtime error aggregation: no runtime errors in the preceding 24 hours.
 
-Trust Wallet's Solana browser-extension provider has a public, unresolved issue reporting signatures that do not verify against the advertised public key and transactions that fail to land. The issue describes a particular browser-extension test environment; it is not evidence that every Trust Wallet version, mobile app or platform is affected. The upstream provider repository is archived. WELP's sign-and-send path previously validated only that the provider returned 64 bytes and did not locally prove that the signature matched the exact reviewed transaction and connected fee-payer key. PR #185 merged this verification and its regression tests to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`. The PR CI run [50660988976](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50660988976) and post-merge `main` CI run [50661125508](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50661125508) both passed, including wallet tests, the production build and dependency audit. This change is not yet deployed to the Production alias. See [Trust Wallet provider issue #777](https://github.com/TrustWallet/trust-web3-provider/issues/777). This is an integration compatibility issue, not a claim that the recorded 18 December Mainnet launch receipt is invalid.
+The exact-message wallet-signature verification merged in PR #185 is included in the deployed source lineage: the Production SHA is 27 commits ahead of, and descends from, PR #185's merge SHA `2f9f66124d85d41624b587a3e28833bcb977adc7`. This confirms code inclusion, not compatibility certification across all Trust Wallet versions or other wallet/device combinations.
+
+**Current Mainnet feature boundary:** creator-owned launches use the wallet-approved config and atomic pool-plus-first-buy path; Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools; original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools; general partner claims remain limited to the single-pool Admin pilot. DAMM v2 manual migration, integrated position-fee claims and graduated-pool swaps remain separately gated. The published standard WSOL keeper threshold does not establish automatic migration for WELP's custom Blitz/Titan thresholds.
+
+A successful Trust Wallet Mainnet creator launch with its bundled first buy was confirmed on 18 December 2026, with a receipt recording +133.996229 WLP. That receipt does **not** prove a separate follow-up buy, partial sell, full sell, wallet rejection/timeout recovery, or support across every wallet and device. The runtime status continues to distinguish the recorded receipt from broader end-to-end certification.
 
 ### Remaining verification
 
-- Complete controlled Trust Wallet browser-extension and mobile tests separately, plus Phantom/Solflare on real devices; verify rejection, timeout and uncertain-submission handling.
-- Complete separate standalone Mainnet buy and sell receipt tests; the 18 December launch + first-buy receipt does not prove those flows.
-- Publish merged `main` through the protected manual Production workflow, then verify deployed SHA and the three public status/feed APIs again.
-- Keep general partner claims, DAMM v2 migration and LP claims under their existing gates until separate authorization and on-chain position/escrow evidence exists.
+- Complete controlled standalone Mainnet DBC follow-up-buy, partial-sell and full-sell receipt tests, with exact quote, simulation, wallet approval and post-trade balance read-back.
+- Complete controlled Trust Wallet browser-extension and mobile tests separately, plus Phantom/Solflare real-device checks; verify rejection, timeout and uncertain-submission handling without retrying an uncertain signature.
+- Publish the merged documentation-only PR #192 commit through the protected manual Production workflow, then verify the deployed SHA and the public health, status and pool APIs again.
+- Keep general partner claims, DAMM v2 migration, LP claims and graduated-pool swaps under their existing gates until separate authorization and on-chain position/venue evidence exists.
 
 ## Historical follow-up snapshot — 17 December 2026
 
