@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 const SITE_URL = 'https://welpup.fun';
 const SITE_NAME = 'WELP UP!';
-const SITE_IMAGE = `${SITE_URL}/welp-up-logo.svg';
+const SITE_IMAGE = SITE_URL + '/welp-up-logo.svg';
 
 type WelpSocialMetadataInput = {
   title: string;
@@ -22,7 +22,7 @@ export function createWelpSocialMetadata({
   path,
 }: WelpSocialMetadataInput): WelpSocialMetadata {
   const url = new URL(path, SITE_URL).toString();
-  const cleanTitle = title.replace(/\\s*[·—]\\s*WELP UP!?$/i, '').trim();
+  const cleanTitle = title.replace(/\s*[·—]\s*WELP UP!?$/i, '').trim();
   const socialTitle = `${cleanTitle || title} · WELP UP!`;
 
   return {
