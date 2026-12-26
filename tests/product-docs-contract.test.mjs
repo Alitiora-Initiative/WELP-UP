@@ -153,13 +153,13 @@ test('current security audit addendum distinguishes Git main from deployed Produ
   assert.match(current, /Repository baseline immediately before the previous audit refresh:.*80bcc295d91634fc917554a719c5edd5e41082cd/);
   assert.match(current, /PR #202 refreshed this addendum and merged as.*0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
   assert.match(current, /Latest application-code baseline and post-merge validation.*1990e797f6071d8802a9740a66e9a65ac165d9bc/);
-  assert.match(current, /PR #211 then merged an audit-only documentation\/test update at `f8bdb09569153507aeef54119ff62cee8ba92ffd`/);
-  assert.match(current, /post-merge Main CI run.*51995668308/);
-  assert.match(current, /21 commits ahead, including that one docs\/test-only commit/);
+  assert.match(current, /PRs #211, #212 and #213 then made audit-only documentation, deployment-runbook and regression-test updates/);
+  assert.match(current, /latest checked main-branch CI after PR #213.*51996716929/);
+  assert.doesNotMatch(current, /commits ahead/);
   assert.match(current, /PR #209 merged at.*598d4988e703a14bd8dcd4a58a833c157f641cd5/);
   assert.match(current, /PR #210 merged at.*1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(current, /Main CI run.*51995030023/);
-  assert.match(current, /application-code baseline was 20 commits ahead of deployed Production/);
+  assert.match(current, /Compare exact SHAs rather than a commit-count estimate/);
   assert.match(current, /Live SEO mismatch/);
   assert.match(current, /post-merge CI run.*51970543577/);
   assert.match(current, /Production deployment:.*898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
@@ -186,9 +186,9 @@ test('current README, Production Readiness and Release Gates distinguish source 
 
   assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
   assert.match(readiness, /Latest application-code SHA checked \(PR #210\):[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
-  assert.match(readiness, /application-code baseline.*20 commits ahead/);
-  assert.match(readiness, /total main-to-Production comparison to 21 commits/);
-  assert.match(readiness, /audit-only documentation\/test update/);
+  assert.match(readiness, /Later PRs #211, #212 and #213 updated readiness\/security documentation, the Vercel runbook and regression tests/);
+  assert.match(readiness, /latest checked main-branch CI after PR #213.*51996716929/);
+  assert.doesNotMatch(readiness, /commits ahead/);
   assert.match(readiness, /route-specific Open Graph\/Twitter metadata/);
   assert.match(readiness, /SEO\/source mismatch/);
   assert.match(readiness, /Deployed Production SHA:[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
@@ -443,9 +443,11 @@ test('creator launch form restores local drafts without reusing expired transact
 test('Vercel release runbook records the current Production gap and validates SEO metadata', () => {
   const runbook = read('docs/VERCEL_DEPLOYMENT_RUNBOOK.md');
   assert.match(runbook, /Latest source-versus-Production audit — 26 December 2026/);
-  assert.match(runbook, /f8bdb09569153507aeef54119ff62cee8ba92ffd/);
   assert.match(runbook, /898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
-  assert.match(runbook, /main` is 21 commits ahead of Production/);
+  assert.match(runbook, /Latest application-code baseline:[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
+  assert.match(runbook, /Audit-only updates after the application-code baseline:[\s\S]*PR #211[\s\S]*PR #212[\s\S]*PR #213/);
+  assert.match(runbook, /latest checked main-branch CI after PR #213.*51996716929/);
+  assert.doesNotMatch(runbook, /commits ahead/);
   assert.match(runbook, /public sitemap, marks connected-wallet Portfolio and Creator Fees routes no-index/);
   assert.match(runbook, /current live sitemap still lists `\/portfolio` and omits `\/pool-stages`/);
   assert.match(runbook, /`\/sitemap.xml` includes `\/pool-stages` and excludes no-index connected-wallet\/admin and dynamic token routes/);
