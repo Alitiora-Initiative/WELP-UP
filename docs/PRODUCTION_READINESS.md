@@ -1,15 +1,15 @@
 # WELP UP Production Readiness
 
 **Latest Production metadata check:** 26 December 2026  
-**Current `main` source SHA checked:** `1990e797f6071d8802a9740a66e9a65ac165d9bc`  
+**Latest application-code SHA checked (PR #210):** `1990e797f6071d8802a9740a66e9a65ac165d9bc`  
 **Deployed Production SHA:** `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`  
 **Vercel deployment:** `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` — READY, alias `welpup.fun`, source branch `main`.
 
 ## Current release status — 26 December 2026
 
-Post-merge Main CI run [51995030023](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995030023) completed successfully for source commit `1990e797f6071d8802a9740a66e9a65ac165d9bc` on 26 December 2026: 44/44 project checks and Secret Scanning passed. This source includes PR #209's readiness correction and PR #210's route-specific Open Graph/Twitter metadata.
+Post-merge Main CI run [51995030023](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995030023) completed successfully for application-code commit `1990e797f6071d8802a9740a66e9a65ac165d9bc`: 44/44 project checks and Secret Scanning passed. This includes PR #209's readiness correction and PR #210's route-specific Open Graph/Twitter metadata. PR #211 then merged an audit-only documentation/test update at `f8bdb09569153507aeef54119ff62cee8ba92ffd`; its post-merge Main CI run [51995668308](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995668308) also passed 44/44 checks and Secret Scanning.
 
-**Source and Production are different revisions.** The Production alias still serves `898e1f9` (`898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`), while `main` is at `1990e797f6071d8802a9740a66e9a65ac165d9bc` and is 20 commits ahead. The merged source updates have not been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
+**Source and Production are different revisions.** The Production alias still serves `898e1f9` (`898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`). The latest application-code baseline `1990e797f6071d8802a9740a66e9a65ac165d9bc` was 20 commits ahead of that deployment. Current `main` then received PR #211's documentation/test-only commit `f8bdb09569153507aeef54119ff62cee8ba92ffd`, bringing the total main-to-Production comparison to 21 commits; that extra commit does not change application behavior. None of these changes have been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
 
 **Latest checked production observations on 26 December 2026:**
 - `/api/health`: HTTP 200.
