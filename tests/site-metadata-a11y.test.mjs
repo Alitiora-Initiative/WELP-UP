@@ -12,6 +12,11 @@ test('public application routes define clear titles, descriptions and canonical 
     ['app/launch/page.tsx', /title: 'Launch a token'/, /review live Mainnet costs/],
     ['app/portfolio/page.tsx', /title: 'Wallet portfolio'/, /wallet’s SOL and verified WELP launchpad token holdings/],
     ['app/rewards/page.tsx', /title: 'Creator and partner fees'/, /Verified WELP pool creators can claim eligible pre-graduation DBC trading fees; partner claims remain limited to the approved admin pilot/],
+    ['app/docs/page.tsx', /title: 'WELP UP Documentation'/, /alternates: \\{ canonical: '\/docs' \\}/],
+    ['app/whitepaper/page.tsx', /title: 'WELP UP Whitepaper'/, /alternates: \\{ canonical: '\/whitepaper' \\}/],
+    ['app/pool-stages/page.tsx', /title: 'Pool stages'/, /alternates: \\{ canonical: '\/pool-stages' \\}/],
+    ['app/admin/page.tsx', /title: 'Partner administration'/, /robots: \\{ index: false, follow: false \\}/],
+    ['app/devnet/coins/page.tsx', /title: 'Devnet coin charts · WELP UP'/, /alternates: \\{ canonical: '\/devnet\/coins' \\}/],
     ['app/system-status/page.tsx', /title: 'System status'/, /verified Blitz and Titan configurations/],
     ['app/safety/page.tsx', /title: 'Safety and transaction boundaries'/, /release gates for swaps, claims and migration/],
     ['app/privacy/page.tsx', /title: 'Privacy policy'/, /IPFS uploads, service logs and privacy requests/],
@@ -26,7 +31,23 @@ test('public application routes define clear titles, descriptions and canonical 
 
   const layout = read('app/layout.tsx');
   assert.match(layout, /WELP UP! — Solana DBC Launchpad/);
-  assert.match(layout, /verified Meteora Dynamic Bonding Curve pools/);
+  assert.match(layout, /Discover verified Meteora DBC pools, launch creator-owned tokens, trade eligible non-graduated WELP pools with wallet approval/);
+  assert.match(layout, /openGraph:[\\s\\S]*?launch creator-owned tokens and trade eligible non-graduated WELP pools/);
+  assert.match(layout, /twitter:[\\s\\S]*?launch creator-owned tokens and trade eligible non-graduated WELP pools/);
+});
+
+test('dynamic token detail routes use their own canonical URLs and are not indexed', () => {
+  const token = read('app/token/[mint]/page.tsx');
+  const devnetToken = read('app/devnet/token/[mint]/page.tsx');
+
+  assert.match(token, /export async function generateMetadata/);
+  assert.match(token, /canonical: `\/token\/\$\{encodeURIComponent\(mint\)\}`/);
+  assert.match(token, /robots: \\{ index: false, follow: validBase58Mint \\}/);
+  assert.match(token, /validBase58Mint/);
+
+  assert.match(devnetToken, /export async function generateMetadata/);
+  assert.match(devnetToken, /canonical: `\/devnet\/token\/\$\{encodeURIComponent\(mint\)\}`/);
+  assert.match(devnetToken, /robots: \\{ index: false, follow: false \\}/);
 });
 
 test('public documentation and release copy reflects the current Mainnet state', () => {
