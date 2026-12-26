@@ -90,6 +90,59 @@ test('Safety and System Status describe the enabled creator launch and current M
   assert.match(status, /WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain gated/);
 });
 
+test('Privacy and UX documentation describe current browser storage and trading scope', () => {
+  const privacy = read('PRIVACY.md');
+  const terms = read('TERMS.md');
+  const ux = read('docs/FULL_SITE_UX_SYSTEM.md');
+  const creator = read('components/LaunchpadCreateCoin.tsx');
+  const discovery = read('components/LaunchpadDiscoveryTerminal.tsx');
+  const alerts = read('lib/launchpad-price-alerts.ts');
+  const configApproval = read('components/MainnetConfigApproval.tsx');
+  const marketRoute = read('app/api/market/[mint]/route.ts');
+
+  assert.match(privacy, /Last updated:\*\* 26 December 2026/);
+  assert.match(privacy, /welpup:creator-launch-draft:v1/);
+  assert.match(privacy, /token name, ticker, description, social URLs, selected Blitz\/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount/);
+  assert.doesNotMatch(privacy, /local storage for display preferences/);
+  assert.match(privacy, /welp-saved-coins/);
+  assert.match(privacy, /welp-saved-coin-price-alerts/);
+  assert.match(privacy, /target USD price, last observed USD price and whether the target has been triggered/);
+  assert.match(privacy, /welp_mainnet_config_uncertain_submission/);
+  assert.match(privacy, /public transaction signature, PoolConfig address and timestamp/);
+  assert.match(privacy, /does \*\*not\*\* persist live transaction quotes, temporary mint keypairs or prepared transaction drafts/);
+  assert.match(privacy, /does not store wallet private keys or seed phrases in browser storage/);
+  assert.match(privacy, /clearing the site's local storage/);
+  assert.match(privacy, /Jupiter Price API v3/);
+  assert.match(privacy, /DEX Screener/);
+  assert.match(privacy, /GeckoTerminal/);
+  assert.match(privacy, /Stryke is not queried or integrated in this release/);
+  assert.match(terms, /Effective date:\*\* 26 December 2026/);
+  assert.match(terms, /Jupiter Price API v3, DEX Screener and GeckoTerminal/);
+  assert.match(terms, /not WELP DBC reserves, price oracles, or executable trade quotes/);
+
+  assert.match(creator, /welpup:creator-launch-draft:v1/);
+  assert.match(discovery, /welp-saved-coins/);
+  assert.match(discovery, /welp-saved-coin-price-alerts/);
+  assert.match(alerts, /lastPriceUsd: number/);
+  assert.match(alerts, /triggered: boolean/);
+  assert.match(configApproval, /welp_mainnet_config_uncertain_submission/);
+  assert.match(configApproval, /signature: string/);
+  assert.match(configApproval, /configAddress: string/);
+  assert.match(configApproval, /recordedAt: string/);
+
+  assert.match(marketRoute, /getJupiterPrice\(mint\)/);
+  assert.match(marketRoute, /getDexScreenerMarket\(mint\)/);
+  assert.match(marketRoute, /getGeckoTerminalMarket\(mint\)/);
+  assert.match(marketRoute, /External market data is available only after WELP verifies this mint and its DBC pool/);
+
+  assert.match(ux, /Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools/);
+  assert.match(ux, /Original-creator DBC fee claims are enabled only for the original creator/);
+  assert.match(ux, /exact single-pool Admin pilot/);
+  assert.match(ux, /warm orange/);
+  assert.match(ux, /Stryke is not queried or integrated in this release/);
+  assert.doesNotMatch(ux, /Mainnet trading is blocked|established lime accent|submission button must be visibly disabled/);
+});
+
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
   const env = read('.env.example');
   const config = read('src/config/launchpad.ts');
