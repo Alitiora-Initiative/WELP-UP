@@ -109,7 +109,7 @@ test('Privacy and UX documentation describe current browser storage and trading 
   assert.match(privacy, /target USD price, last observed USD price and whether the target has been triggered/);
   assert.match(privacy, /welp_mainnet_config_uncertain_submission/);
   assert.match(privacy, /public transaction signature, PoolConfig address and timestamp/);
-  assert.match(privacy, /does not persist live transaction quotes, temporary mint keypairs or prepared transaction drafts/);
+  assert.match(privacy, /does \*\*not\*\* persist live transaction quotes, temporary mint keypairs or prepared transaction drafts/);
   assert.match(privacy, /does not store wallet private keys or seed phrases in browser storage/);
   assert.match(privacy, /clearing the site's local storage/);
   assert.match(privacy, /Jupiter Price API v3/);
