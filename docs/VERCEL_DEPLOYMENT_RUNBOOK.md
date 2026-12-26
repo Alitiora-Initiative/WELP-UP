@@ -1,6 +1,6 @@
 # WELP UP — Vercel deployment runbook
 
-**Updated:** 17 December 2026.
+**Updated:** 26 December 2026.
 
 ## Project
 
@@ -26,6 +26,16 @@ WELP-UP uses a **bundle first, deploy later** release policy.
 8. Do not add Vercel tokens to source, PR bodies or untrusted workflows.
 9. On the current Hobby team, the Vercel API rejected project-level deployment-source policy with `pro_plan_required`; do not upgrade just for this. The committed `git.deploymentEnabled: false` file policy is the available automatic-Git safeguard.
 
+## Latest source-versus-Production audit — 26 December 2026
+
+- **Current `main`:** `f8bdb09569153507aeef54119ff62cee8ba92ffd`; post-merge CI run [51995668308](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995668308) passed all 44 project checks and Secret Scanning.
+- **Current Production alias:** deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7`, READY, serving source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a` on `welpup.fun`. At this check, `main` is 21 commits ahead of Production.
+- **Unpublished source fixes:** `main` corrects the public sitemap, marks connected-wallet Portfolio and Creator Fees routes no-index, gives Pool Stages/Docs/Whitepaper their own canonical URLs, and supplies route-specific Open Graph/Twitter metadata. The live domain still serves the older SEO output until the protected manual release is completed.
+- **Live mismatch to clear at release:** the current live sitemap still lists `/portfolio` and omits `/pool-stages`; `/portfolio` and `/rewards` are still indexable; `/pool-stages`, `/docs` and `/whitepaper` still point their canonical and social metadata at the homepage. Do not mark these fixes released until the live HTML and sitemap checks below pass.
+- **GitHub branch governance:** the GitHub `main` branch endpoint currently reports `protected: false`. The available repository connection is read-only for branch rules, so this audit did not change the setting. Configure the rules described in `docs/BRANCH_PROTECTION.md`; CODEOWNERS alone does not require reviews.
+
+A source merge or passing CI is not a Production deployment. The exact deployed `/api/status` `releaseSha` remains the final release check.
+
 **Verified 17 December 2026:** protected Production workflow #30 (run `50011563798`) successfully deployed source SHA `5f336e198e9aed6ff514a96e3f5b8b5d9130def7` as Vercel deployment `dpl_6BXw39EFMeRAecyxyrsfMNEnrUCD` and assigned `welpup.fun`. Its final smoke checks confirmed the exact release SHA, both immutable shared configs and the operational, fully paginated pool feed with zero scan errors. The release includes PR #133's CSS cascade, route metadata and search-accessibility fixes. Live API and served-stylesheet checks confirmed the deployed result. The protected workflow remains the supported operator-controlled release mechanism.
 
 ## Environment configuration
@@ -50,10 +60,11 @@ A deliberate deployment must not happen until all of these gates pass:
 6. Confirm the available deployment quota before the single planned release.
 7. Dispatch the protected GitHub Production workflow once from `main`; do not use a Vercel dashboard deployment, ad-hoc CLI deploy or stale Preview as a substitute.
 8. Verify the Production target, READY status and `welpup.fun` alias.
-9. Smoke-test `/`, `/trade`, `/coins`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs` and `/safety`.
-10. Confirm API routes return sourced live data or honest unavailable/configuration states.
-11. Treat each transaction path independently: maintain creator launches, verified-pool DBC buys/sells and eligible original-creator DBC claims only within their existing Mainnet gates; keep general WELP partner claims restricted to the exact single-pool pilot; verify the DAMM v2 destination, Meteora keeper eligibility, WELP manual migration switch and LP-position claims separately. Keep WELP manual migration submission and DAMM v2 position-fee claims disabled until their implementation and on-chain evidence gates pass; graduated-pool swaps remain a separate venue integration.
-12. Record the new deployment ID/SHA and the previous known-good rollback target.
+9. Smoke-test `/`, `/coins`, `/trade`, `/pool-stages`, `/liquidity`, `/devnet-evidence`, `/launch`, `/token/<mint>`, `/rewards`, `/portfolio`, `/system-status`, `/docs`, `/whitepaper`, `/safety`, `/terms` and `/privacy`; every route must return its expected HTTP status and meaningful page content.
+10. Verify SEO output on the live domain: `/sitemap.xml` includes `/pool-stages` and excludes no-index connected-wallet/admin and dynamic token routes; `/portfolio`, `/rewards` and `/admin` render `noindex`; each public route has its own canonical URL and route-specific Open Graph/Twitter URL, title and description. Check `/robots.txt` still points at the sitemap.
+11. Confirm API routes return sourced live data or honest unavailable/configuration states.
+12. Treat each transaction path independently: maintain creator launches, verified-pool DBC buys/sells and eligible original-creator DBC claims only within their existing Mainnet gates; keep general WELP partner claims restricted to the exact single-pool pilot; verify the DAMM v2 destination, Meteora keeper eligibility, WELP manual migration switch and LP-position claims separately. Keep WELP manual migration submission and DAMM v2 position-fee claims disabled until their implementation and on-chain evidence gates pass; graduated-pool swaps remain a separate venue integration.
+13. Record the new deployment ID/SHA and the previous known-good rollback target.
 
 ## Failure handling
 
