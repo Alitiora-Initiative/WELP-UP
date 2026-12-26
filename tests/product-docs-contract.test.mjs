@@ -159,7 +159,7 @@ test('current security audit addendum distinguishes Git main from deployed Produ
   assert.match(current, /PR #209 merged at.*598d4988e703a14bd8dcd4a58a833c157f641cd5/);
   assert.match(current, /PR #210 merged at.*1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(current, /Main CI run.*51995030023/);
-  assert.match(current, /20 commits ahead of the deployed Production source/);
+  assert.match(current, /application-code baseline was 20 commits ahead of deployed Production/);
   assert.match(current, /Live SEO mismatch/);
   assert.match(current, /post-merge CI run.*51970543577/);
   assert.match(current, /Production deployment:.*898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
