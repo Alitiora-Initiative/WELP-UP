@@ -99,7 +99,7 @@ test('Creator Fees and Portfolio share the dark mineral surface system', () => {
 
 test('Token Details follows the shared orange/charcoal system and preserves semantic states', () => {
   const css = read('app/terminal.css');
-  const theme = css.slice(css.lastIndexOf('/* Unified Token Details surface and status system:'));
+  const theme = css.slice(css.lastIndexOf('/* Unified Token Details surface and status system.'));
   const detail = read('components/LaunchpadTokenWarRoom.tsx');
 
   assert.match(theme, /\.wl-war-hero,[\s\S]*?\.wl-market-panel[\s\S]*?background:[\s\S]*?linear-gradient/);
