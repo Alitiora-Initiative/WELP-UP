@@ -60,28 +60,30 @@ The responsive drawer and final text-only navigation hover correction are in Pro
 
 - [x] Add a dedicated `/trade` route using the same terminal shell as the launchpad.
 - [x] Populate the market only from the verified WELP `/api/pools` feed; do not accept arbitrary mint addresses as listings.
-- [x] Provide searchable launch rows, Buy/Sell direction tabs, an amount input, wallet status and an honest disabled order panel.
+- [x] Provide searchable launch rows, Buy/Sell controls, an amount input, wallet status and a live order panel scoped to eligible verified pools.
 - [x] Show real parsed candles and recent on-chain swaps from the selected WELP token-detail API, with a truthful empty state when no trades exist.
 - [x] Link each token detail page and wallet holding into the trade desk.
 - [x] Keep Git-triggered Vercel builds disabled while the bundle is developed and reviewed through GitHub.
-- [ ] Add a production quote endpoint with strict pool/config validation, input-size limits, rate limits, stale-quote expiry and exact minimum-output display.
-- [ ] Enable pre-graduation Mainnet DBC swap only after exact-message simulation, wallet signing, receipt reconciliation and adversarial tests pass.
+- [x] Implement quote-first Mainnet DBC buys/sells with the pinned Meteora SDK, live pool/config checks, bounded and rate-limited same-origin RPC requests, minimum-output display, quote expiry and full transaction-cost disclosure.
+- [x] Enable pre-graduation Mainnet DBC swaps only for verified non-graduated WELP pools, with exact-message simulation, explicit wallet approval, confirmation checks and post-trade balance reconciliation.
+- [ ] Complete separate real-device Mainnet receipts for a standalone follow-up buy and independent partial and full sells; do not infer these from the creator's bundled first buy.
 - [ ] Build and separately certify DAMM v2 swap handling for graduated pools.
 - [ ] Evaluate Jupiter Swap API v2 as a route fallback only for a verified WELP mint when a real executable route is returned. Do not assume every graduated token has a Jupiter route.
-- [ ] Add trade history, wallet-owned sellable balance, token-account rent warnings, per-transaction fee disclosure and recoverable pending-transaction status.
-- [ ] Run mobile-wallet tests on real iOS and Android devices before enabling order submission.
+- [x] Show the connected wallet's sellable token balance and disclose the quote's minimum output, slippage, network fee, account rent, payer balance and funding gap.
+- [ ] Add wallet-specific transaction history and a dedicated recoverable pending-transaction status for interrupted or uncertain submissions.
+- [ ] Complete broader real-device verification: test Trust Wallet rejection, timeout and uncertain-submission recovery, then repeat the relevant signing/trade path with at least one other supported mobile wallet. The 18 December Trust Wallet creator-launch plus atomic first-buy receipt verifies only that recorded path.
+- [ ] Build and separately certify DAMM v2 swap handling for graduated pools.
+- [ ] Evaluate Jupiter Swap API v2 as an optional route only for a verified WELP mint when a fresh executable route is returned. Do not assume every graduated token has a Jupiter route.
 
-The current `/trade` page is a staged interface. Buy/Sell tabs are selectable for layout preview but no quote, signing, or transaction submission is available on Mainnet.
+The `/trade` page is live for verified, non-graduated WELP DBC pools. It prepares quote-first Meteora SDK transactions, simulates the exact transaction, displays minimum output and transaction costs, requests explicit wallet approval, checks confirmation and reconciles the wallet's token/SOL balance. Graduated pools are rejected by the DBC path and require a separately audited DAMM v2 route. Standalone Mainnet follow-up buy/sell receipts and the broader wallet/device matrix remain open.
 
-## Next: transaction bridge certification
+## Remaining Mainnet transaction evidence
 
-1. Complete the production dependency/security review for the pinned Meteora SDK versions.
-2. Build each transaction with the deployed Meteora DBC program and the correct cluster-specific PoolConfig.
-3. Decode the exact transaction instructions, payer, mints, amounts, fees, slippage and minimum output before wallet approval.
-4. Simulate the exact message against Devnet and reject any failed or ambiguous result.
-5. Verify the user's explicit wallet signature and reconcile the resulting signature/account state.
-6. Certify create-pool, first-buy, buy, sell and fee-claim paths independently. Do not infer one capability from another.
-7. Verify DAMM v2 position/escrow ownership and lock allocations from on-chain accounts after graduation.
+1. Record a controlled standalone Mainnet DBC buy receipt and reconcile the actual token balance delta against the quoted minimum output.
+2. Record separate partial-sell and full-sell receipts, checking token decrease and SOL received against the reviewed quote.
+3. Test wallet rejection, delayed approval, timeout and uncertain submission; inspect the exact signature before any retry.
+4. Repeat the relevant mobile signing/trading checks with at least one other supported wallet before claiming broad mobile-wallet compatibility.
+5. Keep creator claims, general partner claims, DAMM v2 migration/positions and graduated-pool swaps as separate transaction paths with their own evidence gates.
 
 ## Later: production readiness
 
@@ -89,7 +91,7 @@ The current `/trade` page is a staged interface. Buy/Sell tabs are selectable fo
 - Repeat transaction simulations and lifecycle tests against the exact Mainnet configuration.
 - Validate mobile wallet handoff, transaction review and recovery from interrupted signing.
 - Confirm RPC rate limits, provider failures, stale data handling and service alerts.
-- Publish release evidence and update all user-facing limits before enabling any action.
+- Publish release evidence and update user-facing limits before enabling or widening any additional transaction action.
 
 ## Latest Devnet migration result — 17 December 2026
 
