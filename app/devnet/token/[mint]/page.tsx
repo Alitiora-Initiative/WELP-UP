@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { DevnetTokenChart } from '@/components/DevnetTokenChart';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export async function generateMetadata({
   params,
@@ -11,6 +12,11 @@ export async function generateMetadata({
     title: 'Devnet token chart',
     description: 'Read-only Solana Devnet token and Meteora DBC trade history.',
     alternates: { canonical: `/devnet/token/${encodeURIComponent(mint)}` },
+    ...createWelpSocialMetadata({
+      title: "Devnet token chart",
+      description: "Read-only Solana Devnet token and Meteora DBC trade history.",
+      path: `/devnet/token/${encodeURIComponent(mint)}`,
+    }),
     robots: { index: false, follow: false },
   };
 }

@@ -1,11 +1,17 @@
 import Link from 'next/link';
 import { ArrowUpRight, BookOpen, FileText, ShieldCheck } from 'lucide-react';
 import '@/components/launchpad-docs.css';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export const metadata = {
   title: 'WELP UP Documentation',
   description: 'Documentation for WELP creator launches, verified-pool Mainnet DBC trading, fee boundaries and the Meteora DBC launchpad.',
   alternates: { canonical: '/docs' },
+  ...createWelpSocialMetadata({
+    title: "WELP UP Documentation",
+    description: "Documentation for WELP creator launches, verified-pool Mainnet DBC trading, fee boundaries and the Meteora DBC launchpad.",
+    path: '/docs',
+  }),
 };
 
 const groups = [

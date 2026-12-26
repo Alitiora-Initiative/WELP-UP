@@ -1,11 +1,17 @@
 import type { Metadata } from 'next';
 import { MainnetConfigApproval } from '@/components/MainnetConfigApproval';
 import '@/components/launchpad-rewards.css';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export const metadata: Metadata = {
   title: 'Partner administration',
   description: 'Read-only receipts and live verification for WELP’s finalized Mainnet Blitz and Titan partner PoolConfigs.',
   alternates: { canonical: '/admin' },
+    ...createWelpSocialMetadata({
+      title: "Partner administration",
+      description: "Read-only receipts and live verification for WELP’s finalized Mainnet Blitz and Titan partner PoolConfigs.",
+      path: '/admin',
+    }),
   robots: { index: false, follow: false },
 };
 
