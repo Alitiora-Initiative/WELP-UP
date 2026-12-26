@@ -64,7 +64,7 @@ export function SafetyPage() {
           <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
           <h2>Some actions are gated</h2>
           <p><strong>Enabled:</strong> Creator-owned token launches and wallet-approved Mainnet DBC buys/sells on verified, non-graduated WELP pools.</p>
-          <p><strong>Fee claims:</strong> Original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools. General WELP partner claims remain restricted to the approved single-pool Admin pilot.</p>
+          <p><strong>Fee claims:</strong> Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools. General WELP partner claims remain restricted to the approved single-pool Admin pilot.</p>
           <p><strong>Still gated:</strong> WELP-managed DAMM v2 migration submission and integrated DAMM v2 position-fee claims. A configured 50% partner / 50% creator permanent-lock allocation is not proof that a migrated position or escrow lock exists. Keeper eligibility for WELP’s custom Blitz/Titan thresholds remains unverified beyond Meteora’s published 10 SOL standard-WSOL threshold.</p>
         </div>
         <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
