@@ -7,7 +7,7 @@
 
 ## Current addendum — 26 December 2026
 
-**Current repository head:** `main` is at `80bcc295d91634fc917554a719c5edd5e41082cd`. The post-merge CI run for PR #201 (run `51969750656`) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning. No open PRs or issues were reported at the time of this audit refresh.
+**Repository baseline immediately before the previous audit refresh:** `main` was at `80bcc295d91634fc917554a719c5edd5e41082cd`. PR #202 refreshed this addendum and merged as `0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2`; its post-merge CI run [51970543577](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51970543577) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning. These SHAs describe the dated audit snapshot, not a claim that current `main` or Production still points to either revision.
 
 **Production deployment:** Vercel still reports deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` as `READY` for `welpup.fun`, built from `main` at source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`. The merged work after PR #191 has not yet been published to the Production alias. Do not treat the newer Git `main` SHA as deployed until the protected manual Production workflow publishes it and the live release SHA is checked.
 
@@ -20,6 +20,7 @@
 - PR #199 fixed the active Devnet Evidence page's stylesheet import/class mismatch, aligned certification cards and corrected its feature disclosure.
 - PR #200 corrected the Safety creator-launch explanation and split System Status into explicit feature-boundary sections.
 - PR #201 refreshed Privacy Policy and Terms, documented current browser-local storage and external read-only market-data providers, and replaced stale UX guidance.
+- PR #202 refreshed this current security audit addendum and added a regression check to keep the source baseline distinct from the deployed Production SHA.
 
 These changes are presentation, user-facing copy, policy and documentation regression coverage. They do not alter wallet signing, quote construction, transaction submission, fee-claim eligibility, relay allow-lists, SDK versions or Mainnet configuration.
 
