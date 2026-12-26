@@ -94,10 +94,12 @@ test('sitemap includes public routes and excludes no-index surfaces', () => {
   ]) {
     assert.ok(sitemap.includes(publicRoute), 'sitemap must include ' + publicRoute);
   }
-  for (const privateOrDynamicRoute of ["'/admin'", "'/portfolio'", "'/devnet/coins'", "'/token/[mint]'", "'/devnet/token/[mint]'"]) {
+  for (const privateOrDynamicRoute of ["'/admin'", "'/portfolio'", "'/rewards'", "'/devnet/coins'", "'/token/[mint]'", "'/devnet/token/[mint]'"]) {
     assert.ok(!sitemap.includes(privateOrDynamicRoute), 'sitemap must not include ' + privateOrDynamicRoute);
   }
   assert.match(robots, /sitemap: 'https:\/\/welpup\.fun\/sitemap\.xml'/);
+  assert.match(read('app/portfolio/page.tsx'), /robots: \\{ index: false, follow: false \\}/);
+  assert.match(read('app/rewards/page.tsx'), /robots: \\{ index: false, follow: false \\}/);
 });
 
 test('Trade search is discoverable to screen readers and uses a search input', () => {
