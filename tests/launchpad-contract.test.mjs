@@ -32,6 +32,7 @@ test('manual Stage 1 certification uses a persistent Devnet signer and the 0.05 
 
 test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mainnet fee claimer', () => {
   const config = read('src/config/launchpad.ts');
+  const launchStudio = read('components/LaunchpadCreateCoin.tsx');
   const devnetConfig = config.match(/export const DEVNET_DBC_CONFIG = '([^']*)'/);
   assert.ok(devnetConfig, 'DEVNET_DBC_CONFIG must remain a public cluster-specific constant');
   const devnetTitanConfig = config.match(/export const DEVNET_TITAN_DBC_CONFIG = '([^']*)'/);
