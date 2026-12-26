@@ -143,6 +143,22 @@ test('Privacy and UX documentation describe current browser storage and trading 
   assert.doesNotMatch(ux, /Mainnet trading is blocked|established lime accent|submission button must be visibly disabled/);
 });
 
+test('current security audit addendum distinguishes Git main from deployed Production', () => {
+  const audit = read('docs/WEB3_SECURITY_AUDIT.md');
+  const current = audit.slice(
+    audit.indexOf('## Current addendum — 26 December 2026'),
+    audit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
+  );
+
+  assert.match(current, /Current repository head:.*80bcc295d91634fc917554a719c5edd5e41082cd/);
+  assert.match(current, /Production deployment:.*898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
+  assert.match(current, /Merged work since the previous addendum:[\s\S]*PR #201/);
+  assert.match(current, /These changes are presentation, user-facing copy, policy and documentation regression coverage/);
+  assert.match(current, /do not alter wallet signing, quote construction, transaction submission/);
+  assert.match(current, /Complete controlled standalone Mainnet DBC follow-up-buy, partial-sell and full-sell receipt tests/);
+  assert.match(audit, /Historical follow-up snapshot — 17 December 2026/);
+});
+
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
   const env = read('.env.example');
   const config = read('src/config/launchpad.ts');
