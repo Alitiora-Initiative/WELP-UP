@@ -2,11 +2,17 @@ import type { Metadata } from 'next';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Link from 'next/link';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export const metadata: Metadata = {
   title: 'Privacy policy',
   description: 'Read how WELP UP handles public wallet addresses, creator metadata, IPFS uploads, service logs and privacy requests.',
   alternates: { canonical: '/privacy' },
+  ...createWelpSocialMetadata({
+    title: "Privacy policy",
+    description: "Read how WELP UP handles public wallet addresses, creator metadata, IPFS uploads, service logs and privacy requests.",
+    path: '/privacy',
+  }),
 };
 
 type Block =
