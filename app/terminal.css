@@ -5432,3 +5432,290 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
     flex-wrap: wrap;
   }
 }
+
+/* Unified Token Details surface and status system. */
+.command-site .site-main .wl-war-room {
+  color: #f3ebd8 !important;
+  background:
+    radial-gradient(ellipse at 14% 2%, rgb(255 138 61 / 8%), transparent 34rem),
+    radial-gradient(ellipse at 90% 24%, rgb(243 235 216 / 3%), transparent 32rem) !important;
+}
+.command-site .site-main .wl-war-back,
+.command-site .site-main .wl-war-back a {
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-war-back a:hover,
+.command-site .site-main .wl-war-eyebrow,
+.command-site .site-main .wl-market-provider-grid article > a,
+.command-site .site-main .wl-first-buy-receipt a {
+  color: #ff9b5b !important;
+}
+.command-site .site-main :is(.wl-war-hero h1, .wl-war-panel-head h2,
+.wl-war-kpis strong, .wl-chart-empty strong, .wl-market-chart-head strong,
+.wl-market-provider-grid article > strong) {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main :is(
+  .wl-war-hero p,
+  .wl-war-panel-head span,
+  .wl-war-kpis small,
+  .wl-war-ca > div > span,
+  .wl-war-ca code,
+  .wl-chart-foot,
+  .wl-chart-empty span,
+  .wl-war-progress-panel p,
+  .wl-trading-status > p,
+  .wl-trading-disclaimer,
+  .wl-trade-row,
+  .wl-holder-list > div,
+  .wl-audit-list > div,
+  .wl-audit-note,
+  .wl-market-updated,
+  .wl-market-explainer,
+  .wl-market-provider-grid article > small,
+  .wl-market-provider-grid article > code,
+  .wl-market-chart-head,
+  .wl-market-chart-foot,
+  .wl-market-chart-empty
+) {
+  color: #b8af9e !important;
+}
+
+/* Consistent mineral-glass surfaces for the detail hero, data cards and charts. */
+.command-site .site-main :is(
+  .wl-war-hero,
+  .wl-war-ca,
+  .wl-war-kpis > div,
+  .wl-war-panel,
+  .wl-war-progress-panel,
+  .wl-market-panel,
+  .wl-market-provider-grid article,
+  .wl-market-chart-wrap,
+  .wl-trading-status
+) {
+  border-color: rgb(243 235 216 / 13%) !important;
+  border-radius: 15px !important;
+  background:
+    linear-gradient(145deg, rgb(243 235 216 / 5%), rgb(13 15 18 / 92%) 64%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 14px 34px rgb(0 0 0 / 20%) !important;
+}
+.command-site .site-main .wl-war-hero {
+  min-height: 190px;
+  padding: clamp(20px, 3vw, 34px) !important;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgb(255 138 61 / 12%), transparent 58%),
+    linear-gradient(145deg, rgb(243 235 216 / 7%), rgb(13 15 18 / 92%) 65%) !important;
+}
+.command-site .site-main .wl-war-kpis > div {
+  min-height: 105px;
+  gap: 9px;
+  padding: 17px !important;
+}
+.command-site .site-main .wl-war-panel,
+.command-site .site-main .wl-war-progress-panel {
+  padding: 18px !important;
+}
+.command-site .site-main .wl-war-panel-head {
+  border-bottom-color: rgb(243 235 216 / 10%) !important;
+}
+.command-site .site-main .wl-war-panel-head > strong {
+  color: #ffad78 !important;
+}
+.command-site .site-main .wl-war-ca {
+  gap: 14px;
+  padding: 15px !important;
+}
+.command-site .site-main .wl-war-ca button,
+.command-site .site-main .wl-chart-live-controls button {
+  min-height: 40px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgb(255 138 61 / 36%) !important;
+  border-radius: 9px !important;
+  background: rgb(255 138 61 / 9%) !important;
+  color: #ffb27a !important;
+  font-size: 11px !important;
+}
+.command-site .site-main .wl-war-ca button:hover:not(:disabled),
+.command-site .site-main .wl-chart-live-controls button:hover:not(:disabled) {
+  border-color: #ff8a3d !important;
+  background: rgb(255 138 61 / 16%) !important;
+}
+
+/* WELP orange marks its own controls and migration progress. */
+.command-site .site-main .wl-war-progress-track {
+  height: 9px;
+  background: rgb(243 235 216 / 10%) !important;
+}
+.command-site .site-main .wl-war-progress-track span {
+  background: linear-gradient(90deg, #e97835, #ffad78) !important;
+  box-shadow: 0 0 12px rgb(255 138 61 / 24%);
+}
+.command-site .site-main .wl-trading-cta {
+  min-height: 46px;
+  border: 1px solid #ff8a3d !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #ff9b5b, #ff7b2f) !important;
+  color: #17100a !important;
+  box-shadow: 0 8px 20px rgb(255 138 61 / 14%);
+}
+.command-site .site-main .wl-trading-cta:hover {
+  border-color: #ffb27a !important;
+  background: linear-gradient(180deg, #ffb27a, #ff8a3d) !important;
+}
+
+/* Preserve semantic states: on-chain/confirmed green, buys green,
+   sells red, anti-sniper warnings amber, and failures red. */
+.command-site .site-main .wl-onchain-tag,
+.command-site .site-main .wl-connected-label {
+  color: #9cdebb !important;
+}
+.command-site .site-main .wl-onchain-tag i {
+  background: #60c995 !important;
+  box-shadow: 0 0 9px rgb(96 201 149 / 55%) !important;
+}
+.command-site .site-main .wl-trade-row > b.is-buy {
+  color: #80d7aa !important;
+}
+.command-site .site-main .wl-trade-row > b.is-sell {
+  color: #f08a82 !important;
+}
+.command-site .site-main .wl-anti-sniper-banner {
+  border-color: rgb(230 189 105 / 38%) !important;
+  background: rgb(230 189 105 / 8%) !important;
+  color: #e6d5ad !important;
+}
+.command-site .site-main .wl-anti-sniper-banner strong {
+  color: #f1d99e !important;
+}
+.command-site .site-main .wl-anti-sniper-banner span {
+  color: #d4c095 !important;
+}
+.command-site .site-main .wl-war-error,
+.command-site .site-main .wl-market-provider-error {
+  border-color: rgb(240 122 114 / 38%) !important;
+  border-radius: 10px !important;
+  background: rgb(240 122 114 / 9%) !important;
+  color: #ffc3bd !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+}
+.command-site .site-main .wl-market-provider-error {
+  border-color: rgb(230 189 105 / 34%) !important;
+  background: rgb(230 189 105 / 8%) !important;
+  color: #e6d5ad !important;
+}
+.command-site .site-main .wl-market-provider-grid article {
+  min-height: 145px;
+  gap: 9px;
+  padding: 14px !important;
+}
+.command-site .site-main .wl-market-provider-grid article > span {
+  color: #ffad78 !important;
+  font-size: 9px !important;
+}
+.command-site .site-main .wl-market-provider-grid article > strong {
+  font-size: clamp(16px, 1.8vw, 21px) !important;
+}
+.command-site .site-main .wl-market-provider-grid article > a {
+  font-size: 11px !important;
+}
+.command-site .site-main .wl-market-chart-wrap {
+  padding: 14px !important;
+}
+.command-site .site-main .wl-market-chart-head strong {
+  font-size: 12px !important;
+}
+.command-site .site-main .wl-transaction-receipt {
+  border-color: rgb(96 201 149 / 40%) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, rgb(96 201 149 / 11%), rgb(13 15 18 / 78%)) !important;
+  color: #c8f1d8 !important;
+  font-size: 12px !important;
+  line-height: 1.7 !important;
+}
+.command-site .site-main section.wl-transaction-receipt[aria-label="Review Mainnet fee claim"] {
+  border-color: rgb(255 138 61 / 38%) !important;
+  background: linear-gradient(145deg, rgb(255 138 61 / 9%), rgb(13 15 18 / 82%)) !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-transaction-receipt a {
+  color: #80d7aa !important;
+  font-weight: 750;
+}
+.command-site .site-main .wl-first-buy-receipt {
+  border-color: rgb(96 201 149 / 40%) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, rgb(96 201 149 / 11%), rgb(13 15 18 / 78%)) !important;
+}
+.command-site .site-main .wl-first-buy-receipt span {
+  color: #9cdebb !important;
+  font-size: 10px !important;
+}
+.command-site .site-main .wl-first-buy-receipt strong {
+  color: #c8f1d8 !important;
+  font-size: 22px !important;
+}
+.command-site .site-main .wl-first-buy-receipt small {
+  color: #b8af9e !important;
+  font-size: 10px !important;
+}
+.command-site .site-main .wl-war-empty,
+.command-site .site-main .wl-war-loading {
+  color: #b8af9e !important;
+  font-size: 12px !important;
+}
+.command-site .site-main .wl-audit-list > div {
+  border-bottom-color: rgb(243 235 216 / 10%) !important;
+}
+.command-site .site-main .wl-audit-list > div strong {
+  color: #f3ebd8 !important;
+  font-size: 11px !important;
+}
+.command-site .site-main .wl-trading-disclaimer,
+.command-site .site-main .wl-audit-note,
+.command-site .site-main .wl-market-explainer {
+  font-size: 12px !important;
+  line-height: 1.7 !important;
+}
+.command-site .site-main .wl-war-room :is(a, button):focus-visible {
+  outline: 2px solid #ff8a3d !important;
+  outline-offset: 3px !important;
+}
+@media (max-width: 760px) {
+  .command-site .site-main .wl-war-room {
+    width: calc(100% - 28px) !important;
+  }
+  .command-site .site-main .wl-war-kpis > div {
+    padding: 13px !important;
+  }
+  .command-site .site-main .wl-market-provider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .command-site .site-main .wl-war-hero {
+    min-height: 0;
+    padding: 20px !important;
+  }
+}
+@media (max-width: 560px) {
+  .command-site .site-main .wl-market-provider-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .command-site .site-main .wl-war-ca {
+    align-items: stretch !important;
+    flex-direction: column !important;
+  }
+  .command-site .site-main .wl-war-ca button {
+    align-self: flex-start;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .command-site .site-main :is(
+    .wl-war-hero, .wl-war-ca, .wl-war-kpis > div, .wl-war-panel,
+    .wl-war-progress-panel, .wl-market-panel, .wl-market-provider-grid article,
+    .wl-market-chart-wrap, .wl-trading-status, .wl-first-buy-receipt,
+    .wl-transaction-receipt
+  ) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
