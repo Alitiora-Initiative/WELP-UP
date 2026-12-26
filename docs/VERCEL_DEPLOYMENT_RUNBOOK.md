@@ -32,6 +32,7 @@ WELP-UP uses a **bundle first, deploy later** release policy.
 - **Current Production alias:** deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7`, READY, serving source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a` on `welpup.fun`. At this check, `main` is 21 commits ahead of Production.
 - **Unpublished source fixes:** `main` corrects the public sitemap, marks connected-wallet Portfolio and Creator Fees routes no-index, gives Pool Stages/Docs/Whitepaper their own canonical URLs, and supplies route-specific Open Graph/Twitter metadata. The live domain still serves the older SEO output until the protected manual release is completed.
 - **Live mismatch to clear at release:** the current live sitemap still lists `/portfolio` and omits `/pool-stages`; `/portfolio` and `/rewards` are still indexable; `/pool-stages`, `/docs` and `/whitepaper` still point their canonical and social metadata at the homepage. Do not mark these fixes released until the live HTML and sitemap checks below pass.
+- **GitHub branch governance:** the GitHub `main` branch endpoint currently reports `protected: false`. The available repository connection is read-only for branch rules, so this audit did not change the setting. Configure the rules described in `docs/BRANCH_PROTECTION.md`; CODEOWNERS alone does not require reviews.
 
 A source merge or passing CI is not a Production deployment. The exact deployed `/api/status` `releaseSha` remains the final release check.
 
