@@ -1,6 +1,6 @@
 # WELP UP — Solana Meteora DBC Launchpad
 
-WELP UP is a non-custodial Solana launchpad interface built around **Meteora Dynamic Bonding Curve (DBC)**. It helps people discover configured DBC pools, inspect on-chain token and pool state, prepare creator metadata, view accrued DBC fees and read wallet-owned launchpad holdings.
+WELP UP is a non-custodial Solana launchpad built around **Meteora Dynamic Bonding Curve (DBC)**. Creators can launch tokens through wallet-approved creator-owned PoolConfigs and atomic pool-plus-first-buy transactions. Traders can buy and sell eligible verified, non-graduated WELP DBC pools with live quotes, simulation and wallet approval. Everyone can discover verified pools, inspect on-chain state and review eligible fee and wallet-holding information.
 
 **Production domain:** https://welpup.fun  
 **Repository:** https://github.com/Alitiora-Initiative/WELP-UP
@@ -45,7 +45,7 @@ The token detail page keeps WELP's parsed Mainnet DBC swap chart as the on-chain
 
 - Desktop navigation uses a collapsible left sidebar. At widths of 980px and below, it becomes an off-canvas drawer with a scrim.
 - The mobile drawer is removed from keyboard interaction while closed, locks background scrolling while open, traps Tab focus inside the drawer, closes with Escape, and returns focus to its opener.
-- Navigation hover is intentionally text-only: the label turns lime green with a restrained text glow; the brand mark and navigation icon do not receive a green tile or hover glow.
+- Navigation hover is intentionally text-only: the label turns WELP orange with a restrained text glow; the brand mark and navigation icon remain neutral without a coloured tile or hover glow.
 - The active route uses a low-contrast surface and a small state indicator rather than a full bright green navigation block.
 - Keyboard focus remains visibly outlined. Reduced-motion preferences must be respected by transitions and animated content.
 - Public routes use specific page titles, accurate descriptions and canonical URLs; the Trade search control has a screen-reader accessible name and uses `type=search`.
