@@ -12,6 +12,11 @@ test('public application routes define clear titles, descriptions and canonical 
     ['app/launch/page.tsx', /title: 'Launch a token'/, /review live Mainnet costs/],
     ['app/portfolio/page.tsx', /title: 'Wallet portfolio'/, /wallet’s SOL and verified WELP launchpad token holdings/],
     ['app/rewards/page.tsx', /title: 'Creator and partner fees'/, /Verified WELP pool creators can claim eligible pre-graduation DBC trading fees; partner claims remain limited to the approved admin pilot/],
+    ['app/docs/page.tsx', /title: 'WELP UP Documentation'/, /Documentation for WELP creator launches, verified-pool Mainnet DBC trading, fee boundaries and the Meteora DBC launchpad/],
+    ['app/whitepaper/page.tsx', /title: 'WELP UP Whitepaper'/, /Technical design, creator-owned launches, verified-pool Mainnet DBC trading/],
+    ['app/pool-stages/page.tsx', /title: 'Pool stages'/, /Explore verified WELP Solana DBC pools by discovery, graduation progress and separately verified DAMM v2 migration stage/],
+    ['app/admin/page.tsx', /title: 'Partner administration'/, /Read-only receipts and live verification for WELP’s finalized Mainnet Blitz and Titan partner PoolConfigs/],
+    ['app/devnet/coins/page.tsx', /title: 'Devnet coin charts · WELP UP'/, /Live on-chain market data for certified WELP Solana Devnet test coins/],
     ['app/system-status/page.tsx', /title: 'System status'/, /verified Blitz and Titan configurations/],
     ['app/safety/page.tsx', /title: 'Safety and transaction boundaries'/, /release gates for swaps, claims and migration/],
     ['app/privacy/page.tsx', /title: 'Privacy policy'/, /IPFS uploads, service logs and privacy requests/],
@@ -24,9 +29,41 @@ test('public application routes define clear titles, descriptions and canonical 
     assert.match(source, description, path + ' must explain its purpose accurately');
   }
 
+  const canonicalChecks = [
+    ['app/page.tsx', /alternates: \{ canonical: '\/' \}/],
+    ['app/coins/page.tsx', /alternates: \{ canonical: '\/coins' \}/],
+    ['app/docs/page.tsx', /alternates: \{ canonical: '\/docs' \}/],
+    ['app/whitepaper/page.tsx', /alternates: \{ canonical: '\/whitepaper' \}/],
+    ['app/pool-stages/page.tsx', /alternates: \{ canonical: '\/pool-stages' \}/],
+    ['app/admin/page.tsx', /alternates: \{ canonical: '\/admin' \}/],
+    ['app/devnet/coins/page.tsx', /alternates: \{ canonical: '\/devnet\/coins' \}/],
+  ];
+  for (const [path, canonical] of canonicalChecks) {
+    assert.match(read(path), canonical, path + ' must define its own canonical URL');
+  }
+
+  assert.match(read('app/admin/page.tsx'), /robots: \{ index: false, follow: false \}/);
+  assert.match(read('app/devnet/coins/page.tsx'), /robots: \{ index: false, follow: false \}/);
+
   const layout = read('app/layout.tsx');
   assert.match(layout, /WELP UP! — Solana DBC Launchpad/);
-  assert.match(layout, /verified Meteora Dynamic Bonding Curve pools/);
+  assert.match(layout, /Discover verified Meteora DBC pools, launch creator-owned tokens, trade eligible non-graduated WELP pools with wallet approval/);
+  assert.match(layout, /openGraph:[\s\S]*?launch creator-owned tokens and trade eligible non-graduated WELP pools/);
+  assert.match(layout, /twitter:[\s\S]*?launch creator-owned tokens and trade eligible non-graduated WELP pools/);
+});
+
+test('dynamic token detail routes use their own canonical URLs and are not indexed', () => {
+  const token = read('app/token/[mint]/page.tsx');
+  const devnetToken = read('app/devnet/token/[mint]/page.tsx');
+
+  assert.match(token, /export async function generateMetadata/);
+  assert.match(token, /canonical:.*encodeURIComponent\(mint\)/);
+  assert.match(token, /robots: \{ index: false, follow: validBase58Mint \}/);
+  assert.match(token, /validBase58Mint/);
+
+  assert.match(devnetToken, /export async function generateMetadata/);
+  assert.match(devnetToken, /canonical:.*encodeURIComponent\(mint\)/);
+  assert.match(devnetToken, /robots: \{ index: false, follow: false \}/);
 });
 
 test('public documentation and release copy reflects the current Mainnet state', () => {

@@ -3,7 +3,8 @@ import { ArrowUpRight } from 'lucide-react';
 
 export const metadata = {
   title: 'WELP UP Whitepaper',
-  description: 'Technical design, on-chain data boundaries and release status of the WELP UP Meteora DBC launchpad.',
+  description: 'Technical design, creator-owned launches, verified-pool Mainnet DBC trading, on-chain data boundaries and release gates for WELP UP.',
+  alternates: { canonical: '/whitepaper' },
 };
 
 const chapters = [
