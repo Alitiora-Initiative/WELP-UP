@@ -55,6 +55,19 @@ test('shared brand accents are orange while semantic status colors remain distin
   assert.match(trade, /\.wl-trade-tabs button\.is-active\.is-sell\{border-color:#cb8176/);
 });
 
+test('active application pages share consistent content gutters and heading rhythm', () => {
+  const css = read('app/terminal.css');
+  const layout = css.slice(css.lastIndexOf('/* Unified page geometry:'));
+
+  assert.match(layout, /\.wl-launchpad,[\s\S]*?\.wl-studio-page\s*\)\s*\{[\s\S]*?width:\s*min\(calc\(100% - 48px\), 1380px\)/);
+  assert.match(layout, /\.wl-docs-page\s*\{[\s\S]*?width:\s*min\(calc\(100% - 48px\), 1180px\)/);
+  assert.match(layout, /padding-top:\s*36px\s*!important/);
+  assert.match(layout, /padding-bottom:\s*60px\s*!important/);
+  assert.match(layout, /\.wl-studio-head h1[\s\S]*?font-size:\s*clamp\(32px, 4\.2vw, 54px\)\s*!important/);
+  assert.match(layout, /@media \(max-width: 760px\)[\s\S]*?width:\s*calc\(100% - 28px\)\s*!important/);
+  assert.match(layout, /@media \(max-width: 760px\)[\s\S]*?padding-top:\s*24px\s*!important/);
+});
+
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
   const shell = read('components/TerminalShell.tsx');
   const styles = read('app/terminal.css');
