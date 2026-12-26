@@ -113,7 +113,7 @@ export function LaunchpadSystemStatus() {
           {status?.creatorLaunchesEnabled ? (
             <div className="wl-status-boundary-copy">
               <p><strong>Creator launch.</strong> Connect a compatible Solana wallet, prepare your token identity, pin the image and metadata to public IPFS, choose Blitz or Titan, and review the live cost quote. WELP prepares the creator-owned PoolConfig and atomic DBC pool-plus-positive-first-buy transaction. The app simulates it; your wallet reviews and approves it. WELP checks the confirmed mint and pool after submission.</p>
-              <p><strong>Mainnet trading.</strong> DBC buys and sells are enabled only for verified, non-graduated WELP pools. Graduated pools remain outside this DBC trade route.</p>
+              <p><strong>Mainnet trading.</strong> Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools. Graduated pools remain outside this DBC trade route.</p>
               <p><strong>Fee claims.</strong> {status.mainnetDbcCreatorFeeClaimsEnabled === true
                 ? 'Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools.'
                 : status.mainnetDbcCreatorFeeClaimsEnabled === false
