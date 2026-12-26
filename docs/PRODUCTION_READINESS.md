@@ -1,21 +1,22 @@
 # WELP UP Production Readiness
 
 **Latest Production metadata check:** 26 December 2026  
-**Current source baseline before this documentation refresh:** `0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2`  
+**Current `main` source SHA checked:** `0002a9395d20b0c8bce91af43624e7c6835fd6bf`  
 **Deployed Production SHA:** `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`  
 **Vercel deployment:** `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` — READY, alias `welpup.fun`, source branch `main`.
 
 ## Current release status — 26 December 2026
 
-The post-merge CI run for PR #202 ([run 51970543577](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51970543577)) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning. The source baseline above includes the current merged launchpad, design, documentation and privacy-policy work.
+The latest `main` CI run ([51975362306](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51975362306)) completed successfully for source commit `0002a9395d20b0c8bce91af43624e7c6835fd6bf` on 26 December 2026. It includes the sitemap and connected-wallet no-index updates. This SHA is the current source baseline for this audit.
 
-**Source and Production are different revisions.** The Production alias still serves `898e1f9`; later merged source commits have not yet been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
+**Source and Production are different revisions.** The Production alias still serves `898e1f9` (`898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`), while `main` is at `0002a9395d20b0c8bce91af43624e7c6835fd6bf` and is 18 commits ahead. The later source changes have not been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
 
 **Latest checked production observations on 26 December 2026:**
 - `/api/health`: HTTP 200.
 - `/api/status`: HTTP 200; Mainnet, deployed release SHA `898e1f9`, creator launches enabled, verified/non-graduated DBC buys and sells enabled, original-creator DBC fee claims enabled for eligible verified/non-migrated pools, and general partner claims restricted to the exact single-pool Admin pilot.
 - `/api/pools`: HTTP 200; operational, one verified pool, complete cursor pagination, no scan errors and no truncated result.
 - Vercel runtime-error aggregation: no runtime errors in the preceding 24 hours.
+- **SEO/source mismatch:** the live sitemap still lists `/portfolio` and omits `/pool-stages`. Live `/portfolio` and `/rewards` still return `index, follow`, although the current `main` source marks them `noindex, nofollow`. Live `/pool-stages`, `/docs` and `/whitepaper` still emit the root canonical URL instead of their route-specific canonical URLs. The current `main` sitemap and page metadata contain the intended corrections; they remain pending Production deployment.
 
 **Enabled paths:** creator-owned launches with a live quote, simulation, wallet approval, confirmation and mint/pool read-back; Mainnet DBC buys/sells for verified non-graduated WELP pools; eligible original-creator DBC fee claims.
 
@@ -136,9 +137,9 @@ Never prefix Helius or Pinata credentials with `NEXT_PUBLIC_`. Never place a wal
 - The separate 0.01 SOL pool-creation fee is not charged by PoolConfig initialization. It is charged when a creator later creates a token pool.
 - The partner Admin `/api/mainnet-config/rpc` proxy remains unchanged, same-origin and limited to the SDK-built partner `create_config2` instruction with the fixed compute limit and exact reviewed accounts. It does not accept creator transactions. Creator requests use a separate `/api/creator-launch/rpc` endpoint.
 
-## Creator-launch RPC boundary (Production path; simulation validator correction pending PR #155)
+## Historical creator-launch RPC blocker — PR #155 (resolved 18 December 2026)
 
-The deployed Production commit contains the same-origin Helius-backed creator RPC route and wallet-signed transaction relay described below. A release audit found that the simulation validator compares the request's canonical Meteora DBC program address against a separately hard-coded string with different Base58 casing. The live API route passes the shared canonical address, so creator `simulateTransaction` requests are rejected before wallet approval. **Do not attempt a Mainnet creator launch from the current Production deployment.** PR #155 changes the validator and its tests to use the single configured program ID. This is a release blocker until the PR is merged, deployed and the live quote/simulation flow is checked again.
+**Superseded warning:** an earlier audit found a Base58 program-ID casing mismatch in the creator-launch simulation validator and advised against Mainnet launches. PR #155 merged on 18 December 2026 at `778ebe096bd6c45b4667c7653dc0ab660f82e057`, correcting the validator to use the canonical configured program ID. A successful Trust Wallet Mainnet creator launch with its atomic first buy was subsequently confirmed on 18 December 2026; the recorded wallet receipt shows +133.996229 WLP. The old “Do not attempt a Mainnet creator launch” warning is no longer a current blocker. This one receipt does not certify every wallet/device combination, standalone follow-up buys/sells, or interruption/recovery paths. The narrow relay controls below remain the required security boundary.
 
 - Creator-owned Mainnet preparation, account reads, fee/rent quotes, blockhash lookups, pre-wallet simulation, confirmation status and post-submit account/transaction read-back use the same-origin `POST /api/creator-launch/rpc` endpoint.
 - The route is Mainnet-only, requires a same-origin `Origin` and an explicitly configured server-side Helius Mainnet credential, bounds request bodies to 32 KiB and applies a best-effort per-instance IP rate limit. It fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC when Helius is not configured. It permits bounded reads and simulations plus one write method: `sendTransaction` with a fully signed legacy transaction. That write must use canonical base64, all required valid signatures, confirmed preflight, `skipPreflight: false` and `maxRetries: 3`; the transaction is then checked against the same creator instruction policy before forwarding. `sendRawTransaction`, `requestAirdrop`, account writes, arbitrary program-account scans and all other methods remain rejected. Simulation and broadcast both accept only the SDK creator `create_config2` transaction or the exact eight-instruction atomic SPL-token pool-initialization plus first-buy bundle. Validation covers the exact creator/fee-claimer accounts, derived DBC pool/vault PDAs, Metaplex metadata PDA, WSOL and creator ATAs, wrapped-SOL transfer amount, helper-instruction order and compiled transaction-wide signer/writable-account sets.
@@ -163,7 +164,7 @@ The deployed Production commit contains the same-origin Helius-backed creator RP
 5. Confirm same-origin `POST /api/mainnet-config/rpc` returns JSON-RPC (not a 404 HTML page) for `getGenesisHash`; verify the returned hash is Solana Mainnet.
 6. Confirm receipt-address and partner-filtered `getProgramAccountsV2` cursor discovery completes through a null cursor; verify account ownership, profile, account-size/rent quote, fee quote, simulation and read-back before wallet approval.
 7. Test Trust Wallet mobile handoff and the exact partner address on a real device. Connection approval and transaction approval must remain separate.
-8. Confirm creator Mainnet launch code is enabled and independently verify a successful real-device launch before declaring it production-proven. Confirm Mainnet swaps, DBC fee claims and DAMM v2 migration submission remain disabled.
+8. Confirm creator Mainnet launches remain enabled behind live quote, simulation, exact wallet-message checks, explicit wallet approval and on-chain read-back. Keep the recorded first-launch receipt separate from broad wallet/device certification. Confirm verified, non-graduated Mainnet DBC buys/sells and eligible original-creator DBC fee claims remain enabled; general WELP partner claims must stay restricted to the exact single-pool Admin pilot; WELP-managed DAMM v2 migration submission and integrated position-fee claims must remain disabled.
 9. Record the previous Production deployment as rollback target and retain its commit SHA.
 
 ## Residual review items
