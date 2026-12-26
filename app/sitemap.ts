@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/rewards',
     '/portfolio',
     '/liquidity',
+    '/pool-stages',
     '/devnet-evidence',
     '/system-status',
     '/docs',
