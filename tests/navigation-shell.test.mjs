@@ -47,6 +47,8 @@ test('shared brand accents are orange while semantic status colors remain distin
   assert.match(brand, /--terminal-red:\s*#f07a72/);
   assert.match(brand, /\.wl-trade-eyebrow[\s\S]*?color:\s*#ff8a3d/);
   assert.match(brand, /\.wl-devnet-kicker[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(brand, /\.wl-devnet-chart-panel-head span:first-child[\s\S]*?color:\s*#ff8a3d/);
+  assert.match(brand, /\.wl-evidence-explorer-links a/);
   assert.match(brand, /\.wl-evidence-kicker[\s\S]*?color:\s*#ff8a3d/);
   assert.match(brand, /\.wl-status-proof-link[\s\S]*?color:\s*#ff8a3d/);
   assert.match(trade, /\.wl-trade-tabs button\.is-active\.is-buy\{border-color:#8cc54e/);
