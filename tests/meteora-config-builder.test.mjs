@@ -130,6 +130,10 @@ test('anti-sniper selections reject durations outside 1–5 minutes and ending f
     /between 1% and 5%/,
   );
   assert.throws(
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 1_500 } }),
+    /between 1% and 5%/,
+  );
+  assert.throws(
     () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'curve', endingFeeBps: 100 } }),
     /Choose linear or exponential/,
   );
