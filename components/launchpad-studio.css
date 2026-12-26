@@ -1232,3 +1232,15 @@
   outline-offset: 3px;
 }
 .wl-form-save-note { width:min(100% - 42px,1440px); margin:-12px auto 18px; color:#aebbb0; font-size:11px; line-height:1.6; }
+
+
+/* Native Creator Studio logo picker: preserve its full-width visual treatment and focus cue. */
+.wl-studio-page button.wl-upload-zone {
+  width: 100%;
+  font: inherit;
+  appearance: none;
+}
+.wl-studio-page button.wl-upload-zone:focus-visible {
+  outline: 2px solid var(--wl-launch-accent);
+  outline-offset: 3px;
+}
