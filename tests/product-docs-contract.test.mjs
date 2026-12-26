@@ -187,7 +187,7 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
   assert.match(readiness, /Latest application-code SHA checked \(PR #210\):[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(readiness, /application-code baseline.*20 commits ahead/);
-  assert.match(readiness, /current `main`.*21 commits ahead/);
+  assert.match(readiness, /total main-to-Production comparison to 21 commits/);
   assert.match(readiness, /audit-only documentation\/test update/);
   assert.match(readiness, /route-specific Open Graph\/Twitter metadata/);
   assert.match(readiness, /SEO\/source mismatch/);
