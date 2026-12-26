@@ -161,7 +161,7 @@ test('current security audit addendum distinguishes Git main from deployed Produ
   assert.match(current, /post-merge CI run.*51970543577/);
   assert.match(current, /Production deployment:.*898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(current, /Merged work since the previous addendum:[\s\S]*PR #201[\s\S]*PR #202/);
-  assert.match(current, /These changes are presentation, user-facing copy, policy and documentation regression coverage/);
+  assert.match(current, /These changes are presentation, user-facing copy, route metadata and documentation regression coverage/);
   assert.match(current, /do not alter wallet signing, quote construction, transaction submission/);
   assert.match(current, /Complete controlled standalone Mainnet DBC follow-up-buy, partial-sell and full-sell receipt tests/);
   assert.match(audit, /Historical follow-up snapshot — 17 December 2026/);
