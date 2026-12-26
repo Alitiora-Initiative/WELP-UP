@@ -419,7 +419,7 @@ export function LaunchpadCreateCoin() {
     setPreview(URL.createObjectURL(selected));
   }
 
-  function handleDrop(event: DragEvent<HTMLDivElement>) {
+  function handleDrop(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
     setDragging(false);
     chooseFile(event.dataTransfer.files?.[0] ?? null);
@@ -606,23 +606,21 @@ export function LaunchpadCreateCoin() {
 
           <section className="wl-studio-panel">
             <div className="wl-studio-panel-head"><div><span>02 / TOKEN IDENTITY</span><h2>Tell the story</h2></div><FileImage size={18} /></div>
-            <div
+            <button
+              type="button"
               className={'wl-upload-zone' + (dragging ? ' is-dragging' : '')}
               onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
               onDrop={handleDrop}
               onClick={() => fileInput.current?.click()}
-              role="button"
-              tabIndex={0}
               aria-label="Choose a token logo"
               aria-describedby="wl-logo-help"
-              onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') fileInput.current?.click(); }}
             >
               {preview ? <Image src={preview} alt="Token logo preview" width={56} height={56} unoptimized /> : <UploadCloud size={27} />}
               <strong>{file ? file.name : pinned ? 'Token logo already pinned to IPFS' : 'Choose a token logo'}</strong>
               <span id="wl-logo-help">PNG, JPG, WEBP or GIF · Maximum 5 MB</span>
-              <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
-            </div>
+            </button>
+            <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
             <div className="wl-studio-fields">
               <label><span>Token name</span><input value={name} onChange={(event) => { setName(event.target.value); setPinned(null); clearPoolLaunchState(); }} maxLength={32} required placeholder="Your coin name" /></label>
               <label><span>Ticker (up to 10 characters)</span><input value={symbol} onChange={(event) => { setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); setPinned(null); clearPoolLaunchState(); }} maxLength={10} required placeholder="TICKER" /></label>
