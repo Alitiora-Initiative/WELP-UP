@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LaunchpadTokenWarRoom } from '@/components/LaunchpadTokenWarRoom';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export async function generateMetadata({
   params,
@@ -14,6 +15,11 @@ export async function generateMetadata({
     title: `${shortMint} details`,
     description: 'Inspect verified WELP Meteora DBC pool state, on-chain activity, holders, fee telemetry and separately labelled read-only market context.',
     alternates: { canonical: `/token/${encodeURIComponent(mint)}` },
+    ...createWelpSocialMetadata({
+      title: `${shortMint} details`,
+      description: "Inspect verified WELP Meteora DBC pool state, on-chain activity, holders, fee telemetry and separately labelled read-only market context.",
+      path: `/token/${encodeURIComponent(mint)}`,
+    }),
     robots: { index: false, follow: validBase58Mint },
   };
 }
