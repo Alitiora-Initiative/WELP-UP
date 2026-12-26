@@ -439,7 +439,7 @@ export function LaunchpadTradeDesk({ initialMint = '' }: { initialMint?: string 
           ) : (
             <div className="wl-trade-empty">
               <strong>{pools.length ? 'No coins match that search.' : 'No verified WELP coins yet.'}</strong>
-              <span>{pools.length ? 'Try a ticker, token name or mint address.' : 'When Blitz or Titan Mainnet launches have been created and verified, they will appear here automatically. This is not demo data.'}</span>
+              <span>{pools.length ? 'Try a ticker, token name or mint address.' : 'No verified WELP coins are currently in the directory. Newly launched pools appear here after on-chain verification. This is not demo data.'}</span>
               <Link href="/coins">Open the full launchpad directory <ArrowUpRight size={13} /></Link>
             </div>
           )}

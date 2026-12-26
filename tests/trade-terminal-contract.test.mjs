@@ -21,6 +21,8 @@ test('the trading desk lists only pools returned by the verified WELP directory 
   assert.match(poolApi, /discoverWelpLaunchpadConfigs/);
   assert.match(poolApi, /launchTransactionsEnabled: false/);
   assert.doesNotMatch(trade, /mock|sample token|fake price|demo trade/i);
+  assert.match(trade, /No verified WELP coins are currently in the directory/);
+  assert.doesNotMatch(trade, /When Blitz or Titan Mainnet launches have been created and verified/);
 });
 
 test('buy and sell controls quote, simulate and submit only through the wallet-approved Mainnet DBC flow', () => {

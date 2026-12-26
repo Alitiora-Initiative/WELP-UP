@@ -4,6 +4,12 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
+test('Trade navigation describes the enabled verified-pool Mainnet execution scope', () => {
+  const shell = read('components/TerminalShell.tsx');
+  assert.match(shell, /description: 'Buy and sell verified, non-graduated WELP DBC pools with live quotes and wallet approval'/);
+  assert.doesNotMatch(shell, /Mainnet order execution is still gated/);
+});
+
 test('sidebar hover highlights only the navigation label, not the icon tile', () => {
   const css = read('app/terminal.css');
   const finalOverrides = css.slice(css.lastIndexOf('/* Navigation hover is deliberately text-only'));
