@@ -235,7 +235,7 @@ function getSdkConfigMismatches(config: MeteoraDbcPoolConfig, tier: WelpLaunchTi
     const legacyDevnetConfig = isLegacyCertifiedDevnetConfig(address);
     const antiSniper = legacyDevnetConfig ? null : getDecodedAntiSniperSettings(config);
     if (!legacyDevnetConfig && !antiSniper) {
-      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 15%.'];
+      return ['The decoded anti-sniper fee must start at 99%, use a 1–5 minute timestamp schedule, decay linearly or exponentially, and end between 1% and 5%.'];
     }
     const sdk = buildWelpCurveConfig({
       tier,

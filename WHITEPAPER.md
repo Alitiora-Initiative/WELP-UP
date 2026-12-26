@@ -27,7 +27,7 @@ The current read model does not require an application database. Provider or acc
 
 The creator studio accepts a token name, ticker, description, logo and optional community links. The server validates metadata and issues a short-lived, size/MIME-restricted Pinata image upload URL. The browser sends the image directly to Pinata, and the server pins the final metadata JSON.
 
-This process prepares metadata only. A public IPFS URI does not create a token mint or DBC pool. The creator launch flow subsequently creates a creator-owned immutable PoolConfig and an atomic DBC pool-plus-first-buy transaction, each with its own live quote and wallet approval.
+This process prepares metadata only. A public IPFS URI does not create a token mint or DBC pool. The creator launch flow subsequently creates a creator-owned immutable PoolConfig and an atomic DBC pool-plus-first-buy transaction, each with its own live quote and wallet approval. The creator must enter a positive, creator-selected initial-buy SOL amount; it is market capital, not a WELP fee, and is included in the atomic transaction. The anti-sniper ending-fee cap is 1%–5%.
 
 ## 5. Fee and portfolio visibility
 

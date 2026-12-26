@@ -90,7 +90,7 @@ test('Blitz and Titan support the creator-selected timestamp anti-sniper schedul
   for (const tier of ['blitz', 'titan']) {
     for (const decayMode of ['linear', 'exponential']) {
       for (const durationSeconds of [60, 120, 180, 240, 300]) {
-        for (const endingFeeBps of [100, 150, 200, 750, 1_000, 1_500]) {
+        for (const endingFeeBps of [100, 150, 200, 250, 300, 400, 500]) {
           const built = buildWelpCurveConfig({
             tier,
             antiSniper: { durationSeconds, decayMode, endingFeeBps },
@@ -120,14 +120,18 @@ test('Blitz and Titan support the creator-selected timestamp anti-sniper schedul
   }
 });
 
-test('anti-sniper selections reject durations outside 1–5 minutes and ending fees above 15%', () => {
+test('anti-sniper selections reject durations outside 1–5 minutes and ending fees above 5%', () => {
   assert.throws(
     () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 30, decayMode: 'linear', endingFeeBps: 100 } }),
     /1 and 5 minutes/,
   );
   assert.throws(
-    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 1_501 } }),
-    /between 1% and 15%/,
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 501 } }),
+    /between 1% and 5%/,
+  );
+  assert.throws(
+    () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'linear', endingFeeBps: 1_500 } }),
+    /between 1% and 5%/,
   );
   assert.throws(
     () => buildWelpCurveConfig({ antiSniper: { durationSeconds: 60, decayMode: 'curve', endingFeeBps: 100 } }),

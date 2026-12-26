@@ -162,7 +162,7 @@ The source configuration matches the current tier specification:
 | Base decimals | 6–9 | 6–9 |
 | Quote-reserve threshold | 14.617236932 SOL | 30.995538807 SOL |
 
-Both profiles use a 99% opening timestamp anti-sniper fee, creator-selected 1–5 minute duration, linear or exponential decay, and a 1%–15% terminal-fee cap. The SDK-derived actual ending fee is checked against the cap. The PoolConfig enables Meteora's minimum-fee first-swap exception; WELP only uses that exception in the creator's bundled `createPoolWithFirstBuy` instruction with no referral account. The DBC config uses a 50% creator share of the post-protocol trading-fee share. With Meteora's 20% protocol share, the documented gross split is 40% creator, 40% partner and 20% protocol.
+Both profiles use a 99% opening timestamp anti-sniper fee, creator-selected 1–5 minute duration, linear or exponential decay, and a 1%–5% terminal-fee cap. The SDK-derived actual ending fee is checked against the cap. The PoolConfig enables Meteora's minimum-fee first-swap exception; WELP only uses that exception in the creator's bundled `createPoolWithFirstBuy` instruction with no referral account; the creator must select a positive initial-buy SOL amount, and pool-only/no-buy launches are not supported. The DBC config uses a 50% creator share of the post-protocol trading-fee share. With Meteora's 20% protocol share, the documented gross split is 40% creator, 40% partner and 20% protocol.
 
 The separate 0.01 SOL pool-creation fee is split 0.009 SOL to the partner and 0.001 SOL to Meteora. It is not part of PoolConfig initialization rent or transaction fees.
 
