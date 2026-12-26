@@ -1,6 +1,6 @@
 # WELP UP — Terms of Use
 
-**Effective date:** 20 December 2026  
+**Effective date:** 26 December 2026  
 **Service:** https://welpup.fun
 
 These terms describe use of the WELP UP software interface. They should be reviewed by qualified counsel before being treated as final legal terms.
@@ -19,7 +19,7 @@ Creator launch transactions are prepared and submitted only after the creator ex
 
 ## 3. Blockchain and third-party services
 
-The interface relies on public Solana RPC, Meteora DBC/DAMM protocol accounts, Helius services, DEX Screener reference pricing and Pinata public IPFS storage. These providers and protocols are independent of WELP and may return incomplete, delayed or unavailable data.
+The interface relies on public Solana RPC, Meteora DBC/DAMM protocol accounts, Helius services, Pinata public IPFS storage, and read-only market context from Jupiter Price API v3, DEX Screener and GeckoTerminal. Aggregator prices, liquidity, volume and candles may refer to a different pool or venue; they are not WELP DBC reserves, price oracles, or executable trade quotes. These providers and protocols are independent of WELP and may return incomplete, delayed or unavailable data. Stryke is not queried or integrated in this release.
 
 Blockchain transactions, once enabled and finalized, may be irreversible. WELP cannot reverse a transaction or recover assets sent to an incorrect address.
 
