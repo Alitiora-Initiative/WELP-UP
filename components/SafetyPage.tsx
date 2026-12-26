@@ -60,7 +60,7 @@ export function SafetyPage() {
         <div>
           <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
           <h2>Some actions are gated</h2>
-          <p>Creator launches and Mainnet buys and sells on verified, non-graduated pools use live quotes, simulation and wallet approval. Creator and partner fee claims and DAMM v2 migration submission remain disabled pending their own Mainnet checks.</p>
+          <p>Creator launches and Mainnet buys and sells on verified, non-graduated pools use live quotes, simulation and wallet approval. Creator and partner fee claims are enabled for verified, non-graduated pools; DAMM v2 migration submission remains disabled until its own Mainnet checks pass.</p>
         </div>
         <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
       </section>

@@ -52,7 +52,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(systemStatus, /Creator launch path enabled · first live-device proof pending/);
   assert.match(systemStatus, /Mainnet buys and sells are enabled for verified, non-graduated DBC pools\. Creator and partner fee claims are enabled for verified, non-graduated pools; DAMM v2 migration remains disabled until its own Mainnet checks pass/);
   assert.match(discovery, /Mainnet buys and sells work for verified, non-graduated DBC pools/);
-  assert.match(discovery, /creator and partner fee claims and DAMM v2 migration remain gated/);
+  assert.match(discovery, /creator and partner fee claims are enabled; DAMM v2 migration remains gated/);
   assert.match(whitepaper, /Creator launches are enabled; DBC buys and sells are enabled/);
   assert.match(whitepaper, /The creator flow can prepare and submit creator-owned Mainnet PoolConfigs and an atomic DBC pool-plus-first-buy transaction/);
   assert.match(whitepaper, /first real-device launch must be confirmed on-chain/);

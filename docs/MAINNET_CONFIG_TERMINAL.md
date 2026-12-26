@@ -73,6 +73,6 @@ The browser transaction relay must accept only the reviewed Meteora `create_conf
 
 The live application is pinned to Solana Mainnet. The production release already includes the secure partner-only Mainnet RPC relay and blockhash-expiry recovery. Both Blitz and Titan receipts above are finalized. The current source adds immutable receipt displays, itemized actual expense records for each tier and exact partner-owned status reporting. Merge/CI success alone does not publish these UI changes. They require the protected manual Vercel Production workflow. After deployment, verify the production `releaseSha`, `/api/status`, `/api/meteora-dbc/status`, and the partner-filtered config discovery endpoint before asking for a Titan wallet approval.
 
-`ACTIVE_CLUSTER` is `mainnet-beta`. The CLI remains read-only. Admin is read-only for shared partner initialization: both Blitz and Titan are finalized and must never be offered for a second initialization. Mainnet swaps, DBC fee claims and DAMM v2 migration remain disabled.
+`ACTIVE_CLUSTER` is `mainnet-beta`. The CLI remains read-only. Admin is read-only for shared partner initialization: both Blitz and Titan are finalized and must never be offered for a second initialization. Mainnet swaps and DBC fee claims are enabled for verified non-graduated pools; DAMM v2 migration remains disabled.
 
 Never paste a seed phrase or private key into PowerShell, a command argument, a repository secret or ChatGPT.
