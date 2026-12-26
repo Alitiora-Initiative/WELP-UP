@@ -97,6 +97,27 @@ test('Creator Fees and Portfolio share the dark mineral surface system', () => {
   assert.match(theme, /\.wl-portfolio-error[\s\S]*?rgb\(240 122 114 \/ 10%\)/);
 });
 
+test('Token Details follows the shared orange/charcoal system and preserves semantic states', () => {
+  const css = read('app/terminal.css');
+  const theme = css.slice(css.lastIndexOf('/* Unified Token Details surface and status system.'));
+  const detail = read('components/LaunchpadTokenWarRoom.tsx');
+
+  assert.match(theme, /\.wl-war-hero,[\s\S]*?\.wl-market-panel[\s\S]*?background:[\s\S]*?linear-gradient/);
+  assert.match(theme, /\.wl-trading-cta[\s\S]*?background: linear-gradient\(180deg, #ff9b5b, #ff7b2f\)/);
+  assert.match(theme, /\.wl-war-progress-track span[\s\S]*?linear-gradient\(90deg, #e97835, #ffad78\)/);
+  assert.match(theme, /\.wl-claim-controls button[\s\S]*?border: 1px solid rgb\(255 138 61 \/ 40%\)/);
+  assert.match(theme, /\.wl-claim-controls button:disabled[\s\S]*?cursor: not-allowed/);
+  assert.match(theme, /\.wl-market-provider-grid article[\s\S]*?background:[\s\S]*?linear-gradient/);
+  assert.match(theme, /\.wl-anti-sniper-banner[\s\S]*?rgb\(230 189 105 \/ 8%\)/);
+  assert.match(theme, /\.wl-war-error,[\s\S]*?\.wl-market-provider-error[\s\S]*?rgb\(240 122 114 \/ 9%\)/);
+  assert.match(theme, /\.wl-transaction-receipt[\s\S]*?rgb\(96 201 149 \/ 11%\)/);
+  assert.match(theme, /section\.wl-transaction-receipt\[aria-label="Review Mainnet fee claim"\][\s\S]*?rgb\(255 138 61 \/ 9%\)/);
+  assert.match(theme, /\.wl-trade-row > b\.is-buy[\s\S]*?color: #80d7aa/);
+  assert.match(theme, /\.wl-trade-row > b\.is-sell[\s\S]*?color: #f08a82/);
+  assert.match(detail, /row\.close >= row\.open/);
+  assert.match(detail, /rising \? '#a8d75b' : '#e7857b'/);
+});
+
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
   const shell = read('components/TerminalShell.tsx');
   const styles = read('app/terminal.css');
