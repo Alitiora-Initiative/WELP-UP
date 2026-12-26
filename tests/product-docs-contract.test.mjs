@@ -78,7 +78,7 @@ test('Safety and System Status describe the enabled creator launch and current M
   assert.doesNotMatch(safety, /Metadata preparation is not a launch|does not mint a token, create a DBC pool/);
   assert.match(safety, /pins the token image and metadata JSON to public IPFS/);
   assert.match(safety, /atomic DBC pool-plus-positive-first-buy transaction/);
-  assert.match(safety, /Creator launches and wallet-approved Mainnet DBC buys\/sells/);
+  assert.match(safety, /Creator-owned token launches and wallet-approved Mainnet DBC buys\/sells/);
   assert.match(safety, /Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools/);
   assert.match(safety, /General WELP partner claims remain restricted to the approved single-pool Admin pilot/);
   assert.match(status, /creatorLaunchesEndToEndVerified/);
