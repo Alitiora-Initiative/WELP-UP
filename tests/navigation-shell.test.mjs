@@ -168,3 +168,23 @@ test('mobile navigation locks background scroll and keeps keyboard focus in the 
   assert.match(shell, /previousFocus\.focus\(\)/);
   assert.match(shell, /event\.key === 'Escape'/);
 });
+
+
+test('Creator Studio logo picker uses native button keyboard behavior', () => {
+  const launch = read('components/LaunchpadCreateCoin.tsx');
+  const styles = read('components/launchpad-studio.css');
+  const uploadClassIndex = launch.indexOf("className={'wl-upload-zone'");
+  assert.notEqual(uploadClassIndex, -1, 'logo picker must remain present');
+  const buttonStart = launch.lastIndexOf('<button', uploadClassIndex);
+  const buttonEnd = launch.indexOf('</button>', uploadClassIndex);
+  assert.ok(buttonStart >= 0 && buttonEnd > buttonStart, 'logo picker must be a button element');
+  const uploadButton = launch.slice(buttonStart, buttonEnd);
+  assert.match(uploadButton, /type="button"/);
+  assert.match(uploadButton, /aria-label="Choose a token logo"/);
+  assert.match(uploadButton, /aria-describedby="wl-logo-help"/);
+  assert.doesNotMatch(uploadButton, /role="button"|tabIndex=|onKeyDown=/);
+  assert.match(launch.slice(buttonEnd, launch.indexOf('</section>', buttonEnd)), /<input ref={fileInput} type="file"[^>]*hidden/);
+  assert.match(launch, /function handleDrop\(event: DragEvent<HTMLButtonElement>\)/);
+  assert.match(styles, /\.wl-studio-page button\.wl-upload-zone\s*\{[\s\S]*?width:\s*100%[\s\S]*?appearance:\s*none/);
+  assert.match(styles, /\.wl-studio-page button\.wl-upload-zone:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--wl-launch-accent\)/);
+});
