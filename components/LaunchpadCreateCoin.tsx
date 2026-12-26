@@ -729,7 +729,7 @@ export function LaunchpadCreateCoin() {
               )}
               {configDraft?.costQuote ? <LiveCostBreakdown quote={configDraft.costQuote} title="Creator PoolConfig setup cost quote" /> : configReceipt?.costQuote ? <LiveCostBreakdown quote={configReceipt.costQuote} title="Creator PoolConfig confirmed cost" /> : reusedConfigAddress ? <div className="wl-first-buy-quote" role="status"><strong>Existing creator-owned PoolConfig verified</strong><span>Config address: {reusedConfigAddress}</span><span>Creator config rent: 0 SOL · no setup transaction needed</span><small>WELP re-read this config from Solana and matched the creator wallet, fee claimer, Blitz/Titan profile, supply, decimals, fee schedule, first-swap exception and migration settings.</small></div> : null}
               {configReceipt ? (
-                <div className="wl-pinned-result">
+                <div className="wl-pinned-result" role="status" aria-live="polite">
                   <CheckCircle2 size={18} />
                   <strong>Creator PoolConfig confirmed</strong>
                   <small>Config address</small><code>{configReceipt.configAddress}</code>
@@ -737,7 +737,7 @@ export function LaunchpadCreateCoin() {
                 </div>
               ) : null}
               {poolReceipt ? (
-                <div className="wl-pinned-result">
+                <div className="wl-pinned-result" role="status" aria-live="polite">
                   <CheckCircle2 size={18} />
                   <strong>{poolReceipt.tier === 'blitz' ? 'Blitz' : 'Titan'} coin created and verified</strong>
                   <small>Token mint</small><code>{poolReceipt.mint}</code>
