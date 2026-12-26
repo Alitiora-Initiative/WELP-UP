@@ -186,7 +186,7 @@ test('current README, Production Readiness and Release Gates distinguish source 
 
   assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
   assert.match(readiness, /Latest application-code SHA checked \(PR #210\):[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
-  assert.match(readiness, /Later PRs #211, #212 and #213 updated only audit documentation, the Vercel runbook and regression tests/);
+  assert.match(readiness, /Later PRs #211, #212 and #213 updated readiness\/security documentation, the Vercel runbook and regression tests/);
   assert.match(readiness, /latest checked main-branch CI after PR #213.*51996716929/);
   assert.doesNotMatch(readiness, /commits ahead/);
   assert.match(readiness, /route-specific Open Graph\/Twitter metadata/);
