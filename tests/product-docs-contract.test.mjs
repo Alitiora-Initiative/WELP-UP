@@ -183,7 +183,7 @@ test('current README, Production Readiness and Release Gates distinguish source 
 
   assert.match(releaseGates, /Updated:\*\* 26 December 2026/);
   assert.match(releaseGates, /Latest verification snapshot — 26 December 2026/);
-  assert.match(releaseGates, /deployed Production[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
+  assert.match(releaseGates, /Deployed Production[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(releaseGates, /no scan errors and no truncated result/);
   assert.match(releaseGates, /Keeper boundary/);
 
