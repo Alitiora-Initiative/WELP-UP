@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Check, ChevronDown, ExternalLink, ShieldCheck } from 'lucide-react';
 import archive from '@/public/launchpad/devnet-certifications.json';
 import { CopyAddressButton } from '@/components/CopyAddressButton';
+import './devnet-evidence.css';
 
 type Certification = (typeof archive.certifications)[number] & {
   certificationRun?: {
@@ -292,7 +293,7 @@ function ForcedMigrationCard({ record }: { record: ForcedMigrationTest }) {
       </div>
 
       <p className="evidence-disclaimer">
-        The pool already held {record.finalQuoteReserveSol} SOL against the {record.migrationThresholdSol} SOL threshold, so this run made no additional buy (actual buy spend: {record.buySpentSol} SOL; maximum cap: {record.maxBuySol} SOL). The migration and two-position permanent-lock fields were verified on Devnet. This certifies the Blitz test pool only—not Titan or any Mainnet pool. Mainnet DBC buys and sells are enabled for verified non-graduated pools; fee claims and DAMM v2 migration remain disabled.
+        The pool already held {record.finalQuoteReserveSol} SOL against the {record.migrationThresholdSol} SOL threshold, so this run made no additional buy (actual buy spend: {record.buySpentSol} SOL; maximum cap: {record.maxBuySol} SOL). The migration and two-position permanent-lock fields were verified on Devnet. This certifies the Blitz test pool only—not Titan or any Mainnet pool. Mainnet feature status is separate from this Devnet test: DBC buys and sells are enabled for verified, non-graduated WELP pools; original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools; general partner claims remain restricted to the approved single-pool Admin pilot; DAMM v2 migration and LP-position fee claims remain gated.
       </p>
     </article>
   );

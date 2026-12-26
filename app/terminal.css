@@ -5737,3 +5737,190 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
     -webkit-backdrop-filter: none;
   }
 }
+
+/* Devnet Evidence: current markup uses dark-orange certification cards. */
+.command-site .site-main .evidence-page {
+  width: min(calc(100% - 48px), 1380px) !important;
+  margin-inline: auto !important;
+  padding: 36px 0 60px !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-page-heading h1,
+.command-site .site-main .evidence-card-heading h2 {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-page-heading p,
+.command-site .site-main .evidence-card-heading p {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-kicker {
+  color: #ff9b5b !important;
+}
+.command-site .site-main .evidence-status-link {
+  border-color: rgb(255 138 61 / 38%) !important;
+  background: rgb(255 138 61 / 9%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .evidence-status-link:hover {
+  border-color: #ff8a3d !important;
+  background: rgb(255 138 61 / 16%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .evidence-summary-bar {
+  border-color: rgb(243 235 216 / 13%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-summary-bar strong {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-summary-bar i {
+  background: #60c995 !important;
+  box-shadow: 0 0 9px rgb(96 201 149 / 45%) !important;
+}
+.command-site .site-main .evidence-certification-card {
+  border: 1px solid rgb(243 235 216 / 14%) !important;
+  border-top-color: rgb(243 235 216 / 20%) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 5%), rgb(13 15 18 / 94%) 64%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 16px 38px rgb(0 0 0 / 22%) !important;
+  color: #f3ebd8 !important;
+  backdrop-filter: blur(18px) saturate(128%);
+  -webkit-backdrop-filter: blur(18px) saturate(128%);
+}
+.command-site .site-main .evidence-certification-card :is(h2, p, strong, span, code, summary) {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-card-heading {
+  border-bottom-color: rgb(243 235 216 / 10%) !important;
+}
+.command-site .site-main .evidence-card-heading p {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-certification-card .evidence-pass {
+  border-color: rgb(96 201 149 / 40%) !important;
+  background: rgb(96 201 149 / 10%) !important;
+  color: #a7e8c5 !important;
+}
+.command-site .site-main .evidence-certification-meta {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 11px 16px !important;
+  border-top-color: rgb(243 235 216 / 9%) !important;
+  border-bottom-color: rgb(243 235 216 / 9%) !important;
+}
+.command-site .site-main .evidence-certification-meta span {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-certification-meta strong {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-address-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+.command-site .site-main .evidence-certification-card .evidence-address-field,
+.command-site .site-main .evidence-certification-card .evidence-transaction-group {
+  border-color: rgb(243 235 216 / 12%) !important;
+  border-radius: 10px !important;
+  background: rgb(243 235 216 / 4%) !important;
+  box-shadow: none !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-address-field > span {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-address-field code {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-copy-button {
+  border-color: rgb(255 138 61 / 38%) !important;
+  border-radius: 8px !important;
+  background: rgb(255 138 61 / 9%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .evidence-explorer-links a {
+  border-color: rgb(255 138 61 / 30%) !important;
+  border-radius: 8px !important;
+  background: rgb(255 138 61 / 7%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .evidence-transaction-group summary {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .evidence-transaction-group summary > span:last-child {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-transaction-links {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+.command-site .site-main .evidence-transaction-links a,
+.command-site .site-main .evidence-transaction-links > div {
+  border-color: rgb(243 235 216 / 9%) !important;
+  border-radius: 8px !important;
+  background: rgb(243 235 216 / 4%) !important;
+  color: #e8dfcf !important;
+}
+.command-site .site-main .evidence-transaction-links code {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-disclaimer {
+  border-color: rgb(230 189 105 / 25%) !important;
+  border-left-color: #e6bd69 !important;
+  border-radius: 0 9px 9px 0 !important;
+  background: rgb(230 189 105 / 6%) !important;
+  color: #e6d5ad !important;
+  font-size: 11px !important;
+  line-height: 1.7 !important;
+}
+.command-site .site-main .evidence-page-footnote {
+  color: #b8af9e !important;
+}
+.command-site .site-main .evidence-page-footnote a {
+  color: #ff9b5b !important;
+}
+@media (max-width: 900px) {
+  .command-site .site-main .evidence-certification-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .command-site .site-main .evidence-address-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 760px) {
+  .command-site .site-main .evidence-page {
+    width: calc(100% - 28px) !important;
+    padding: 24px 0 44px !important;
+  }
+  .command-site .site-main .evidence-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .command-site .site-main .evidence-card-heading {
+    flex-direction: column;
+  }
+}
+@media (max-width: 560px) {
+  .command-site .site-main .evidence-certification-meta,
+  .command-site .site-main .evidence-address-grid,
+  .command-site .site-main .evidence-transaction-links {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .command-site .site-main .evidence-summary-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .command-site .site-main .evidence-page-footnote {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .command-site .site-main .evidence-certification-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
