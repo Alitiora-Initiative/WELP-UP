@@ -72,7 +72,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             {
               label: 'Partner administration',
               href: '/admin',
-              description: 'Initialize and verify WELP Mainnet PoolConfigs',
+              description: 'View finalized receipts and live verification for the WELP Mainnet Blitz and Titan PoolConfigs',
               icon: ShieldCheck,
             },
           ],

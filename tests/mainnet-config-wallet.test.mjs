@@ -269,3 +269,11 @@ test('Titan setup blocks on existing partner-owned candidate even when its profi
   assert.match(component, /!titanSnapshot\.ok \|\| !titanCompleted/);
   assert.doesNotMatch(component, /item\.ok === true\s*&& item\.partnerFeeClaimer/);
 });
+
+
+test('partner Admin page is accurately presented as a read-only record after both configs are finalized', () => {
+  assert.match(adminPage, /description: 'Read-only receipts and live verification for WELP’s finalized Mainnet Blitz and Titan partner PoolConfigs\.'/);
+  assert.match(adminPage, /Both shared partner-owned Mainnet PoolConfigs, Blitz and Titan, are finalized and permanently closed to repeat setup/);
+  assert.doesNotMatch(adminPage, /Wallet-gated setup for WELP Mainnet PoolConfig accounts/);
+  assert.doesNotMatch(adminPage, /Mainnet PoolConfig setup is a separate, wallet-signed operation/);
+});
