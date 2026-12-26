@@ -46,7 +46,7 @@ The token detail page keeps WELP's parsed Mainnet DBC swap chart as the on-chain
 - Desktop navigation uses a collapsible left sidebar. At widths of 980px and below, it becomes an off-canvas drawer with a scrim.
 - The mobile drawer is removed from keyboard interaction while closed, locks background scrolling while open, traps Tab focus inside the drawer, closes with Escape, and returns focus to its opener.
 - Navigation hover is intentionally text-only: the label turns WELP orange with a restrained text glow; the brand mark and navigation icon remain neutral without a coloured tile or hover glow.
-- The active route uses a low-contrast surface and a small state indicator rather than a full bright green navigation block.
+- The active route uses a low-contrast orange-tinted surface and a small state indicator rather than a full-bright brand block.
 - Keyboard focus remains visibly outlined. Reduced-motion preferences must be respected by transitions and animated content.
 - Public routes use specific page titles, accurate descriptions and canonical URLs; the Trade search control has a screen-reader accessible name and uses `type=search`.
 - Search, filter and form inputs must have explicit accessible names or visible associated labels.
