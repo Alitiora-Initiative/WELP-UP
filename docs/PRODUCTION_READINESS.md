@@ -1,22 +1,22 @@
 # WELP UP Production Readiness
 
 **Latest Production metadata check:** 26 December 2026  
-**Current `main` source SHA checked:** `0002a9395d20b0c8bce91af43624e7c6835fd6bf`  
+**Current `main` source SHA checked:** `1990e797f6071d8802a9740a66e9a65ac165d9bc`  
 **Deployed Production SHA:** `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`  
 **Vercel deployment:** `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` — READY, alias `welpup.fun`, source branch `main`.
 
 ## Current release status — 26 December 2026
 
-The latest `main` CI run ([51975362306](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51975362306)) completed successfully for source commit `0002a9395d20b0c8bce91af43624e7c6835fd6bf` on 26 December 2026. It includes the sitemap and connected-wallet no-index updates. This SHA is the current source baseline for this audit.
+Post-merge Main CI run [51995030023](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995030023) completed successfully for source commit `1990e797f6071d8802a9740a66e9a65ac165d9bc` on 26 December 2026: 44/44 project checks and Secret Scanning passed. This source includes PR #209's readiness correction and PR #210's route-specific Open Graph/Twitter metadata.
 
-**Source and Production are different revisions.** The Production alias still serves `898e1f9` (`898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`), while `main` is at `0002a9395d20b0c8bce91af43624e7c6835fd6bf` and is 18 commits ahead. The later source changes have not been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
+**Source and Production are different revisions.** The Production alias still serves `898e1f9` (`898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`), while `main` is at `1990e797f6071d8802a9740a66e9a65ac165d9bc` and is 20 commits ahead. The merged source updates have not been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
 
 **Latest checked production observations on 26 December 2026:**
 - `/api/health`: HTTP 200.
 - `/api/status`: HTTP 200; Mainnet, deployed release SHA `898e1f9`, creator launches enabled, verified/non-graduated DBC buys and sells enabled, original-creator DBC fee claims enabled for eligible verified/non-migrated pools, and general partner claims restricted to the exact single-pool Admin pilot.
 - `/api/pools`: HTTP 200; operational, one verified pool, complete cursor pagination, no scan errors and no truncated result.
 - Vercel runtime-error aggregation: no runtime errors in the preceding 24 hours.
-- **SEO/source mismatch:** the live sitemap still lists `/portfolio` and omits `/pool-stages`. Live `/portfolio` and `/rewards` still return `index, follow`, although the current `main` source marks them `noindex, nofollow`. Live `/pool-stages`, `/docs` and `/whitepaper` still emit the root canonical URL instead of their route-specific canonical URLs. The current `main` sitemap and page metadata contain the intended corrections; they remain pending Production deployment.
+- **SEO/source mismatch:** the live sitemap still lists `/portfolio` and omits `/pool-stages`. Live `/portfolio` and `/rewards` still return `index, follow`, although the current `main` source marks them `noindex, nofollow`. Live `/pool-stages`, `/docs` and `/whitepaper` still emit the root canonical URL instead of their route-specific canonical URLs. Live routes also inherit the homepage Open Graph URL and social text. Current `main` contains the corrected sitemap, no-index rules, route-specific canonicals and route-specific Open Graph/Twitter metadata; all remain pending Production deployment.
 
 **Enabled paths:** creator-owned launches with a live quote, simulation, wallet approval, confirmation and mint/pool read-back; Mainnet DBC buys/sells for verified non-graduated WELP pools; eligible original-creator DBC fee claims.
 
