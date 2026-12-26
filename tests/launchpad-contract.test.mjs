@@ -336,6 +336,7 @@ test('live coin discovery stays separate from passed Devnet certification eviden
   const evidence = read('components/DevnetEvidencePage.tsx');
   const evidenceCss = read('components/devnet-evidence.css');
   const terminalCss = read('app/terminal.css');
+  const terminalEvidence = terminalCss.slice(terminalCss.lastIndexOf('/* Devnet Evidence: current markup uses dark-orange certification cards. */'));
   const route = read('app/devnet-evidence/page.tsx');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
@@ -350,10 +351,10 @@ test('live coin discovery stays separate from passed Devnet certification eviden
   assert.match(evidenceCss, /\.evidence-page\s*\{/);
   assert.match(evidenceCss, /\.evidence-page-heading\s*\{/);
   assert.match(evidenceCss, /\.evidence-certification-card\s*\{/);
-  assert.match(terminalCss, /Devnet Evidence: current markup uses dark-orange certification cards/);
-  assert.match(terminalCss, /\.evidence-certification-card[\s\S]*?rgb\(13 15 18 \/ 94%\)/);
-  assert.match(terminalCss, /\.evidence-pass[\s\S]*?rgb\(96 201 149 \/ 10%\)/);
-  assert.match(terminalCss, /\.evidence-disclaimer[\s\S]*?rgb\(230 189 105 \/ 6%\)/);
+  assert.match(terminalEvidence, /Devnet Evidence: current markup uses dark-orange certification cards/);
+  assert.match(terminalEvidence, /\.evidence-certification-card[\s\S]*?rgb\(13 15 18 \/ 94%\)/);
+  assert.match(terminalEvidence, /\.evidence-pass[\s\S]*?rgb\(96 201 149 \/ 10%\)/);
+  assert.match(terminalEvidence, /\.evidence-disclaimer[\s\S]*?rgb\(230 189 105 \/ 6%\)/);
   assert.match(evidence, /original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools/);
   assert.doesNotMatch(evidence, /fee claims and DAMM v2 migration remain disabled/);
   assert.match(route, /DevnetEvidencePage/);
