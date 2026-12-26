@@ -334,6 +334,8 @@ test('Stage 1 certification updates only the branch selected for the workflow ru
 test('live coin discovery stays separate from passed Devnet certification evidence', () => {
   const coins = read('components/LaunchpadDiscoveryTerminal.tsx');
   const evidence = read('components/DevnetEvidencePage.tsx');
+  const evidenceCss = read('components/devnet-evidence.css');
+  const terminalCss = read('app/terminal.css');
   const route = read('app/devnet-evidence/page.tsx');
   const workflow = read('.github/workflows/devnet-stage1-e2e.yml');
   assert.match(coins, /ACTIVE_CLUSTER === 'devnet' \? 'DEVNET · TEST ONLY' : 'MAINNET'/);
@@ -344,6 +346,16 @@ test('live coin discovery stays separate from passed Devnet certification eviden
   assert.match(evidence, /record\.migrationBuilder\?\.status === 'passed'.*Builder passed · not submitted/);
   assert.match(evidence, /Stage 1 passed/);
   assert.match(evidence, /\?cluster=devnet/);
+  assert.match(evidence, /import '\.\/devnet-evidence\.css'/);
+  assert.match(evidenceCss, /\.evidence-page\s*\{/);
+  assert.match(evidenceCss, /\.evidence-page-heading\s*\{/);
+  assert.match(evidenceCss, /\.evidence-certification-card\s*\{/);
+  assert.match(terminalCss, /Devnet Evidence: current markup uses dark-orange certification cards/);
+  assert.match(terminalCss, /\.evidence-certification-card[\s\S]*?rgb\(13 15 18 \/ 94%\)/);
+  assert.match(terminalCss, /\.evidence-pass[\s\S]*?rgb\(96 201 149 \/ 10%\)/);
+  assert.match(terminalCss, /\.evidence-disclaimer[\s\S]*?rgb\(230 189 105 \/ 6%\)/);
+  assert.match(evidence, /original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools/);
+  assert.doesNotMatch(evidence, /fee claims and DAMM v2 migration remain disabled/);
   assert.match(route, /DevnetEvidencePage/);
   assert.match(workflow, /Commit verified Devnet PoolConfig and public Devnet test record to the selected branch/);
   assert.match(workflow, /steps\.e2e\.outputs\.first_buy_signature/);
