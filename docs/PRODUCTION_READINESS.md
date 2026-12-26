@@ -1,29 +1,44 @@
 # WELP UP Production Readiness
 
-**Latest Vercel Production metadata check:** 20 December 2026
-**Live Production SHA:** `99a5cd0369a0f0c946c611f7fc6a2c7b757e3182`
-**Vercel deployment:** `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` — READY, alias `welpup.fun`, source branch `main`.
+**Latest Production metadata check:** 26 December 2026  
+**Current source baseline before this documentation refresh:** `0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2`  
+**Deployed Production SHA:** `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`  
+**Vercel deployment:** `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` — READY, alias `welpup.fun`, source branch `main`.
 
-## Merged source follow-up — 20 December 2026
+## Current release status — 26 December 2026
 
-PR #185 merged the wallet signature verification, role-specific Mainnet status fields, corrected active product copy and pool-blocker de-duplication to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`. PR CI [50660988976](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50660988976) and post-merge main CI [50661125508](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50661125508) passed, including the production build, dependency audit and secret scanning.
+The post-merge CI run for PR #202 ([run 51970543577](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51970543577)) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning. The source baseline above includes the current merged launchpad, design, documentation and privacy-policy work.
 
-**Not yet Production-deployed:** Vercel still reports `dpl_FXDFancjEDoScyWqtDo2ZBNJ2EUU` at the older `99a5cd0` SHA. The wallet signature hardening and new API status aliases become live only after the protected manual Production workflow deploys `main` and the exact release SHA is verified.
+**Source and Production are different revisions.** The Production alias still serves `898e1f9`; later merged source commits have not yet been published. A merge to `main` does not itself deploy the site. Production must be published only through the protected manual workflow after explicit release approval, and the live `/api/status` release SHA must be checked after deployment.
 
+**Latest checked production observations on 26 December 2026:**
+- `/api/health`: HTTP 200.
+- `/api/status`: HTTP 200; Mainnet, deployed release SHA `898e1f9`, creator launches enabled, verified/non-graduated DBC buys and sells enabled, original-creator DBC fee claims enabled for eligible verified/non-migrated pools, and general partner claims restricted to the exact single-pool Admin pilot.
+- `/api/pools`: HTTP 200; operational, one verified pool, complete cursor pagination, no scan errors and no truncated result.
+- Vercel runtime-error aggregation: no runtime errors in the preceding 24 hours.
 
-## Current release addendum — 20 December 2026
+**Enabled paths:** creator-owned launches with a live quote, simulation, wallet approval, confirmation and mint/pool read-back; Mainnet DBC buys/sells for verified non-graduated WELP pools; eligible original-creator DBC fee claims.
 
-Historical release verification (20 December 2026, 17:59 UTC): the Production alias pointed to commit `99a5cd0`, superseding the earlier `d46819c` deployment. This is a dated historical check, not the current deployment SHA. The subsequent release and current policy are recorded in `docs/PRODUCTION_AUDIT_2026-12-20.md`; always verify the deployed `/api/status` release SHA before relying on a build. The pool feed was operational with 1 pool, complete Helius pagination and no scan errors; its `Welpup.fun` / `WLP` identity and Pinata image were present.
+**Restricted or gated paths:** general WELP partner claims remain restricted to the exact single-pool Admin pilot. WELP-managed DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool DBC swaps remain gated. A configured 50/50 permanent-lock allocation is not proof of a migrated Mainnet position NFT or escrow lock. Keeper eligibility for WELP's custom Blitz/Titan quote-reserve thresholds is not established.
 
-The current source policy is role-specific: Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled; original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools; global partner claims are disabled except for the exact one-pool admin pilot; DBC PoolConfigs select DAMM v2 with a 50/50 permanent-lock allocation target, but the published WSOL keeper rule does not match WELP's custom thresholds and additional eligibility is unverified. WELP manual migration submission and DAMM v2 position-fee claims remain disabled; see `docs/RELEASE_GATES.md`. The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. That receipt does not certify every wallet/device combination or standalone follow-up buy/sell reliability.
+The 18 December Trust Wallet creator-launch and atomic-first-buy receipt records +133.996229 WLP. It does not certify standalone follow-up buys/sells, rejection/timeout recovery or compatibility across all wallets and devices.
+
+## Historical merged source follow-up — 20 December 2026
+
+PR #185 merged wallet signature verification, role-specific Mainnet status fields, corrected product copy and pool-blocker de-duplication to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`. Its PR CI and post-merge checks passed. This is retained as a historical source snapshot, not the current release status.
+
+## Historical release addendum — 20 December 2026 (superseded)
+
+Historical release verification (20 December 2026, 17:59 UTC): the Production alias pointed to commit `99a5cd0`, superseding the earlier `d46819c` deployment. This is a dated historical check, not the current deployment SHA. The pool feed was operational with 1 pool, complete Helius pagination and no scan errors; its `Welpup.fun` / `WLP` identity and Pinata image were present.
+
+At the time of that historical snapshot, the source policy was role-specific: creator launches and verified, non-graduated DBC buys/sells were enabled; original-creator DBC fee claims were enabled for eligible verified, non-migrated WELP pools; general partner claims were restricted to the one-pool admin pilot; and manual DAMM v2 migration submission and DAMM v2 position-fee claims remained disabled. The first Mainnet creator-launch and atomic-first-buy receipt was recorded on 18 December 2026. That receipt does not certify every wallet/device combination or standalone follow-up buy/sell reliability.
 
 ## Remaining verification and account-level work
 
 - Complete standalone buy/sell receipt tests and a controlled Trust Wallet extension/mobile plus at least one other mobile wallet verification matrix.
-- Repository branch protection is not confirmed/enforced; CODEOWNERS alone does not require review.
-- The GitHub repository description and separate legacy Base44 presentation may still describe the retired product and need a separate owner-controlled update or retirement.
+- Branch-protection settings for `main` could not be independently verified through the available GitHub integration. Do not assume that CODEOWNERS alone requires review; verify the repository's ruleset/branch-protection settings in GitHub owner settings.
 - Keep general partner claims, WELP-managed manual DAMM v2 migration submission, integrated position-fee claims and graduated-pool swaps gated until their own authorization, implementation and evidence requirements pass. DBC PoolConfigs already select DAMM v2 and encode 50/50 permanent-lock allocation; automatic keeper eligibility for WELP's custom WSOL thresholds is not established.
-- The 17:59 UTC API check verified HTTP 200, expected Mainnet flags and complete pool discovery for SHA `99a5cd0`; repeat these checks after the next Production deployment and confirm the new SHA.
+- Repeat `/api/health`, `/api/status` and `/api/pools` checks after the next explicitly approved Production deployment, and confirm that the `releaseSha` matches the deployed Git commit.
 
 ---
 
