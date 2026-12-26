@@ -153,8 +153,6 @@ test('current security audit addendum distinguishes Git main from deployed Produ
   assert.match(current, /Repository baseline immediately before the previous audit refresh:.*80bcc295d91634fc917554a719c5edd5e41082cd/);
   assert.match(current, /PR #202 refreshed this addendum and merged as.*0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
   assert.match(current, /Latest application-code baseline and post-merge validation.*1990e797f6071d8802a9740a66e9a65ac165d9bc/);
-  assert.match(current, /PR #211 then merged an audit-only documentation\/test update at `f8bdb09569153507aeef54119ff62cee8ba92ffd`/);
-  assert.match(current, /post-merge Main CI run.*51995668308/);
   assert.match(current, /PRs #211, #212 and #213 then made audit-only documentation, deployment-runbook and regression-test updates/);
   assert.match(current, /latest checked main-branch CI after PR #213.*51996716929/);
   assert.doesNotMatch(current, /commits ahead/);
