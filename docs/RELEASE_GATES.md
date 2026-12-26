@@ -12,6 +12,11 @@
 ## Current cluster and release boundary
 
 - Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
+- Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
+- Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
+- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps. The 18 December 2026 Trust Wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`).
+- Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. General WELP partner claims remain restricted to the exact single-pool Admin pilot. Mainnet DAMM v2 migration/LP claims and graduated-pool swaps remain separately gated pending their own release reviews.
+- Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## Latest verification snapshot — 26 December 2026
 
@@ -23,13 +28,6 @@
 - **Still gated:** WELP-managed DAMM v2 migration submission, integrated DAMM v2 position-fee/LP claims and graduated-pool swaps. PoolConfig destination and allocation settings are not proof of a migrated Mainnet position or escrow lock.
 - **Wallet evidence gap:** the 18 December Trust Wallet creator-launch/atomic-first-buy receipt records +133.996229 WLP. It does not prove standalone follow-up buys/sells, rejection/timeout recovery or every wallet/device combination.
 - **Keeper boundary:** Meteora's published standard WSOL 10 SOL keeper threshold does not establish automatic migration for WELP's custom Blitz/Titan thresholds. Additional conditional eligibility remains unverified; do not promise automatic migration.
-
-
-- Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
-- Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
-- Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps. The 18 December 2026 Trust Wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`).
-- Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. Original-creator DBC fee claims are enabled for verified, non-migrated WELP pools. General WELP partner claims remain disabled except for the exact single-pool admin pilot. Mainnet DAMM v2 migration/LP claims and graduated-pool swaps remain separately gated pending their own release reviews.
-- Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## RPC and configuration
 
