@@ -61,7 +61,7 @@ test('Mainnet trading roadmap separates enabled DBC execution from remaining rea
   const releaseGates = read('docs/RELEASE_GATES.md');
 
   assert.match(roadmap, /quote-first Mainnet DBC buys\/sells/i);
-  assert.match(roadmap, /standalone Mainnet DBC buy receipt[\s\S]*partial-sell and full-sell receipts/i);
+  assert.match(roadmap, /standalone follow-up buy and independent partial and full sells/i);
   assert.doesNotMatch(roadmap, /staged interface|no quote, signing, or transaction submission is available on Mainnet/i);
   assert.doesNotMatch(roadmap, /Enable pre-graduation Mainnet DBC swap only after/i);
   assert.match(launchTiers, /One real-device Trust Wallet Mainnet creator launch and atomic first buy was confirmed on 18 December 2026/i);
