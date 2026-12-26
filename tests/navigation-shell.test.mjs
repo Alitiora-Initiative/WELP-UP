@@ -85,6 +85,18 @@ test('Trade and Devnet use unified dark surfaces with distinct semantic states',
   assert.match(theme, /\.wl-devnet-trade-row \.is-sell[\s\S]*?color: #f08a82/);
 });
 
+test('Creator Fees and Portfolio share the dark mineral surface system', () => {
+  const css = read('app/terminal.css');
+  const theme = css.slice(css.lastIndexOf('/* Unified Creator Fees and Portfolio presentation:'));
+
+  assert.match(theme, /\.wl-rewards-summary > div,[\s\S]*?\.wl-portfolio-connect[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-reward-pool-controls button[\s\S]*?min-height: 36px/);
+  assert.match(theme, /\.wl-claim-status\[aria-label="Review Mainnet fee claim"\][\s\S]*?rgb\(255 138 61 \/ 9%\)/);
+  assert.match(theme, /div\.wl-claim-status[\s\S]*?rgb\(96 201 149 \/ 10%\)/);
+  assert.match(theme, /\.wl-rewards-error\[role="alert"\][\s\S]*?rgb\(240 122 114 \/ 10%\)/);
+  assert.match(theme, /\.wl-portfolio-error[\s\S]*?rgb\(240 122 114 \/ 10%\)/);
+});
+
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
   const shell = read('components/TerminalShell.tsx');
   const styles = read('app/terminal.css');
