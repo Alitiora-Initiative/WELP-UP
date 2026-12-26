@@ -216,19 +216,23 @@ test('launchpad runtime uses only the existing Helius and Pinata secrets', () =>
   assert.doesNotMatch(browser, /HELIUS_API_KEY|PINATA_JWT|PRIVATE_KEY|seedPhrase|mnemonic/i);
 });
 
-test('the public route map is limited to launchpad, legal and information pages', () => {
+test('the public sitemap contains indexable routes and excludes connected-wallet dashboards', () => {
   const sitemap = read('app/sitemap.ts');
   const shell = read('components/TerminalShell.tsx');
+  const portfolio = read('app/portfolio/page.tsx');
+  const rewards = read('app/rewards/page.tsx');
+
   assert.match(sitemap, /'\/coins'/);
   assert.match(sitemap, /'\/trade'/);
   assert.match(sitemap, /'\/launch'/);
-  assert.match(sitemap, /'\/rewards'/);
-  assert.match(sitemap, /'\/portfolio'/);
   assert.match(sitemap, /'\/liquidity'/);
+  assert.match(sitemap, /'\/pool-stages'/);
   assert.match(sitemap, /'\/devnet-evidence'/);
-  assert.doesNotMatch(sitemap, /'\/admin'/);
   assert.match(sitemap, /'\/system-status'/);
-  assert.doesNotMatch(sitemap, /'\/markets'|'\/signals'|'\/swap'|'\/vault'|'\/agent'/);
+  assert.doesNotMatch(sitemap, /'\/admin'|'\/portfolio'|'\/rewards'|'\/devnet\/coins'|'\/token\/\[mint\]'|'\/devnet\/token\/\[mint\]'/);
+
+  assert.match(portfolio, /robots: \{ index: false, follow: false \}/);
+  assert.match(rewards, /robots: \{ index: false, follow: false \}/);
   assert.match(shell, /href: '\/'/);
   assert.match(shell, /href: '\/coins'/);
   assert.match(shell, /href: '\/trade'/);
