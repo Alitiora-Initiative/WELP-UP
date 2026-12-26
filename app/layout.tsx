@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://welpup.fun' },
   openGraph: {
     type: 'website',
-    url: 'https://welpup.fun',
     siteName: 'WELP UP!',
     title: 'WELP UP! — Solana DBC Launchpad',
     description: 'Discover verified Meteora DBC pools, launch creator-owned tokens and trade eligible non-graduated WELP pools with wallet approval.',
