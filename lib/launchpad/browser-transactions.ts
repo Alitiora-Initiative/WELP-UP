@@ -303,6 +303,17 @@ function connectionForMainnetTrade(): Connection {
   return new Connection(endpoint, 'confirmed');
 }
 
+function connectionForMainnetClaim(): Connection {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta') {
+    throw new Error('Mainnet DBC fee claims require the active Mainnet cluster.');
+  }
+  if (typeof window === 'undefined') {
+    throw new Error('Mainnet DBC fee claim RPC access requires the WELP same-origin claim service.');
+  }
+  const endpoint = new URL('/api/mainnet-trade/rpc', window.location.origin).toString();
+  return new Connection(endpoint, 'confirmed');
+}
+
 function assertCreatorWallet(session: WelpWalletSession): PublicKey {
   if (session.chain !== activeChain()) {
     throw new Error('Connect a wallet on ' + (ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet') + ' before preparing this launch.');
@@ -1556,17 +1567,28 @@ export async function executeWelpSwap(
   });
 }
 
+function assertClaimPayer(session: WelpWalletSession): PublicKey {
+  if (session.chain !== activeChain()) {
+    throw new Error('Connect a wallet on ' + (ACTIVE_CLUSTER === 'devnet' ? 'Solana Devnet' : 'Solana Mainnet') + ' before preparing this fee claim.');
+  }
+  try {
+    return new PublicKey(session.account.address);
+  } catch {
+    throw new Error('The connected wallet did not provide a valid Solana public address.');
+  }
+}
+
 export async function claimWelpPoolFee(
   session: WelpWalletSession,
   input: WelpClaimInput,
 ): Promise<WelpTransactionReceipt> {
-  if (ACTIVE_CLUSTER === 'mainnet-beta') {
-    throw new Error(MAINNET_DBC_FEE_CLAIMS_ENABLED
-      ? 'The separate Mainnet DBC fee-claim transaction path is not implemented in this Devnet-only helper. No wallet request was opened and nothing was signed or sent.'
-      : 'Mainnet DBC fee claims are disabled until the dedicated Mainnet release milestone is independently verified. No wallet request was opened and nothing was signed or sent.');
+  if (ACTIVE_CLUSTER === 'mainnet-beta' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) {
+    throw new Error('Mainnet DBC fee claims are disabled until the dedicated Mainnet release milestone is independently verified. No wallet request was opened and nothing was signed or sent.');
   }
-  const payer = assertDevnetWallet(session);
-  const connection = connectionForDevnet();
+  const payer = assertClaimPayer(session);
+  const connection = ACTIVE_CLUSTER === 'mainnet-beta'
+    ? connectionForMainnetClaim()
+    : connectionForDevnet();
   const client = new DynamicBondingCurveClient(connection, 'confirmed');
   const poolAddress = new PublicKey(input.poolAddress);
   const pool = await client.state.getPool(poolAddress);

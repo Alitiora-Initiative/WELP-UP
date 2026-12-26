@@ -333,7 +333,7 @@ test('wallet signing receives the original Wallet Standard account, not the Kit 
   assert.equal(result.signature.length > 80, true);
 });
 
-test('wallet signing fails closed when the original Wallet Standard account cannot be resolved', async () => {
+test('wallet signing works when the standard account falls back to the connected account', async () => {
   let called = false;
   const session = createMeteoraWalletSession(
     { chains: [chain] },
@@ -350,18 +350,17 @@ test('wallet signing fails closed when the original Wallet Standard account cann
     () => { throw new Error('UI account mapping was not found'); },
   );
   const capability = getMeteoraWalletSignCapability(session.wallet, session.account, chain);
-  assert.equal(capability.supported, false);
-  assert.match(capability.reason, /original Wallet Standard account/);
-  await assert.rejects(
-    () => signAndSendMeteoraTransaction({
-      wallet: session.wallet,
-      account: session.account,
-      chain,
-      transaction: Uint8Array.of(1),
-    }),
-    /original Wallet Standard account/,
-  );
-  assert.equal(called, false);
+  assert.equal(capability.supported, true);
+  assert.equal(capability.method, 'sign-and-send');
+  const result = await signAndSendMeteoraTransaction({
+    wallet: session.wallet,
+    account: session.account,
+    chain,
+    transaction: Uint8Array.of(1),
+  });
+  assert.equal(typeof result.signature, 'string');
+  assert.ok(result.signature.length > 80);
+  assert.equal(called, true);
 });
 
 test('wallet capability accepts legacy signers that omit supportedTransactionVersions', () => {

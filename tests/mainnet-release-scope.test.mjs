@@ -15,14 +15,15 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
 
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
-  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = true/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
   const feeClaim = transactions.slice(transactions.indexOf('export async function claimWelpPoolFee'));
   assert.match(feeClaim, /ACTIVE_CLUSTER === 'mainnet-beta'/);
-  assert.ok(feeClaim.indexOf('MAINNET_DBC_FEE_CLAIMS_ENABLED') < feeClaim.indexOf('assertDevnetWallet(session)'));
-  assert.match(feeClaim, /const payer = assertDevnetWallet\(session\)/);
-  assert.ok(feeClaim.indexOf('assertDevnetWallet(session)') < feeClaim.indexOf('new DynamicBondingCurveClient'));
+  assert.ok(feeClaim.indexOf('MAINNET_DBC_FEE_CLAIMS_ENABLED') < feeClaim.indexOf('assertClaimPayer(session)'));
+  assert.match(feeClaim, /const payer = assertClaimPayer\(session\)/);
+  assert.ok(feeClaim.indexOf('assertClaimPayer(session)') < feeClaim.indexOf('new DynamicBondingCurveClient'));
+  assert.match(feeClaim, /connectionForMainnetClaim/);
   assert.match(feeClaim, /Only the partner fee-claimer wallet configured in this PoolConfig/);
   assert.match(feeClaim, /Only the creator wallet recorded in this DBC pool/);
   assert.match(feeClaim, /if \(pool\.poolState\.isMigrated === 1\)/);
@@ -46,10 +47,10 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /mainnetMigrationEnabled: false/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
-  assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
+  assert.match(compatibilityStatus, /feeClaimsEnabled: ACTIVE_CLUSTER === 'devnet' \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(systemStatus, /Creator launch path enabled · first live-device proof pending/);
-  assert.match(systemStatus, /Mainnet buys and sells are enabled for verified, non-graduated DBC pools\. Creator and partner fee claims and DAMM v2 migration remain disabled until their own Mainnet checks pass/);
+  assert.match(systemStatus, /Mainnet buys and sells are enabled for verified, non-graduated DBC pools\. Creator and partner fee claims are enabled for verified, non-graduated pools; DAMM v2 migration remains disabled until its own Mainnet checks pass/);
   assert.match(discovery, /Mainnet buys and sells work for verified, non-graduated DBC pools/);
   assert.match(discovery, /creator and partner fee claims and DAMM v2 migration remain gated/);
   assert.match(whitepaper, /Creator launches are enabled; DBC buys and sells are enabled/);

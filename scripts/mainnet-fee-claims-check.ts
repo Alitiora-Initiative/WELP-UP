@@ -297,8 +297,8 @@ async function checkOneClaim(params: {
 }
 
 async function main() {
-  if (MAINNET_DBC_FEE_CLAIMS_ENABLED !== false) {
-    throw new Error('The Mainnet DBC fee-claim release flag must remain false while running this read-only readiness checker.');
+  if (MAINNET_DBC_FEE_CLAIMS_ENABLED === true) {
+    throw new Error('The Mainnet DBC fee-claim readiness checker must run before claims are enabled; the flag is already true.');
   }
   if (!hasMainnetHeliusCredential()) {
     throw new Error('A Mainnet Helius credential is required. The readiness check will not use the public RPC fallback.');

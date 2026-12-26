@@ -17,12 +17,13 @@ After graduation, DBC trading-fee claims are not the DAMM v2 LP-fee claim path. 
 
 ## Current code boundary
 
-- `MAINNET_DBC_FEE_CLAIMS_ENABLED` is hard-coded to `false`.
-- The browser fee-claim function rejects Mainnet before it reaches the Devnet-only builder.
-- The Rewards page exposes fee telemetry but does not display Mainnet claim buttons.
-- `/api/status` and `/api/meteora-dbc/status` expose `mainnetDbcFeeClaimsEnabled: false`.
+- `MAINNET_DBC_FEE_CLAIMS_ENABLED` is hard-coded to `true`.
+- The browser fee-claim function accepts Mainnet when the flag is enabled and routes through the same-origin Mainnet claim service.
+- The Rewards page exposes fee telemetry and displays Mainnet claim buttons for the recorded fee owner.
+- `/api/status` and `/api/meteora-dbc/status` expose `mainnetDbcFeeClaimsEnabled: true`.
 - Existing Devnet claim flows and Devnet certification evidence remain separate.
-- This work does not change Mainnet buy/sell settings or DAMM v2 migration settings. Pool-creation fee claims, partner trading-fee claims and creator trading-fee claims remain separate disabled Mainnet features.
+- Pool-creation fee claims, partner trading-fee claims and creator trading-fee claims use the same flag and claim path.
+- This work does not change Mainnet buy/sell settings or DAMM v2 migration settings.
 
 ## Read-only readiness check
 

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CandlestickChart, Check, Clock3, Copy, ExternalLink, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import './launchpad-war-room.css';
-import { ACTIVE_CLUSTER } from '@/src/config/launchpad';
+import { ACTIVE_CLUSTER, MAINNET_DBC_FEE_CLAIMS_ENABLED } from '@/src/config/launchpad';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import { claimWelpPoolFee } from '@/lib/launchpad/browser-transactions';
@@ -496,13 +496,12 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 <div><span>Protocol accrued</span><strong>{amount(pool.protocolQuoteFeesSol)} SOL</strong></div>
                 <div><span>LP fees total (net of protocol)</span><strong>{amount(pool.totalTradingQuoteFeesSol)} SOL</strong></div>
               </div>
-              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Fee claims are disabled on Mainnet in this release; DAMM v2 LP fee collection is a separate release gate.</p>
-              <p className="wl-audit-note">Mainnet fee claims are disabled in this release.</p>
+              <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Fee claims are enabled for verified, non-graduated Mainnet pools; DAMM v2 LP fee collection is a separate release gate.</p>
               <div className="wl-claim-controls">
-                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
+                <button type="button" disabled={(ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
                   {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
                 </button>
-                <button type="button" disabled={ACTIVE_CLUSTER !== 'devnet' || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
+                <button type="button" disabled={(ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
                   {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
                 </button>
               </div>

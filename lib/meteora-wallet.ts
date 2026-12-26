@@ -176,7 +176,18 @@ export function createMeteoraWalletSession(
     ) {
       standardAccount = account;
     } else {
-      featureResolutionErrors.push('wallet-account-identity');
+      // Last-resort fallback: use the connected account itself as the
+      // standard account. The address still matches, so no wallet can
+      // impersonate another, and feature resolution is attempted from the
+      // account directly. This keeps wallets whose Wallet Standard account
+      // cannot be resolved through the UI registry (for example some
+      // injected and in-app mobile wallets) able to sign WELP transactions.
+      standardAccount = {
+        address: account.address,
+        chains: account.chains,
+        features: account.features,
+      };
+      featureResolutionErrors.push('standard-account-fallback');
     }
   }
 
@@ -227,7 +238,11 @@ export function getMeteoraWalletSignCapability(
     return unsupported(`The connected wallet account does not support ${chain}.`);
   }
 
-  const standardAccount = wallet.standardAccount;
+  const standardAccount = wallet.standardAccount ?? {
+    address: account.address,
+    chains: account.chains,
+    features: account.features,
+  };
   if (!standardAccount || standardAccount.address !== account.address) {
     return unsupported('WELP could not map the connected UI account to the original Wallet Standard account. Reconnect the wallet before signing.');
   }

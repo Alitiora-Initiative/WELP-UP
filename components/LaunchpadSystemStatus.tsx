@@ -99,7 +99,7 @@ export function LaunchpadSystemStatus() {
         <div>
           <strong>{status?.creatorLaunchesEnabled ? 'Creator launch path enabled · first live-device proof pending' : 'Transaction scope'}</strong>
           <p>{status?.creatorLaunchesEnabled
-            ? 'New here? Connect a Solana wallet, open Launch a token, prepare your creator-owned PoolConfig, review the live cost quote, pin metadata, then simulate and approve the launch in your wallet. WELP checks the confirmed mint and pool after submission. Explore lists verified pools; token pages show on-chain activity. Mainnet buys and sells are enabled for verified, non-graduated DBC pools. Creator and partner fee claims and DAMM v2 migration remain disabled until their own Mainnet checks pass. Devnet migration evidence applies only to its tested pool.'
+            ? 'New here? Connect a Solana wallet, open Launch a token, prepare your creator-owned PoolConfig, review the live cost quote, pin metadata, then simulate and approve the launch in your wallet. WELP checks the confirmed mint and pool after submission. Explore lists verified pools; token pages show on-chain activity. Mainnet buys and sells are enabled for verified, non-graduated DBC pools. Creator and partner fee claims are enabled for verified, non-graduated pools; DAMM v2 migration remains disabled until its own Mainnet checks pass. Devnet migration evidence applies only to its tested pool.'
             : 'This status page is read-only. Check the current API response for the enabled transaction scope; no wallet transaction is authorized here.'}</p>
         </div>
       </section>

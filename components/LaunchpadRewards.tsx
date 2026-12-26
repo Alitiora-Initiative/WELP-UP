@@ -156,7 +156,8 @@ export function LaunchpadRewards() {
   }
 
   function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
-    if (!walletAddress || ACTIVE_CLUSTER !== 'devnet') return false;
+    if (!walletAddress) return false;
+    if (ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) return false;
     if (type === 'partner_creation') {
       return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
     }
@@ -201,7 +202,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Mainnet creator and partner fee claims remain disabled in this release. The configured 90% WELP pool-creation share is shown separately from accrued DBC trading fees; when claims are enabled, it is independent of graduation. DAMM v2 LP fee collection remains separately gated.</p>
+      <p className="wl-rewards-note">Mainnet DBC fee claims are enabled for verified, non-graduated pools. Connect the wallet recorded as the pool creator or partner fee-claimer to claim accrued SOL; DAMM v2 LP fee collection remains separately gated.</p>
     </main>
   );
 }

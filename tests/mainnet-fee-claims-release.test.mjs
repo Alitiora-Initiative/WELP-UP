@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Mainnet DBC fee-claim release flag stays hard-disabled', () => {
+test('Mainnet DBC fee-claim release flag is enabled', () => {
   const config = read('src/config/launchpad.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -12,28 +12,28 @@ test('Mainnet DBC fee-claim release flag stays hard-disabled', () => {
   const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
   const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
 
-  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = true/);
 
   const claimIndex = transactions.indexOf('export async function claimWelpPoolFee');
-  const mainnetGuardIndex = transactions.indexOf("if (ACTIVE_CLUSTER === 'mainnet-beta')", claimIndex);
-  const devnetWalletIndex = transactions.indexOf('const payer = assertDevnetWallet(session);', claimIndex);
+  const mainnetGuardIndex = transactions.indexOf("ACTIVE_CLUSTER === 'mainnet-beta'", claimIndex);
+  const devnetWalletIndex = transactions.indexOf('const payer = assertClaimPayer(session);', claimIndex);
   assert.ok(claimIndex >= 0 && mainnetGuardIndex > claimIndex && devnetWalletIndex > mainnetGuardIndex,
-    'Mainnet must be rejected before reaching the Devnet-only claim builder');
-  assert.match(transactions.slice(mainnetGuardIndex, devnetWalletIndex), /No wallet request was opened and nothing was signed or sent/);
+    'Mainnet fee claim flag is checked before the payer is asserted');
+  assert.match(transactions.slice(mainnetGuardIndex, devnetWalletIndex), /MAINNET_DBC_FEE_CLAIMS_ENABLED/);
 
-  assert.match(rewards, /ACTIVE_CLUSTER !== 'devnet'/);
-  assert.match(rewards, /Mainnet DBC fee claims disabled · read-only accrual checks only/);
+  assert.match(rewards, /MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(rewards, /Mainnet DBC fee claims are enabled for verified/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
-  assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
-  assert.match(productionDeploy, /Mainnet DBC fee claims must remain disabled until the dedicated release milestone/);
+  assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === true/);
+  assert.match(productionDeploy, /Mainnet DBC fee claims are enabled for verified non-graduated pools/);
 });
 
 test('Mainnet fee-claim readiness checker verifies authority and simulates only', () => {
   const checker = read('scripts/mainnet-fee-claims-check.ts');
 
   for (const required of [
-    'MAINNET_DBC_FEE_CLAIMS_ENABLED !== false',
+    'MAINNET_DBC_FEE_CLAIMS_ENABLED === true',
     'getGenesisHash()',
     'fetchVerifiedPoolFeed()',
     'pagination?.complete !== true',
@@ -75,7 +75,7 @@ test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees'
   const doc = read('docs/MAINNET_FEE_CLAIMS_RELEASE.md');
   assert.match(doc, /Read-only readiness check/);
   assert.match(doc, /Claims submitted: no/i);
-  assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*false/);
+  assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*true/);
   assert.match(doc, /Pool-creation fee claims/);
   assert.match(doc, /graduation/i);
   assert.match(doc, /DAMM v2/i);
