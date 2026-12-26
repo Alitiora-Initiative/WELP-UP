@@ -434,3 +434,16 @@ test('creator launch form restores local drafts without reusing expired transact
   assert.match(draftType, /pinned: UploadResult \| null/);
   assert.doesNotMatch(draftType, /poolDraft|configDraft|firstBuyPreview|secretKey|privateKey|seedPhrase/i);
 });
+
+test('Vercel release runbook records the current Production gap and validates SEO metadata', () => {
+  const runbook = read('docs/VERCEL_DEPLOYMENT_RUNBOOK.md');
+  assert.match(runbook, /Latest source-versus-Production audit — 26 December 2026/);
+  assert.match(runbook, /f8bdb09569153507aeef54119ff62cee8ba92ffd/);
+  assert.match(runbook, /898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
+  assert.match(runbook, /main is 21 commits ahead of Production/);
+  assert.match(runbook, /public sitemap, marks connected-wallet Portfolio and Creator Fees routes no-index/);
+  assert.match(runbook, /current live sitemap still lists `\/portfolio` and omits `\/pool-stages`/);
+  assert.match(runbook, /`\/sitemap.xml` includes `\/pool-stages` and excludes no-index connected-wallet\/admin and dynamic token routes/);
+  assert.match(runbook, /route-specific Open Graph\/Twitter URL, title and description/);
+  assert.match(runbook, /protected manual release is completed/);
+});
