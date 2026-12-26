@@ -4766,3 +4766,90 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
   background: rgb(255 138 61 / 12%) !important;
   color: #ffb27a !important;
 }
+
+/* Unified page geometry: consistent gutters, vertical rhythm and heading scale.
+   Documentation intentionally keeps a narrower reading measure. */
+.command-site .site-main :is(
+  .wl-launchpad,
+  .wl-trade-page,
+  .wl-devnet-market,
+  .wl-evidence-page,
+  .wl-rewards-page,
+  .wl-status-page,
+  .wl-safety-page,
+  .wl-portfolio-page,
+  .wl-war-room,
+  .wl-studio-page
+) {
+  width: min(calc(100% - 48px), 1380px) !important;
+  margin-inline: auto !important;
+  padding-top: 36px !important;
+  padding-bottom: 60px !important;
+}
+.command-site .site-main .wl-docs-page {
+  width: min(calc(100% - 48px), 1180px) !important;
+  margin-inline: auto !important;
+  padding-top: 36px !important;
+  padding-bottom: 60px !important;
+}
+
+.command-site .site-main :is(
+  .wl-trade-hero h1,
+  .wl-devnet-heading h1,
+  .wl-devnet-chart-heading h1,
+  .wl-evidence-page-head h1,
+  .wl-rewards-head h1,
+  .wl-status-hero h1,
+  .wl-safety-hero h1,
+  .wl-docs-hero h1,
+  .wl-portfolio-head h1,
+  .wl-war-hero h1,
+  .wl-studio-head h1
+) {
+  font-size: clamp(32px, 4.2vw, 54px) !important;
+  line-height: 1.03 !important;
+  letter-spacing: -.055em !important;
+}
+.command-site .site-main .wl-launchpad .wl-hero-copy h1 {
+  font-size: clamp(38px, 4.8vw, 62px) !important;
+  line-height: 1.01 !important;
+  letter-spacing: -.06em !important;
+}
+
+@media (max-width: 760px) {
+  .command-site .site-main :is(
+    .wl-launchpad,
+    .wl-trade-page,
+    .wl-devnet-market,
+    .wl-evidence-page,
+    .wl-rewards-page,
+    .wl-status-page,
+    .wl-safety-page,
+    .wl-portfolio-page,
+    .wl-war-room,
+    .wl-studio-page,
+    .wl-docs-page
+  ) {
+    width: calc(100% - 28px) !important;
+    padding-top: 24px !important;
+    padding-bottom: 44px !important;
+  }
+  .command-site .site-main :is(
+    .wl-trade-hero h1,
+    .wl-devnet-heading h1,
+    .wl-devnet-chart-heading h1,
+    .wl-evidence-page-head h1,
+    .wl-rewards-head h1,
+    .wl-status-hero h1,
+    .wl-safety-hero h1,
+    .wl-docs-hero h1,
+    .wl-portfolio-head h1,
+    .wl-war-hero h1,
+    .wl-studio-head h1
+  ) {
+    font-size: clamp(30px, 8vw, 38px) !important;
+  }
+  .command-site .site-main .wl-launchpad .wl-hero-copy h1 {
+    font-size: clamp(36px, 9vw, 48px) !important;
+  }
+}
