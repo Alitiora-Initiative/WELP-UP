@@ -68,6 +68,23 @@ test('active application pages share consistent content gutters and heading rhyt
   assert.match(layout, /@media \(max-width: 760px\)[\s\S]*?padding-top:\s*24px\s*!important/);
 });
 
+test('Trade and Devnet use unified dark surfaces with distinct semantic states', () => {
+  const css = read('app/terminal.css');
+  const theme = css.slice(css.lastIndexOf('/* Unified Trade and Devnet workspace surfaces:'));
+
+  assert.match(theme, /\.wl-trade-market, \.wl-trade-order[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-trade-submit\.is-buy[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-trade-submit\.is-sell[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-trade-buy-receipt[\s\S]*?rgb\(96 201 149 \/ 42%\)/);
+  assert.match(theme, /\.wl-trade-error[\s\S]*?rgb\(240 122 114 \/ 38%\)/);
+  assert.match(theme, /\.wl-devnet-coin-card,[\s\S]*?\.wl-devnet-info-panel[\s\S]*?background: linear-gradient/);
+  assert.match(theme, /\.wl-devnet-warning[\s\S]*?rgb\(230 189 105 \/ 9%\)/);
+  assert.match(theme, /\.wl-devnet-coin-state \.is-curve[\s\S]*?color: #80d7aa/);
+  assert.match(theme, /\.wl-devnet-coin-state \.is-graduated[\s\S]*?color: #e6bd69/);
+  assert.match(theme, /\.wl-devnet-trade-row \.is-buy[\s\S]*?color: #80d7aa/);
+  assert.match(theme, /\.wl-devnet-trade-row \.is-sell[\s\S]*?color: #f08a82/);
+});
+
 test('responsive navigation uses the same breakpoint in CSS and interaction logic', () => {
   const shell = read('components/TerminalShell.tsx');
   const styles = read('app/terminal.css');
