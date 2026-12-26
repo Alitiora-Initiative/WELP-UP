@@ -376,7 +376,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.match(readiness, /confirm_production_deploy=true/);
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
   assert.match(security, /Historical follow-up status — 17 December 2026/);
-  assert.match(readiness, /same-origin Helius-backed creator RPC route and wallet-signed transaction relay/i);
+  assert.match(readiness, /same-origin.*`POST \/api\/creator-launch\/rpc` endpoint/i);
   assert.match(readiness, /Historical creator-launch RPC blocker — PR #155 \(resolved 18 December 2026\)/);
   assert.match(readiness, /successful Trust Wallet Mainnet creator launch with its atomic first buy was subsequently confirmed/);
   assert.doesNotMatch(readiness, /Do not attempt a Mainnet creator launch from the current Production deployment/i);
