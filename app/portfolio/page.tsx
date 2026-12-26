@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: 'Wallet portfolio',
   description: 'View your connected wallet’s SOL and verified WELP launchpad token holdings. Wallet balances are read from Solana.',
   alternates: { canonical: '/portfolio' },
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = 'force-dynamic';
