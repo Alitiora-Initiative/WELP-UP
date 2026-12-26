@@ -172,6 +172,8 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.match(readme, /Traders can buy and sell eligible verified, non-graduated WELP DBC pools/);
   assert.match(currentInterface, /label turns WELP orange/);
   assert.doesNotMatch(currentInterface, /label turns lime green/);
+  assert.match(currentInterface, /active route uses a low-contrast orange-tinted surface/);
+  assert.doesNotMatch(currentInterface, /full bright green navigation block/);
 
   assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
   assert.match(readiness, /Current source baseline before this documentation refresh:[\s\S]*?0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
