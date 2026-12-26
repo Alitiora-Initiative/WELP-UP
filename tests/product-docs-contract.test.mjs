@@ -102,11 +102,8 @@ test('Privacy and UX documentation describe current browser storage and trading 
 
   assert.match(privacy, /Last updated:\*\* 26 December 2026/);
   assert.match(privacy, /welpup:creator-launch-draft:v1/);
-  for (const field of ['name', 'symbol', 'description', 'twitter', 'telegram', 'website',
-    'tier', 'tokenSupply', 'tokenDecimals', 'antiSniperDurationSeconds',
-    'antiSniperDecayMode', 'endingFeePreset', 'customEndingFeePercent', 'firstBuySol', 'pinned']) {
-    assert.match(privacy, new RegExp('\\\\b' + field + '\\\\b'));
-  }
+  assert.match(privacy, /token name, ticker, description, social URLs, selected Blitz\/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount/);
+  assert.doesNotMatch(privacy, /local storage for display preferences/);
   assert.match(privacy, /welp-saved-coins/);
   assert.match(privacy, /welp-saved-coin-price-alerts/);
   assert.match(privacy, /target USD price, last observed USD price and whether the target has been triggered/);
