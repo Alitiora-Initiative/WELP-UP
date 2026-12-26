@@ -53,6 +53,24 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(launchTiers, /archived certification includes the signed pool-creation\/first-buy.*receipts for \*\*both Blitz and Titan\*\*/i);
 });
 
+
+
+test('Mainnet trading roadmap separates enabled DBC execution from remaining real-device evidence', () => {
+  const roadmap = read('ROADMAP.md');
+  const launchTiers = read('docs/LAUNCH_TIERS.md');
+  const releaseGates = read('docs/RELEASE_GATES.md');
+
+  assert.match(roadmap, /quote-first Mainnet DBC buys\/sells/i);
+  assert.match(roadmap, /standalone Mainnet DBC buy receipt[\s\S]*partial-sell and full-sell receipts/i);
+  assert.doesNotMatch(roadmap, /staged interface|no quote, signing, or transaction submission is available on Mainnet/i);
+  assert.doesNotMatch(roadmap, /Enable pre-graduation Mainnet DBC swap only after/i);
+  assert.match(launchTiers, /One real-device Trust Wallet Mainnet creator launch and atomic first buy was confirmed on 18 December 2026/i);
+  assert.match(launchTiers, /standalone DBC buy\/sell transactions.*remain separate checks/i);
+  assert.match(releaseGates, /One positive real-device Trust Wallet Mainnet creator-launch plus atomic-first-buy path was confirmed on 18 December 2026/i);
+  assert.match(releaseGates, /does not certify standalone DBC buys\/sells/i);
+  assert.doesNotMatch(launchTiers, /Trust Wallet mobile compatibility must be verified on a real device before being advertised as tested/);
+});
+
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
   const env = read('.env.example');
   const config = read('src/config/launchpad.ts');
