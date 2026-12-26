@@ -1,6 +1,6 @@
 # WELP UP launchpad release gates
 
-**Updated:** 19 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 26 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
 
 ## Every change
 
@@ -12,6 +12,19 @@
 ## Current cluster and release boundary
 
 - Source `main` is pinned to `ACTIVE_CLUSTER = mainnet-beta`.
+
+## Latest verification snapshot — 26 December 2026
+
+- **Source baseline before this documentation refresh:** `0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2`. Post-merge CI for PR #202 ([run 51970543577](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51970543577)) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning.
+- **Deployed Production:** Vercel reports `welpup.fun` READY at deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7`, source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`. This is older than the merged Git source. Do not treat source merges as deployed until the protected manual Production workflow publishes the approved commit and `/api/status` confirms its exact `releaseSha`.
+- **Production API observations:** `/api/health`, `/api/status` and `/api/pools` returned HTTP 200 on 26 December. The pool feed was operational with one verified pool, complete Helius cursor pagination, no scan errors and no truncated result. Vercel reported no runtime errors in the preceding 24 hours.
+- **Enabled:** creator-owned Mainnet launches with quote/simulation/wallet approval/read-back; Mainnet DBC buys and sells only for verified, non-graduated WELP pools; original-creator DBC fee claims only for eligible verified, non-migrated pools.
+- **Restricted:** general WELP partner claims are limited to the approved exact single-pool Admin pilot.
+- **Still gated:** WELP-managed DAMM v2 migration submission, integrated DAMM v2 position-fee/LP claims and graduated-pool swaps. PoolConfig destination and allocation settings are not proof of a migrated Mainnet position or escrow lock.
+- **Wallet evidence gap:** the 18 December Trust Wallet creator-launch/atomic-first-buy receipt records +133.996229 WLP. It does not prove standalone follow-up buys/sells, rejection/timeout recovery or every wallet/device combination.
+- **Keeper boundary:** Meteora's published standard WSOL 10 SOL keeper threshold does not establish automatic migration for WELP's custom Blitz/Titan thresholds. Additional conditional eligibility remains unverified; do not promise automatic migration.
+
+
 - Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
 - Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
 - Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps. The 18 December 2026 Trust Wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`).
