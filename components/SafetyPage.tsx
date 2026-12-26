@@ -12,8 +12,8 @@ const boundaries = [
     detail: 'Pool discovery and token details are decoded from Meteora DBC accounts through Solana RPC. Missing or invalid fields stay unavailable; they are not replaced with sample values.',
   },
   {
-    title: 'Metadata preparation is not a launch',
-    detail: 'The creator studio uploads an image and metadata JSON to public IPFS. It does not mint a token, create a DBC pool or request a transaction signature.',
+    title: 'Metadata pinning is one step in a launch',
+    detail: 'The creator studio pins the token image and metadata JSON to public IPFS. Pinning alone does not create a token or pool. The launch flow then prepares a creator-owned PoolConfig, quotes and simulates the DBC pool plus positive first buy, and asks your wallet to approve the transaction. WELP never receives your private key or signs for you.',
   },
   {
     title: 'Migration is not proof of a permanent lock',
@@ -27,7 +27,7 @@ export function SafetyPage() {
       <header className="wl-safety-hero">
         <div className="wl-safety-eyebrow"><ShieldCheck size={14} /> WALLET AND PROTOCOL SAFETY</div>
         <h1>Understand the <span>boundaries.</span></h1>
-        <p>WELP is a non-custodial interface for exploring Meteora DBC pools and preparing token metadata. It does not guarantee a token, pool, transaction or investment outcome is safe.</p>
+        <p>WELP is a non-custodial Solana launchpad on Meteora DBC. It supports creator-owned token launches, verified-pool DBC trading and on-chain discovery. It does not control wallet keys or guarantee a token, pool, transaction or investment outcome is safe.</p>
       </header>
 
       <section className="wl-safety-alert">
@@ -50,7 +50,10 @@ export function SafetyPage() {
         <div>
           <div className="wl-safety-release-kicker">GETTING STARTED</div>
           <h2>Launch, explore, then trade</h2>
-          <p>Connect your Solana wallet, prepare a token launch and review the live cost quote. Your wallet simulates and approves the transaction. After launch, find verified pools in Explore; open a token page to review pool activity. Mainnet DBC buys and sells are available for verified, non-graduated WELP pools. Original creators can claim eligible DBC trading fees for verified, non-migrated WELP pools. General WELP partner claims remain limited to the exact single-pool admin pilot. WELP’s DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target; this is configuration, not proof of a migrated DAMM v2 position. Meteora’s published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools, while WELP’s custom Blitz/Titan thresholds differ. Other conditional keeper eligibility has not been verified for these pools. WELP’s own manual migration submission and integrated DAMM v2 position-fee claims remain disabled pending separate implementation and on-chain position/escrow verification.</p>
+          <p>Connect a compatible Solana wallet, choose Blitz or Titan, prepare the token identity, pin its image and metadata to public IPFS, and review the live launch cost. WELP prepares a creator-owned PoolConfig and an atomic DBC pool-plus-positive-first-buy transaction. The app simulates the transaction; your wallet reviews and approves it. WELP checks the confirmed mint and pool after submission.</p>
+          <p>After launch, Explore lists verified pools and token pages show on-chain activity. Mainnet DBC buys and sells are available only for verified, non-graduated WELP pools.</p>
+          <p>Original creators can claim eligible DBC trading fees only for verified, non-migrated WELP pools. General WELP partner claims remain restricted to the approved single-pool Admin pilot.</p>
+          <p>WELP DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target. That is configuration, not proof of a migrated DAMM v2 position or permanent lock. Meteora’s published Mainnet keeper lists a 10 SOL threshold for standard WSOL pools; WELP’s custom Blitz/Titan thresholds differ, and other conditional keeper eligibility is unverified. Do not assume automatic migration. WELP-managed manual migration and integrated DAMM v2 position-fee claims remain gated until separately implemented and verified against on-chain position/escrow accounts. Devnet migration evidence applies only to its tested pool.</p>
           <p><Link href="/launch">Launch a token</Link> · <Link href="/">Explore pools</Link> · <Link href="/system-status">Check live platform status</Link></p>
         </div>
       </section>
@@ -60,7 +63,9 @@ export function SafetyPage() {
         <div>
           <div className="wl-safety-release-kicker">CURRENT RELEASE</div>
           <h2>Some actions are gated</h2>
-          <p>Creator launches and Mainnet DBC buys/sells on verified, non-graduated pools use live quotes, simulation and wallet approval. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. General partner claims are disabled except for the exact single-pool admin pilot. WELP’s DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target; this is configuration, not proof of a migrated DAMM v2 position. Meteora’s published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools, while WELP’s custom Blitz/Titan thresholds differ. Other conditional keeper eligibility has not been verified for these pools. WELP’s own manual migration submission and integrated DAMM v2 position-fee claims remain disabled pending separate implementation and on-chain position/escrow verification.</p>
+          <p><strong>Enabled:</strong> Creator-owned token launches and wallet-approved Mainnet DBC buys/sells on verified, non-graduated WELP pools.</p>
+          <p><strong>Fee claims:</strong> Original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools. General WELP partner claims remain restricted to the approved single-pool Admin pilot.</p>
+          <p><strong>Still gated:</strong> WELP-managed DAMM v2 migration submission and integrated DAMM v2 position-fee claims. A configured 50% partner / 50% creator permanent-lock allocation is not proof that a migrated position or escrow lock exists. Keeper eligibility for WELP’s custom Blitz/Titan thresholds remains unverified beyond Meteora’s published 10 SOL standard-WSOL threshold.</p>
         </div>
         <span className="wl-safety-readonly"><CheckCircle2 size={13} /> READ ONLY</span>
       </section>
