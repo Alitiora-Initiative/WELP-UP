@@ -446,4 +446,6 @@ test('Vercel release runbook records the current Production gap and validates SE
   assert.match(runbook, /`\/sitemap.xml` includes `\/pool-stages` and excludes no-index connected-wallet\/admin and dynamic token routes/);
   assert.match(runbook, /route-specific Open Graph\/Twitter URL, title and description/);
   assert.match(runbook, /protected manual release is completed/);
+  assert.match(runbook, /GitHub `main` branch endpoint currently reports `protected: false`/);
+  assert.match(runbook, /CODEOWNERS alone does not require reviews/);
 });
