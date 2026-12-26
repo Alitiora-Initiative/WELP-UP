@@ -4726,11 +4726,14 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
   .wl-trade-buy-quote > strong,
   .wl-devnet-kicker,
   .wl-devnet-chart-heading h1 small,
+  .wl-devnet-chart-panel-head span:first-child,
+  .wl-devnet-coin-mark,
   .wl-devnet-back,
   .wl-devnet-card-actions a,
   .wl-devnet-info-panel a,
   .wl-devnet-coin-address button,
   .wl-evidence-kicker,
+  .wl-evidence-explorer-links a,
   .wl-evidence-links a svg,
   .wl-reward-actions article > div,
   .wl-status-proof-link,
@@ -4743,6 +4746,10 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
 .command-site .wl-evidence-kicker i {
   background: #ff8a3d !important;
   box-shadow: 0 0 9px rgb(255 138 61 / 42%) !important;
+}
+.command-site .wl-devnet-coin-mark {
+  border-color: rgb(255 138 61 / 28%) !important;
+  background: rgb(255 138 61 / 12%) !important;
 }
 .command-site .wl-evidence-summary-icon {
   border-color: rgb(255 138 61 / 28%) !important;
