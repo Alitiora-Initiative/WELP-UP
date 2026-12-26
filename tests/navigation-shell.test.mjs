@@ -105,6 +105,8 @@ test('Token Details follows the shared orange/charcoal system and preserves sema
   assert.match(theme, /\.wl-war-hero,[\s\S]*?\.wl-market-panel[\s\S]*?background:[\s\S]*?linear-gradient/);
   assert.match(theme, /\.wl-trading-cta[\s\S]*?background: linear-gradient\(180deg, #ff9b5b, #ff7b2f\)/);
   assert.match(theme, /\.wl-war-progress-track span[\s\S]*?linear-gradient\(90deg, #e97835, #ffad78\)/);
+  assert.match(theme, /\.wl-claim-controls button[\s\S]*?border: 1px solid rgb\(255 138 61 \/ 40%\)/);
+  assert.match(theme, /\.wl-claim-controls button:disabled[\s\S]*?cursor: not-allowed/);
   assert.match(theme, /\.wl-market-provider-grid article[\s\S]*?background:[\s\S]*?linear-gradient/);
   assert.match(theme, /\.wl-anti-sniper-banner[\s\S]*?rgb\(230 189 105 \/ 8%\)/);
   assert.match(theme, /\.wl-war-error,[\s\S]*?\.wl-market-provider-error[\s\S]*?rgb\(240 122 114 \/ 9%\)/);
