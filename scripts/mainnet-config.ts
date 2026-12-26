@@ -1,7 +1,7 @@
 import { Connection, ComputeBudgetProgram, Keypair, PublicKey } from '@solana/web3.js';
 import { NATIVE_MINT } from '@solana/spl-token';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { buildWelpCurveConfig, type WelpAntiSniperDecayMode, type WelpLaunchTier, type WelpTokenDecimals } from '../lib/launchpad/meteora-config.ts';
+import { buildWelpCurveConfig, WELP_CURVE_TARGETS, type WelpAntiSniperDecayMode, type WelpLaunchTier, type WelpTokenDecimals } from '../lib/launchpad/meteora-config.ts';
 import {
   getPublicRpcUrl,
   MAINNET_DBC_CONFIG,
@@ -66,8 +66,8 @@ function parseConfigInput(tier: WelpLaunchTier) {
   }
 
   const endingFeePercent = Number(getArgument('--anti-sniper-ending-fee') ?? '1');
-  if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > 15) {
-    throw new Error('Anti-sniper ending fee cap must be between 1% and 15%.');
+  if (!Number.isFinite(endingFeePercent) || endingFeePercent < 1 || endingFeePercent > WELP_CURVE_TARGETS.antiSniperMaxEndingFeeBps / 100) {
+    throw new Error('Anti-sniper ending fee cap must be between 1% and 5%.');
   }
 
   return {
