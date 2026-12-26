@@ -199,15 +199,9 @@ function clearWalletConnectIntent(url: URL) {
 
 export function MainnetConfigApproval() {
   const connected = useConnectedWallet(mainnetClient);
-  // Wallet Standard permits either signTransaction or signAndSendTransaction.
-  // Trust Wallet in-app browsers may expose the latter without the former.
-  const wallets = useWallets(mainnetClient).filter((wallet) =>
-    wallet.chains.includes('solana:mainnet')
-    && (
-      wallet.features.includes('solana:signTransaction')
-      || wallet.features.includes('solana:signAndSendTransaction')
-    ),
-  );
+  // Show every discovered Mainnet wallet; transaction signing is checked when
+  // preparing and submitting an operation, not during wallet discovery.
+  const wallets = useWallets(mainnetClient).filter((wallet) => wallet.chains.includes('solana:mainnet'));
   const connect = useConnect(mainnetClient);
   const dispatchConnectAsync = connect.dispatchAsync;
   const resetConnect = connect.reset;
@@ -673,7 +667,7 @@ export function MainnetConfigApproval() {
             </button>
           )) : (
             <>
-              <p className="wl-mainnet-muted">No compatible Solana Mainnet wallet is injected into this browser. Choose a wallet below to open WELP-UP inside that wallet&apos;s browser; WELP will then request connection approval.</p>
+              <p className="wl-mainnet-muted">No Solana Mainnet wallet is detected in this browser. Choose a wallet below to open WELP-UP inside that wallet&apos;s browser; WELP will then request connection approval.</p>
               
             </>
           )}

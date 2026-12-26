@@ -28,16 +28,9 @@ function clearWalletConnectIntent(url: URL) {
 export function WalletConnectionControl() {
   const connected = useConnectedWallet(client);
   const discoveredWallets = useWallets(client);
-  // Only offer wallets that can approve the legacy Solana transactions
-  // currently built by the Meteora DBC launch flow. Keep discovery generic:
-  // every Wallet Standard provider is eligible, not just named wallet brands.
-  const wallets = discoveredWallets.filter((wallet) =>
-    wallet.chains.includes(ACTIVE_CHAIN)
-    && (
-      wallet.features.includes('solana:signTransaction')
-      || wallet.features.includes('solana:signAndSendTransaction')
-    ),
-  );
+  // Connection is useful even when a wallet cannot sign WELP transactions.
+  // Keep discovery separate from the transaction capability checks at use time.
+  const wallets = discoveredWallets.filter((wallet) => wallet.chains.includes(ACTIVE_CHAIN));
   const connect = useConnect(client);
   const connectDispatchAsync = connect.dispatchAsync;
   const resetConnect = connect.reset;
@@ -222,7 +215,7 @@ export function WalletConnectionControl() {
             ) : (
               <>
                 <p className="wallet-picker-empty">
-                  No Solana Mainnet wallet with a transaction-signing feature is currently detected. Install or unlock a compatible wallet, or open WELP inside your wallet app so its Solana provider can be discovered.
+                  No Solana Mainnet wallet is currently detected. Install or unlock a compatible wallet, or open WELP inside your wallet app so its Solana provider can be discovered.
                 </p>
                 <p className="wallet-picker-empty wallet-picker-handoff-note">
                   On phones, these verified wallet links open WELP inside each wallet&apos;s browser. WELP then requests wallet connection approval; transaction approval remains separate.
@@ -237,7 +230,7 @@ export function WalletConnectionControl() {
               <button type="button" onClick={() => openInMobileWallet('backpack')}>Backpack <ExternalLink size={13} /></button>
             </div>
             <p className="wallet-picker-note">
-              WELP lists every discovered Wallet Standard wallet that advertises Solana legacy transaction signing. Wallets without that signing capability cannot approve a token launch. WELP never requests seed phrases or private keys.
+              Connecting a wallet does not guarantee it can sign WELP transactions; signing support is checked before each transaction. WELP never requests seed phrases or private keys.
             </p>
           </div>
         ) : null}

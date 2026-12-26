@@ -26,11 +26,13 @@ test('creator sign-and-send opens the wallet before awaiting another RPC call', 
   );
 });
 
-test('the wallet picker lists generic Wallet Standard wallets that advertise either signing method', () => {
+test('the wallet picker lists every discovered Mainnet wallet and checks signing separately', () => {
   assert.match(connection, /wallet\.chains\.includes\(ACTIVE_CHAIN\)/);
-  assert.match(connection, /wallet\.features\.includes\('solana:signTransaction'\)/);
-  assert.match(connection, /wallet\.features\.includes\('solana:signAndSendTransaction'\)/);
+  assert.doesNotMatch(connection, /wallet\.features\.includes\('solana:signTransaction'\)/);
+  assert.doesNotMatch(connection, /wallet\.features\.includes\('solana:signAndSendTransaction'\)/);
   assert.doesNotMatch(connection, /walletIdFromName\(wallet\.name\)\s*!==\s*null/);
+  assert.match(connection, /signing support is checked before each transaction/);
+  assert.match(creator, /getMeteoraWalletSignCapability/);
 });
 
 test('creator launch preflights the connected account signing capability', () => {
