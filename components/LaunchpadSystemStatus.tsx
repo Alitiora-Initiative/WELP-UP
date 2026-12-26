@@ -103,10 +103,36 @@ export function LaunchpadSystemStatus() {
       <section className="wl-status-boundary">
         <CheckCircle2 size={18} />
         <div>
-          <strong>{status?.creatorLaunchesEnabled && status.creatorLaunchFirstMainnetReceiptRecorded ? 'First Mainnet launch receipt recorded · broader wallet/device checks pending' : status?.creatorLaunchesEnabled ? 'Creator launch enabled · first receipt not confirmed by this release status' : 'Transaction scope'}</strong>
-          <p>{status?.creatorLaunchesEnabled
-            ? 'New here? Connect a Solana wallet, open Launch a token, prepare your creator-owned PoolConfig, review the live cost quote, pin metadata, then simulate and approve the launch in your wallet. WELP checks the confirmed mint and pool after submission. Explore lists verified pools; token pages show on-chain activity. Mainnet buys and sells are enabled for verified, non-graduated DBC pools. Original creators can claim eligible DBC trading fees only for verified, non-graduated WELP pools. WELP partner claims remain restricted to the approved single-pool admin pilot. Verified DBC PoolConfigs select DAMM v2 and specify a 50% partner / 50% creator permanent-lock allocation. Meteora’s published standard WSOL keeper rule lists a 10 SOL threshold; WELP’s custom Blitz/Titan thresholds do not match that row, and other conditional keeper eligibility has not been verified. This does not turn off the on-chain destination, but automatic migration must not be promised. WELP manual migration submission and DAMM v2 position-fee claims are not enabled; actual Mainnet position NFTs and escrow locks remain unverified. Devnet migration evidence applies only to its tested pool.'
-            : 'This status page is read-only. Check the current API response for the enabled transaction scope; no wallet transaction is authorized here.'}</p>
+          <strong>{status?.creatorLaunchesEnabled && status.creatorLaunchesEndToEndVerified
+            ? 'Creator launch flow end-to-end verified'
+            : status?.creatorLaunchesEnabled && status.creatorLaunchFirstMainnetReceiptRecorded
+              ? 'First Mainnet launch receipt recorded · broader wallet/device checks pending'
+              : status?.creatorLaunchesEnabled
+                ? 'Creator launch enabled · first receipt not confirmed by this release status'
+                : 'Transaction scope'}</strong>
+          {status?.creatorLaunchesEnabled ? (
+            <div className="wl-status-boundary-copy">
+              <p><strong>Creator launch.</strong> Connect a compatible Solana wallet, prepare your token identity, pin the image and metadata to public IPFS, choose Blitz or Titan, and review the live cost quote. WELP prepares the creator-owned PoolConfig and atomic DBC pool-plus-positive-first-buy transaction. The app simulates it; your wallet reviews and approves it. WELP checks the confirmed mint and pool after submission.</p>
+              <p><strong>Mainnet trading.</strong> Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools. Graduated pools remain outside this DBC trade route.</p>
+              <p><strong>Fee claims.</strong> {status.mainnetDbcCreatorFeeClaimsEnabled === true
+                ? 'Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools.'
+                : status.mainnetDbcCreatorFeeClaimsEnabled === false
+                  ? 'Original-creator DBC fee claims are currently disabled.'
+                  : 'Original-creator DBC fee-claim status is not available in this response.'}{' '}
+                {status.mainnetDbcFeeClaimsPilotEnabled === true
+                  ? 'General partner claims remain restricted to the approved exact single-pool Admin pilot.'
+                  : status.mainnetDbcFeeClaimsPilotEnabled === false
+                    ? 'The general WELP partner fee-claim pilot is currently disabled.'
+                    : 'General WELP partner fee-claim status is not available in this response.'}</p>
+              <p><strong>DAMM v2 and liquidity locks.</strong> Verified DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target. Configuration is not proof of a migrated Mainnet position, position NFT or escrow lock. WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain gated.</p>
+              <p><strong>Keeper eligibility.</strong> Meteora’s published standard WSOL keeper rule lists a 10 SOL threshold. WELP’s custom Blitz/Titan quote-reserve thresholds differ, and other conditional keeper eligibility has not been verified. Do not promise automatic migration for these pools.</p>
+              <p><strong>Devnet evidence.</strong> Public Devnet migration evidence applies only to the specific tested Devnet pool and does not certify Titan or any Mainnet position.</p>
+            </div>
+          ) : (
+            <div className="wl-status-boundary-copy">
+              <p>This status page is read-only. Check the live service checks above for the currently reported transaction scope; no wallet transaction is authorized here.</p>
+            </div>
+          )}
         </div>
       </section>
       <nav className="wl-status-resource-links" aria-label="Related system pages">
