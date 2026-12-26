@@ -2,11 +2,17 @@ import type { Metadata } from 'next';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Link from 'next/link';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export const metadata: Metadata = {
   title: 'Terms of use',
   description: 'Read the service terms and risk disclosures for the WELP UP Meteora DBC launchpad interface.',
   alternates: { canonical: '/terms' },
+  ...createWelpSocialMetadata({
+    title: "Terms of use",
+    description: "Read the service terms and risk disclosures for the WELP UP Meteora DBC launchpad interface.",
+    path: '/terms',
+  }),
 };
 
 type Block =
