@@ -124,9 +124,9 @@ test('creator outreach and CLI help reflect the current Mainnet launch boundary'
   const creatorStudio = read('components/LaunchpadCreateCoin.tsx');
   assert.match(outreach, /ending-fee cap.*1% to 5%/);
   assert.match(curveBuilder, /antiSniperMaxEndingFeeBps: 500/);
-  assert.match(creatorStudio, /Custom \\(up to 5%\\)/);
+  assert.ok(creatorStudio.includes('Custom (up to 5%)'));
   assert.doesNotMatch(creatorStudio, /up to 15%|1%–15%/);
-  assert.match(creatorStudio, /isValidFirstBuyAmount\\(firstBuySol\\)/);
+  assert.ok(creatorStudio.includes('isValidFirstBuyAmount(firstBuySol)'));
   assert.doesNotMatch(outreach, /1%[–-]15%|1\.\.15/);
   assert.match(outreach, /Creator-owned Mainnet PoolConfig setup and atomic DBC pool-plus-first-buy launches are enabled in code/);
   assert.match(outreach, /first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026/);
