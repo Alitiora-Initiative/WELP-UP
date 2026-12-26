@@ -84,7 +84,7 @@ export function LaunchpadPortfolio() {
               </div>
             )) : <div className="wl-portfolio-empty">{loading ? 'Reading wallet token accounts from Helius…' : 'No tokens from the configured WELP DBC launchpad were found in this wallet.'}</div>}
           </section>
-          <p className="wl-portfolio-note">USD values use the live SOL/USD feed and current DBC curve prices. Migrated DAMM v2 prices are left unavailable until a DAMM v2 pool price reader is independently verified. Selling unavailable in this release; trade links open the disabled WELP order preview only.</p>
+          <p className="wl-portfolio-note">USD values use the live SOL/USD feed and current DBC curve prices. Migrated DAMM v2 prices remain unavailable until a DAMM v2 pool price reader is independently verified. Trade links open the WELP order desk. Mainnet DBC buys and sells are available only for verified, non-graduated pools; graduated pools remain unavailable until the separate DAMM v2 route is released.</p>
         </>
       )}
     </main>
