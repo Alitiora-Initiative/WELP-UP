@@ -82,6 +82,26 @@ test('public documentation and release copy reflects the current Mainnet state',
   assert.doesNotMatch(roadmap, /Mainnet fee claims, DAMM v2 migration/i);
 });
 
+test('sitemap includes public routes and excludes no-index surfaces', () => {
+  const sitemap = read('app/sitemap.ts');
+  const robots = read('app/robots.ts');
+
+  assert.match(sitemap, /'\/pool-stages'/);
+  for (const publicRoute of [
+    "''", "'/coins'", "'/trade'", "'/launch'", "'/pool-stages'",
+    "'/liquidity'", "'/devnet-evidence'", "'/system-status'",
+    "'/docs'", "'/whitepaper'", "'/safety'", "'/terms'", "'/privacy'",
+  ]) {
+    assert.ok(sitemap.includes(publicRoute), 'sitemap must include ' + publicRoute);
+  }
+  for (const privateOrDynamicRoute of ["'/admin'", "'/portfolio'", "'/rewards'", "'/devnet/coins'", "'/token/[mint]'", "'/devnet/token/[mint]'"]) {
+    assert.ok(!sitemap.includes(privateOrDynamicRoute), 'sitemap must not include ' + privateOrDynamicRoute);
+  }
+  assert.match(robots, /sitemap: 'https:\/\/welpup\.fun\/sitemap\.xml'/);
+  assert.match(read('app/portfolio/page.tsx'), /robots: \{ index: false, follow: false \}/);
+  assert.match(read('app/rewards/page.tsx'), /robots: \{ index: false, follow: false \}/);
+});
+
 test('Trade search is discoverable to screen readers and uses a search input', () => {
   const trade = read('components/LaunchpadTradeDesk.tsx');
   assert.match(trade, /type="search"/);
