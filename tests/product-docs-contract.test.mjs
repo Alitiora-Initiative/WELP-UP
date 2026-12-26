@@ -176,7 +176,9 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.doesNotMatch(currentInterface, /full bright green navigation block/);
 
   assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
-  assert.match(readiness, /Current source baseline before this documentation refresh:[\s\S]*?0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
+  assert.match(readiness, /Current `main` source SHA checked:[\s\S]*?0002a9395d20b0c8bce91af43624e7c6835fd6bf/);
+  assert.match(readiness, /18 commits ahead/);
+  assert.match(readiness, /SEO\/source mismatch/);
   assert.match(readiness, /Deployed Production SHA:[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(readiness, /Vercel deployment:[\s\S]*?dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7/);
   assert.match(readiness, /Source and Production are different revisions/);
@@ -375,8 +377,13 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.doesNotMatch(readiness, /Blitz and Titan both .*not_configured/);
   assert.match(security, /Historical follow-up status — 17 December 2026/);
   assert.match(readiness, /same-origin Helius-backed creator RPC route and wallet-signed transaction relay/i);
-  assert.match(readiness, /Do not attempt a Mainnet creator launch from the current Production deployment/i);
-  assert.match(readiness, /Creator-launch RPC boundary \(Production path; simulation validator correction pending PR #155\)/);
+  assert.match(readiness, /Historical creator-launch RPC blocker — PR #155 \(resolved 18 December 2026\)/);
+  assert.match(readiness, /successful Trust Wallet Mainnet creator launch with its atomic first buy was subsequently confirmed/);
+  assert.doesNotMatch(readiness, /Do not attempt a Mainnet creator launch from the current Production deployment/i);
+  assert.match(readiness, /Mainnet DBC buys\/sells for verified non-graduated WELP pools/);
+  assert.match(readiness, /eligible original-creator DBC fee claims/);
+  assert.match(readiness, /general WELP partner claims remain restricted to the exact single-pool Admin pilot/);
+  assert.match(readiness, /WELP-managed DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool DBC swaps remain gated/);
   assert.match(readiness, /explicitly configured server-side Helius Mainnet credential/);
   assert.match(readiness, /compiled transaction-wide signer\/writable-account sets/);
   assert.match(readiness, /fails closed with HTTP 503 rather than silently falling back to the public Mainnet RPC/);
