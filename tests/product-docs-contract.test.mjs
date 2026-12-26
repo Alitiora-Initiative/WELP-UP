@@ -150,13 +150,50 @@ test('current security audit addendum distinguishes Git main from deployed Produ
     audit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
   );
 
-  assert.match(current, /Current repository head:.*80bcc295d91634fc917554a719c5edd5e41082cd/);
+  assert.match(current, /Repository baseline immediately before the previous audit refresh:.*80bcc295d91634fc917554a719c5edd5e41082cd/);
+  assert.match(current, /PR #202 refreshed this addendum and merged as.*0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
+  assert.match(current, /post-merge CI run.*51970543577/);
   assert.match(current, /Production deployment:.*898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
-  assert.match(current, /Merged work since the previous addendum:[\s\S]*PR #201/);
+  assert.match(current, /Merged work since the previous addendum:[\s\S]*PR #201[\s\S]*PR #202/);
   assert.match(current, /These changes are presentation, user-facing copy, policy and documentation regression coverage/);
   assert.match(current, /do not alter wallet signing, quote construction, transaction submission/);
   assert.match(current, /Complete controlled standalone Mainnet DBC follow-up-buy, partial-sell and full-sell receipt tests/);
   assert.match(audit, /Historical follow-up snapshot — 17 December 2026/);
+});
+
+test('current README, Production Readiness and Release Gates distinguish source from deployed release', () => {
+  const readme = read('README.md');
+  const readiness = read('docs/PRODUCTION_READINESS.md');
+  const releaseGates = read('docs/RELEASE_GATES.md');
+  const securityAudit = read('docs/WEB3_SECURITY_AUDIT.md');
+  const currentInterface = readme.slice(readme.indexOf('## Interface and accessibility'));
+
+  assert.match(readme, /Creators can launch tokens through wallet-approved creator-owned PoolConfigs and atomic pool-plus-first-buy transactions/);
+  assert.match(readme, /Traders can buy and sell eligible verified, non-graduated WELP DBC pools/);
+  assert.match(currentInterface, /label turns WELP orange/);
+  assert.doesNotMatch(currentInterface, /label turns lime green/);
+
+  assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
+  assert.match(readiness, /Current source baseline before this documentation refresh:[\s\S]*?0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
+  assert.match(readiness, /Deployed Production SHA:[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
+  assert.match(readiness, /Vercel deployment:[\s\S]*?dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7/);
+  assert.match(readiness, /Source and Production are different revisions/);
+  assert.doesNotMatch(readiness, /repository description and separate legacy Base44 presentation may still describe the retired product/);
+  assert.match(readiness, /Branch-protection settings for .main. could not be independently verified/);
+
+  assert.match(releaseGates, /Updated:\*\* 26 December 2026/);
+  assert.match(releaseGates, /Latest verification snapshot — 26 December 2026/);
+  assert.match(releaseGates, /deployed Production[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
+  assert.match(releaseGates, /no scan errors and no truncated result/);
+  assert.match(releaseGates, /Keeper boundary/);
+
+  const currentAudit = securityAudit.slice(
+    securityAudit.indexOf('## Current addendum — 26 December 2026'),
+    securityAudit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
+  );
+  assert.match(currentAudit, /Repository baseline immediately before the previous audit refresh/);
+  assert.match(currentAudit, /PR #202 refreshed this addendum and merged as.*0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2/);
+  assert.match(currentAudit, /Production deployment:[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
 });
 
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
