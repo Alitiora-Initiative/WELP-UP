@@ -60,11 +60,11 @@ test('launchpad public config keeps Devnet/Mainnet PoolConfig separation and Mai
   assert.match(config, /initialFeeBps: 9900/);
   assert.match(config, /minEndingFeeBps: 100/);
   assert.match(config, /maxEndingFeeBps: 500/);
-  assert.match(launchStudio, /Custom \\(up to 5%\\)/);
+  assert.ok(launchStudio.includes('Custom (up to 5%)'));
   assert.match(launchStudio, /antiSniperMaxEndingFeeBps/);
   assert.doesNotMatch(launchStudio, /up to 15%|1%–15%/);
-  assert.match(launchStudio, /isValidFirstBuyAmount\\(firstBuySol\\)/);
-  assert.match(launchStudio, /min=\"0\\.000000001\"/);
+  assert.ok(launchStudio.includes('isValidFirstBuyAmount(firstBuySol)'));
+  assert.ok(launchStudio.includes('min=\"0.000000001\"'));
   assert.match(config, /minDurationSeconds: 60/);
   assert.match(config, /maxDurationSeconds: 300/);
   assert.doesNotMatch(config, /exponentialFeeSlots|exponentialReductionFactor|feeSchedulerMode: 'EXPONENTIAL'/);
