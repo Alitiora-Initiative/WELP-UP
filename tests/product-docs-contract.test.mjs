@@ -219,7 +219,9 @@ test('Mainnet creator launch is enabled with exact live quotes and explicit wall
   assert.match(token, /Only the original on-chain creator can claim this coin’s creator fees/);
   assert.match(rewards, /claimWelpPoolFee/);
   assert.match(rewards, /function canClaim/);
-  assert.match(portfolio, /Selling unavailable/);
+  assert.match(portfolio, /Mainnet DBC buys and sells are available only for verified, non-graduated pools/);
+  assert.match(portfolio, /graduated pools remain unavailable until the separate DAMM v2 route is released/);
+  assert.doesNotMatch(portfolio, /Selling unavailable in this release|disabled WELP order preview only/);
   assert.match(transactions, /ACTIVE_CLUSTER !== 'devnet'/);
   assert.match(transactions, /signAndSendMeteoraTransaction/);
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
