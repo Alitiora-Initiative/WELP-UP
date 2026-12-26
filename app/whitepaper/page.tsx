@@ -1,10 +1,16 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
+import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export const metadata = {
   title: 'WELP UP Whitepaper',
   description: 'Technical design, creator-owned launches, verified-pool Mainnet DBC trading, on-chain data boundaries and release gates for WELP UP.',
   alternates: { canonical: '/whitepaper' },
+  ...createWelpSocialMetadata({
+    title: "WELP UP Whitepaper",
+    description: "Technical design, creator-owned launches, verified-pool Mainnet DBC trading, on-chain data boundaries and release gates for WELP UP.",
+    path: '/whitepaper',
+  }),
 };
 
 const chapters = [
