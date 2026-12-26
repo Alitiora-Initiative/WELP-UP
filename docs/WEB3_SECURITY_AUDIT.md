@@ -9,6 +9,8 @@
 
 **Repository baseline immediately before the previous audit refresh:** `main` was at `80bcc295d91634fc917554a719c5edd5e41082cd`. PR #202 refreshed this addendum and merged as `0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2`; its post-merge CI run [51970543577](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51970543577) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning. These SHAs describe the dated audit snapshot, not a claim that current `main` or Production still points to either revision.
 
+**Latest source and post-merge validation — 26 December 2026:** PR #209 merged at `598d4988e703a14bd8dcd4a58a833c157f641cd5`, refreshing Production Readiness and correcting the superseded PR #155 creator-launch warning. PR #210 merged at `1990e797f6071d8802a9740a66e9a65ac165d9bc`, adding route-specific Open Graph and Twitter metadata to all 19 static and dynamic page routes. The post-merge Main CI run [51995030023](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995030023) passed all 44 project checks and Secret Scanning. Current `main` is at `1990e797f6071d8802a9740a66e9a65ac165d9bc`, 20 commits ahead of the deployed Production source. These are merged source changes; they are not yet on `welpup.fun`.
+
 **Production deployment:** Vercel still reports deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` as `READY` for `welpup.fun`, built from `main` at source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`. The merged work after PR #191 has not yet been published to the Production alias. Do not treat the newer Git `main` SHA as deployed until the protected manual Production workflow publishes it and the live release SHA is checked.
 
 **Merged work since the previous addendum:**
@@ -21,8 +23,10 @@
 - PR #200 corrected the Safety creator-launch explanation and split System Status into explicit feature-boundary sections.
 - PR #201 refreshed Privacy Policy and Terms, documented current browser-local storage and external read-only market-data providers, and replaced stale UX guidance.
 - PR #202 refreshed this current security audit addendum and added a regression check to keep the source baseline distinct from the deployed Production SHA.
+- PR #209 corrected the current Production Readiness feature boundary and recorded the live-versus-source SEO mismatch; it also reclassified the resolved PR #155 launch blocker as historical.
+- PR #210 added per-route Open Graph and Twitter metadata, including dynamic token detail URLs, and regression coverage for all 19 page routes.
 
-These changes are presentation, user-facing copy, policy and documentation regression coverage. They do not alter wallet signing, quote construction, transaction submission, fee-claim eligibility, relay allow-lists, SDK versions or Mainnet configuration.
+These changes are presentation, user-facing copy, route metadata and documentation regression coverage. They do not alter wallet signing, quote construction, transaction submission, fee-claim eligibility, relay allow-lists, SDK versions or Mainnet configuration.
 
 **Production observations recorded on 26 December 2026:**
 - `/api/health`: HTTP 200.
@@ -30,6 +34,7 @@ These changes are presentation, user-facing copy, policy and documentation regre
 - `/api/pools`: HTTP 200; operational, one verified pool, complete cursor pagination, no scan errors and no truncated result.
 - Vercel production runtime-error aggregation: no runtime errors in the preceding 24 hours.
 - The latest deployment listing still shows the Production alias serving SHA `898e1f9`, not current `main`.
+- **Live SEO mismatch:** the deployed sitemap still lists `/portfolio` and omits `/pool-stages`; `/portfolio` and `/rewards` are still indexable in the live HTML; several routes still emit the homepage canonical and homepage Open Graph URL. `main` now contains the corrected sitemap, no-index metadata and route-specific canonical/Open Graph/Twitter metadata; these corrections await the protected Production release.
 
 **Current Mainnet feature boundary:** creator-owned launches prepare a matching creator-owned PoolConfig and an atomic DBC pool-plus-positive-first-buy transaction, with live quote, simulation, explicit wallet approval, confirmation and on-chain read-back. Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools. Original-creator DBC fee claims are enabled only for eligible verified, non-migrated pools. General partner claims remain restricted to the exact single-pool Admin pilot. DAMM v2 manual migration, integrated position-fee claims and graduated-pool DBC swaps remain gated. PoolConfig destination and allocation settings are not proof of a migrated Mainnet position NFT or escrow lock.
 
