@@ -4853,3 +4853,291 @@ html, body, .terminal-site, .command-site, .command-content, .site-main {
     font-size: clamp(36px, 9vw, 48px) !important;
   }
 }
+
+/* Unified Trade and Devnet workspace surfaces: neutral charcoal panels,
+   WELP orange actions, and preserved semantic/network-state colors. */
+.command-site .site-main .wl-trade-page {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-trade-hero h1,
+.command-site .site-main .wl-trade-market-head h2,
+.command-site .site-main .wl-trade-order-head h2,
+.command-site .site-main .wl-trade-selected > span,
+.command-site .site-main .wl-trade-chart-head strong,
+.command-site .site-main .wl-trade-buy-quote > div b {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-trade-hero p,
+.command-site .site-main .wl-trade-market-head > div > span,
+.command-site .site-main .wl-trade-order-head > div > span,
+.command-site .site-main .wl-trade-market-foot,
+.command-site .site-main .wl-trade-chart-head span,
+.command-site .site-main .wl-trade-chart-foot,
+.command-site .site-main .wl-trade-order-facts span,
+.command-site .site-main .wl-trade-order-note,
+.command-site .site-main .wl-trade-disclaimer,
+.command-site .site-main .wl-trade-empty,
+.command-site .site-main .wl-trade-recent-row {
+  color: #b8af9e !important;
+}
+.command-site .site-main :is(.wl-trade-market, .wl-trade-order) {
+  border-color: rgb(243 235 216 / 14%) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 5%), rgb(13 15 18 / 94%) 58%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 16px 38px rgb(0 0 0 / 22%) !important;
+}
+.command-site .site-main :is(
+  .wl-trade-hero-wallet,
+  .wl-trade-selected,
+  .wl-trade-chart-panel,
+  .wl-trade-recent,
+  .wl-trade-order-facts,
+  .wl-trade-disclaimer
+) {
+  border-color: rgb(243 235 216 / 11%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+}
+.command-site .site-main .wl-trade-search {
+  border-color: rgb(243 235 216 / 14%) !important;
+  background: #080909 !important;
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-trade-search input,
+.command-site .site-main .wl-trade-amount input {
+  border-color: rgb(243 235 216 / 17%) !important;
+  background: #080909 !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-trade-table-head {
+  border-color: rgb(243 235 216 / 12%) !important;
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-trade-asset {
+  border-bottom-color: rgb(243 235 216 / 9%) !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-trade-asset:hover,
+.command-site .site-main .wl-trade-asset.is-selected {
+  background: rgb(255 138 61 / 8%) !important;
+}
+.command-site .site-main .wl-trade-token-placeholder {
+  border: 1px solid rgb(255 138 61 / 30%) !important;
+  background: rgb(255 138 61 / 12%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .wl-trade-detail-links a,
+.command-site .site-main .wl-trade-empty a {
+  color: #ff9b5b !important;
+}
+.command-site .site-main .wl-trade-market-head > button,
+.command-site .site-main .wl-trade-quick button {
+  border-color: rgb(243 235 216 / 15%) !important;
+  background: rgb(243 235 216 / 5%) !important;
+  color: #e5decf !important;
+}
+.command-site .site-main .wl-trade-market-head > button:hover,
+.command-site .site-main .wl-trade-quick button:hover:not(:disabled) {
+  border-color: rgb(255 138 61 / 48%) !important;
+  background: rgb(255 138 61 / 10%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .wl-trade-lock {
+  border-color: rgb(243 235 216 / 15%) !important;
+  background: rgb(243 235 216 / 5%) !important;
+  color: #d8c8a5 !important;
+}
+.command-site .site-main .wl-trade-tabs button {
+  border-color: rgb(243 235 216 / 15%) !important;
+  background: rgb(243 235 216 / 5%) !important;
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-trade-tabs button.is-active.is-buy {
+  border-color: rgb(96 201 149 / 55%) !important;
+  background: rgb(96 201 149 / 14%) !important;
+  color: #bcebd3 !important;
+}
+.command-site .site-main .wl-trade-tabs button.is-active.is-sell {
+  border-color: rgb(240 122 114 / 55%) !important;
+  background: rgb(240 122 114 / 13%) !important;
+  color: #ffc3bd !important;
+}
+.command-site .site-main .wl-trade-submit.is-buy {
+  border: 1px solid #ff8a3d !important;
+  background: linear-gradient(180deg, #ff9b5b, #ff7b2f) !important;
+  color: #17100a !important;
+  box-shadow: 0 8px 20px rgb(255 138 61 / 15%) !important;
+  opacity: 1 !important;
+  cursor: pointer !important;
+}
+.command-site .site-main .wl-trade-submit.is-sell {
+  border: 1px solid #bd665f !important;
+  background: linear-gradient(180deg, #e58a81, #c96b63) !important;
+  color: #1b0d0c !important;
+  box-shadow: 0 8px 20px rgb(240 122 114 / 12%) !important;
+  opacity: 1 !important;
+  cursor: pointer !important;
+}
+.command-site .site-main .wl-trade-submit:disabled {
+  filter: saturate(.55) !important;
+  opacity: .5 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+.command-site .site-main .wl-trade-buy-quote {
+  border-color: rgb(255 138 61 / 32%) !important;
+  background: linear-gradient(145deg, rgb(255 138 61 / 8%), rgb(13 15 18 / 78%)) !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-trade-buy-quote > strong {
+  color: #ffad78 !important;
+}
+.command-site .site-main .wl-trade-buy-quote > div {
+  border-bottom-color: rgb(243 235 216 / 11%) !important;
+}
+.command-site .site-main .wl-trade-buy-quote > div span,
+.command-site .site-main .wl-trade-buy-quote small {
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-trade-buy-receipt {
+  border-color: rgb(96 201 149 / 42%) !important;
+  background: linear-gradient(145deg, rgb(96 201 149 / 12%), rgb(13 15 18 / 78%)) !important;
+}
+.command-site .site-main .wl-trade-buy-receipt > strong,
+.command-site .site-main .wl-trade-buy-receipt span {
+  color: #c8f1d8 !important;
+}
+.command-site .site-main .wl-trade-buy-receipt a {
+  color: #80d7aa !important;
+}
+.command-site .site-main .wl-trade-error {
+  border-color: rgb(240 122 114 / 38%) !important;
+  background: rgb(240 122 114 / 10%) !important;
+  color: #ffc3bd !important;
+}
+
+/* Devnet stays visibly test-only; its cards share the charcoal surface
+   while the warning banner remains amber and price direction remains semantic. */
+.command-site .site-main .wl-devnet-market {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main :is(
+  .wl-devnet-heading h1,
+  .wl-devnet-chart-heading h1,
+  .wl-devnet-coin-title h2,
+  .wl-devnet-info-panel h2,
+  .wl-devnet-coin-stats strong,
+  .wl-devnet-detail-stats strong
+) {
+  color: #f3ebd8 !important;
+}
+.command-site .site-main :is(
+  .wl-devnet-heading p,
+  .wl-devnet-chart-heading p,
+  .wl-devnet-directory-meta,
+  .wl-devnet-coin-title span,
+  .wl-devnet-coin-state,
+  .wl-devnet-coin-address code,
+  .wl-devnet-chart-caption,
+  .wl-devnet-chart-panel-head > span,
+  .wl-devnet-info-panel > span,
+  .wl-devnet-trade-row,
+  .wl-devnet-disclaimer
+) {
+  color: #b8af9e !important;
+}
+.command-site .site-main :is(
+  .wl-devnet-coin-card,
+  .wl-devnet-chart-panel,
+  .wl-devnet-info-panel
+) {
+  border-color: rgb(243 235 216 / 14%) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg, rgb(243 235 216 / 5%), rgb(13 15 18 / 94%) 60%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 16px 38px rgb(0 0 0 / 20%) !important;
+}
+.command-site .site-main :is(.wl-devnet-coin-stats > div, .wl-devnet-detail-stats > div) {
+  border-color: rgb(243 235 216 / 11%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+}
+.command-site .site-main :is(.wl-devnet-coin-stats small, .wl-devnet-detail-stats small) {
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-devnet-coin-mark {
+  border: 1px solid rgb(255 138 61 / 32%) !important;
+  background: rgb(255 138 61 / 12%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .wl-devnet-test-pill {
+  border-color: rgb(230 189 105 / 45%) !important;
+  background: rgb(230 189 105 / 10%) !important;
+  color: #e6bd69 !important;
+}
+.command-site .site-main .wl-devnet-warning {
+  border-color: rgb(230 189 105 / 35%) !important;
+  border-left-color: #e6bd69 !important;
+  background: rgb(230 189 105 / 9%) !important;
+  color: #e6d5ad !important;
+}
+.command-site .site-main .wl-devnet-warning strong {
+  color: #f1d99e !important;
+}
+.command-site .site-main .wl-devnet-chart-note,
+.command-site .site-main .wl-devnet-partial {
+  border-color: rgb(230 189 105 / 32%) !important;
+  background: rgb(230 189 105 / 8%) !important;
+  color: #e6d5ad !important;
+}
+.command-site .site-main .wl-devnet-error {
+  border-color: rgb(240 122 114 / 38%) !important;
+  background: rgb(240 122 114 / 10%) !important;
+  color: #ffc3bd !important;
+}
+.command-site .site-main .wl-devnet-empty {
+  border-color: rgb(243 235 216 / 13%) !important;
+  background: rgb(243 235 216 / 4%) !important;
+  color: #b8af9e !important;
+}
+.command-site .site-main .wl-devnet-coin-state .is-curve {
+  color: #80d7aa !important;
+}
+.command-site .site-main .wl-devnet-coin-state .is-graduated {
+  color: #e6bd69 !important;
+}
+.command-site .site-main .wl-devnet-coin-address {
+  border-color: rgb(243 235 216 / 12%) !important;
+  background: rgb(243 235 216 / 3%) !important;
+}
+.command-site .site-main .wl-devnet-coin-address button,
+.command-site .site-main .wl-devnet-card-actions a,
+.command-site .site-main .wl-devnet-info-panel > a {
+  color: #ff9b5b !important;
+}
+.command-site .site-main .wl-devnet-heading-actions a,
+.command-site .site-main .wl-devnet-heading-actions button {
+  min-height: 42px;
+  border-color: rgb(243 235 216 / 16%) !important;
+  background: rgb(243 235 216 / 5%) !important;
+  color: #f3ebd8 !important;
+}
+.command-site .site-main .wl-devnet-heading-actions a:hover,
+.command-site .site-main .wl-devnet-heading-actions button:hover:not(:disabled) {
+  border-color: rgb(255 138 61 / 48%) !important;
+  background: rgb(255 138 61 / 10%) !important;
+  color: #ffb27a !important;
+}
+.command-site .site-main .wl-devnet-trade-row {
+  border-top-color: rgb(243 235 216 / 10%) !important;
+}
+.command-site .site-main .wl-devnet-trade-row .is-buy {
+  color: #80d7aa !important;
+}
+.command-site .site-main .wl-devnet-trade-row .is-sell {
+  color: #f08a82 !important;
+}
+.command-site .site-main .wl-devnet-trade-row a {
+  color: #ff9b5b !important;
+}
+.command-site .site-main :is(.wl-trade-page, .wl-devnet-market) :is(a, button, input):focus-visible {
+  outline: 2px solid #ff8a3d !important;
+  outline-offset: 3px !important;
+}
