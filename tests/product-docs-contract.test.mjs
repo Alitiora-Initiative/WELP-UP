@@ -71,6 +71,25 @@ test('Mainnet trading roadmap separates enabled DBC execution from remaining rea
   assert.doesNotMatch(launchTiers, /Trust Wallet mobile compatibility must be verified on a real device before being advertised as tested/);
 });
 
+test('Safety and System Status describe the enabled creator launch and current Mainnet boundaries', () => {
+  const safety = read('components/SafetyPage.tsx');
+  const status = read('components/LaunchpadSystemStatus.tsx');
+
+  assert.doesNotMatch(safety, /Metadata preparation is not a launch|does not mint a token, create a DBC pool/);
+  assert.match(safety, /pins the token image and metadata JSON to public IPFS/);
+  assert.match(safety, /atomic DBC pool-plus-positive-first-buy transaction/);
+  assert.match(safety, /Creator launches and wallet-approved Mainnet DBC buys\/sells/);
+  assert.match(safety, /Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools/);
+  assert.match(safety, /General WELP partner claims remain restricted to the approved single-pool Admin pilot/);
+  assert.match(status, /creatorLaunchesEndToEndVerified/);
+  assert.match(status, /wl-status-boundary-copy/);
+  assert.match(status, /Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools/);
+  assert.match(status, /Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools/);
+  assert.match(status, /General partner claims remain restricted to the approved exact single-pool Admin pilot/);
+  assert.match(status, /standard WSOL keeper rule lists a 10 SOL threshold/);
+  assert.match(status, /WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain gated/);
+});
+
 test('launchpad runtime uses only the existing Helius and Pinata secrets', () => {
   const env = read('.env.example');
   const config = read('src/config/launchpad.ts');
