@@ -8,8 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/coins',
     '/trade',
     '/launch',
-    '/rewards',
-    '/portfolio',
     '/liquidity',
     '/pool-stages',
     '/devnet-evidence',
