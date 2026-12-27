@@ -145,7 +145,9 @@ test('image bytes upload directly to Pinata using a signed URL; the Pinata JWT s
   assert.match(metadata, /max_file_size: totalBytes/);
   assert.match(metadata, /allow_mime_types: \[mimeType\]/);
   assert.match(metadata, /expires: expiresInSeconds/);
-  assert.match(studio, /fetch\(authorization\.uploadUrl/);
+  assert.match(studio, /const uploadUrl = typeof authorizationRecord\?\.uploadUrl === 'string'/);
+  assert.match(studio, /fetch\(uploadUrl/);
+  assert.match(studio, /metadataErrorMessage\(/);
   assert.doesNotMatch(studio, /Authorization:\s*['"]Bearer/);
   assert.match(api, /PINATA_JWT|createLaunchpadImageUploadUrl/);
 });
