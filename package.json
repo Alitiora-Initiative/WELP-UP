@@ -24,7 +24,7 @@
     "launchpad:mainnet:claims-check": "node --experimental-strip-types scripts/mainnet-fee-claims-check.ts",
     "launchpad:migrate-check": "node --experimental-strip-types scripts/manual-migrate.ts",
     "test:launchpad-economics": "node --experimental-strip-types --test tests/launchpad-economics.test.mjs",
-    "test:launchpad-metadata": "node --experimental-strip-types --test tests/launchpad-metadata.test.mjs",
+    "test:launchpad-metadata": "node --experimental-strip-types --test tests/launchpad-metadata.test.mjs tests/launchpad-metadata-error.test.mjs",
     "test:launchpad-contract": "node --experimental-strip-types --test tests/launchpad-contract.test.mjs",
     "test:sol-usd": "node --experimental-strip-types --test tests/sol-usd-price.test.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
