@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import './launchpad-studio.css';
 import { isValidFirstBuyAmount } from '@/lib/launchpad/first-buy-amount';
+import { metadataErrorMessage } from '@/lib/launchpad/metadata-error';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
 import {
@@ -28,6 +29,12 @@ import { METAPLEX_TOKEN_METADATA_CREATE_FEE_LAMPORTS } from '@/lib/launchpad/pro
 import { WELP_CURVE_TARGETS, type WelpAntiSniperDecayMode, type WelpAntiSniperDurationSeconds } from '@/lib/launchpad/meteora-config';
 
 type UploadResult = { state: string; imageUri: string; metadataUri: string };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
 
 const CREATOR_LAUNCH_DRAFT_KEY = 'welpup:creator-launch-draft:v1';
 
@@ -481,9 +488,16 @@ export function LaunchpadCreateCoin() {
           imageHeaderHex,
         }),
       });
-      const authorization = await authorizeResponse.json() as { uploadUrl?: string; error?: string };
-      if (!authorizeResponse.ok || !authorization.uploadUrl) {
-        throw new Error(authorization.error || 'Pinata did not authorize the image upload.');
+      const authorization = await authorizeResponse.json().catch(() => null) as unknown;
+      const authorizationRecord = asRecord(authorization);
+      const uploadUrl = typeof authorizationRecord?.uploadUrl === 'string'
+        ? authorizationRecord.uploadUrl
+        : '';
+      if (!authorizeResponse.ok || !uploadUrl) {
+        throw new Error(metadataErrorMessage(
+          authorizationRecord?.error ?? authorizationRecord?.message,
+          'Pinata did not authorize the image upload (HTTP ' + authorizeResponse.status + ').',
+        ));
       }
 
       setUploadStage('Uploading image directly to Pinata…');
@@ -496,10 +510,15 @@ export function LaunchpadCreateCoin() {
         method: 'POST',
         body: imageForm,
       });
-      const imagePayload = await imageResponse.json().catch(() => null) as { data?: { cid?: string }; error?: string } | null;
-      const imageCid = imagePayload?.data?.cid;
-      if (!imageResponse.ok || typeof imageCid !== 'string') {
-        throw new Error(imagePayload?.error || 'Pinata image upload failed.');
+      const imagePayload = await imageResponse.json().catch(() => null) as unknown;
+      const imageRecord = asRecord(imagePayload);
+      const imageData = asRecord(imageRecord?.data);
+      const imageCid = typeof imageData?.cid === 'string' ? imageData.cid : '';
+      if (!imageResponse.ok || !imageCid) {
+        throw new Error(metadataErrorMessage(
+          imageRecord?.error ?? imageRecord?.message,
+          'Pinata image upload failed (HTTP ' + imageResponse.status + ').',
+        ));
       }
 
       setUploadStage('Pinning Metaplex metadata JSON…');
@@ -513,13 +532,26 @@ export function LaunchpadCreateCoin() {
           imageMimeType: selectedFile.type,
         }),
       });
-      const result = await completeResponse.json() as UploadResult & { error?: string };
-      if (!completeResponse.ok || !result.metadataUri) {
-        throw new Error(result.error || 'Metaplex metadata JSON could not be pinned.');
+      const result = await completeResponse.json().catch(() => null) as unknown;
+      const resultRecord = asRecord(result);
+      const imageUri = typeof resultRecord?.imageUri === 'string' ? resultRecord.imageUri : '';
+      const metadataUri = typeof resultRecord?.metadataUri === 'string' ? resultRecord.metadataUri : '';
+      if (!completeResponse.ok || !metadataUri || !imageUri) {
+        throw new Error(metadataErrorMessage(
+          resultRecord?.error ?? resultRecord?.message,
+          'Metaplex metadata JSON could not be pinned (HTTP ' + completeResponse.status + ').',
+        ));
       }
-      setPinned(result);
+      setPinned({
+        state: typeof resultRecord?.state === 'string' ? resultRecord.state : 'pinned',
+        imageUri,
+        metadataUri,
+      });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Metadata upload failed.');
+      setError(metadataErrorMessage(
+        caught,
+        'Metadata upload failed. Please retry; if it continues, check the upload service configuration.',
+      ));
     } finally {
       setUploading(false);
       setUploadStage('');
