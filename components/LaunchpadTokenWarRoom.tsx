@@ -98,6 +98,12 @@ function amount(value: string | undefined) {
   return Number.isFinite(number) ? number.toLocaleString('en-US', { maximumFractionDigits: 6 }) : value;
 }
 
+function feeAmount(value: string | undefined) {
+  if (value === undefined) return '0.000000000';
+  const [whole = '0', fraction = ''] = value.split('.');
+  return whole + '.' + fraction.padEnd(9, '0').slice(0, 9);
+}
+
 function retryDelayMs(value: string | null): number {
   if (!value?.trim()) return 60_000;
   const seconds = Number(value.trim());
@@ -499,11 +505,11 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
               <p className="wl-audit-note">These fees are accrued in SOL on the Meteora DBC pool. Fee claims are enabled for verified, non-graduated Mainnet pools; DAMM v2 LP fee collection is a separate release gate.</p>
               <div className="wl-claim-controls">
                 <button type="button" disabled={(ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
-                  {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
+                  {claimBusy === 'creator' ? 'Claiming…' : Number(pool.creatorQuoteFeesSol) > 0 ? 'Claim ' + feeAmount(pool.creatorQuoteFeesSol) + ' SOL' : 'No fees to claim · 0.000000000 SOL'}
                 </button>
                 {connected && connected.account.address === pool.creator && !migrated && (!pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0) ? <small className="wl-claim-zero">No fees to claim yet — fees appear after trades.</small> : null}
                 <button type="button" disabled={(ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
-                  {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
+                  {claimBusy === 'partner' ? 'Claiming…' : Number(pool.partnerQuoteFeesSol) > 0 ? 'Claim ' + feeAmount(pool.partnerQuoteFeesSol) + ' SOL' : 'No fees to claim · 0.000000000 SOL'}
                 </button>
                 {connected && connected.account.address === detail?.config?.partnerFeeClaimer && !migrated && (!pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0) ? <small className="wl-claim-zero">No fees to claim yet — fees appear after trades.</small> : null}
               </div>

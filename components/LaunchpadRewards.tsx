@@ -43,8 +43,8 @@ function sum(values: PoolFee[], field: keyof PoolFee) {
 
 function sol(raw: bigint) {
   const whole = raw / 1_000_000_000n;
-  const fraction = (raw % 1_000_000_000n).toString().padStart(9, '0').replace(/0+$/, '');
-  return fraction ? whole.toString() + '.' + fraction : whole.toString();
+  const fraction = (raw % 1_000_000_000n).toString().padStart(9, '0');
+  return whole.toString() + '.' + fraction;
 }
 
 function short(value: string) {
@@ -194,14 +194,14 @@ export function LaunchpadRewards() {
             <div className="wl-reward-pool-controls">
               {canClaim(pool, 'creator') ? (
                 <>
-                  <button type="button" disabled={Boolean(claiming) || BigInt(pool.creatorQuoteFeeRaw) === 0n} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Claiming…' : 'Claim creator'}</button>
-                  {BigInt(pool.creatorQuoteFeeRaw) === 0n ? <small>No fees to claim yet — fees appear after trades.</small> : null}
+                  <button type="button" disabled={Boolean(claiming) || BigInt(pool.creatorQuoteFeeRaw) === 0n} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Claiming…' : BigInt(pool.creatorQuoteFeeRaw) === 0n ? 'No fees to claim · 0.000000000 SOL' : 'Claim ' + sol(BigInt(pool.creatorQuoteFeeRaw)) + ' SOL'}</button>
+                  {BigInt(pool.creatorQuoteFeeRaw) === 0n ? <small className="wl-claim-zero">No fees to claim yet — fees appear after trades.</small> : null}
                 </>
               ) : null}
               {canClaim(pool, 'partner') ? (
                 <>
-                  <button type="button" disabled={Boolean(claiming) || BigInt(pool.partnerQuoteFeeRaw) === 0n} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : 'Claim partner'}</button>
-                  {BigInt(pool.partnerQuoteFeeRaw) === 0n ? <small>No fees to claim yet — fees appear after trades.</small> : null}
+                  <button type="button" disabled={Boolean(claiming) || BigInt(pool.partnerQuoteFeeRaw) === 0n} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : BigInt(pool.partnerQuoteFeeRaw) === 0n ? 'No fees to claim · 0.000000000 SOL' : 'Claim ' + sol(BigInt(pool.partnerQuoteFeeRaw)) + ' SOL'}</button>
+                  {BigInt(pool.partnerQuoteFeeRaw) === 0n ? <small className="wl-claim-zero">No fees to claim yet — fees appear after trades.</small> : null}
                 </>
               ) : null}
               {canClaim(pool, 'partner_creation') ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Claiming…' : 'Claim WELP launch fee'}</button> : null}
