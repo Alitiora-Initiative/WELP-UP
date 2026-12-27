@@ -41,5 +41,5 @@ function extractMessage(value: unknown, depth = 0): string {
 export function metadataErrorMessage(value: unknown, fallback: string): string {
   const message = extractMessage(value);
   if (!message || /^\[object Object\]$/i.test(message)) return fallback;
-  return message.length > 500 ? message.slice(0, 497) + '…' : message;
+  return message.length > 500 ? message.slice(0, 499) + '…' : message;
 }
