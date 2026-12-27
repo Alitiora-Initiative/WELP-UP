@@ -188,3 +188,31 @@ test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees'
   assert.match(doc, /DAMM v2/i);
   assert.match(doc, /dedicated Mainnet fee-claim RPC policy/i);
 });
+
+
+test('Mainnet claim verifier permits only the canonical idempotent receiver ATA when that ATA is already verified on-chain', () => {
+  const policy = read('lib/server/mainnet-dbc-fee-claim-policy.ts');
+  assert.match(policy, /createAssociatedTokenAccountIdempotentInstruction/);
+  assert.match(policy, /getAssociatedTokenAddressSync/);
+  assert.match(policy, /getAccount\(connection, feeReceiverAta, 'confirmed', TOKEN_PROGRAM_ID\)/);
+  assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\) && tokenAccount\.owner\.equals\(parsed\.payer\)/);
+  assert.match(policy, /optionalExistingAtaCreate/);
+  assert.match(policy, /actualAtaCount > 1 \|\| expectedAtaCount > 1/);
+  assert.match(policy, /exactInstructionSequence\(normalizedActual, normalizedExpected\)/);
+  assert.match(policy, /exactInstructionSequence\(actualInstructions, expectedInstructions\)/);
+  assert.match(policy, /instructionMismatchSummary/);
+});
+
+test('Rewards fee telemetry keeps every claim action and label readable on desktop and mobile', () => {
+  const css = read('components/launchpad-rewards.css');
+  const overrideStart = css.indexOf('Rewards page clarity: give fee actions real space');
+  assert.ok(overrideStart >= 0, 'the final Rewards layout overrides must be present');
+  const layout = css.slice(overrideStart);
+  assert.match(layout, /grid-template-columns:[\s\S]*minmax\(270px, 1\.55fr\)/);
+  assert.match(layout, /\.wl-reward-pool-controls button\s*\{[\s\S]*min-height: 38px/);
+  assert.match(layout, /\.wl-reward-pool-controls button\s*\{[\s\S]*white-space: normal/);
+  assert.match(layout, /@media \(max-width: 960px\)/);
+  assert.match(layout, /@media \(max-width: 600px\)/);
+  assert.match(layout, /overflow-wrap: anywhere/);
+  assert.doesNotMatch(layout, /grid-template-columns:[^;]*25px/);
+});
