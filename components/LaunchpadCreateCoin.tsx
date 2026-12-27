@@ -503,7 +503,7 @@ export function LaunchpadCreateCoin() {
       setUploadStage('Uploading image directly to Pinata…');
       const imageForm = new FormData();
       imageForm.set('network', 'public');
-      imageForm.set('name', 'welpup-token-image');
+      // The filename is already fixed in the signed URL; send only the file payload.
       const fileExtension = selectedFile.type === 'image/jpeg' ? 'jpg' : selectedFile.type.split('/')[1];
       imageForm.append('file', selectedFile, 'welpup-token-image.' + fileExtension);
       const imageResponse = await fetch(uploadUrl, {

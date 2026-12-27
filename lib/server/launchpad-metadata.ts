@@ -1,5 +1,6 @@
 const PINATA_UPLOAD_URL = 'https://uploads.pinata.cloud/v3/files';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_SIGNED_UPLOAD_OVERHEAD_BYTES = 64 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 export type LaunchpadMetadataInput = {
@@ -240,6 +241,9 @@ export async function createLaunchpadImageUploadUrl(
       : mimeType === 'image/webp' ? 'webp' : 'gif';
   const filename = 'welpup-token-image.' + extension;
   const expiresInSeconds = 300;
+  // The browser sends multipart/form-data; leave a small bounded allowance for its envelope.
+  // The actual image remains independently validated against the 5 MB limit above.
+  const maxSignedUploadBytes = totalBytes + MAX_SIGNED_UPLOAD_OVERHEAD_BYTES;
   const fetchImpl = dependencies.fetch ?? fetch;
   const payload = await pinataRequest('https://uploads.pinata.cloud/v3/files/sign', {
     method: 'POST',
@@ -252,7 +256,7 @@ export async function createLaunchpadImageUploadUrl(
       expires: expiresInSeconds,
       filename,
       network: 'public',
-      max_file_size: totalBytes,
+      max_file_size: maxSignedUploadBytes,
       allow_mime_types: [mimeType],
     }),
   }, fetchImpl, 'create a signed image-upload URL');
