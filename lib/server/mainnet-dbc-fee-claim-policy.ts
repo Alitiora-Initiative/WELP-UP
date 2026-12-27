@@ -12,6 +12,9 @@ import {
   DynamicBondingCurveClient,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  getAccount,
+  getAssociatedTokenAddressSync,
   getMint,
   NATIVE_MINT,
   TOKEN_PROGRAM_ID,
@@ -103,11 +106,32 @@ function sameInstruction(
     );
 }
 
-function exactInstructionList(actual: Transaction, expected: Transaction): boolean {
-  return actual.instructions.length === expected.instructions.length
-    && actual.instructions.every((instruction, index) =>
-      sameInstruction(instruction, expected.instructions[index]),
+function exactInstructionSequence(
+  actual: Transaction['instructions'],
+  expected: Transaction['instructions'],
+): boolean {
+  return actual.length === expected.length
+    && actual.every((instruction, index) =>
+      sameInstruction(instruction, expected[index]),
     );
+}
+
+function instructionMismatchSummary(
+  actual: Transaction['instructions'],
+  expected: Transaction['instructions'],
+): string {
+  const sharedLength = Math.min(actual.length, expected.length);
+  for (let index = 0; index < sharedLength; index += 1) {
+    if (!sameInstruction(actual[index], expected[index])) {
+      return 'First difference at instruction ' + (index + 1)
+        + ': actual program ' + actual[index].programId.toBase58()
+        + ' (' + actual[index].keys.length + ' accounts, ' + actual[index].data.length + ' data bytes)'
+        + '; expected program ' + expected[index].programId.toBase58()
+        + ' (' + expected[index].keys.length + ' accounts, ' + expected[index].data.length + ' data bytes).';
+    }
+  }
+  return 'Instruction count differs: wallet sent ' + actual.length
+    + ', reviewed SDK transaction has ' + expected.length + '.';
 }
 
 function parseClaimIntent(transaction: Transaction): ClaimIntent | string {
@@ -365,8 +389,82 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   rebuilt.feePayer = parsed.payer;
   rebuilt.recentBlockhash = transaction.recentBlockhash;
   rebuilt.add(fixedComputeLimit(), ...expected.instructions);
-  if (!exactInstructionList(transaction, rebuilt)) {
-    return { ok: false, error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. Nothing was simulated or relayed.' };
+
+  // Meteora's claim SDK conditionally appends an idempotent associated-token
+  // account creation for the fee receiver's base-token ATA. Browser and server
+  // RPCs can briefly disagree about whether that ATA already exists. When the
+  // canonical ATA is already present and decoded for this mint/owner, that
+  // optional idempotent no-op may appear on either side; no other setup
+  // instruction is relaxed and the DBC claim instruction remains byte-exact.
+  let optionalExistingAtaCreate: Transaction['instructions'][number] | null = null;
+  if (parsed.claimType !== 'partner_creation') {
+    const baseMint = new PublicKey(row.baseMint);
+    const feeReceiverAta = getAssociatedTokenAddressSync(
+      baseMint,
+      parsed.payer,
+      false,
+      TOKEN_PROGRAM_ID,
+    );
+    const feeReceiverAtaInfo = await connection.getAccountInfo(feeReceiverAta, 'confirmed');
+    if (feeReceiverAtaInfo) {
+      if (!feeReceiverAtaInfo.owner.equals(TOKEN_PROGRAM_ID) || feeReceiverAtaInfo.executable) {
+        return { ok: false, error: 'The fee receiver token account is not a standard SPL Token account.' };
+      }
+      let tokenAccount;
+      try {
+        tokenAccount = await getAccount(connection, feeReceiverAta, 'confirmed', TOKEN_PROGRAM_ID);
+      } catch {
+        return { ok: false, error: 'The existing fee receiver token account could not be verified.' };
+      }
+      if (!tokenAccount.mint.equals(baseMint) || !tokenAccount.owner.equals(parsed.payer)) {
+        return { ok: false, error: 'The fee receiver associated token account belongs to a different mint or wallet.' };
+      }
+      optionalExistingAtaCreate = createAssociatedTokenAccountIdempotentInstruction(
+        parsed.payer,
+        feeReceiverAta,
+        parsed.payer,
+        baseMint,
+        TOKEN_PROGRAM_ID,
+      );
+    }
+  }
+
+  const actualInstructions = [...transaction.instructions];
+  const expectedInstructions = [...rebuilt.instructions];
+  if (optionalExistingAtaCreate) {
+    const actualAtaIndexes = actualInstructions
+      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+      .filter((index) => index >= 0);
+    const expectedAtaIndexes = expectedInstructions
+      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+      .filter((index) => index >= 0);
+    if (
+      actualAtaIndexes.length > 1
+      || expectedAtaIndexes.length > 1
+      || actualAtaIndexes.some((index) => index !== 1)
+      || expectedAtaIndexes.some((index) => index !== 1)
+    ) {
+      return { ok: false, error: 'The claim contains duplicate or misplaced associated-token-account setup instructions.' };
+    }
+    const withoutOptionalAta = (instructions: Transaction['instructions']) =>
+      instructions.filter((instruction) => !sameInstruction(instruction, optionalExistingAtaCreate!));
+    const normalizedActual = withoutOptionalAta(actualInstructions);
+    const normalizedExpected = withoutOptionalAta(expectedInstructions);
+    if (!exactInstructionSequence(normalizedActual, normalizedExpected)) {
+      return {
+        ok: false,
+        error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. '
+          + instructionMismatchSummary(normalizedActual, normalizedExpected)
+          + ' Nothing was simulated or relayed.',
+      };
+    }
+  } else if (!exactInstructionSequence(actualInstructions, expectedInstructions)) {
+    return {
+      ok: false,
+      error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. '
+        + instructionMismatchSummary(actualInstructions, expectedInstructions)
+        + ' Nothing was simulated or relayed.',
+    };
   }
 
   return { ok: true, intent: parsed };

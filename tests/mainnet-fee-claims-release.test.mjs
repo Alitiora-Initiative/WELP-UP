@@ -92,7 +92,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'client.partner.claimPartnerTradingFee',
     'client.creator.claimCreatorTradingFee',
     'client.partner.claimPartnerPoolCreationFee',
-    'exactInstructionList(transaction, rebuilt)',
+    'exactInstructionSequence(normalizedActual, normalizedExpected)',
     'pool.poolState.isMigrated === 1',
     'config.feeClaimer.equals(parsed.payer)',
     'pool.poolState.creator.equals(parsed.payer)',
@@ -187,4 +187,33 @@ test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees'
   assert.match(doc, /graduation/i);
   assert.match(doc, /DAMM v2/i);
   assert.match(doc, /dedicated Mainnet fee-claim RPC policy/i);
+});
+
+
+test('Mainnet claim verifier permits only the canonical idempotent receiver ATA when that ATA is already verified on-chain', () => {
+  const policy = read('lib/server/mainnet-dbc-fee-claim-policy.ts');
+  assert.match(policy, /createAssociatedTokenAccountIdempotentInstruction/);
+  assert.match(policy, /getAssociatedTokenAddressSync/);
+  assert.match(policy, /getAccount\(connection, feeReceiverAta, 'confirmed', TOKEN_PROGRAM_ID\)/);
+  assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\)[\s\S]*tokenAccount\.owner\.equals\(parsed\.payer\)/);
+  assert.match(policy, /optionalExistingAtaCreate/);
+  assert.match(policy, /actualAtaIndexes\.some\(\(index\) => index !== 1\)/);
+  assert.match(policy, /exactInstructionSequence\(normalizedActual, normalizedExpected\)/);
+  assert.match(policy, /exactInstructionSequence\(actualInstructions, expectedInstructions\)/);
+  assert.match(policy, /instructionMismatchSummary/);
+});
+
+test('Rewards fee telemetry keeps every claim action and label readable on desktop and mobile', () => {
+  const css = read('components/launchpad-rewards.css');
+  const overrideStart = css.indexOf('Rewards page clarity: give fee actions real space');
+  assert.ok(overrideStart >= 0, 'the final Rewards layout overrides must be present');
+  const layout = css.slice(overrideStart);
+  const controls = css.match(/\.wl-reward-pool-controls button\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(css, /grid-template-columns:minmax\(135px,1\.05fr\)[\s\S]*minmax\(270px,1\.55fr\)/);
+  assert.match(controls, /min-height:38px/);
+  assert.match(controls, /white-space:normal/);
+  assert.match(css, /@media\s*\(max-width:\s*960px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*600px\)/);
+  assert.match(layout, /overflow-wrap:anywhere/);
+  assert.doesNotMatch(css, /grid-template-columns:[^;]*25px/);
 });

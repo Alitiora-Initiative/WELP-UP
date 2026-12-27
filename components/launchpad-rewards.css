@@ -21,34 +21,34 @@
 .wl-reward-section-head span { color:#77867a; font:8px var(--terminal-mono,monospace); letter-spacing:.1em; }
 .wl-reward-section-head h2 { margin:6px 0 0; color:#e6eee5; font:700 15px var(--terminal-display,sans-serif); }
 .wl-reward-section-head>small { color:#758278; font-size:8px; }
-.wl-reward-pool-row { display:grid; grid-template-columns:minmax(0,1.5fr) 1fr 1fr 25px; align-items:center; gap:12px; padding:11px 0; border-top:1px solid #222c25; }
+.wl-reward-pool-row { display:grid; grid-template-columns:minmax(135px,1.05fr) minmax(130px,.78fr) minmax(190px,1.05fr) minmax(270px,1.55fr); align-items:start; gap:14px; padding:11px 0; border-top:1px solid #222c25; }
 .wl-reward-pool-row>div:first-child { display:grid; gap:4px; min-width:0; }
-.wl-reward-pool-row>div:first-child strong { overflow:hidden; color:#dfe9de; font:600 9px var(--terminal-mono,monospace); text-overflow:ellipsis; }
+.wl-reward-pool-row>div:first-child strong { display:block; overflow:visible; color:#dfe9de; font:600 11px/1.45 var(--terminal-mono,monospace); text-overflow:clip; white-space:normal; overflow-wrap:anywhere; }
 .wl-reward-pool-row>div:first-child small { color:#7b8a7d; font-size:8px; }
 .wl-reward-pool-row>div:not(:first-child) { display:grid; gap:4px; }
-.wl-reward-pool-row b { color:#d8e6d2; font:600 9px var(--terminal-mono,monospace); }
+.wl-reward-pool-row b { color:#d8e6d2; font:600 12px/1.4 var(--terminal-mono,monospace); overflow-wrap:anywhere; white-space:normal; }
 .wl-reward-pool-row>a { color:#a5b69d; }
 .wl-rewards-empty,.wl-rewards-error { margin:12px 0; padding:12px; border:1px solid #56482e; border-radius:6px; background:#19170f; color:#d1bb84; font-size:9px; line-height:1.6; }
 .wl-rewards-note { margin:12px 0 0; color:#7d897e; font-size:8px; line-height:1.65; }
-@media(max-width:880px) { .wl-rewards-summary { grid-template-columns:1fr 1fr; } }
-@media(max-width:600px) { .wl-rewards-page { width:calc(100% - 28px); } .wl-rewards-head { align-items:flex-start; flex-direction:column; } .wl-reward-actions { grid-template-columns:1fr; } .wl-reward-pool-row { grid-template-columns:1fr 1fr 25px; } .wl-reward-pool-row>div:first-child { grid-column:1/-1; } }
+@media(max-width:880px) { .wl-rewards-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .wl-reward-pool-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .wl-reward-pool-row>div:first-child,.wl-reward-pool-controls { grid-column:1/-1; } }
+@media(max-width:600px) { .wl-rewards-page { width:calc(100% - 24px); } .wl-rewards-head { align-items:stretch; flex-direction:column; } .wl-reward-actions { grid-template-columns:1fr; } .wl-reward-pool-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .wl-reward-pool-row>div:first-child,.wl-reward-pool-controls { grid-column:1/-1; } }
 
 
 /* WELP UX refresh — clear claim availability without disabled controls. */
-.wl-rewards-page { width:min(100% - 48px,1380px); }
+.wl-rewards-page { width:min(100% - 32px,1380px); min-width:0; }
 .wl-rewards-head p { font-size:14px; line-height:1.7; color:#aab7ad; }
 .wl-rewards-head>button { min-height:44px; padding:0 14px; border-radius:8px; font-size:12px; }
-.wl-claim-status { display:flex; align-items:center; min-height:36px; margin:10px 0 0!important; padding:8px 10px; border:1px solid #344631; border-radius:7px; background:#111a14; color:#c6d6c3!important; font-size:11px!important; }
+.wl-claim-status { display:block; min-width:0; min-height:0; margin:10px 0 0!important; padding:8px 10px; border:1px solid #344631; border-radius:7px; background:#111a14; color:#c6d6c3!important; font-size:11px!important; line-height:1.6; overflow-wrap:anywhere; white-space:normal; }
 .wl-reward-actions article>p { font-size:12px; line-height:1.7; }
 .wl-rewards-page a:focus-visible,.wl-rewards-page button:focus-visible { outline:2px solid #ff8a3d; outline-offset:3px; }
 @media(max-width:560px) { .wl-rewards-page { width:calc(100% - 28px); } }
 
-.wl-reward-pool-controls { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:5px; min-width:0; }
-.wl-reward-pool-controls button { min-height:28px; padding:0 7px; border:1px solid #435a35; border-radius:5px; background:#182316; color:#ff8a3d; font-size:8px; cursor:pointer; }
+.wl-reward-pool-controls { grid-column:auto; display:flex; align-items:flex-start; align-content:flex-start; justify-content:flex-start; flex-wrap:wrap; gap:8px; min-width:0; }
+.wl-reward-pool-controls button { flex:1 1 128px; width:auto; min-width:0; max-width:100%; min-height:38px; padding:8px 11px; border:1px solid #526b40; border-radius:6px; background:#182316; color:#ffad72; font-size:11px; line-height:1.3; text-align:center; white-space:normal; overflow-wrap:normal; cursor:pointer; }
 .wl-reward-pool-controls button:disabled { opacity:.5; cursor:wait; }
 .wl-reward-pool-controls small { color:#9a8963; font-size:7px; }
 .wl-claim-status a { color:#ff8a3d; margin-left:6px; }
-@media(max-width:600px) { .wl-reward-pool-row { grid-template-columns:1fr 1fr; } .wl-reward-pool-controls { grid-column:1/-1; justify-content:flex-start; } }
+@media(max-width:600px) { .wl-reward-pool-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .wl-reward-pool-row>div:first-child,.wl-reward-pool-controls { grid-column:1/-1; } .wl-reward-pool-controls button { flex-basis:132px; min-height:40px; } }
 
 
 /* Isolated Mainnet PoolConfig admin flow. The rest of the page remains Devnet. */
@@ -113,3 +113,44 @@
 .wl-mainnet-expense-rows>.wl-mainnet-expense-total strong { color:#c7eaa9; }
 .wl-mainnet-expense-rows p { margin:2px 0 0; color:#91a08f; font-size:9px; line-height:1.6; }
 @media(max-width:420px) { .wl-mainnet-expense-rows>div { align-items:flex-start; flex-direction:column; gap:4px; } .wl-mainnet-expense-rows>div strong { text-align:left; } }
+
+
+/* Rewards page clarity: give fee actions real space and let all copy wrap naturally. */
+.wl-rewards-head { align-items:flex-start; gap:18px; }
+.wl-rewards-head>div,.wl-rewards-summary>div,.wl-reward-actions article,.wl-reward-pool-row>div { min-width:0; }
+.wl-rewards-eyebrow,.wl-reward-section-head>div>span { font-size:10px; line-height:1.4; }
+.wl-rewards-head h1 { line-height:1.08; }
+.wl-rewards-head p,.wl-reward-actions article>p { max-width:760px; font-size:13px; line-height:1.65; overflow-wrap:anywhere; word-break:normal; }
+.wl-rewards-summary small,.wl-reward-pool-row>div small { font-size:10px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; word-break:normal; }
+.wl-rewards-summary strong { font-size:clamp(16px,1.45vw,21px); line-height:1.25; overflow-wrap:anywhere; }
+.wl-rewards-summary span { font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.wl-reward-actions article { padding:17px; }
+.wl-reward-actions h2,.wl-reward-section-head h2 { font-size:17px; line-height:1.3; }
+.wl-reward-section-head { align-items:flex-start; }
+.wl-reward-section-head>small { font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.wl-reward-pool-controls a { display:inline-flex; flex:0 0 auto; min-width:30px; min-height:38px; align-items:center; justify-content:center; }
+.wl-rewards-empty,.wl-rewards-error { font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.wl-rewards-note { font-size:11px; line-height:1.65; overflow-wrap:anywhere; }
+
+@media(max-width:960px) {
+  .wl-reward-pool-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .wl-reward-pool-row>div:first-child,.wl-reward-pool-controls { grid-column:1/-1; }
+}
+
+@media(max-width:600px) {
+  .wl-rewards-page { width:calc(100% - 24px); padding-top:24px; }
+  .wl-rewards-head { align-items:stretch; flex-direction:column; gap:12px; }
+  .wl-rewards-head>button { align-self:flex-start; }
+  .wl-rewards-head h1 { font-size:clamp(30px,9vw,42px); line-height:1.1; }
+  .wl-rewards-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .wl-rewards-summary>div { padding:12px; }
+  .wl-rewards-summary small { font-size:9px; letter-spacing:.04em; }
+  .wl-reward-actions { grid-template-columns:1fr; }
+  .wl-reward-pools { padding:12px; }
+  .wl-reward-section-head { flex-direction:column; gap:6px; }
+  .wl-reward-pool-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; }
+  .wl-reward-pool-row>div:first-child,.wl-reward-pool-controls { grid-column:1/-1; }
+  .wl-reward-pool-row>div:not(:first-child) { grid-template-columns:minmax(0,1fr); align-content:start; }
+  .wl-reward-pool-row>div:not(:first-child)>small:last-child { grid-column:1/-1; }
+  .wl-reward-pool-controls button { flex-basis:132px; min-height:40px; font-size:11px; }
+}
