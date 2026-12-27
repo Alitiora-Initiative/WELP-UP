@@ -506,7 +506,7 @@ export function LaunchpadCreateCoin() {
       imageForm.set('name', 'welpup-token-image');
       const fileExtension = selectedFile.type === 'image/jpeg' ? 'jpg' : selectedFile.type.split('/')[1];
       imageForm.append('file', selectedFile, 'welpup-token-image.' + fileExtension);
-      const imageResponse = await fetch(authorization.uploadUrl, {
+      const imageResponse = await fetch(uploadUrl, {
         method: 'POST',
         body: imageForm,
       });
