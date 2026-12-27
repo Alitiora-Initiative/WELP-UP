@@ -501,9 +501,11 @@ export function LaunchpadTokenWarRoom({ mint }: { mint: string }) {
                 <button type="button" disabled={(ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== pool.creator || migrated || claimBusy !== null || !pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0} onClick={() => void submitClaim('creator')}>
                   {claimBusy === 'creator' ? 'Claiming…' : 'Claim creator fees'}
                 </button>
+                {connected && connected.account.address === pool.creator && !migrated && (!pool.creatorQuoteFeesSol || Number(pool.creatorQuoteFeesSol) <= 0) ? <small className="wl-claim-zero">No fees to claim yet — fees appear after trades.</small> : null}
                 <button type="button" disabled={(ACTIVE_CLUSTER !== 'devnet' && !MAINNET_DBC_FEE_CLAIMS_ENABLED) || !connected || connected.account.address !== detail?.config?.partnerFeeClaimer || migrated || claimBusy !== null || !pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0} onClick={() => void submitClaim('partner')}>
                   {claimBusy === 'partner' ? 'Claiming…' : 'Claim partner fees'}
                 </button>
+                {connected && connected.account.address === detail?.config?.partnerFeeClaimer && !migrated && (!pool.partnerQuoteFeesSol || Number(pool.partnerQuoteFeesSol) <= 0) ? <small className="wl-claim-zero">No fees to claim yet — fees appear after trades.</small> : null}
               </div>
               {claimError ? <div className="wl-war-error" role="alert">{claimError}</div> : null}
               {claimReceipt ? <div className="wl-transaction-receipt">{claimReceipt.type} fee claim confirmed. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction <ExternalLink size={12} /></a></div> : null}

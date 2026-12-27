@@ -192,8 +192,18 @@ export function LaunchpadRewards() {
             <div><small>CREATOR</small><b>{sol(BigInt(pool.creatorQuoteFeeRaw))} SOL</b></div>
             <div><small>PARTNER TRADING</small><b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b><small>Configured WELP creation share: {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL / pool</small></div>
             <div className="wl-reward-pool-controls">
-              {canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Claiming…' : 'Claim creator'}</button> : null}
-              {canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : 'Claim partner'}</button> : null}
+              {canClaim(pool, 'creator') ? (
+                <>
+                  <button type="button" disabled={Boolean(claiming) || BigInt(pool.creatorQuoteFeeRaw) === 0n} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Claiming…' : 'Claim creator'}</button>
+                  {BigInt(pool.creatorQuoteFeeRaw) === 0n ? <small>No fees to claim yet — fees appear after trades.</small> : null}
+                </>
+              ) : null}
+              {canClaim(pool, 'partner') ? (
+                <>
+                  <button type="button" disabled={Boolean(claiming) || BigInt(pool.partnerQuoteFeeRaw) === 0n} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Claiming…' : 'Claim partner'}</button>
+                  {BigInt(pool.partnerQuoteFeeRaw) === 0n ? <small>No fees to claim yet — fees appear after trades.</small> : null}
+                </>
+              ) : null}
               {canClaim(pool, 'partner_creation') ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Claiming…' : 'Claim WELP launch fee'}</button> : null}
               {pool.migrated ? <small>DBC claims unavailable after migration</small> : null}
               {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') ? <small>Connect the recorded fee owner</small> : null}
