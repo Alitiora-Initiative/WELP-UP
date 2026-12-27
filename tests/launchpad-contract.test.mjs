@@ -142,7 +142,7 @@ test('image bytes upload directly to Pinata using a signed URL; the Pinata JWT s
   const studio = read('components/LaunchpadCreateCoin.tsx');
   const api = read('app/api/upload-metadata/route.ts');
   assert.match(metadata, /uploads\.pinata\.cloud\/v3\/files\/sign/);
-  assert.match(metadata, /max_file_size: totalBytes/);
+  assert.match(metadata, /max_file_size: maxSignedUploadBytes/);
   assert.match(metadata, /allow_mime_types: \[mimeType\]/);
   assert.match(metadata, /expires: expiresInSeconds/);
   assert.match(studio, /const uploadUrl = typeof authorizationRecord\?\.uploadUrl === 'string'/);
