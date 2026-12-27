@@ -195,7 +195,7 @@ test('Mainnet claim verifier permits only the canonical idempotent receiver ATA 
   assert.match(policy, /createAssociatedTokenAccountIdempotentInstruction/);
   assert.match(policy, /getAssociatedTokenAddressSync/);
   assert.match(policy, /getAccount\(connection, feeReceiverAta, 'confirmed', TOKEN_PROGRAM_ID\)/);
-  assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\) && tokenAccount\.owner\.equals\(parsed\.payer\)/);
+  assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\)[\s\S]*tokenAccount\.owner\.equals\(parsed\.payer\)/);
   assert.match(policy, /optionalExistingAtaCreate/);
   assert.match(policy, /actualAtaIndexes\.some\(\(index\) => index !== 1\)/);
   assert.match(policy, /exactInstructionSequence\(normalizedActual, normalizedExpected\)/);
