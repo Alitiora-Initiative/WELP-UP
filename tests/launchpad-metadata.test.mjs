@@ -64,7 +64,7 @@ test('launch metadata refuses invalid fields, insecure links and a missing Pinat
 });
 
 
-test('signed direct image uploads are limited by exact size and MIME type', async () => {
+test('signed image uploads allow bounded multipart overhead and enforce the image-size and MIME limits', async () => {
   const requests = [];
   const result = await createLaunchpadImageUploadUrl(input, 'image/png', 5 * 1024 * 1024, png(), {
     jwt: 'server-only-test-jwt',
