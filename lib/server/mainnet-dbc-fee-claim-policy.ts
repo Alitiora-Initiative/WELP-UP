@@ -432,14 +432,19 @@ export async function inspectMainnetDbcFeeClaimTransaction(
   const actualInstructions = [...transaction.instructions];
   const expectedInstructions = [...rebuilt.instructions];
   if (optionalExistingAtaCreate) {
-    const actualAtaCount = actualInstructions.filter((instruction) =>
-      sameInstruction(instruction, optionalExistingAtaCreate!),
-    ).length;
-    const expectedAtaCount = expectedInstructions.filter((instruction) =>
-      sameInstruction(instruction, optionalExistingAtaCreate!),
-    ).length;
-    if (actualAtaCount > 1 || expectedAtaCount > 1) {
-      return { ok: false, error: 'The claim contains duplicate associated-token-account setup instructions.' };
+    const actualAtaIndexes = actualInstructions
+      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+      .filter((index) => index >= 0);
+    const expectedAtaIndexes = expectedInstructions
+      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+      .filter((index) => index >= 0);
+    if (
+      actualAtaIndexes.length > 1
+      || expectedAtaIndexes.length > 1
+      || actualAtaIndexes.some((index) => index !== 1)
+      || expectedAtaIndexes.some((index) => index !== 1)
+    ) {
+      return { ok: false, error: 'The claim contains duplicate or misplaced associated-token-account setup instructions.' };
     }
     const withoutOptionalAta = (instructions: Transaction['instructions']) =>
       instructions.filter((instruction) => !sameInstruction(instruction, optionalExistingAtaCreate!));
