@@ -43,8 +43,8 @@ function sum(values: PoolFee[], field: keyof PoolFee) {
 
 function sol(raw: bigint) {
   const whole = raw / 1_000_000_000n;
-  const fraction = (raw % 1_000_000_000n).toString().padStart(9, '0');
-  return whole.toString() + '.' + fraction;
+  const fraction = (raw % 1_000_000_000n).toString().padStart(9, '0').replace(/0+$/, '');
+  return fraction ? whole.toString() + '.' + fraction : whole.toString();
 }
 
 function short(value: string) {

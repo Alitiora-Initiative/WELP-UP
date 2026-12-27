@@ -101,7 +101,8 @@ function amount(value: string | undefined) {
 function feeAmount(value: string | undefined) {
   if (value === undefined) return '0.000000000';
   const [whole = '0', fraction = ''] = value.split('.');
-  return whole + '.' + fraction.padEnd(9, '0').slice(0, 9);
+  const exactFraction = fraction.padEnd(9, '0').slice(0, 9).replace(/0+$/, '');
+  return exactFraction ? whole + '.' + exactFraction : whole;
 }
 
 function retryDelayMs(value: string | null): number {
