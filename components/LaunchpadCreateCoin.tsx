@@ -495,7 +495,7 @@ export function LaunchpadCreateCoin() {
         : '';
       if (!authorizeResponse.ok || !uploadUrl) {
         throw new Error(metadataErrorMessage(
-          authorizationRecord?.error ?? authorizationRecord?.message,
+          authorizationRecord,
           'Pinata did not authorize the image upload (HTTP ' + authorizeResponse.status + ').',
         ));
       }
@@ -516,7 +516,7 @@ export function LaunchpadCreateCoin() {
       const imageCid = typeof imageData?.cid === 'string' ? imageData.cid : '';
       if (!imageResponse.ok || !imageCid) {
         throw new Error(metadataErrorMessage(
-          imageRecord?.error ?? imageRecord?.message,
+          imageRecord,
           'Pinata image upload failed (HTTP ' + imageResponse.status + ').',
         ));
       }
@@ -538,7 +538,7 @@ export function LaunchpadCreateCoin() {
       const metadataUri = typeof resultRecord?.metadataUri === 'string' ? resultRecord.metadataUri : '';
       if (!completeResponse.ok || !metadataUri || !imageUri) {
         throw new Error(metadataErrorMessage(
-          resultRecord?.error ?? resultRecord?.message,
+          resultRecord,
           'Metaplex metadata JSON could not be pinned (HTTP ' + completeResponse.status + ').',
         ));
       }
