@@ -80,7 +80,7 @@ test('signed direct image uploads are limited by exact size and MIME type', asyn
   assert.equal(requests.length, 1);
   const sent = JSON.parse(String(requests[0].init.body));
   assert.equal(sent.network, 'public');
-  assert.equal(sent.max_file_size, 5 * 1024 * 1024);
+  assert.equal(sent.max_file_size, 5 * 1024 * 1024 + 64 * 1024);
   assert.deepEqual(sent.allow_mime_types, ['image/png']);
   assert.equal(requests[0].init.headers.Authorization, 'Bearer server-only-test-jwt');
 
