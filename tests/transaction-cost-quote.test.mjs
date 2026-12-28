@@ -143,7 +143,9 @@ test('live quote enumerates created accounts and reconciles rent, fee and launch
   assert.equal(quote.permanentAccounts[0].label, 'New mint account');
   assert.equal(quote.permanentAccounts[0].dataSizeBytes, 100);
   assert.equal(quote.netWalletDebitLamports, 1_605_000);
+  assert.equal(quote.netWalletDebitSol, '0.001605000');
   assert.equal(quote.payerBalanceLamports, 10_000_000);
+  assert.equal(quote.payerBalanceSol, '0.010000000');
   assert.equal(quote.fundingGapLamports, 0);
   assert.equal(quote.optionalPriorityFeeLamports, 0);
 });
@@ -298,6 +300,39 @@ test('live quote fails closed when the wallet debit cannot be reconciled', async
       additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
     }),
     /could not reconcile the live wallet debit/,
+  );
+});
+
+test('live quote rejects even a one-lamport unexplained wallet debit', async () => {
+  const f = fixture({ debitAdjustment: 1 });
+  await assert.rejects(
+    quoteSolanaTransactionCosts({
+      network: 'mainnet-beta',
+      payer: f.payer.publicKey,
+      transaction: f.transaction,
+      connection: f.connection,
+      additionalCharges: [{ label: 'WELP launch fee', lamports: 100_000 }],
+    }),
+    /could not reconcile the live wallet debit to the exact lamport/,
+  );
+});
+
+test('live quote rejects incomplete simulation balance arrays instead of guessing missing values', async () => {
+  const f = fixture();
+  const original = f.connection.simulateTransaction;
+  f.connection.simulateTransaction = async (...args) => {
+    const response = await original(...args);
+    response.value.postBalances = response.value.postBalances.slice(1);
+    return response;
+  };
+  await assert.rejects(
+    quoteSolanaTransactionCosts({
+      network: 'mainnet-beta',
+      payer: f.payer.publicKey,
+      transaction: f.transaction,
+      connection: f.connection,
+    }),
+    /complete, exact pre\/post lamport balances/,
   );
 });
 
