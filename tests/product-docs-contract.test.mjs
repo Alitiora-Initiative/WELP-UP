@@ -100,8 +100,11 @@ test('Privacy and UX documentation describe current browser storage and trading 
   const configApproval = read('components/MainnetConfigApproval.tsx');
   const marketRoute = read('app/api/market/[mint]/route.ts');
 
-  assert.match(privacy, /Last updated:\*\* 26 December 2026/);
-  assert.match(privacy, /welpup:creator-launch-draft:v1/);
+  assert.match(privacy, /Last updated:\*\* 28 December 2026/);
+  assert.match(privacy, /welpup:creator-launch-draft:v2:<cluster>:<wallet-address>/);
+  assert.match(privacy, /Each draft is stored under the connected public wallet address and network/);
+  assert.match(privacy, /do not sync across devices or browsers/);
+  assert.match(privacy, /not encryption/);
   assert.match(privacy, /token name, ticker, description, social URLs, selected Blitz\/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount/);
   assert.doesNotMatch(privacy, /local storage for display preferences/);
   assert.match(privacy, /welp-saved-coins/);
@@ -116,11 +119,11 @@ test('Privacy and UX documentation describe current browser storage and trading 
   assert.match(privacy, /DEX Screener/);
   assert.match(privacy, /GeckoTerminal/);
   assert.match(privacy, /Stryke is not queried or integrated in this release/);
-  assert.match(terms, /Effective date:\*\* 26 December 2026/);
+  assert.match(terms, /Effective date:\*\* 28 December 2026/);
   assert.match(terms, /Jupiter Price API v3, DEX Screener and GeckoTerminal/);
   assert.match(terms, /not WELP DBC reserves, price oracles, or executable trade quotes/);
 
-  assert.match(creator, /welpup:creator-launch-draft:v1/);
+  assert.match(creator, /welpup:creator-launch-draft:v2/);
   assert.match(discovery, /welp-saved-coins/);
   assert.match(discovery, /welp-saved-coin-price-alerts/);
   assert.match(alerts, /lastPriceUsd: number/);
@@ -146,7 +149,7 @@ test('Privacy and UX documentation describe current browser storage and trading 
 test('current security audit addendum distinguishes Git main from deployed Production', () => {
   const audit = read('docs/WEB3_SECURITY_AUDIT.md');
   const current = audit.slice(
-    audit.indexOf('## Current addendum — 26 December 2026'),
+    audit.indexOf('## Current addendum — 28 December 2026'),
     audit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
   );
 
@@ -184,7 +187,7 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.match(currentInterface, /active route uses a low-contrast orange-tinted surface/);
   assert.doesNotMatch(currentInterface, /full bright green navigation block/);
 
-  assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
+  assert.match(readiness, /Latest Production metadata check:\*\* 28 December 2026/);
   assert.match(readiness, /Latest application-code SHA checked \(PR #210\):[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(readiness, /Later PRs #211, #212 and #213 updated readiness\/security documentation, the Vercel runbook and regression tests/);
   assert.match(readiness, /latest checked main-branch CI after PR #213.*51996716929/);
@@ -199,13 +202,13 @@ test('current README, Production Readiness and Release Gates distinguish source 
 
   assert.match(releaseGates, /Updated:\*\* 28 December 2026/);
   assert.match(releaseGates, /Latest verified Production release — 28 December 2026/);
-  assert.match(releaseGates, /Historical verification snapshot — 26 December 2026/);
+  assert.match(releaseGates, /Historical verification snapshot — 28 December 2026/);
   assert.match(releaseGates, /Deployed Production[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(releaseGates, /no scan errors and no truncated result/);
   assert.match(releaseGates, /Keeper boundary/);
 
   const currentAudit = securityAudit.slice(
-    securityAudit.indexOf('## Current addendum — 26 December 2026'),
+    securityAudit.indexOf('## Current addendum — 28 December 2026'),
     securityAudit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
   );
   assert.match(currentAudit, /Repository baseline immediately before the previous audit refresh/);
@@ -430,20 +433,27 @@ test('initial buy amount accepts positive SOL decimals up to nine places', () =>
 
 test('creator launch form restores local drafts without reusing expired transaction quotes', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
-  assert.match(creator, /welpup:creator-launch-draft:v1/);
-  assert.match(creator, /window\.localStorage\.getItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
-  assert.match(creator, /window\.localStorage\.setItem\(CREATOR_LAUNCH_DRAFT_KEY, JSON\.stringify\(draft\)\)/);
-  assert.match(creator, /setPinned\(saved\.pinned as UploadResult\)/);
-  assert.match(creator, /Live transaction quotes must be refreshed before approval/);
-  assert.match(creator, /window\.localStorage\.removeItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
+  assert.match(creator, /welpup:creator-launch-draft:v2/);
+  assert.match(creator, /window\.localStorage\.getItem\(creatorLaunchDraftStorageKey\(connectedAddress\)\)/);
+  assert.match(creator, /window\.localStorage\.setItem\(draftStorageKey, JSON\.stringify\(draft\)\)/);
+  assert.match(creator, /setPinned\(validPinned\)/);
+  assert.match(creator, /live quotes must be prepared again before approval/);
+  assert.match(creator, /window\.localStorage\.removeItem\(creatorLaunchDraftStorageKey\(connectedAddress\)\)/);
+  assert.match(creator, /parsed\.walletAddress === connectedAddress/);
+  assert.match(creator, /parsed\.cluster === ACTIVE_CLUSTER/);
+  assert.match(creator, /draftReady/);
+  assert.match(creator, /not shown when a different wallet is connected/);
   const draftType = creator.match(/type CreatorLaunchFormDraft = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+  assert.match(draftType, /version: 2/);
+  assert.match(draftType, /walletAddress: string/);
+  assert.match(draftType, /cluster: 'devnet' \| 'mainnet-beta'/);
   assert.match(draftType, /pinned: UploadResult \| null/);
   assert.doesNotMatch(draftType, /poolDraft|configDraft|firstBuyPreview|secretKey|privateKey|seedPhrase/i);
 });
 
 test('Vercel release runbook records the current Production gap and validates SEO metadata', () => {
   const runbook = read('docs/VERCEL_DEPLOYMENT_RUNBOOK.md');
-  assert.match(runbook, /Latest source-versus-Production audit — 26 December 2026/);
+  assert.match(runbook, /Latest source-versus-Production audit — 28 December 2026/);
   assert.match(runbook, /898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(runbook, /Latest application-code baseline:[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(runbook, /Audit-only updates after the application-code baseline:[\s\S]*PR #211[\s\S]*PR #212[\s\S]*PR #213/);
