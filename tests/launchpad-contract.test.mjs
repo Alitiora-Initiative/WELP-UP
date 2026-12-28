@@ -216,7 +216,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(rewards, /function canClaim/);
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /This section includes only verified pools where your connected wallet is the original on-chain creator/);
-  assert.match(rewards, /configured WELP partner wallet can claim it on every verified, non-migrated pool/);
+  assert.match(rewards, /configured partner wallet can claim it on every verified, non-migrated pool/);
   assert.match(rewards, /fetch\('\/api\/pools\?fresh=1'/);
   assert.match(rewards, /if \(!feedComplete \|\| !walletAddress\) return false/);
   assert.match(rewards, /PLATFORM WALLET/);
