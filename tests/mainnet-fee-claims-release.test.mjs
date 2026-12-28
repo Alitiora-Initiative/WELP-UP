@@ -49,7 +49,7 @@ test('Mainnet DBC creator, partner trading and pool-creation claims are enabled 
   assert.match(rewards, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /original on-chain creator/);
-  assert.match(rewards, /configured WELP partner wallet can claim it on every verified, non-migrated pool/);
+  assert.match(rewards, /configured partner wallet can claim it on every verified, non-migrated pool/);
   assert.match(rewards, /WELP platform fee ledger/);
   assert.match(rewards, /Top creators · estimated lifetime fee allocation/);
   assert.match(rewards, /platform wallet transaction history/);
