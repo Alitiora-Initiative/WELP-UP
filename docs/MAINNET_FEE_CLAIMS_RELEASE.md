@@ -78,7 +78,7 @@ WELP does not store a separate off-chain claim-event database. The chain is the 
 
 ## 7. Transaction construction and relay boundary
 
-- The Mainnet fee-claim path uses its dedicated RPC policy and does not inherit the DBC buy/sell allowlist.
+- The dedicated Mainnet fee-claim RPC policy governs this path and does not inherit the DBC buy/sell allowlist.
 - The transaction is built with the pinned Meteora SDK; no invented SDK methods or custom substitute claim instructions are permitted.
 - The server independently checks program IDs, instruction discriminator/data, account addresses, signer and writable privileges, fee payer and transaction message.
 - Unexpected instructions, unknown programs, wrong accounts, additional signers or unapproved message contents are rejected.
