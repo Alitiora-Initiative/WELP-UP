@@ -1,0 +1,61 @@
+name: Release current WELP-UP main to Production
+run-name: Production release for welpup.fun by @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: 'I checked the Vercel daily allowance and approve one Production deployment.'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify-main-ci:
+    name: Verify successful CI for this exact main commit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require dispatch from main and explicit approval
+        shell: bash
+        env:
+          CONFIRM_PRODUCTION_DEPLOY: ${{ inputs.confirm_production_deploy }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Select the main branch when starting a Production release." >&2
+            exit 1
+          fi
+          if [[ "$CONFIRM_PRODUCTION_DEPLOY" != "true" ]]; then
+            echo "Production release stopped. Check the Vercel daily allowance and approve one deployment." >&2
+            exit 1
+          fi
+
+      - name: Require a successful post-merge CI run for this exact commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh run list \
+            --workflow "CI" \
+            --branch main \
+            --commit "$GITHUB_SHA" \
+            --event push \
+            --json status,conclusion \
+            --jq 'any(.[]; .status == "completed" and .conclusion == "success")' | grep -qx 'true'; then
+            echo "No successful post-merge CI run was found for $GITHUB_SHA. No Production deployment will be started." >&2
+            exit 1
+          fi
+          echo "Successful post-merge CI verified for $GITHUB_SHA."
+
+  release:
+    name: Run protected secret sync, Vercel deployment and live smoke tests
+    needs: verify-main-ci
+    uses: ./.github/workflows/sync-vercel-production-secrets.yml
+    with:
+      confirm_production_deploy: ${{ inputs.confirm_production_deploy }}
+    secrets: inherit
