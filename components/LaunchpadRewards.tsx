@@ -79,7 +79,6 @@ type PendingMainnetClaim = {
   signature: string;
   expectedAmountRaw: string;
   confirmed: boolean;
-  savedAt: number;
 };
 
 const PENDING_FEE_CLAIMS_KEY = 'welp.mainnet.pending-fee-claims.v1';
@@ -108,8 +107,7 @@ function isPendingMainnetClaim(value: unknown): value is PendingMainnetClaim {
     && /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(item.signature)
     && typeof item.expectedAmountRaw === 'string'
     && /^\d+$/.test(item.expectedAmountRaw)
-    && typeof item.confirmed === 'boolean'
-    && typeof item.savedAt === 'number';
+    && typeof item.confirmed === 'boolean';
 }
 
 function uncertainClaimSignature(message: string): string | null {
@@ -145,15 +143,18 @@ export function LaunchpadRewards() {
     : null;
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(PENDING_FEE_CLAIMS_KEY);
-      const parsed: unknown = stored ? JSON.parse(stored) : [];
-      setPendingClaims(Array.isArray(parsed) ? parsed.filter(isPendingMainnetClaim) : []);
-    } catch {
-      setPendingClaims([]);
-    } finally {
-      setPendingClaimsLoaded(true);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = window.localStorage.getItem(PENDING_FEE_CLAIMS_KEY);
+        const parsed: unknown = stored ? JSON.parse(stored) : [];
+        setPendingClaims(Array.isArray(parsed) ? parsed.filter(isPendingMainnetClaim) : []);
+      } catch {
+        setPendingClaims([]);
+      } finally {
+        setPendingClaimsLoaded(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -411,7 +412,6 @@ export function LaunchpadRewards() {
         signature: receipt.signature,
         expectedAmountRaw: solToLamports(mainnetClaimDraft.claimableAmountSol),
         confirmed: true,
-        savedAt: Date.now(),
       };
       setPendingClaims((current) => [
         ...current.filter((item) => claimKey(item.wallet, item.poolAddress, item.claimType)
@@ -444,7 +444,6 @@ export function LaunchpadRewards() {
           signature,
           expectedAmountRaw: solToLamports(mainnetClaimDraft.claimableAmountSol),
           confirmed: false,
-          savedAt: Date.now(),
         };
         setPendingClaims((current) => [
           ...current.filter((item) => claimKey(item.wallet, item.poolAddress, item.claimType)
