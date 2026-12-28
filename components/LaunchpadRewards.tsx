@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
@@ -76,7 +76,6 @@ export function LaunchpadRewards() {
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState('');
   const [feedStale, setFeedStale] = useState(false);
-  const refreshInFlight = useRef(false);
   const connected = useConnectedWallet(client);
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
@@ -94,8 +93,7 @@ export function LaunchpadRewards() {
     : null;
 
   const refresh = useCallback(async (force = false) => {
-    if (refreshInFlight.current || (!force && Date.now() < nextRefreshAllowedAt)) return;
-    refreshInFlight.current = true;
+    if (!force && Date.now() < nextRefreshAllowedAt) return;
     setLoading(true);
     setFeedStale(true);
     try {
@@ -133,7 +131,6 @@ export function LaunchpadRewards() {
       setError((caught instanceof Error ? caught.message : 'Could not read DBC fee accounts.')
         + ' The last snapshot is marked stale and claim actions are hidden until a complete scan succeeds.');
     } finally {
-      refreshInFlight.current = false;
       setLoading(false);
     }
   }, [nextRefreshAllowedAt]);
