@@ -52,7 +52,7 @@ type ConfigRow = {
 type PoolFeed = {
   state?: string;
   error?: string;
-  pagination?: { complete?: boolean; provider?: string };
+  pagination?: { complete?: boolean; configDiscoveryComplete?: boolean; provider?: string };
   launchpadConfigs?: ConfigRow[];
   new?: PoolRow[];
   graduating?: PoolRow[];
@@ -138,7 +138,7 @@ async function fetchVerifiedPoolFeed(): Promise<PoolFeed> {
   } catch {
     throw new Error('The production WELP pool directory returned invalid JSON.');
   }
-  if (parsed.state !== 'operational' || parsed.pagination?.complete !== true) {
+  if (parsed.state !== 'operational' || parsed.pagination?.complete !== true || parsed.pagination?.configDiscoveryComplete !== true) {
     throw new Error('The WELP Mainnet pool directory is not fully operational and completely paginated. No claims were prepared.');
   }
   const configs = parsed.launchpadConfigs ?? [];
@@ -297,8 +297,8 @@ async function checkOneClaim(params: {
 }
 
 async function main() {
-  if (MAINNET_DBC_FEE_CLAIMS_ENABLED !== false) {
-    throw new Error('The Mainnet DBC fee-claim release flag must remain false while running this read-only readiness checker.');
+  if (MAINNET_DBC_FEE_CLAIMS_ENABLED !== true) {
+    throw new Error('Global Mainnet partner DBC trading-fee claims are not enabled. This read-only checker will not simulate a disabled claim category.');
   }
   if (!hasMainnetHeliusCredential()) {
     throw new Error('A Mainnet Helius credential is required. The readiness check will not use the public RPC fallback.');
@@ -448,7 +448,7 @@ async function main() {
   const summary = {
     state: 'read_only_mainnet_claim_readiness',
     network: 'mainnet-beta',
-    releaseEnabled: false,
+    claimPermissionsEnabled: true,
     claimsSubmitted: false,
     signed: false,
     poolCount: reports.length,
@@ -466,7 +466,7 @@ async function main() {
     '## WELP-UP Mainnet DBC fee-claim readiness (read-only)',
     '',
     '- **Network:** Solana Mainnet',
-    '- **Release gate:** disabled',
+    '- **Mainnet DBC fee-claim permissions:** enabled for the original creator and configured WELP partner roles',
     '- **Claims submitted:** no',
     '- **Wallet signatures requested:** no',
     '- **Verified pools inspected:** ' + summary.poolCount,
@@ -475,7 +475,7 @@ async function main() {
     '- **Simulation blocked:** ' + summary.simulationBlockedCount,
     '- **Graduated DBC trading claims skipped:** ' + summary.skippedMigratedCount,
     '',
-    'This run only verifies on-chain authorities, accrued DBC quote-fee values and exact SDK-built claim transaction simulations. It does not sign or broadcast transactions. DAMM v2 LP-position fees remain a separate feature.',
+    'This run only verifies on-chain authorities, accrued DBC quote-fee values and exact SDK-built claim transaction simulations. It does not sign or broadcast transactions; claims still require the appropriate connected wallet to approve each exact transaction. DAMM v2 LP-position fees remain a separate feature.',
     '',
   ].join('\n');
   if (process.env.GITHUB_STEP_SUMMARY) {
