@@ -4,12 +4,15 @@
 
 ## Latest verified Production release — 28 December 2026
 
-- Protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) completed successfully for source SHA `9478c4be55c9ee56755af94e4074e3c600b67df1`.
-- Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` reached READY and serves `welpup.fun`.
-- `/api/status` returned HTTP 200 with Mainnet and separate creator, platform pool-creation and general partner-trading claim flags.
-- `/api/pools` returned HTTP 200 at the final check with one verified pool, complete cursor pagination/config discovery and no scan errors. A prior Helius rate-limit response returned 503 and failed closed; a later request recovered.
-- The live pool's platform pool-creation claim flag was false at the final read; no claim was sent by this verification.
+- Protected workflow [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006) completed successfully for source SHA `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5`.
+- Vercel deployment `dpl_FLXuVDPzkLtX8qrRZ4SUDkRJ1Cy5` reached READY and serves `welpup.fun`.
+- The live release smoke check verified the exact `releaseSha`, Mainnet cluster, immutable Blitz/Titan configs, Helius/Pinata credentials and complete operational pool discovery.
+- That deployed release enabled original-creator DBC claims and WELP pool-creation claims; general partner DBC trading-fee claims remained restricted to the exact one-pool Admin pilot.
 - This point-in-time check does not guarantee continuous RPC availability, broad wallet compatibility, standalone buy/sell receipts or Mainnet DAMM v2 position locks. See [current Production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md).
+
+## Pending fee-claim source update — review branch only
+
+The branch `fix/mainnet-fee-claims-accounting` expands the source implementation to all three supported DBC claim types: original creator trading fees, configured WELP partner trading fees and configured WELP pool-creation allocations. Partner actions remain restricted to the exact configured partner fee-claimer; creator actions remain restricted to the original on-chain creator. DBC trading-fee claims remain blocked after migration. This source update is not live on Production until reviewed, merged and published by the protected workflow. It keeps DAMM v2 position-fee claims disabled.
 
 
 ## Every change
@@ -25,7 +28,7 @@
 - Mainnet creator launches are a separate quote-first path from the shared partner-owned PoolConfigs.
 - Both shared partner-owned Blitz and Titan PoolConfigs are already finalized from their exact recorded signatures and accounts. The partner Admin page is read-only; neither shared config may be initialized again.
 - Creator-owned Mainnet PoolConfig setup and atomic DBC pool creation with a first buy are enabled as two separately quoted and wallet-approved steps. The 18 December 2026 Trust Wallet receipt records +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj` (transaction `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`).
-- Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. WELP pool-creation-fee claims are separately enabled for the configured platform wallet across verified pools, with manual wallet approval for each claim. General WELP partner trading-fee claims remain restricted to the exact single-pool Admin pilot. Mainnet DAMM v2 migration/LP claims and graduated-pool swaps remain separately gated pending their own release reviews.
+- Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. The reviewed source branch enables original-creator DBC claims for the original creator of each verified, non-migrated WELP pool, WELP partner DBC trading-fee claims for the configured platform wallet across verified, non-migrated pools, and separate WELP pool-creation-fee claims for that same platform wallet. Every claim remains manual, quote-first, simulated, wallet-signed and reconciled against the confirmed Meteora event. The partner expansion is not yet in Production. Mainnet DAMM v2 migration/position-fee claims and graduated-pool swaps remain separately gated.
 - Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
 ## Historical verification snapshot — 26 December 2026
@@ -119,7 +122,7 @@ The status APIs expose this policy independently from WELP manual-migration and 
 - For every newly supported Blitz supply/decimal/anti-sniper selection, verify a separate immutable profile. A changed selection must not reuse an incompatible config.
 - For each creator Mainnet launch, simulate and quote the exact transaction, verify the approved message, prove mint/freeze authorities are revoked, and inspect the resulting pool and mint state after confirmation.
 - **Creator DBC claims:** enabled in the current source only for the original on-chain creator of a completely discovered and verified, non-migrated WELP pool. The claim proxy must validate pool/config ownership, current fee metrics, positive claimable amount, exact SDK-rebuilt instructions and the connected creator's valid signature. Claims stop when the pool migrates.
-- **Partner DBC claims:** global partner claims remain disabled; only the exact one-pool admin pilot is allowed. Do not broaden the pilot without a separate review and Production release.
+- **Partner DBC claims:** the review branch enables partner trading-fee claims for the exact configured partner wallet across verified, fully discovered, non-migrated WELP pools. The previous Production release still had only the one-pool pilot; the expanded flag must not be described as live until the protected Production workflow publishes and smoke-tests it.
 - **DAMM v2 LP claims:** remain disabled until the migrated pool, position NFTs, escrow accounts, amounts and lock/unlock conditions are independently verified.
 - Before migration or liquidity-lock claims can be enabled, inspect the actual DAMM v2 position and escrow accounts, LP amounts, owner and lock/unlock conditions. A DBC migration flag alone is not proof of a permanent lock.
 
