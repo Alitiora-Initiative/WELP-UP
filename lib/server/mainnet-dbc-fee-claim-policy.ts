@@ -92,48 +92,68 @@ function decodeTransaction(value: unknown): Transaction | null {
   }
 }
 
-function sameInstruction(
+function sameInstructionIdentity(
   actual: Transaction['instructions'][number],
   expected: Transaction['instructions'][number],
 ): boolean {
+  // Transaction.from() expands message-global privileges onto decompiled instructions.
   return actual.programId.equals(expected.programId)
     && actual.data.equals(expected.data)
     && actual.keys.length === expected.keys.length
     && actual.keys.every((meta, index) =>
-      meta.pubkey.equals(expected.keys[index].pubkey)
-      && meta.isSigner === expected.keys[index].isSigner
-      && meta.isWritable === expected.keys[index].isWritable,
+      meta.pubkey.equals(expected.keys[index].pubkey),
     );
 }
 
-function exactInstructionSequence(
-  actual: Transaction['instructions'],
-  expected: Transaction['instructions'],
-): boolean {
-  return actual.length === expected.length
-    && actual.every((instruction, index) =>
-      sameInstruction(instruction, expected[index]),
-    );
+function exactCompiledMessage(actual: Transaction, expected: Transaction): boolean {
+  const actualMessage = actual.compileMessage().serialize();
+  const expectedMessage = expected.compileMessage().serialize();
+  return actualMessage.length === expectedMessage.length
+    && actualMessage.every((byte, index) => byte === expectedMessage[index]);
 }
 
-function instructionMismatchSummary(
-  actual: Transaction['instructions'],
-  expected: Transaction['instructions'],
-): string {
-  const sharedLength = Math.min(actual.length, expected.length);
+function transactionWithInstructions(
+  template: Transaction,
+  instructions: Transaction['instructions'],
+): Transaction {
+  const candidate = new Transaction();
+  candidate.feePayer = template.feePayer;
+  candidate.recentBlockhash = template.recentBlockhash;
+  candidate.add(...instructions);
+  return candidate;
+}
+
+function instructionMismatchSummary(actual: Transaction, expected: Transaction): string {
+  const actualInstructions = actual.instructions;
+  const expectedInstructions = expected.instructions;
+  const sharedLength = Math.min(actualInstructions.length, expectedInstructions.length);
   for (let index = 0; index < sharedLength; index += 1) {
-    if (!sameInstruction(actual[index], expected[index])) {
-      return 'First difference at instruction ' + (index + 1)
-        + ': actual program ' + actual[index].programId.toBase58()
-        + ' (' + actual[index].keys.length + ' accounts, ' + actual[index].data.length + ' data bytes)'
-        + '; expected program ' + expected[index].programId.toBase58()
-        + ' (' + expected[index].keys.length + ' accounts, ' + expected[index].data.length + ' data bytes).';
+    const actualInstruction = actualInstructions[index];
+    const expectedInstruction = expectedInstructions[index];
+    if (!actualInstruction.programId.equals(expectedInstruction.programId)) {
+      return 'First program difference at instruction ' + (index + 1)
+        + ': wallet ' + actualInstruction.programId.toBase58()
+        + ', SDK ' + expectedInstruction.programId.toBase58() + '.';
+    }
+    if (!actualInstruction.data.equals(expectedInstruction.data)) {
+      return 'First data difference at instruction ' + (index + 1) + '.';
+    }
+    if (actualInstruction.keys.length !== expectedInstruction.keys.length) {
+      return 'First account-count difference at instruction ' + (index + 1) + '.';
+    }
+    for (let accountIndex = 0; accountIndex < actualInstruction.keys.length; accountIndex += 1) {
+      if (!actualInstruction.keys[accountIndex].pubkey.equals(expectedInstruction.keys[accountIndex].pubkey)) {
+        return 'First account-address difference at instruction ' + (index + 1)
+          + ', account ' + (accountIndex + 1) + '.';
+      }
     }
   }
-  return 'Instruction count differs: wallet sent ' + actual.length
-    + ', reviewed SDK transaction has ' + expected.length + '.';
+  if (actualInstructions.length !== expectedInstructions.length) {
+    return 'Instruction count differs: wallet sent ' + actualInstructions.length
+      + ', reviewed SDK transaction has ' + expectedInstructions.length + '.';
+  }
+  return 'The compiled Solana message differs in its fee payer, blockhash, signer/writable privileges or message header.';
 }
-
 function parseClaimIntent(transaction: Transaction): ClaimIntent | string {
   if (!transaction.feePayer || !transaction.recentBlockhash) {
     return 'The fee-claim transaction is missing its fee payer or recent blockhash.';
@@ -431,12 +451,15 @@ export async function inspectMainnetDbcFeeClaimTransaction(
 
   const actualInstructions = [...transaction.instructions];
   const expectedInstructions = [...rebuilt.instructions];
+  let actualForComparison = transaction;
+  let expectedForComparison = rebuilt;
+
   if (optionalExistingAtaCreate) {
     const actualAtaIndexes = actualInstructions
-      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+      .map((instruction, index) => sameInstructionIdentity(instruction, optionalExistingAtaCreate!) ? index : -1)
       .filter((index) => index >= 0);
     const expectedAtaIndexes = expectedInstructions
-      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+      .map((instruction, index) => sameInstructionIdentity(instruction, optionalExistingAtaCreate!) ? index : -1)
       .filter((index) => index >= 0);
     if (
       actualAtaIndexes.length > 1
@@ -446,23 +469,33 @@ export async function inspectMainnetDbcFeeClaimTransaction(
     ) {
       return { ok: false, error: 'The claim contains duplicate or misplaced associated-token-account setup instructions.' };
     }
-    const withoutOptionalAta = (instructions: Transaction['instructions']) =>
-      instructions.filter((instruction) => !sameInstruction(instruction, optionalExistingAtaCreate!));
-    const normalizedActual = withoutOptionalAta(actualInstructions);
-    const normalizedExpected = withoutOptionalAta(expectedInstructions);
-    if (!exactInstructionSequence(normalizedActual, normalizedExpected)) {
-      return {
-        ok: false,
-        error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. '
-          + instructionMismatchSummary(normalizedActual, normalizedExpected)
-          + ' Nothing was simulated or relayed.',
+
+    // If only one side includes the verified optional ATA no-op, add the exact
+    // canonical instruction to the other comparison transaction. Do not remove
+    // it: compiled-message comparison still checks its transaction-wide privileges.
+    if (actualAtaIndexes.length !== expectedAtaIndexes.length) {
+      const addCanonicalAtaWhenMissing = (
+        template: Transaction,
+        instructions: Transaction['instructions'],
+        ataIndexes: number[],
+      ) => {
+        const normalized = [...instructions];
+        if (ataIndexes.length === 0) normalized.splice(1, 0, optionalExistingAtaCreate!);
+        return transactionWithInstructions(template, normalized);
       };
+      actualForComparison = addCanonicalAtaWhenMissing(transaction, actualInstructions, actualAtaIndexes);
+      expectedForComparison = addCanonicalAtaWhenMissing(rebuilt, expectedInstructions, expectedAtaIndexes);
     }
-  } else if (!exactInstructionSequence(actualInstructions, expectedInstructions)) {
+  }
+
+  // Transaction.from() reconstructs instruction metas from message-global
+  // privileges. Comparing serialized compiled messages preserves exactness
+  // without rejecting a valid message for different decompiled meta flags.
+  if (!exactCompiledMessage(actualForComparison, expectedForComparison)) {
     return {
       ok: false,
       error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. '
-        + instructionMismatchSummary(actualInstructions, expectedInstructions)
+        + instructionMismatchSummary(actualForComparison, expectedForComparison)
         + ' Nothing was simulated or relayed.',
     };
   }
