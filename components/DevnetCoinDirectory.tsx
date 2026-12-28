@@ -24,10 +24,9 @@ type Coin = {
 };
 type Directory = {
   network?: string;
-  state?: string;
+  state?: 'operational' | 'partial' | 'rpc_unavailable';
   total?: number;
   coins?: Coin[];
-  state?: 'operational' | 'partial' | 'rpc_unavailable';
   errors?: Array<{ tier: string; error: string }>;
   updatedAt?: string;
 };
