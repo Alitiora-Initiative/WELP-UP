@@ -70,6 +70,8 @@ npm run launchpad:mainnet:claims-check
 
 The checker requires enabled Mainnet claim permissions, the Mainnet genesis hash, a complete verified WELP pool/config scan and the configured Helius credential. It rebuilds and simulates eligible SDK claim transactions, but it reports `claimsSubmitted: false` and `signed: false`. It does not request a wallet signature or broadcast a claim.
 
+**Claims submitted during this release verification: none.** No creator, partner-trading or pool-creation claim transaction is submitted as part of the code review or readiness check.
+
 ## Regression coverage and release requirements
 
 - [x] Creator, partner trading and partner pool-creation claim permissions are enabled in source with separate wallet-role checks.
