@@ -21,7 +21,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /WELP is pinned to Solana Mainnet/i);
   assert.match(readme, /`\/launch` supports creator-owned immutable PoolConfig creation or exact reuse, plus Meteora DBC pool creation with an atomic first buy/i);
   assert.match(readme, /Mainnet DBC buys and sells remain enabled for verified non-graduated pools/i);
-  assert.match(readme, /reviewed source in this branch enables creator DBC trading-fee claims[\\s\\S]*partner DBC trading-fee claims for the configured WELP partner wallet/i);
+  assert.match(readme, /all three Mainnet DBC claim types are enabled for their exact wallet roles/i);
   assert.match(readme, /automatic migration/i);
   assert.match(readme, /WELP-managed manual migration submission.*position-fee claims remain disabled/i);
   assert.match(readme, /DAMM v2 position or escrow/);
