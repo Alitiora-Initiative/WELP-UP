@@ -64,7 +64,7 @@ function makeConfig() {
   return data;
 }
 
-function makePool(quoteReserve, migrated = false) {
+function makePool(quoteReserve, migrated = false, creationFeeBits = 0) {
   const data = new Uint8Array(424);
   data.set(METEORA_DBC_VIRTUAL_POOL_DISCRIMINATOR, 0);
   writePubkey(data, 72, configAddress);
@@ -85,6 +85,7 @@ function makePool(quoteReserve, migrated = false) {
   data[308] = migrated ? 2 : 0;
   view.setBigUint64(336, 5_000_000_000n, true);
   view.setBigUint64(360, 3_000_000_000n, true);
+  data[369] = creationFeeBits;
   data[370] = 1;
   return data;
 }
@@ -174,6 +175,30 @@ test('VirtualPool migration progress never exceeds 100 percent', () => {
   assert.equal(pool.migrated, true);
 });
 
+
+test('extended PoolState telemetry exposes the partner/protocol pool-creation fee claim bits', () => {
+  const partnerClaimed = decodeMeteoraPoolTelemetry(
+    creatorAddress,
+    METEORA_DBC_PROGRAM_ID,
+    makePool(12_000_000_000n, false, 0b10),
+    configAddress,
+    35_000_000_000n,
+    6,
+  );
+  const protocolClaimed = decodeMeteoraPoolTelemetry(
+    creatorAddress,
+    METEORA_DBC_PROGRAM_ID,
+    makePool(12_000_000_000n, false, 0b01),
+    configAddress,
+    35_000_000_000n,
+    6,
+  );
+  assert.ok(partnerClaimed);
+  assert.ok(protocolClaimed);
+  assert.equal(partnerClaimed.creationFeeBits, 0b10);
+  assert.equal(protocolClaimed.creationFeeBits, 0b01);
+});
+
 test('raw unit formatting uses integer arithmetic', () => {
   assert.equal(formatBaseUnits(1_234_567_890n, 9), '1.23456789');
   assert.equal(formatBaseUnits(5_000_000_000n, 9), '5');
@@ -211,5 +236,6 @@ test('extended PoolState telemetry decodes vaults, price, migration and claimabl
   assert.equal(pool.partnerQuoteFeeRaw, '3000000000');
   assert.equal(pool.creatorQuoteFeeRaw, '3000000000');
   assert.equal(pool.totalTradingQuoteFeeRaw, '5000000000');
+  assert.equal(pool.creationFeeBits, 0);
   assert.equal(pool.hasSwap, true);
 });
