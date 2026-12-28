@@ -453,7 +453,7 @@ test('creator launch form restores local drafts without reusing expired transact
 
 test('Vercel release runbook records the current Production gap and validates SEO metadata', () => {
   const runbook = read('docs/VERCEL_DEPLOYMENT_RUNBOOK.md');
-  assert.match(runbook, /Latest source-versus-Production audit — 28 December 2026/);
+  assert.match(runbook, /Latest source-versus-Production audit — 26 December 2026/);
   assert.match(runbook, /898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(runbook, /Latest application-code baseline:[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(runbook, /Audit-only updates after the application-code baseline:[\s\S]*PR #211[\s\S]*PR #212[\s\S]*PR #213/);
