@@ -236,23 +236,47 @@ export async function getDevnetCoinDirectory() {
 export async function getDevnetCoinDetail(mint: string) {
   const directory = await getDevnetCoinDirectory();
   const coin = directory.coins.find((item) => item.mint === mint);
-  if (!coin) return null;
+  if (!coin) {
+    if (directory.errors.length > 0) {
+      throw new DevnetRpcError(
+        'The certified Devnet directory is temporarily incomplete. WELP cannot verify this mint until the Devnet RPC recovers.',
+        503,
+        true,
+      );
+    }
+    return null;
+  }
 
   const signatures = await devnetRpc<Array<{ signature: string; blockTime?: number | null }>>('getSignaturesForAddress', [
-    coin.poolAddress, { limit: 100, commitment: 'confirmed' },
+    coin.poolAddress, { limit: 40, commitment: 'confirmed' },
   ]);
   const trades: DevnetTrade[] = [];
+  let historyReadFailures = 0;
 
   const baseVaultIndexSource = new Set<string>([coin.baseVault]);
   const quoteVaultIndexSource = new Set<string>([coin.quoteVault]);
 
-  for (let start = 0; start < signatures.length; start += 4) {
-    const batch = signatures.slice(start, start + 4);
-    const transactions = await Promise.all(batch.map((row) =>
-      devnetRpc<ParsedTransaction | null>('getTransaction', [
-        row.signature, { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
-      ], 15_000).catch(() => null),
-    ));
+  // Keep a small, bounded transaction window. Devnet IMAX backends can reject
+  // large bursts; each batch is limited to two concurrent immutable reads.
+  for (let start = 0; start < signatures.length; start += 2) {
+    const batch = signatures.slice(start, start + 2);
+    const transactions = await Promise.all(batch.map(async (row) => {
+      try {
+        return await devnetRpc<ParsedTransaction | null>('getTransaction', [
+          row.signature, { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+        ], 8_000);
+      } catch {
+        historyReadFailures += 1;
+        return null;
+      }
+    }));
+    if (historyReadFailures === start + batch.length) {
+      throw new DevnetRpcError(
+        'Devnet transaction history is temporarily unavailable. WELP did not generate candles from failed RPC reads.',
+        503,
+        true,
+      );
+    }
 
     transactions.forEach((transaction, index) => {
       if (!transaction || transaction.meta?.err) return;
@@ -286,6 +310,9 @@ export async function getDevnetCoinDetail(mint: string) {
   return {
     network: 'devnet' as const,
     coin,
+    directoryComplete: directory.state === 'operational',
+    historyComplete: historyReadFailures === 0,
+    unavailableTransactionReads: historyReadFailures,
     candles: buildCandles(trades),
     recentTrades: trades.slice(0, 40),
     updatedAt: new Date().toISOString(),
