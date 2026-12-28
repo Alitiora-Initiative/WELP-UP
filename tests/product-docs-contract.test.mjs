@@ -437,7 +437,7 @@ test('creator launch form restores local drafts without reusing expired transact
   assert.match(creator, /window\.localStorage\.getItem\(creatorLaunchDraftStorageKey\(connectedAddress\)\)/);
   assert.match(creator, /window\.localStorage\.setItem\(draftStorageKey, JSON\.stringify\(draft\)\)/);
   assert.match(creator, /setPinned\(validPinned\)/);
-  assert.match(creator, /live quotes must be prepared again before approval/);
+  assert.match(creator, /Live quotes must be prepared again before approval/);
   assert.match(creator, /window\.localStorage\.removeItem\(creatorLaunchDraftStorageKey\(connectedAddress\)\)/);
   assert.match(creator, /parsed\.walletAddress === connectedAddress/);
   assert.match(creator, /parsed\.cluster === ACTIVE_CLUSTER/);
