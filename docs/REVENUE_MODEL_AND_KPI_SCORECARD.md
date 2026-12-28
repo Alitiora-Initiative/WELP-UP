@@ -96,6 +96,8 @@ For each pool/config and reporting period, record:
 
 Never report a dashboard estimate as cash collected. Preserve transaction signatures and decoded source data.
 
+For the public Rewards ledger, distinguish lifetime earned from current accrued and confirmed claimed balances. Use the on-chain cumulative DBC trading-fee metric plus each verified PoolConfig's creator percentage to derive lifetime creator and partner allocations; reconcile outstanding amounts against the current pool state. Pool-creation allocations are tracked separately from trading fees: 90% of the configured 0.01 SOL fee belongs to the WELP partner fee-claimer and 10% to Meteora. The partner claim bit identifies whether that per-pool amount has been claimed. Keep the platform ledger read-only for visitors and expose claim controls only to the configured partner wallet. Do not claim automatically or mirror balances in an off-chain database; transaction history and receipts remain on Solana.
+
 ## 6. Growth funnel metrics
 
 Measure the following weekly:

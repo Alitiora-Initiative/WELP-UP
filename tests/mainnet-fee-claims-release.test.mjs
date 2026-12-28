@@ -20,6 +20,8 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
 
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true/);
+  assert.match(config, /claimType === 'partner_creation'[\s\S]*?MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED/);
   assert.match(config, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true/);
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true/);
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ'/);
@@ -50,7 +52,13 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(rewards, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /original on-chain creator/);
-  assert.match(rewards, /Partner claims restricted/);
+  assert.match(rewards, /broader claims remain restricted/);
+  assert.match(rewards, /WELP platform fee ledger/);
+  assert.match(rewards, /Top creators · all-time fees earned/);
+  assert.match(rewards, /platform wallet transaction history/);
+  assert.match(rewards, /feed\.pagination\?\.complete === true/);
+  assert.match(rewards, /!pool\.partnerPoolCreationFeeClaimed/);
+  assert.match(rewards, /explorer\.solana\.com\/address/);
   assert.match(rewards, /Review fee claim before wallet approval/);
   assert.match(rewards, /Destination wallet:/);
   assert.match(rewards, /Simulation source slot:/);
@@ -65,16 +73,19 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(apiStatus, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(apiStatus, /mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
+  assert.match(apiStatus, /mainnetDbcPartnerCreationFeeClaimsEnabled: isMainnet && MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /feeClaimsEnabled: false/);
     assert.match(dbcStatus, /anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
   assert.match(dbcStatus, /partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcCreatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
+  assert.match(dbcStatus, /mainnetDbcPartnerCreationFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED/);
   assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
   assert.match(productionDeploy, /General Mainnet partner fee claims must remain disabled/);
   assert.match(productionDeploy, /mainnetDbcCreatorFeeClaimsEnabled === true/);
   assert.match(productionDeploy, /mainnetDbcFeeClaimsPilotEnabled === true/);
+  assert.match(productionDeploy, /mainnetDbcPartnerCreationFeeClaimsEnabled === true/);
 });
 
 test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim instructions', () => {

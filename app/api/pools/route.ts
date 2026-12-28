@@ -60,6 +60,7 @@ type PoolResponse = {
   launchTier: WelpLaunchTier;
   partnerFeeClaimer: string;
   poolCreationFeeRaw: string;
+  creatorTradingFeePercentage: number;
   creator: string;
   baseMint: string;
   tokenDecimals: number;
@@ -519,6 +520,7 @@ export async function GET() {
         launchTier: snapshot.tier,
         partnerFeeClaimer: snapshot.partnerFeeClaimer,
         poolCreationFeeRaw: snapshot.config.poolCreationFeeRaw.toString(),
+        creatorTradingFeePercentage: snapshot.config.creatorTradingFeePercentage,
         creator: pool.creator,
         baseMint: pool.baseMint,
         tokenDecimals: snapshot.config.tokenDecimals,

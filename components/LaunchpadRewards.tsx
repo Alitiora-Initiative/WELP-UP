@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, RefreshCw, Wallet } from 'lucide-react';
+import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import './launchpad-rewards.css';
 import { useConnectedWallet } from '@solana/kit-plugin-wallet/react';
 import { client } from '@/components/Providers';
@@ -15,7 +15,6 @@ import {
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import {
   ACTIVE_CLUSTER,
-  MAINNET_DBC_FEE_CLAIMS_ENABLED,
   MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
   PARTNER_FEE_CLAIMER,
   isMainnetDbcFeeClaimAllowed,
@@ -29,6 +28,7 @@ type PoolFee = {
   launchTier: 'blitz' | 'titan';
   partnerFeeClaimer: string;
   poolCreationFeeRaw: string;
+  creatorTradingFeePercentage: number;
   creatorQuoteFeeRaw: string;
   partnerQuoteFeeRaw: string;
   protocolQuoteFeeRaw: string;
@@ -47,12 +47,9 @@ type Feed = {
   graduating?: PoolFee[];
   graduated?: PoolFee[];
   tiers?: Array<{ tier: 'blitz' | 'titan'; partnerFeeClaimer: string; configAddress: string }>;
+  pagination?: { complete?: boolean; configDiscoveryComplete?: boolean };
   updatedAt?: string;
 };
-
-function sum(values: PoolFee[], field: keyof PoolFee) {
-  return values.reduce((total, pool) => total + BigInt(String(pool[field] ?? '0')), 0n);
-}
 
 function sol(raw: bigint) {
   const whole = raw / 1_000_000_000n;
@@ -142,10 +139,89 @@ export function LaunchpadRewards() {
     ...(feed?.graduating ?? []),
     ...(feed?.graduated ?? []),
   ], [feed]);
-  const creator = sum(pools, 'creatorQuoteFeeRaw');
-  const partner = sum(pools, 'partnerQuoteFeeRaw');
-  const protocol = sum(pools, 'protocolQuoteFeeRaw');
-  const total = sum(pools, 'totalTradingQuoteFeeRaw');
+  const feedComplete = feed?.state === 'operational'
+    && feed.pagination?.complete === true
+    && feed.pagination?.configDiscoveryComplete === true;
+  const platformLedger = useMemo(() => {
+    let launchEarned = 0n;
+    let launchClaimed = 0n;
+    let launchAwaiting = 0n;
+    let meteoraCreationShare = 0n;
+    let tradingEarned = 0n;
+    let tradingClaimed = 0n;
+    let tradingAccrued = 0n;
+    for (const pool of pools) {
+      const creationFee = BigInt(pool.poolCreationFeeRaw);
+      const platformCreationShare = (creationFee * 90n) / 100n;
+      if (creationFee > 0n) {
+        launchEarned += platformCreationShare;
+        meteoraCreationShare += creationFee - platformCreationShare;
+        if (pool.partnerPoolCreationFeeClaimed) launchClaimed += platformCreationShare;
+        else launchAwaiting += platformCreationShare;
+      }
+      const totalTrading = BigInt(pool.totalTradingQuoteFeeRaw);
+      const creatorTrading = (totalTrading * BigInt(Math.max(0, Math.min(100, pool.creatorTradingFeePercentage)))) / 100n;
+      const partnerTrading = totalTrading - creatorTrading;
+      const partnerOutstanding = BigInt(pool.partnerQuoteFeeRaw);
+      tradingEarned += partnerTrading;
+      tradingAccrued += partnerOutstanding;
+      tradingClaimed += partnerTrading > partnerOutstanding ? partnerTrading - partnerOutstanding : 0n;
+    }
+    return {
+      launchEarned,
+      launchClaimed,
+      launchAwaiting,
+      meteoraCreationShare,
+      tradingEarned,
+      tradingClaimed,
+      tradingAccrued,
+      totalEarned: launchEarned + tradingEarned,
+      totalClaimed: launchClaimed + tradingClaimed,
+      totalOutstanding: launchAwaiting + tradingAccrued,
+    };
+  }, [pools]);
+  const creatorLeaderboard = useMemo(() => {
+    const ranking = new Map<string, { lifetime: bigint; accrued: bigint; pools: number }>();
+    for (const pool of pools) {
+      const percentage = BigInt(Math.max(0, Math.min(100, pool.creatorTradingFeePercentage)));
+      const lifetime = (BigInt(pool.totalTradingQuoteFeeRaw) * percentage) / 100n;
+      const existing = ranking.get(pool.creator) ?? { lifetime: 0n, accrued: 0n, pools: 0 };
+      ranking.set(pool.creator, {
+        lifetime: existing.lifetime + lifetime,
+        accrued: existing.accrued + BigInt(pool.creatorQuoteFeeRaw),
+        pools: existing.pools + 1,
+      });
+    }
+    return [...ranking.entries()]
+      .map(([creatorWallet, values]) => ({ creatorWallet, ...values }))
+      .sort((a, b) => a.lifetime === b.lifetime ? a.creatorWallet.localeCompare(b.creatorWallet) : a.lifetime > b.lifetime ? -1 : 1)
+      .slice(0, 10);
+  }, [pools]);
+  const myCreatorPools = useMemo(
+    () => pools.filter((pool) => pool.creator === walletAddress),
+    [pools, walletAddress],
+  );
+  const myCreatorLedger = useMemo(() => {
+    let lifetime = 0n;
+    let accrued = 0n;
+    let availableNow = 0n;
+    let graduatedAccrued = 0n;
+    for (const pool of myCreatorPools) {
+      const percentage = BigInt(Math.max(0, Math.min(100, pool.creatorTradingFeePercentage)));
+      lifetime += (BigInt(pool.totalTradingQuoteFeeRaw) * percentage) / 100n;
+      const outstanding = BigInt(pool.creatorQuoteFeeRaw);
+      accrued += outstanding;
+      if (pool.migrated) graduatedAccrued += outstanding;
+      else availableNow += outstanding;
+    }
+    return {
+      lifetime,
+      accrued,
+      claimed: lifetime > accrued ? lifetime - accrued : 0n,
+      availableNow,
+      graduatedAccrued,
+    };
+  }, [myCreatorPools]);
 
   async function claim(pool: PoolFee, claimType: 'creator' | 'partner' | 'partner_creation') {
     setClaimError('');
@@ -213,7 +289,9 @@ export function LaunchpadRewards() {
     if (!walletAddress) return false;
     if (ACTIVE_CLUSTER === 'devnet') {
       if (type === 'partner_creation') {
-        return pool.partnerFeeClaimer === walletAddress && BigInt(pool.poolCreationFeeRaw) > 0n;
+        return !pool.partnerPoolCreationFeeClaimed
+          && pool.partnerFeeClaimer === walletAddress
+          && BigInt(pool.poolCreationFeeRaw) > 0n;
       }
       if (pool.migrated) return false;
       if (type === 'creator') return pool.creator === walletAddress;
@@ -221,7 +299,8 @@ export function LaunchpadRewards() {
     }
     if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
     if (type === 'partner_creation') {
-      return isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
+      return !pool.partnerPoolCreationFeeClaimed
+        && isMainnetDbcFeeClaimAllowed(pool.poolAddress, walletAddress, pool.baseMint, type)
         && pool.partnerFeeClaimer === walletAddress
         && BigInt(pool.poolCreationFeeRaw) > 0n;
     }
@@ -237,19 +316,84 @@ export function LaunchpadRewards() {
 
   return (
     <main className="wl-rewards-page">
-      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>DBC trading fees are separate from the pool-creation fee. Each WELP PoolConfig sets a 0.01 SOL pool-creation fee: 90% (0.009 SOL) is allocated to the configured WELP partner fee-claimer and 10% (0.001 SOL) to Meteora. The partner share is claimed separately; it is not automatically deposited into a wallet.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
+      <div className="wl-rewards-head">
+        <div>
+          <div className="wl-rewards-eyebrow">ON-CHAIN PLATFORM ACCOUNTING</div>
+          <h1>Platform & <span>creator fees.</span></h1>
+          <p>Every figure below is read from verified Meteora DBC pool and PoolConfig accounts on Solana Mainnet. WELP does not maintain a separate off-chain balance or automatically move funds.</p>
+        </div>
+        <button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button>
+      </div>
       {walletAddress === PARTNER_FEE_CLAIMER ? <Link className="wl-admin-link" href="/admin">Partner administration <ArrowUpRight size={14} /></Link> : null}
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
-      {feed?.state === 'not_configured' ? <div className="wl-rewards-error">The public PoolConfig address is empty; no fee accounts can be discovered yet.</div> : null}
-      <section className="wl-rewards-summary">
-        <div><small>CREATOR FEES ACCRUED</small><strong>{sol(creator)} SOL</strong><span>From creatorQuoteFee in on-chain pool state</span></div>
-        <div><small>PARTNER FEES ACCRUED</small><strong>{sol(partner)} SOL</strong><span>From partnerQuoteFee in on-chain pool state</span></div>
-        <div><small>PROTOCOL FEES</small><strong>{sol(protocol)} SOL</strong><span>Protocol share; not partner claimable</span></div>
-        <div><small>DBC TRADING FEES</small><strong>{sol(total)} SOL</strong><span>Lifetime DBC partner/creator fee metric (net of protocol share)</span></div>
+      {feed?.state === 'not_configured' ? <div className="wl-rewards-error">No verified Mainnet WELP PoolConfigs were returned. Fee totals are unavailable, not zero.</div> : null}
+      <section className="wl-fee-ledger" aria-label="Read-only WELP platform fee ledger">
+        <div className="wl-fee-ledger-heading">
+          <div><span>PUBLIC · READ-ONLY · MAINNET</span><h2>WELP platform fee ledger</h2></div>
+          <b>PLATFORM WALLET</b>
+        </div>
+        <p className="wl-fee-ledger-intro">These are WELP-owned allocations. They never belong to an individual token creator. The WELP partner wallet is the only authorised claim wallet.</p>
+        <div className="wl-fee-ledger-grid">
+          <article><small>PLATFORM FEES EARNED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalEarned) + ' SOL' : '—'}</strong><span>Pool-creation allocation + partner DBC trading allocation</span></article>
+          <article><small>PLATFORM FEES CLAIMED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Lifetime allocations less the remaining on-chain accrued balances</span></article>
+          <article><small>LAUNCH-FEE SHARE WAITING</small><strong>{feedComplete ? sol(platformLedger.launchAwaiting) + ' SOL' : '—'}</strong><span>WELP’s 0.009 SOL allocation per eligible launch not yet claimed</span></article>
+          <article><small>PLATFORM TRADING FEES ACCRUED</small><strong>{feedComplete ? sol(platformLedger.tradingAccrued) + ' SOL' : '—'}</strong><span>Separate partner trading-fee balance; broader claims remain restricted</span></article>
+        </div>
+        <div className="wl-fee-ledger-breakdown">
+          <div><span>WELP launch-fee share earned</span><b>{feedComplete ? sol(platformLedger.launchEarned) + ' SOL' : '—'}</b></div>
+          <div><span>WELP launch-fee share confirmed claimed</span><b>{feedComplete ? sol(platformLedger.launchClaimed) + ' SOL' : '—'}</b></div>
+          <div><span>WELP partner trading fees earned lifetime</span><b>{feedComplete ? sol(platformLedger.tradingEarned) + ' SOL' : '—'}</b></div>
+          <div><span>WELP partner trading fees previously claimed</span><b>{feedComplete ? sol(platformLedger.tradingClaimed) + ' SOL' : '—'}</b></div>
+          <div><span>Meteora protocol share of pool-creation fees</span><b>{feedComplete ? sol(platformLedger.meteoraCreationShare) + ' SOL' : '—'}</b></div>
+          <div><span>Unclaimed platform allocations, including restricted trading fees</span><b>{feedComplete ? sol(platformLedger.totalOutstanding) + ' SOL' : '—'}</b></div>
+        </div>
+        <div className="wl-fee-ledger-footer">
+          <p>Each eligible launch fee is split on-chain: <strong>0.009 SOL to WELP</strong> and <strong>0.001 SOL to Meteora</strong>. WELP’s share stays claimable in the DBC pool until you visit this page, connect the platform wallet and approve the claim. Nothing signs or transfers in the background.</p>
+          <a href={'https://explorer.solana.com/address/' + PARTNER_FEE_CLAIMER + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">View WELP platform wallet transaction history <ArrowUpRight size={13} /></a>
+        </div>
+        {walletAddress === PARTNER_FEE_CLAIMER
+          ? <p className="wl-fee-ledger-access">Platform wallet connected: {short(PARTNER_FEE_CLAIMER)}. Claim actions for each outstanding launch-fee allocation appear in the pool list below.</p>
+          : <p className="wl-fee-ledger-access">Read-only for visitors. Connect the WELP platform wallet to see its launch-fee claim actions; creator wallets cannot claim platform allocations.</p>}
       </section>
-      <section className="wl-reward-actions">
-        <article><div><Wallet size={17} /><span>CREATOR CLAIM</span></div><h2>Creator wallet rewards</h2><p>Any connected wallet may claim only the accrued creator share for verified WELP coins where it is the original on-chain creator. DBC creator fees can be claimed while the coin remains on the DBC curve.</p><p className="wl-claim-status">{walletAddress ? 'Connected ' + short(walletAddress) : 'Connect a Solana wallet from the top navigation.'} · {MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED ? 'Mainnet creator claims enabled for verified launches' : 'Mainnet creator claims disabled'}</p></article>
-        <article><div><Wallet size={17} /><span>PARTNER CLAIM</span></div><h2>WELP partner rewards</h2><p>WELP partner trading and pool-creation fees belong to the configured partner fee-claimer, not individual coin creators. They remain separately restricted; creators cannot claim WELP’s partner share.</p><p className="wl-claim-status">{ACTIVE_CLUSTER === 'devnet' ? 'Devnet partner claims · wallet approval required' : MAINNET_DBC_FEE_CLAIMS_ENABLED ? 'Mainnet partner claims enabled · wallet approval required' : 'Partner claims restricted to the existing single-pool admin pilot · wallet approval required'}</p></article>
+      <section className="wl-creator-ledger" aria-label="Connected creator fee ledger">
+        <div className="wl-fee-ledger-heading">
+          <div><span>CONNECTED WALLET · PERSONAL CREATOR RECORD</span><h2>Your creator fees</h2></div>
+          <b>{walletAddress ? 'WALLET VERIFIED AGAINST POOLS' : 'CONNECT WALLET'}</b>
+        </div>
+        {walletAddress ? (
+          <>
+            <p className="wl-fee-ledger-intro">This section includes only verified pools where your connected wallet is the original on-chain creator. Your fees are separate from WELP’s platform fees.</p>
+            <div className="wl-fee-ledger-grid wl-creator-ledger-grid">
+              <article><small>YOUR CREATOR EARNINGS · ALL TIME</small><strong>{feedComplete ? sol(myCreatorLedger.lifetime) + ' SOL' : '—'}</strong><span>Calculated from cumulative on-chain DBC trading fees and each PoolConfig creator split</span></article>
+              <article><small>YOUR CREATOR FEES ALREADY CLAIMED</small><strong>{feedComplete ? sol(myCreatorLedger.claimed) + ' SOL' : '—'}</strong><span>Lifetime creator allocation less the remaining accrued creator balance</span></article>
+              <article><small>AVAILABLE TO CLAIM NOW</small><strong>{feedComplete ? sol(myCreatorLedger.availableNow) + ' SOL' : '—'}</strong><span>Accrued creator fees for DBC pools that have not graduated</span></article>
+              <article><small>ACCRUED AFTER GRADUATION</small><strong>{feedComplete ? sol(myCreatorLedger.graduatedAccrued) + ' SOL' : '—'}</strong><span>Still visible on the DBC record; DBC claims are disabled after migration</span></article>
+            </div>
+            <div className="wl-fee-ledger-footer">
+              <p>{myCreatorPools.length} verified creator pool(s). You can claim only each pool’s creator allocation; the server checks the original on-chain creator and exact SDK-built transaction.</p>
+              <a href={'https://explorer.solana.com/address/' + walletAddress + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">View your complete on-chain transaction history <ArrowUpRight size={13} /></a>
+            </div>
+          </>
+        ) : <p className="wl-fee-ledger-intro">Connect your Solana wallet. WELP will match it against the original creator address recorded on each verified pool and show only your creator fee totals and claim actions.</p>}
+      </section>
+      <section className="wl-creator-leaderboard" aria-label="All-time WELP creator fee leaderboard">
+        <div className="wl-fee-ledger-heading">
+          <div><span>PUBLIC ON-CHAIN RANKING</span><h2>Top creators · all-time fees earned</h2></div>
+          <b>{creatorLeaderboard.length} CREATORS</b>
+        </div>
+        <p className="wl-fee-ledger-intro">Ranked by each creator’s cumulative DBC trading-fee allocation, calculated from verified on-chain pool metrics. Unclaimed balances are included in lifetime earnings; launch fees paid to WELP are excluded.</p>
+        {feedComplete && creatorLeaderboard.length ? (
+          <div className="wl-creator-leaderboard-list">
+            {creatorLeaderboard.map((entry, index) => (
+              <div className="wl-creator-leaderboard-row" key={entry.creatorWallet}>
+                <b>#{index + 1}</b>
+                <span><strong>{short(entry.creatorWallet)}</strong><small>{entry.pools} verified pool{entry.pools === 1 ? '' : 's'}</small></span>
+                <strong>{sol(entry.lifetime)} SOL</strong>
+                <a href={'https://explorer.solana.com/address/' + entry.creatorWallet + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer" aria-label={'View creator ' + short(entry.creatorWallet) + ' on Solana Explorer'}><ArrowUpRight size={14} /></a>
+              </div>
+            ))}
+          </div>
+        ) : <div className="wl-rewards-empty">{loading ? 'Reading verified creator fee records…' : feedComplete ? 'No verified creator fee records are available.' : 'Lifetime rankings are withheld until complete on-chain pool discovery succeeds.'}</div>}
       </section>
       {claimError ? <div className="wl-rewards-error" role="alert">{claimError}</div> : null}
       {mainnetClaimDraft ? (
@@ -288,14 +432,19 @@ export function LaunchpadRewards() {
                 <span>{pool.launchTier.toUpperCase()} · {pool.migrated ? 'DAMM v2 migrated' : 'DBC curve'}</span>
               </div>
               <div>
+                <small>CREATOR EARNED · ALL TIME</small>
+                <b>{sol((BigInt(pool.totalTradingQuoteFeeRaw) * BigInt(Math.max(0, Math.min(100, pool.creatorTradingFeePercentage)))) / 100n)} SOL</b>
+                <span>{pool.creatorTradingFeePercentage}% of lifetime DBC trading fees</span>
+              </div>
+              <div>
                 <small>CREATOR FEES ACCRUED</small>
                 <b>{sol(BigInt(pool.creatorQuoteFeeRaw))} SOL</b>
-                <span>Original creator share</span>
+                <span>Unclaimed balance for the original creator wallet</span>
               </div>
               <div>
                 <small>WELP PARTNER TRADING FEES ACCRUED</small>
                 <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
-                <span>Accrued DBC trading fees only; excludes pool-creation fees.</span>
+                <span>Separate platform trading-fee balance; not the launch fee.</span>
               </div>
             </div>
             <div className="wl-reward-pool-creation-fee">
@@ -316,9 +465,14 @@ export function LaunchpadRewards() {
                   <small>AVAILABLE CLAIM ACTIONS</small>
                   <p>Only fee claims authorized for the connected wallet are shown.</p>
                 </div>
-                <Link className="wl-reward-pool-token-link" href={'/token/' + pool.baseMint}>
-                  View token details <ArrowUpRight size={14} />
-                </Link>
+                <div className="wl-reward-pool-links">
+                  <Link className="wl-reward-pool-token-link" href={'/token/' + pool.baseMint}>
+                    View token details <ArrowUpRight size={14} />
+                  </Link>
+                  <a className="wl-reward-pool-token-link" href={'https://explorer.solana.com/address/' + pool.poolAddress + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">
+                    On-chain pool history <ArrowUpRight size={14} />
+                  </a>
+                </div>
               </div>
               <div className="wl-reward-pool-controls">
                 {canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Preparing creator claim…' : 'Claim creator trading fees'}</button> : null}
@@ -330,9 +484,9 @@ export function LaunchpadRewards() {
               </div>
             </div>
           </div>
-        )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
+        )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : feedComplete ? 'No verified fee-bearing pools were returned by RPC.' : 'Pool details and claim actions are withheld until complete Mainnet pool and config discovery succeeds.'}</div>}
       </section>
-      <p className="wl-rewards-note">Mainnet creator DBC trading-fee claims are enabled for every verified WELP launch and can only be collected by that pool’s original on-chain creator. WELP partner trading and pool-creation claims remain separately restricted. PoolConfig amounts show configured allocations, not proof of a payment; only a confirmed claim receipt proves SOL reached the destination wallet. DBC trading claims stop after graduation; DAMM v2 LP fee collection needs its own claim integration.</p>
+      <p className="wl-rewards-note">All balances and lifetime totals come from verified Solana Mainnet pool and PoolConfig accounts. Every claim transaction is permanently recorded on Solana; the explorer links open the original wallet or pool history. The dashboard does not store a shadow balance or automatically claim. Only a confirmed transaction and destination receipt counts as a completed payment. Creator DBC claims stop after graduation; WELP partner trading-fee claims remain separately restricted; DAMM v2 position-fee claims need their own integration.</p>
     </main>
   );
 }
