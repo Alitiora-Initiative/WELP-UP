@@ -24,7 +24,7 @@ type Coin = {
 };
 type Directory = {
   network?: string;
-  state?: string;
+  state?: 'operational' | 'partial' | 'rpc_unavailable';
   total?: number;
   coins?: Coin[];
   errors?: Array<{ tier: string; error: string }>;
@@ -101,13 +101,24 @@ export function DevnetCoinDirectory() {
       </section>
 
       <div className="wl-devnet-directory-meta">
-        <span><Activity size={14} /> {directory?.total ?? 0} certified test coins</span>
-        <span>{directory?.updatedAt ? 'Updated ' + new Date(directory.updatedAt).toLocaleTimeString() : 'Waiting for Devnet RPC'}</span>
+        <span><Activity size={14} /> {directory?.state === 'rpc_unavailable'
+          || (!directory && error)
+          || (directory?.state === 'partial' && Boolean(directory.errors?.length) && (directory.total ?? 0) === 0)
+          ? 'Certified coin count unavailable'
+          : directory?.state === 'partial' && Boolean(directory.errors?.length)
+            ? (directory?.total ?? 0) + ' verified coins · partial directory'
+            : (directory?.total ?? '—') + ' certified test coins'}</span>
+        <span>{directory?.updatedAt ? 'Verified ' + new Date(directory.updatedAt).toLocaleTimeString() : 'Waiting for Devnet RPC'}</span>
       </div>
 
-      {error ? <div className="wl-devnet-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="wl-devnet-error" role="alert">
+          {error}
+          {directory?.coins?.length ? <p>Showing the last verified Devnet coin records. Refresh again when the Devnet RPC recovers.</p> : <p>No coin count or chart has been inferred from this failed read.</p>}
+        </div>
+      ) : null}
       {loading ? <div className="wl-devnet-empty"><RefreshCw size={18} className="is-spinning" /> Reading Solana Devnet…</div> : null}
-      {!loading && !error && directory?.coins?.length ? (
+      {!loading && directory?.coins?.length ? (
         <section className="wl-devnet-coin-grid" aria-label="Certified Devnet coins">
           {directory.coins.map((coin) => (
             <article className="wl-devnet-coin-card" key={coin.mint}>
@@ -146,8 +157,11 @@ export function DevnetCoinDirectory() {
           ))}
         </section>
       ) : null}
-      {!loading && !error && !directory?.coins?.length ? (
-        <div className="wl-devnet-empty">No certified Devnet coin pools were returned by the RPC. No sample coins or chart data are shown.</div>
+      {!loading && !error && !directory?.coins?.length && !directory?.errors?.length ? (
+        <div className="wl-devnet-empty">The Devnet RPC was read successfully, but no certified WELP test coin pools were found. No sample coins or chart data are shown.</div>
+      ) : null}
+      {!loading && !error && !directory?.coins?.length && Boolean(directory?.errors?.length) ? (
+        <div className="wl-devnet-partial">Devnet returned an incomplete directory. WELP will not report zero certified coins until both tier checks are available.</div>
       ) : null}
       {directory?.errors?.length ? (
         <div className="wl-devnet-partial" role="status">

@@ -100,8 +100,11 @@ test('Privacy and UX documentation describe current browser storage and trading 
   const configApproval = read('components/MainnetConfigApproval.tsx');
   const marketRoute = read('app/api/market/[mint]/route.ts');
 
-  assert.match(privacy, /Last updated:\*\* 26 December 2026/);
-  assert.match(privacy, /welpup:creator-launch-draft:v1/);
+  assert.match(privacy, /Last updated:\*\* 28 December 2026/);
+  assert.match(privacy, /welpup:creator-launch-draft:v2:<cluster>:<wallet-address>/);
+  assert.match(privacy, /Each draft is stored under the connected public wallet address and network/);
+  assert.match(privacy, /do not sync across devices or browsers/);
+  assert.match(privacy, /not encryption/);
   assert.match(privacy, /token name, ticker, description, social URLs, selected Blitz\/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount/);
   assert.doesNotMatch(privacy, /local storage for display preferences/);
   assert.match(privacy, /welp-saved-coins/);
@@ -120,7 +123,7 @@ test('Privacy and UX documentation describe current browser storage and trading 
   assert.match(terms, /Jupiter Price API v3, DEX Screener and GeckoTerminal/);
   assert.match(terms, /not WELP DBC reserves, price oracles, or executable trade quotes/);
 
-  assert.match(creator, /welpup:creator-launch-draft:v1/);
+  assert.match(creator, /welpup:creator-launch-draft:v2/);
   assert.match(discovery, /welp-saved-coins/);
   assert.match(discovery, /welp-saved-coin-price-alerts/);
   assert.match(alerts, /lastPriceUsd: number/);
@@ -430,13 +433,20 @@ test('initial buy amount accepts positive SOL decimals up to nine places', () =>
 
 test('creator launch form restores local drafts without reusing expired transaction quotes', () => {
   const creator = read('components/LaunchpadCreateCoin.tsx');
-  assert.match(creator, /welpup:creator-launch-draft:v1/);
-  assert.match(creator, /window\.localStorage\.getItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
-  assert.match(creator, /window\.localStorage\.setItem\(CREATOR_LAUNCH_DRAFT_KEY, JSON\.stringify\(draft\)\)/);
-  assert.match(creator, /setPinned\(saved\.pinned as UploadResult\)/);
-  assert.match(creator, /Live transaction quotes must be refreshed before approval/);
-  assert.match(creator, /window\.localStorage\.removeItem\(CREATOR_LAUNCH_DRAFT_KEY\)/);
+  assert.match(creator, /welpup:creator-launch-draft:v2/);
+  assert.match(creator, /window\.localStorage\.getItem\(creatorLaunchDraftStorageKey\(connectedAddress\)\)/);
+  assert.match(creator, /window\.localStorage\.setItem\(draftStorageKey, JSON\.stringify\(draft\)\)/);
+  assert.match(creator, /setPinned\(validPinned\)/);
+  assert.match(creator, /Live quotes must be prepared again before approval/);
+  assert.match(creator, /window\.localStorage\.removeItem\(creatorLaunchDraftStorageKey\(connectedAddress\)\)/);
+  assert.match(creator, /parsed\.walletAddress === connectedAddress/);
+  assert.match(creator, /parsed\.cluster === ACTIVE_CLUSTER/);
+  assert.match(creator, /draftReady/);
+  assert.match(creator, /will not be shown when a different wallet is connected/);
   const draftType = creator.match(/type CreatorLaunchFormDraft = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+  assert.match(draftType, /version: 2/);
+  assert.match(draftType, /walletAddress: string/);
+  assert.match(draftType, /cluster: 'devnet' \| 'mainnet-beta'/);
   assert.match(draftType, /pinned: UploadResult \| null/);
   assert.doesNotMatch(draftType, /poolDraft|configDraft|firstBuyPreview|secretKey|privateKey|seedPhrase/i);
 });

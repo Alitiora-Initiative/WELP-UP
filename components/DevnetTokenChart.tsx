@@ -11,6 +11,9 @@ type Detail = {
   network?: string;
   state?: string;
   error?: string;
+  directoryComplete?: boolean;
+  historyComplete?: boolean;
+  unavailableTransactionReads?: number;
   updatedAt?: string;
   coin?: {
     tier: 'blitz' | 'titan';
@@ -106,7 +109,14 @@ export function DevnetTokenChart({ mint }: { mint: string }) {
   return (
     <main className="wl-devnet-market">
       <div className="wl-devnet-back"><Link href="/devnet/coins"><ArrowLeft size={14} /> Devnet coins</Link><span>DEVNET · TEST ONLY</span></div>
-      {error ? <div className="wl-devnet-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="wl-devnet-error" role="alert">
+          {error}
+          {detail?.coin
+            ? <p>Showing the last verified Devnet chart read. No new trades or candles have been inferred from this failed refresh.</p>
+            : <p>The chart remains unavailable until the certified Devnet pool can be verified.</p>}
+        </div>
+      ) : null}
       {loading && !coin ? <div className="wl-devnet-empty"><RefreshCw size={18} className="is-spinning" /> Reading Devnet mint, pool and swap history…</div> : null}
       {coin ? (
         <>
@@ -140,6 +150,12 @@ export function DevnetTokenChart({ mint }: { mint: string }) {
             </div>
           ) : null}
 
+          {!detail?.directoryComplete ? (
+            <div className="wl-devnet-partial" role="status">This coin was verified, but one Devnet tier could not be refreshed. The coin identity remains certification-checked; some directory fields may be temporarily stale.</div>
+          ) : null}
+          {!detail?.historyComplete ? (
+            <div className="wl-devnet-partial" role="status">Some Devnet transaction reads were unavailable ({detail?.unavailableTransactionReads ?? 0}). These candles use only transactions successfully read from Devnet and may be incomplete. No prices or trades are filled in.</div>
+          ) : null}
           <section className="wl-devnet-chart-panel">
             <div className="wl-devnet-chart-panel-head">
               <div><span>ON-CHAIN TRADE HISTORY</span><h2>Price chart · 1 minute</h2></div>

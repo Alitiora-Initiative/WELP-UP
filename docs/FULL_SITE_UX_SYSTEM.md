@@ -23,7 +23,8 @@ The interface must distinguish live on-chain state, read-only market context, tr
 - The app must show a fresh transaction-cost quote, simulation results and required funding before opening the wallet.
 - The wallet must explicitly approve the transaction. WELP never receives a seed phrase/private key, never signs for the user and must not persist temporary mint keypairs, transaction drafts or expired quotes in browser storage.
 - After submission, the app confirms the transaction and reads back the mint and pool state. A receipt for one wallet/device path is not proof of universal wallet compatibility.
-- Browser-local creator drafts may restore user-entered fields and already-pinned public metadata only. The live quote and transaction must always be rebuilt.
+- Creator drafts are stored locally under the connected public wallet address and active Solana cluster. The UI restores only the current wallet's draft; a wallet change hides the previous form until the new wallet's draft is loaded. Drafts do not sync across devices and are not encrypted or uploaded to a WELP account service.
+- Browser-local creator drafts may restore user-entered fields and already-pinned public metadata only. The live quote, creator config quote and atomic pool transaction must always be rebuilt; expired quotes, prepared transactions and mint keypairs are never restored.
 
 ## WELP trading terminal
 

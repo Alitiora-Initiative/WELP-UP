@@ -36,10 +36,16 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-const CREATOR_LAUNCH_DRAFT_KEY = 'welpup:creator-launch-draft:v1';
+const CREATOR_LAUNCH_DRAFT_KEY = 'welpup:creator-launch-draft:v2';
+
+function creatorLaunchDraftStorageKey(walletAddress: string): string {
+  return CREATOR_LAUNCH_DRAFT_KEY + ':' + ACTIVE_CLUSTER + ':' + walletAddress;
+}
 
 type CreatorLaunchFormDraft = {
-  version: 1;
+  version: 2;
+  walletAddress: string;
+  cluster: 'devnet' | 'mainnet-beta';
   name: string;
   symbol: string;
   description: string;
@@ -115,57 +121,77 @@ export function LaunchpadCreateCoin() {
   const [previewingBuy, setPreviewingBuy] = useState(false);
   const [previewError, setPreviewError] = useState('');
   const [draftRestored, setDraftRestored] = useState(false);
+  const [draftRestoredWallet, setDraftRestoredWallet] = useState('');
+  const [draftWasRestored, setDraftWasRestored] = useState(false);
   const [draftSaveError, setDraftSaveError] = useState(false);
   const firstBuyNumber = Number(firstBuySol);
   const activeConfigAddress = configReceipt?.configAddress ?? reusedConfigAddress;
   const connectedAddress = connected?.account.address ?? '';
+  const draftStorageKey = connectedAddress ? creatorLaunchDraftStorageKey(connectedAddress) : '';
+  const draftReady = Boolean(connectedAddress)
+    && draftRestored
+    && draftRestoredWallet === connectedAddress;
   const lastConnectedAddress = useRef(connectedAddress);
 
-  // Restore only user-entered launch details and already-pinned public metadata.
-  // Live quotes, temporary mint keypairs and transaction drafts are deliberately
-  // never persisted: they expire and must be rebuilt from fresh Mainnet state.
+  // Restore only the draft owned by the currently connected public wallet.
+  // The storage key is wallet- and network-scoped; no previous wallet's form
+  // state is rendered while another address is being restored.
+  // Expiring quotes, mint keypairs and prepared transactions are never stored.
   useEffect(() => {
+    if (!connectedAddress) return;
     const restoreTimer = window.setTimeout(() => {
+      let saved: Partial<CreatorLaunchFormDraft> | null = null;
       try {
-        const raw = window.localStorage.getItem(CREATOR_LAUNCH_DRAFT_KEY);
+        const raw = window.localStorage.getItem(creatorLaunchDraftStorageKey(connectedAddress));
         if (raw) {
-          const saved = JSON.parse(raw) as Partial<CreatorLaunchFormDraft>;
-          if (saved.version === 1) {
-            setName(typeof saved.name === 'string' ? saved.name : '');
-            setSymbol(typeof saved.symbol === 'string' ? saved.symbol : '');
-            setDescription(typeof saved.description === 'string' ? saved.description : '');
-            setTwitter(typeof saved.twitter === 'string' ? saved.twitter : '');
-            setTelegram(typeof saved.telegram === 'string' ? saved.telegram : '');
-            setWebsite(typeof saved.website === 'string' ? saved.website : '');
-            setTier(saved.tier === 'titan' ? 'titan' : 'blitz');
-            setTokenSupply(typeof saved.tokenSupply === 'string' ? saved.tokenSupply : '1000000000');
-            setTokenDecimals(['6', '7', '8', '9'].includes(saved.tokenDecimals ?? '') ? saved.tokenDecimals! : '6');
-            setAntiSniperDurationSeconds(['60', '120', '180', '240', '300'].includes(saved.antiSniperDurationSeconds ?? '') ? saved.antiSniperDurationSeconds! : '180');
-            setAntiSniperDecayMode(saved.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
-            setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved.endingFeePreset ?? '') ? saved.endingFeePreset! : '1');
-            setCustomEndingFeePercent(typeof saved.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
-            setFirstBuySol(typeof saved.firstBuySol === 'string' ? saved.firstBuySol : '0.005');
-            if (saved.pinned
-              && typeof saved.pinned.imageUri === 'string'
-              && typeof saved.pinned.metadataUri === 'string') {
-              setPinned(saved.pinned as UploadResult);
-            }
-          }
+          const parsed = JSON.parse(raw) as Partial<CreatorLaunchFormDraft>;
+          if (
+            parsed.version === 2
+            && parsed.walletAddress === connectedAddress
+            && parsed.cluster === ACTIVE_CLUSTER
+          ) saved = parsed;
         }
       } catch {
-        // A blocked/cleared browser storage must not prevent the launch form working.
-      } finally {
-        setDraftRestored(true);
+        // Storage failures do not expose another wallet's draft or block the form.
       }
+
+      setName(typeof saved?.name === 'string' ? saved.name : '');
+      setSymbol(typeof saved?.symbol === 'string' ? saved.symbol : '');
+      setDescription(typeof saved?.description === 'string' ? saved.description : '');
+      setTwitter(typeof saved?.twitter === 'string' ? saved.twitter : '');
+      setTelegram(typeof saved?.telegram === 'string' ? saved.telegram : '');
+      setWebsite(typeof saved?.website === 'string' ? saved.website : '');
+      setTier(saved?.tier === 'titan' ? 'titan' : 'blitz');
+      setTokenSupply(typeof saved?.tokenSupply === 'string' ? saved.tokenSupply : '1000000000');
+      setTokenDecimals(['6', '7', '8', '9'].includes(saved?.tokenDecimals ?? '') ? saved!.tokenDecimals! : '6');
+      setAntiSniperDurationSeconds(['60', '120', '180', '240', '300'].includes(saved?.antiSniperDurationSeconds ?? '') ? saved!.antiSniperDurationSeconds! : '180');
+      setAntiSniperDecayMode(saved?.antiSniperDecayMode === 'linear' ? 'linear' : 'exponential');
+      setEndingFeePreset(['1', '1.5', '2', 'custom'].includes(saved?.endingFeePreset ?? '') ? saved!.endingFeePreset! : '1');
+      setCustomEndingFeePercent(typeof saved?.customEndingFeePercent === 'string' ? saved.customEndingFeePercent : '5');
+      setFirstBuySol(typeof saved?.firstBuySol === 'string' ? saved.firstBuySol : '0.005');
+      const validPinned = saved?.pinned
+        && typeof saved.pinned.imageUri === 'string'
+        && typeof saved.pinned.metadataUri === 'string'
+        ? saved.pinned as UploadResult
+        : null;
+      setPinned(validPinned);
+      setFile(null);
+      setPreview('');
+      setDraftWasRestored(Boolean(saved));
+      setDraftSaveError(false);
+      setDraftRestoredWallet(connectedAddress);
+      setDraftRestored(true);
     }, 0);
     return () => window.clearTimeout(restoreTimer);
-  }, []);
+  }, [connectedAddress]);
 
   useEffect(() => {
-    if (!draftRestored || poolReceipt) return;
+    if (!draftReady || !connectedAddress || !draftStorageKey || poolReceipt) return;
     try {
       const draft: CreatorLaunchFormDraft = {
-        version: 1,
+        version: 2,
+        walletAddress: connectedAddress,
+        cluster: ACTIVE_CLUSTER,
         name,
         symbol,
         description,
@@ -182,13 +208,16 @@ export function LaunchpadCreateCoin() {
         firstBuySol,
         pinned,
       };
-      window.localStorage.setItem(CREATOR_LAUNCH_DRAFT_KEY, JSON.stringify(draft));
+      window.localStorage.setItem(draftStorageKey, JSON.stringify(draft));
       window.setTimeout(() => setDraftSaveError(false), 0);
     } catch {
       window.setTimeout(() => setDraftSaveError(true), 0);
     }
   }, [
-    draftRestored,
+    draftReady,
+    draftStorageKey,
+    connectedAddress,
+    draftRestoredWallet,
     poolReceipt,
     name,
     symbol,
@@ -395,7 +424,9 @@ export function LaunchpadCreateCoin() {
       setLaunchStage('Requesting wallet approval for the quoted atomic launch transaction…');
       const receipt = await submitWelpLaunchPool(walletSession(), poolDraft, (stage) => setLaunchStage(stage));
       setPoolReceipt(receipt);
-      window.localStorage.removeItem(CREATOR_LAUNCH_DRAFT_KEY);
+      if (connectedAddress) {
+        window.localStorage.removeItem(creatorLaunchDraftStorageKey(connectedAddress));
+      }
       setPoolDraft(null);
       setLaunchStage('');
     } catch (caught) {
@@ -567,17 +598,23 @@ export function LaunchpadCreateCoin() {
           <Link href="/" className="wl-studio-back">View live pools <ArrowUpRight size={14} /></Link>
         </div>
       </div>
-      {draftRestored ? (
+      {!connectedAddress ? (
+        <p className="wl-studio-muted" role="status">Connect your Solana wallet to save and resume launch settings in a wallet-scoped browser draft. Your draft stays on this device and is not uploaded as a public token record.</p>
+      ) : !draftReady ? (
+        <p className="wl-studio-muted" role="status">Loading the launch draft for {connectedAddress.slice(0, 5)}…{connectedAddress.slice(-5)}. Other wallet drafts are not shown.</p>
+      ) : (
         <p className="wl-studio-muted" role="status">
           {draftSaveError
-            ? 'Browser draft saving is unavailable. Keep this page open until your launch details are backed up.'
-            : pinned
-              ? 'Saved draft restored. Your public IPFS image and metadata are already pinned; no need to upload them again. Live transaction quotes must be refreshed before approval.'
-              : 'Your launch details save automatically in this browser. If you refresh before pinning the logo, you will need to select the image again.'}
+            ? 'This browser could not save the local draft. Keep this page open and check browser storage permissions.'
+            : draftWasRestored && pinned
+              ? 'Your draft for this wallet was restored, including its already-pinned public logo and metadata. Live quotes must be prepared again before approval.'
+              : draftWasRestored
+                ? 'Your launch settings were restored for this wallet. The selected logo file itself is not stored; select it again before pinning metadata. Live quotes must be prepared again.'
+                : 'Launch settings are being saved locally for this connected wallet. Reconnect the same wallet in this browser to resume. A logo file is not saved until its public IPFS metadata has been pinned.'}
         </p>
-      ) : null}
+      )}
 
-      <div className="wl-studio-grid">
+      {draftReady ? <div className="wl-studio-grid">
         <form className="wl-studio-form" onSubmit={pinMetadata} noValidate>
           <section className="wl-studio-panel" id="launch-configuration">
             <div className="wl-studio-panel-head"><div><span>01 / LAUNCH CONFIGURATION</span><h2>Choose your launch config</h2></div><LockKeyhole size={18} /></div>
@@ -857,7 +894,14 @@ export function LaunchpadCreateCoin() {
 
           <div className="wl-studio-lock"><div><strong>Metadata must be pinned before launch</strong><span>After publishing metadata, prepare the creator-owned PoolConfig cost quote, approve its setup, then review and approve one atomic pool-creation + initial-buy transaction.</span></div></div>
         </aside>
-      </div>
+      </div> : (
+        <section className="wl-studio-panel wl-studio-draft-gate" role="status">
+          <div className="wl-studio-panel-head"><div><span>WALLET-SCOPED LOCAL DRAFT</span><h2>{connectedAddress ? 'Restoring your launch settings' : 'Connect your wallet to begin'}</h2></div><LockKeyhole size={18} /></div>
+          <p>{connectedAddress
+            ? 'WELP is loading only the draft associated with the connected public wallet address.'
+            : 'Connect the wallet that should own this draft. Your settings will be kept in this browser profile under that wallet address and will not be shown when a different wallet is connected.'}</p>
+        </section>
+      )}
     </main>
   );
 }
