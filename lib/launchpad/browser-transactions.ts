@@ -24,6 +24,7 @@ import {
   METAPLEX_TOKEN_METADATA_PROGRAM_ID,
 } from '@/lib/launchpad/protocol-fees';
 import { formatRawUnits } from '@/lib/launchpad-economics';
+import { calculateFeeClaimReceivedLamports } from '@/lib/launchpad/fee-claim-receipt';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
 import { encodeBase58 } from '@/lib/meteora-dbc';
 import {
@@ -1907,9 +1908,24 @@ export async function submitWelpMainnetFeeClaim(
     ) {
       throw new Error('The claim signature was confirmed, but the SOL balance receipt was incomplete. Do not retry; inspect signature: ' + receipt.signature);
     }
-    const receivedRaw = BigInt(meta.postBalances[payerIndex])
-      - BigInt(meta.preBalances[payerIndex])
-      + BigInt(meta.fee ?? 0);
+    // The Meteora SDK may create the recipient's base-token ATA during a
+    // trading-fee claim. Its rent remains in that account, reducing the
+    // payer's balance without reducing the SOL fee proceeds. Add back only
+    // the observed balance delta for that canonical ATA when measuring payout.
+    const feeReceiverBaseAta = getAssociatedTokenAddressSync(
+      new PublicKey(internal.baseMintAddress),
+      internal.payer,
+      false,
+      TOKEN_PROGRAM_ID,
+    );
+    const receivedRaw = calculateFeeClaimReceivedLamports({
+      accountKeys: landed.transaction.message.accountKeys.map((key) => key.pubkey.toBase58()),
+      payerAddress: internal.payer.toBase58(),
+      feeReceiverBaseTokenAta: feeReceiverBaseAta.toBase58(),
+      preBalances: meta.preBalances,
+      postBalances: meta.postBalances,
+      transactionFeeLamports: meta.fee ?? 0,
+    });
     if (receivedRaw < internal.expectedAmountRaw) {
       throw new Error(
         'The claim signature was confirmed, but the connected wallet received '
