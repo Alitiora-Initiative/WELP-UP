@@ -92,7 +92,19 @@ function decodeTransaction(value: unknown): Transaction | null {
   }
 }
 
-function sameInstruction(
+/**
+ * Compare the canonical wire message, not TransactionInstruction account flags.
+ * Solana message compilation promotes signer/writable privileges transaction-wide;
+ * Transaction.from() then reconstructs every instruction from those global flags.
+ * Comparing the reconstructed per-instruction flags with the SDK's pre-compile
+ * metas therefore rejects valid, byte-identical wallet transactions.
+ */
+function sameCompiledMessage(actual: Transaction, expected: Transaction): boolean {
+  return actual.serializeMessage().equals(expected.serializeMessage());
+}
+
+/** Identify only an SDK-built canonical ATA instruction before message compilation. */
+function sameInstructionPayload(
   actual: Transaction['instructions'][number],
   expected: Transaction['instructions'][number],
 ): boolean {
@@ -100,38 +112,23 @@ function sameInstruction(
     && actual.data.equals(expected.data)
     && actual.keys.length === expected.keys.length
     && actual.keys.every((meta, index) =>
-      meta.pubkey.equals(expected.keys[index].pubkey)
-      && meta.isSigner === expected.keys[index].isSigner
-      && meta.isWritable === expected.keys[index].isWritable,
+      meta.pubkey.equals(expected.keys[index].pubkey),
     );
 }
 
-function exactInstructionSequence(
-  actual: Transaction['instructions'],
-  expected: Transaction['instructions'],
-): boolean {
-  return actual.length === expected.length
-    && actual.every((instruction, index) =>
-      sameInstruction(instruction, expected[index]),
-    );
-}
+function compiledMessageMismatchSummary(actual: Transaction, expected: Transaction): string {
+  const actualBytes = actual.serializeMessage();
+  const expectedBytes = expected.serializeMessage();
+  const sharedLength = Math.min(actualBytes.length, expectedBytes.length);
+  let firstDifference = 0;
+  while (
+    firstDifference < sharedLength
+    && actualBytes[firstDifference] === expectedBytes[firstDifference]
+  ) firstDifference += 1;
 
-function instructionMismatchSummary(
-  actual: Transaction['instructions'],
-  expected: Transaction['instructions'],
-): string {
-  const sharedLength = Math.min(actual.length, expected.length);
-  for (let index = 0; index < sharedLength; index += 1) {
-    if (!sameInstruction(actual[index], expected[index])) {
-      return 'First difference at instruction ' + (index + 1)
-        + ': actual program ' + actual[index].programId.toBase58()
-        + ' (' + actual[index].keys.length + ' accounts, ' + actual[index].data.length + ' data bytes)'
-        + '; expected program ' + expected[index].programId.toBase58()
-        + ' (' + expected[index].keys.length + ' accounts, ' + expected[index].data.length + ' data bytes).';
-    }
-  }
-  return 'Instruction count differs: wallet sent ' + actual.length
-    + ', reviewed SDK transaction has ' + expected.length + '.';
+  return 'The compiled message first differs at byte ' + firstDifference
+    + ' (wallet message ' + actualBytes.length
+    + ' bytes; exact SDK message ' + expectedBytes.length + ' bytes).';
 }
 
 function parseClaimIntent(transaction: Transaction): ClaimIntent | string {
@@ -385,17 +382,10 @@ export async function inspectMainnetDbcFeeClaimTransaction(
     }
   }
 
-  const rebuilt = new Transaction();
-  rebuilt.feePayer = parsed.payer;
-  rebuilt.recentBlockhash = transaction.recentBlockhash;
-  rebuilt.add(fixedComputeLimit(), ...expected.instructions);
-
-  // Meteora's claim SDK conditionally appends an idempotent associated-token
-  // account creation for the fee receiver's base-token ATA. Browser and server
-  // RPCs can briefly disagree about whether that ATA already exists. When the
-  // canonical ATA is already present and decoded for this mint/owner, that
-  // optional idempotent no-op may appear on either side; no other setup
-  // instruction is relaxed and the DBC claim instruction remains byte-exact.
+  // Meteora may include the receiver's base-token ATA creation only when its
+  // RPC snapshot says that account is absent. Validate an existing ATA before
+  // allowing the exact same idempotent setup instruction to be present or absent
+  // across the browser/server RPC snapshots.
   let optionalExistingAtaCreate: Transaction['instructions'][number] | null = null;
   if (parsed.claimType !== 'partner_creation') {
     const baseMint = new PublicKey(row.baseMint);
@@ -429,40 +419,47 @@ export async function inspectMainnetDbcFeeClaimTransaction(
     }
   }
 
-  const actualInstructions = [...transaction.instructions];
-  const expectedInstructions = [...rebuilt.instructions];
+  const sdkInstructions = [...expected.instructions];
+  let sdkAtaIndexes: number[] = [];
   if (optionalExistingAtaCreate) {
-    const actualAtaIndexes = actualInstructions
-      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
+    sdkAtaIndexes = sdkInstructions
+      .map((instruction, index) => sameInstructionPayload(instruction, optionalExistingAtaCreate!) ? index : -1)
       .filter((index) => index >= 0);
-    const expectedAtaIndexes = expectedInstructions
-      .map((instruction, index) => sameInstruction(instruction, optionalExistingAtaCreate!) ? index : -1)
-      .filter((index) => index >= 0);
-    if (
-      actualAtaIndexes.length > 1
-      || expectedAtaIndexes.length > 1
-      || actualAtaIndexes.some((index) => index !== 1)
-      || expectedAtaIndexes.some((index) => index !== 1)
-    ) {
-      return { ok: false, error: 'The claim contains duplicate or misplaced associated-token-account setup instructions.' };
+    if (sdkAtaIndexes.length > 1 || sdkAtaIndexes.some((index) => index !== 0)) {
+      return { ok: false, error: 'The SDK claim contains duplicate or misplaced associated-token-account setup instructions.' };
     }
-    const withoutOptionalAta = (instructions: Transaction['instructions']) =>
-      instructions.filter((instruction) => !sameInstruction(instruction, optionalExistingAtaCreate!));
-    const normalizedActual = withoutOptionalAta(actualInstructions);
-    const normalizedExpected = withoutOptionalAta(expectedInstructions);
-    if (!exactInstructionSequence(normalizedActual, normalizedExpected)) {
-      return {
-        ok: false,
-        error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. '
-          + instructionMismatchSummary(normalizedActual, normalizedExpected)
-          + ' Nothing was simulated or relayed.',
-      };
-    }
-  } else if (!exactInstructionSequence(actualInstructions, expectedInstructions)) {
+  }
+
+  // The exact serialized legacy message is the authority: it includes the
+  // blockhash, fee payer, compiled account-key order, transaction-wide signer
+  // and writable privileges, instruction order, account indexes and data.
+  // Never compare de-serialized per-instruction signer/writable flags because
+  // web3.js reconstructs them from the transaction-wide compiled privileges.
+  const sdkInstructionsWithoutOptionalAta = sdkInstructions.filter(
+    (_instruction, index) => !sdkAtaIndexes.includes(index),
+  );
+  const candidateTransactions: Transaction[] = [];
+  const buildCandidate = (instructions: Transaction['instructions']) => {
+    const candidate = new Transaction();
+    candidate.feePayer = parsed.payer;
+    candidate.recentBlockhash = transaction.recentBlockhash;
+    candidate.add(fixedComputeLimit(), ...instructions);
+    candidateTransactions.push(candidate);
+  };
+
+  buildCandidate(sdkInstructionsWithoutOptionalAta);
+  if (optionalExistingAtaCreate) {
+    // Only this canonical idempotent ATA may vary, and only at instruction 2
+    // immediately after WELP's fixed compute-unit-limit instruction.
+    buildCandidate([optionalExistingAtaCreate, ...sdkInstructionsWithoutOptionalAta]);
+  }
+
+  if (!candidateTransactions.some((candidate) => sameCompiledMessage(transaction, candidate))) {
+    const diagnosticCandidate = candidateTransactions[0];
     return {
       ok: false,
-      error: 'The wallet transaction differs from the exact SDK-built WELP fee-claim message. '
-        + instructionMismatchSummary(actualInstructions, expectedInstructions)
+      error: 'The wallet transaction does not match an exact SDK-built WELP fee-claim message. '
+        + compiledMessageMismatchSummary(transaction, diagnosticCandidate)
         + ' Nothing was simulated or relayed.',
     };
   }
