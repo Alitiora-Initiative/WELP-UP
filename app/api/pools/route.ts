@@ -83,6 +83,8 @@ type PoolResponse = {
   partnerQuoteFeeRaw: string;
   protocolQuoteFeeRaw: string;
   totalTradingQuoteFeeRaw: string;
+  partnerPoolCreationFeeClaimed: boolean;
+  protocolPoolCreationFeeClaimed: boolean;
   progressBps: number;
   progressPercent: string;
   migrated: boolean;
@@ -540,6 +542,9 @@ export async function GET() {
         partnerQuoteFeeRaw: pool.partnerQuoteFeeRaw,
         protocolQuoteFeeRaw: pool.protocolQuoteFeeRaw,
         totalTradingQuoteFeeRaw: pool.totalTradingQuoteFeeRaw,
+        // Meteora DBC creationFeeBits: partner claimed = bit 1 (0b10), protocol claimed = bit 0 (0b01).
+        partnerPoolCreationFeeClaimed: (pool.creationFeeBits & 0b10) !== 0,
+        protocolPoolCreationFeeClaimed: (pool.creationFeeBits & 0b01) !== 0,
         progressBps: pool.progressBps,
         progressPercent: (pool.progressBps / 100).toFixed(2),
         migrated: pool.migrated,
