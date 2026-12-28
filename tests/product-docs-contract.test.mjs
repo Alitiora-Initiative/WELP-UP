@@ -398,7 +398,7 @@ test('current production-readiness docs distinguish the finalized Blitz and Tita
   assert.doesNotMatch(readiness, /Do not attempt a Mainnet creator launch from the current Production deployment/i);
   assert.match(readiness, /Mainnet DBC buys\/sells for verified non-graduated WELP pools/);
   assert.match(readiness, /eligible original-creator DBC fee claims/);
-  assert.match(readiness, /review branch adds partner DBC trading-fee claims for the configured WELP wallet/);
+  assert.match(readiness, /review branch .*enables the exact configured partner wallet across verified, non-migrated pools/);
   assert.match(readiness, /WELP-managed DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool DBC swaps remain gated/);
   assert.match(readiness, /explicitly configured server-side Helius Mainnet credential/);
   assert.match(readiness, /compiled transaction-wide signer\/writable-account sets/);
