@@ -10,7 +10,7 @@ import {
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Mainnet DBC fee claims remain release-gated independently of trading and creator launches', () => {
+test('Mainnet DBC creator, platform and partner fee claims remain independently role-gated', () => {
   const config = read('src/config/launchpad.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
   const rewards = read('components/LaunchpadRewards.tsx');
@@ -19,25 +19,25 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   const dbcStatus = read('app/api/meteora-dbc/status/route.ts');
   const productionDeploy = read('.github/workflows/sync-vercel-production-secrets.yml');
 
-  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = true/);
   assert.match(config, /MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true/);
   assert.match(config, /claimType === 'partner_creation'[\s\S]*?MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED/);
   assert.match(config, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true/);
-  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = false/);
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ'/);
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj'/);
   assert.match(config, /MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER/);
   assert.match(config, /export function isMainnetDbcFeeClaimAllowed/);
   assert.match(transactions, /export async function prepareWelpMainnetFeeClaim/);
   assert.match(transactions, /export async function submitWelpMainnetFeeClaim/);
-  assert.match(transactions, /operation: input\.claimType === 'creator' \? 'fee_claim' : 'fee_claim_pilot'/);
+  assert.match(transactions, /operation: input\.claimType === 'creator' \? 'fee_claim' : 'fee_claim_partner'/);
   assert.match(transactions, /feeClaimType: input\.claimType/);
   assert.match(transactions, /internal\.feeClaimType === 'creator'/);
   assert.match(transactions, /feeClaimPoolAddress: poolAddress\.toBase58\(\)/);
   assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(input\.poolAddress, payer\.toBase58\(\), undefined, input\.claimType\)/);
   assert.match(transactions, /getMeteoraWalletSignOnlyCapability/);
   assert.match(transactions, /non-broadcast signTransaction support/);
-  assert.match(transactions, /internal\.operation === 'fee_claim_pilot'/);
+  assert.match(transactions, /internal\.operation === 'fee_claim_partner'/);
   assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(internal\.poolAddress, session\.account\.address, internal\.baseMintAddress, internal\.claimType\)/);
   assert.match(transactions, /feeClaimMintAddress: pool\.poolState\.baseMint\.toBase58\(\)/);
   assert.match(transactions, /No wallet request was opened and nothing was signed or sent/);
@@ -52,7 +52,12 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(rewards, /MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /original on-chain creator/);
-  assert.match(rewards, /broader claims remain restricted/);
+  assert.match(rewards, /configured WELP partner trading-fee balance/);
+  assert.match(rewards, /forceFresh \? '\/api\/pools\?fresh=1'/);
+  assert.match(rewards, /setFeedFresh\(false\)/);
+  assert.match(rewards, /ESTIMATED CREATOR FEES CLAIMED/);
+  assert.match(rewards, /Estimated WELP partner trading fees claimed/);
+  assert.match(rewards, /claim event and the wallet/);
   assert.match(rewards, /WELP platform fee ledger/);
   assert.match(rewards, /Top creators · all-time fees earned/);
   assert.match(rewards, /platform wallet transaction history/);
@@ -74,17 +79,17 @@ test('Mainnet DBC fee claims remain release-gated independently of trading and c
   assert.match(apiStatus, /mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(apiStatus, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(apiStatus, /mainnetDbcPartnerCreationFeeClaimsEnabled: isMainnet && MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED/);
-  assert.match(dbcStatus, /feeClaimsEnabled: false/);
+  assert.match(dbcStatus, /feeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
   assert.match(dbcStatus, /partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcCreatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(dbcStatus, /mainnetDbcPartnerCreationFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED/);
-  assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === false/);
-  assert.match(productionDeploy, /General Mainnet partner fee claims must remain disabled/);
+  assert.match(productionDeploy, /status\.mainnetDbcFeeClaimsEnabled === true/);
+  assert.match(productionDeploy, /General Mainnet partner DBC trading-fee claims must be enabled/);
   assert.match(productionDeploy, /mainnetDbcCreatorFeeClaimsEnabled === true/);
-  assert.match(productionDeploy, /mainnetDbcFeeClaimsPilotEnabled === true/);
+  assert.match(productionDeploy, /mainnetDbcFeeClaimsPilotEnabled === false/);
   assert.match(productionDeploy, /mainnetDbcPartnerCreationFeeClaimsEnabled === true/);
 });
 
@@ -162,7 +167,7 @@ test('Mainnet fee-claim readiness checker verifies authority and simulates only'
   const checker = read('scripts/mainnet-fee-claims-check.ts');
 
   for (const required of [
-    'MAINNET_DBC_FEE_CLAIMS_ENABLED !== false',
+    'This checker remains read-only even when claim features are enabled.',
     'getGenesisHash()',
     'fetchVerifiedPoolFeed()',
     'pagination?.complete !== true',
@@ -188,6 +193,7 @@ test('Mainnet fee-claim readiness checker verifies authority and simulates only'
   assert.doesNotMatch(checker, /sendRawTransaction|sendTransaction\s*\(|sendAndConfirmTransaction|\.sign\s*\(|Keypair|PRIVATE_KEY|SECRET_KEY/);
   assert.match(checker, /The configured RPC endpoint did not identify Solana Mainnet/);
   assert.match(checker, /const MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'/);
+  assert.doesNotMatch(checker, /sendRawTransaction|sendTransaction\\s*\\(|sendAndConfirmTransaction|\\.sign\\s*\\(/);
   assert.match(checker, /Both shared WELP Mainnet partner PoolConfigs must be present and verified/);
 });
 
@@ -204,7 +210,7 @@ test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees'
   const doc = read('docs/MAINNET_FEE_CLAIMS_RELEASE.md');
   assert.match(doc, /Read-only claim readiness check/);
   assert.match(doc, /Claims submitted during this release verification: none/i);
-  assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*false/);
+  assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*true/);
   assert.match(doc, /WELP platform pool-creation fee/);
   assert.match(doc, /graduation/i);
   assert.match(doc, /DAMM v2/i);
@@ -302,4 +308,31 @@ test('compiled Solana messages remain exact when Transaction.from expands accoun
     [...sdkTransaction.compileMessage().serialize()],
     [...walletTransaction.compileMessage().serialize()],
   );
+});
+
+test('claim receipt verifier requires one exact event and the decoded event amount', () => {
+  const decoder = read('lib/launchpad/meteora-dbc-claim-events.ts');
+  const transactions = read('lib/launchpad/browser-transactions.ts');
+  const tests = read('tests/meteora-dbc-claim-events.test.mjs');
+  assert.match(decoder, /EVENT_CPI_TAG/);
+  assert.match(decoder, /CLAIM_EVENT_DISCRIMINATORS/);
+  assert.match(decoder, /decodeMeteoraDbcClaimEventInstructionData/);
+  assert.match(transactions, /assertMeteoraDbcClaimEventReceipt/);
+  assert.match(transactions, /matching\.length !== 1/);
+  assert.match(transactions, /event\.tokenQuoteAmountRaw !== params\.receivedAmountRaw/);
+  assert.match(transactions, /event\.feeReceiver !== params\.payer\.toBase58\(\)/);
+  assert.match(tests, /decodes the creator trading-fee claim event/);
+  assert.match(tests, /rejects invalid, wrong-program-format and truncated claim event data/);
+});
+
+test('fee ledger hides stale amounts and all claim actions until an uncached complete feed is read', () => {
+  const rewards = read('components/LaunchpadRewards.tsx');
+  const pools = read('app/api/pools/route.ts');
+  assert.match(rewards, /fetch\(forceFresh \? '\/api\/pools\?fresh=1'/);
+  assert.match(rewards, /cache: forceFresh \? 'no-store' : 'default'/);
+  assert.match(rewards, /const feedComplete = feedFresh/);
+  assert.match(rewards, /if \(!feedComplete \|\| !walletAddress\) return false/);
+  assert.match(rewards, /await refresh\(true\)/);
+  assert.match(pools, /searchParams\.get\('fresh'\) === '1'/);
+  assert.match(pools, /forceFresh[\s\S]*?Cache-Control.*no-store/);
 });
