@@ -1244,3 +1244,17 @@
   outline: 2px solid var(--wl-launch-accent);
   outline-offset: 3px;
 }
+
+.wl-studio-draft-gate {
+  width: min(100%, 820px);
+  margin: 20px auto 0;
+  padding: clamp(18px, 3vw, 28px);
+  border-color: #48583e;
+}
+.wl-studio-draft-gate > p {
+  margin: 0;
+  color: #aebcad;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
