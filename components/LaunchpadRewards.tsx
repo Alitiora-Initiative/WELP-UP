@@ -442,7 +442,7 @@ export function LaunchpadRewards() {
                 <span>Unclaimed balance for the original creator wallet</span>
               </div>
               <div>
-                <small>WELP PARTNER FEES ACCRUED</small>
+                <small>WELP PARTNER TRADING FEES ACCRUED</small>
                 <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
                 <span>Separate platform trading-fee balance; not the launch fee.</span>
               </div>
