@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import {
+  Keypair,
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+} from '@solana/web3.js';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -92,7 +98,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'client.partner.claimPartnerTradingFee',
     'client.creator.claimCreatorTradingFee',
     'client.partner.claimPartnerPoolCreationFee',
-    'exactInstructionSequence(normalizedActual, normalizedExpected)',
+    'exactCompiledMessage(actualForComparison, expectedForComparison)',
     'pool.poolState.isMigrated === 1',
     'config.feeClaimer.equals(parsed.payer)',
     'pool.poolState.creator.equals(parsed.payer)',
@@ -197,9 +203,14 @@ test('Mainnet claim verifier permits only the canonical idempotent receiver ATA 
   assert.match(policy, /getAccount\(connection, feeReceiverAta, 'confirmed', TOKEN_PROGRAM_ID\)/);
   assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\)[\s\S]*tokenAccount\.owner\.equals\(parsed\.payer\)/);
   assert.match(policy, /optionalExistingAtaCreate/);
+  assert.match(policy, /function sameInstructionIdentity/);
+  assert.match(policy, /function exactCompiledMessage/);
+  assert.match(policy, /\.compileMessage\(\)\.serialize\(\)/);
+  assert.match(policy, /function transactionWithInstructions/);
+  assert.match(policy, /sameInstructionIdentity\(instruction, optionalExistingAtaCreate!\)/);
   assert.match(policy, /actualAtaIndexes\.some\(\(index\) => index !== 1\)/);
-  assert.match(policy, /exactInstructionSequence\(normalizedActual, normalizedExpected\)/);
-  assert.match(policy, /exactInstructionSequence\(actualInstructions, expectedInstructions\)/);
+  assert.match(policy, /exactCompiledMessage\(actualForComparison, expectedForComparison\)/);
+  assert.doesNotMatch(policy, /meta\.isSigner === expected\.keys\[index\]\.isSigner/);
   assert.match(policy, /instructionMismatchSummary/);
 });
 
@@ -217,13 +228,59 @@ test('Rewards claim actions render in a full-width section beneath pool metrics'
   assert.match(rewards, /Claim creator trading fees/);
   assert.match(rewards, /Claim WELP partner trading fees/);
   assert.match(rewards, /Claim WELP pool-creation fee/);
+  assert.match(rewards, /className="wl-reward-pool-creation-fee"/);
+  assert.match(rewards, /POOL-CREATION FEE \(CONFIGURED\)/);
+  assert.match(rewards, /WELP PARTNER SHARE \(90%\)/);
+  assert.match(rewards, /not a live unpaid balance or an automatic wallet payment/);
+  assert.match(rewards, /Configured WELP partner share basis \(not yet received\)/);
   assert.match(rewards, /View token details/);
   assert.ok(layout.includes('grid-template-columns: minmax(0, 1fr);'));
   assert.ok(layout.includes('repeat(auto-fit, minmax(min(100%, 260px), 1fr))'));
   assert.ok(layout.includes('width: 100%;'));
+  assert.ok(css.includes('.wl-reward-pool-creation-fee'));
+  assert.ok(css.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'));
   assert.ok(layout.includes('min-height: 48px;'));
   assert.ok(layout.includes('white-space: normal;'));
   assert.ok(layout.includes('@media (max-width: 880px)'));
   assert.ok(layout.includes('@media (max-width: 560px)'));
   assert.doesNotMatch(layout, /grid-template-columns:[^;]*25px/);
+});
+
+
+test('compiled Solana messages remain exact when Transaction.from expands account privileges across instructions', () => {
+  const payer = Keypair.generate().publicKey;
+  const sharedAccount = Keypair.generate().publicKey;
+  const blockhash = Keypair.generate().publicKey.toBase58();
+  const sdkTransaction = new Transaction();
+  sdkTransaction.feePayer = payer;
+  sdkTransaction.recentBlockhash = blockhash;
+  sdkTransaction.add(
+    new TransactionInstruction({
+      programId: SystemProgram.programId,
+      keys: [{ pubkey: sharedAccount, isSigner: false, isWritable: false }],
+      data: Buffer.from([1]),
+    }),
+    new TransactionInstruction({
+      programId: SystemProgram.programId,
+      keys: [{ pubkey: sharedAccount, isSigner: true, isWritable: true }],
+      data: Buffer.from([2]),
+    }),
+  );
+
+  const walletWireBytes = sdkTransaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  });
+  const walletTransaction = Transaction.from(walletWireBytes);
+
+  // SDK instruction metas are local. Transaction.from() reconstructs each
+  // instruction from the message-global signer/writable privileges.
+  assert.equal(sdkTransaction.instructions[0].keys[0].isSigner, false);
+  assert.equal(sdkTransaction.instructions[0].keys[0].isWritable, false);
+  assert.equal(walletTransaction.instructions[0].keys[0].isSigner, true);
+  assert.equal(walletTransaction.instructions[0].keys[0].isWritable, true);
+  assert.deepEqual(
+    [...sdkTransaction.compileMessage().serialize()],
+    [...walletTransaction.compileMessage().serialize()],
+  );
 });

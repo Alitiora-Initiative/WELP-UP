@@ -2,7 +2,7 @@
 
 **Current code state: creator DBC trading-fee claims enabled for every verified WELP launch; global WELP partner claims remain disabled, except for the existing one-pool admin pilot.**
 **Creator authorization: the connected wallet must equal the original creator stored in the live Meteora DBC pool account.**
-**Mainnet claim flow: quote-first simulation, exact Meteora SDK instruction rebuild, explicit wallet signature, signed-message verification, receipt and SOL balance-delta verification.**
+**Mainnet claim flow: quote-first simulation, exact Meteora SDK rebuild, serialized compiled-message comparison, explicit wallet signature, signed-message verification, receipt and SOL balance-delta verification.**
 **Production verification:** merged to `main` and deployed to `welpup.fun` on 20 December 2026 as release SHA `d46819cbdead1abb92b34673fe1483b8ddd2b581` (Vercel deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`, READY). The live status API reports creator claims enabled, global partner claims disabled and the exact one-pool admin pilot enabled.
 **Claims submitted by WELP: no.**
 
@@ -14,7 +14,7 @@ WELP has three distinct Meteora DBC claim paths:
 - **Partner DBC trading fees:** belong to the WELP partner fee-claimer recorded in the immutable PoolConfig. Global partner claims remain disabled; the existing one-pool admin pilot is a separate restricted exception.
 - **Partner pool-creation fee claim:** belongs only to the configured WELP partner fee-claimer. It is not a creator reward and remains under the same restricted partner pilot.
 
-The browser checks the connected account against the on-chain pool creator before preparing a creator claim. The server independently checks that the pool and mint appear in the complete verified WELP directory, reads live Meteora pool/config/mint state, confirms the signer is the live pool creator, verifies the claimable balance, rebuilds the exact SDK instruction and compares instruction bytes and account flags before simulation or relay. Every user must sign their own transaction; WELP never holds the creator's wallet key.
+The browser checks the connected account against the on-chain pool creator before preparing a creator claim. The server independently checks that the pool and mint appear in the complete verified WELP directory, reads live Meteora pool/config/mint state, confirms the signer is the live pool creator, verifies the claimable balance, rebuilds the exact SDK instruction and compares the serialized compiled Solana message before simulation or relay. This preserves exact program IDs, instruction order, account addresses, transaction-wide signer/writable privileges, fee payer and blockhash without comparing decompiled per-instruction flags that Solana reconstructs from message-global privileges. Every user must sign their own transaction; WELP never holds the creator's wallet key.
 
 DBC trading-fee claims are available only while the pool remains on the DBC curve. After graduation, DBC trading-fee claims are unavailable. DAMM v2 LP fee collection requires a separate position/escrow integration and independent validation; this release does not claim to support it.
 
@@ -66,6 +66,8 @@ The checker verifies the Mainnet genesis hash, reads the complete verified WELP 
 ## Accounting distinctions
 
 - The configured gross DBC trading-fee allocation is 40% creator / 40% WELP partner / 20% Meteora.
-- The configured pool-creation fee is 0.01 SOL, with a 0.009 SOL WELP partner share and 0.001 SOL Meteora share. It is not paid to the creator.
-- Actual claim proceeds must be read from live on-chain state and verified from the confirmed receipt.
+- The configured pool-creation fee is 0.01 SOL, with a 0.009 SOL WELP partner share and 0.001 SOL Meteora share. It is not paid to the creator and is not automatically deposited into the partner wallet; the configured partner fee-claimer must claim it separately.
+- The public pool feed reports the PoolConfig fee setting, not a live unclaimed pool-creation-fee balance. Display 0.009 SOL only as the configured share basis, separate from accrued trading fees.
+- The 20 December 2026 read-only Trust Wallet check simulated a 0.009 SOL partner pool-creation share successfully, with a 0.000005 SOL network fee and no funding gap. It submitted no signature or transaction; this was not a payment.
+- Actual claim proceeds must be verified from the confirmed receipt and destination-wallet balance delta.
 - Creator claims do not enable partner claims, trading, migration or DAMM v2 withdrawal paths.

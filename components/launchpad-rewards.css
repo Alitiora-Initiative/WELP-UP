@@ -351,3 +351,44 @@
     gap: 12px;
   }
 }
+
+/* Keep configured creation-fee allocation separate from accrued trading balances. */
+.wl-reward-pool-creation-fee {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+  min-width: 0;
+}
+.wl-reward-pool-creation-fee > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #354236;
+  border-radius: 7px;
+  background: #101611;
+}
+.wl-reward-pool-creation-fee small {
+  color: #ffad72;
+  font: 700 9px/1.45 var(--terminal-mono, monospace);
+  letter-spacing: .06em;
+}
+.wl-reward-pool-creation-fee b {
+  color: #e2efd9;
+  font: 700 14px/1.4 var(--terminal-mono, monospace);
+  overflow-wrap: anywhere;
+}
+.wl-reward-pool-creation-fee span {
+  color: #96a395;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .wl-reward-pool-creation-fee {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
