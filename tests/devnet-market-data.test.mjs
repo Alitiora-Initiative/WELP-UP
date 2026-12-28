@@ -53,3 +53,41 @@ test('Devnet pages use only Devnet APIs and explicitly disclose migrated DBC cha
   assert.match(shell, /WalletConnectionControl/);
   assert.match(evidence, /href="\/devnet\/coins"/);
 });
+
+
+test('Devnet RPC uses a bounded Devnet-only fallback and coalesces expensive duplicate reads', () => {
+  const rpc = read('lib/server/devnet-rpc.ts');
+  assert.match(rpc, /function devnetEndpoints/);
+  assert.match(rpc, /https:\/\/api\.devnet\.solana\.com/);
+  assert.match(rpc, /isTransientRpcError/);
+  assert.match(rpc, /-32603, -32000, -32005/);
+  assert.match(rpc, /const inFlight = new Map/);
+  assert.match(rpc, /SUCCESS_CACHE_TTL_MS/);
+  assert.match(rpc, /did not substitute Mainnet data/);
+  assert.doesNotMatch(rpc, /mainnet\.helius-rpc\.com|api\.mainnet-beta\.solana\.com/);
+});
+
+test('Devnet directory RPC outages are HTTP 503 and are never cached as empty coin lists', () => {
+  const route = read('app/api/devnet/pools/route.ts');
+  assert.match(route, /directory\.state === 'rpc_unavailable'/);
+  assert.match(route, /status: 503/);
+  assert.match(route, /'Cache-Control': 'no-store'/);
+  assert.match(route, /stale-if-error=120/);
+});
+
+test('Devnet chart history is bounded and incomplete RPC history is not presented as a complete empty chart', () => {
+  const indexer = read('lib/server/devnet-pools.ts');
+  const detail = read('app/api/devnet/pools/[mint]/route.ts');
+  const directoryUi = read('components/DevnetCoinDirectory.tsx');
+  const chartUi = read('components/DevnetTokenChart.tsx');
+  assert.match(indexer, /limit: 40/);
+  assert.match(indexer, /start \+= 2/);
+  assert.match(indexer, /historyReadFailures/);
+  assert.match(indexer, /did not generate candles from failed RPC reads/);
+  assert.match(indexer, /directoryComplete: directory\.state === 'operational'/);
+  assert.match(indexer, /historyComplete: historyReadFailures === 0/);
+  assert.match(detail, /stale-if-error=120/);
+  assert.match(directoryUi, /Certified coin count unavailable/);
+  assert.match(directoryUi, /No coin count or chart has been inferred from this failed read/);
+  assert.match(chartUi, /These candles use only transactions successfully read from Devnet/);
+});
