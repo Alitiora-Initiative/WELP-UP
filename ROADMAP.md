@@ -4,9 +4,9 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 
 ## Current production release — 28 December 2026
 
-- [x] Deploy platform and creator fee ledgers to Production at SHA `9478c4be55c9ee56755af94e4074e3c600b67df1` through protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840).
+- [x] Deploy the prior fee-ledger release to Production at SHA `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5` through protected workflow [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006).
 - [x] Enable WELP platform pool-creation-fee claims across verified pools for the configured platform wallet only; keep the 0.009 SOL WELP share distinct from Meteora's 0.001 SOL share.
-- [x] Keep global partner DBC trading-fee claims disabled outside the exact one-pool admin pilot; this does not disable the separate platform pool-creation claim.
+- [x] Keep the deployed Production partner-fee state explicitly recorded as pilot-only until the reviewed partner-claim expansion is merged and deployed.
 - [x] Verify `/api/status` returns the deployed SHA and feature-specific Mainnet flags; verify `/api/pools` recovers to `operational` with complete pagination/config discovery and no scan errors after an earlier explicit Helius-rate-limit fail-closed response.
 - [ ] Continue independent standalone Mainnet buy, partial-sell and full-sell receipts plus broader wallet/device and failure-recovery checks.
 - [ ] Complete funded Mainnet DAMM v2 migration and independently verify resulting pool, positions, escrow ownership/balances and lock conditions before any WELP-managed migration or position-fee claims are enabled.
@@ -16,7 +16,7 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 - [x] Add server-side Jupiter Price API v3, DEX Screener token-pairs and GeckoTerminal pool/OHLCV context to verified WELP token details.
 - [x] Keep aggregator data read-only and separate from on-chain DBC state; cache external reads and show provider provenance/failures.
 - [ ] Validate and configure Stryke's exact Solana OHLCV API contract before connecting it.
-- [ ] Complete broader creator-fee-claim verification across multiple independent creator wallets/pools, including negative cases, a successful wallet-approved claim receipt and post-claim reconciliation. Keep general partner claims restricted to the exact admin pilot until separately reviewed.
+- [ ] Complete independent claim receipts for each DBC claim type with the authorised creator/partner wallets, plus negative cases and post-claim reconciliation. The review branch now includes all three DBC claim types, event verification and fresh-read protection; Production enablement remains subject to PR review and the protected release.
 - [ ] Complete funded DAMM v2 Mainnet migration and independently verify the resulting pool, both position NFTs, escrow ownership/balances and lock/unlock conditions. Only then consider LP claims and a separate graduated-pool swap route.
 
 ## Delivered: launchpad read model
@@ -36,7 +36,7 @@ WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap 
 
 ## Current release boundary
 
-The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. **Current creator launch constraints:** the anti-sniper schedule starts at 99% and its selected ending-fee cap is 1%–5%; every launch still requires a positive creator-selected initial-buy SOL amount in the atomic `createPoolWithFirstBuy` transaction. A pool-only/no-buy launch is not supported. A real Trust Wallet Mainnet creator launch and bundled first buy were confirmed on 18 December 2026 (signature `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`); the wallet receipt shows +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC buys/sells are enabled in `/trade` only for verified, non-graduated WELP pools; standalone follow-up buy/sell receipts still need a controlled real-device test. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. General WELP partner claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims and graduated-pool swaps remain separate gated Mainnet features. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization.
+The application is pinned to Solana Mainnet. Creator-owned PoolConfig setup and atomic DBC pool-plus-first-buy are enabled behind live quotes, simulation, wallet-message checks, explicit wallet approval and on-chain read-back. **Current creator launch constraints:** the anti-sniper schedule starts at 99% and its selected ending-fee cap is 1%–5%; every launch still requires a positive creator-selected initial-buy SOL amount in the atomic `createPoolWithFirstBuy` transaction. A pool-only/no-buy launch is not supported. A real Trust Wallet Mainnet creator launch and bundled first buy were confirmed on 18 December 2026 (signature `2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE`); the wallet receipt shows +133.996229 WLP received for mint `HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj`. Mainnet DBC buys/sells are enabled in `/trade` only for verified, non-graduated WELP pools; standalone follow-up buy/sell receipts still need a controlled real-device test. The reviewed fee-claim branch enables original-creator DBC claims, partner DBC trading-fee claims for the configured WELP fee-claimer across fully verified non-migrated pools, and separate WELP pool-creation claims for that wallet. Partner expansion is not live until the protected Production release. DAMM v2 migration/LP claims and graduated-pool swaps remain separate gated Mainnet features. The shared partner Blitz and Titan PoolConfigs are finalized and locked against reinitialization.
 
 ## Verified on Devnet — operator-only evidence
 
@@ -108,7 +108,7 @@ The `/trade` page is live for verified, non-graduated WELP DBC pools. It prepare
 - [x] Resulting DAMM v2 pool `FLYnwzaCB6cJfxYQC33sbNKvQ35ddndXT59hBGKckZEz` and two position accounts were read back; permanent-lock fields were observed, with zero unlocked and zero vested liquidity.
 - [ ] Titan funded migration remains untested.
 - [x] Mainnet DBC buys/sells are enabled for verified, non-graduated WELP pools; original-creator DBC fee claims are enabled for verified, non-migrated WELP pools.
-- [x] General WELP partner claims remain restricted to the exact single-pool admin pilot; no broad partner-claim permission is exposed.
+- [x] General WELP partner DBC claims now use the reviewed global feature flag, but only the exact configured WELP fee-claimer can claim fully verified, non-migrated WELP pools. The old one-pool pilot is disabled in this source branch; Production release is pending.
 - [ ] WELP’s verified DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target, with zero unlocked or vesting allocation. Those settings describe the config, not a migrated DAMM v2 position. Meteora’s published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools; WELP Blitz/Titan use 14.617236932 / 30.995538807 SOL, so that standard WSOL rule does not establish automatic migration. Meteora documents additional conditional keeper rules that WELP has not verified for these pools. WELP’s own manual migration submission and integrated DAMM v2 position-fee claims remain disabled; see [docs/RELEASE_GATES.md](docs/RELEASE_GATES.md) for the full evidence boundary.
 - [ ] A separate graduated-pool DAMM v2 swap route requires its own quote, simulation, wallet approval and transaction receipts.
 
@@ -151,16 +151,19 @@ In `lib/server/launchpad-config.ts`, a third party's PoolConfig that names WELP 
 - Pin all GitHub Actions to full commit SHAs.
 - Fix the failing test in `tests/mainnet-release-scope.test.mjs` by correcting the outreach document to match the real release state.
 
-### Task 3 — General partner trading-fee claims
+### Task 3 — General partner trading-fee claims — source implementation complete
 
-- Today `MAINNET_DBC_FEE_CLAIMS_ENABLED=false`; partner trading-fee claims remain limited to the exact one-pool pilot.
-- Extend only the partner trading-fee claim path to every verified WELP pool when separately authorised; payable only to `PARTNER_FEE_CLAIMER`.
-- Use `claimPartnerTradingFee` or `claimPartnerTradingFee2`, matching what the installed SDK supports.
-- Re-read the claimable amount on-chain, rebuild the expected instructions on the server and require that wallet's signature.
-- Show pre-claim amount and confirmed balance change.
-- Check whether partner trading-fee claims are still possible on migrated pools with unclaimed DBC fees; current code blocks them. Verify against the program on Devnet before changing it.
-- Platform pool-creation-fee claims are a separate action and are enabled for the platform wallet across verified pools. They remain manual and require explicit wallet approval; never automate claims or signing.
-- Assess `partnerWithdrawSurplus`, `creatorWithdrawSurplus` and `withdrawLeftover` as separate, separately flagged actions.
+- [x] Extend the partner DBC trading-fee path to every fully discovered, verified and non-migrated WELP pool; the only permitted receiver/authority is `PARTNER_FEE_CLAIMER`.
+- [x] Use the pinned SDK's `claimPartnerTradingFee` builder and rebuild the exact instruction server-side.
+- [x] Re-read current accrued partner fees on-chain and cap the signed claim amount at the live balance.
+- [x] Require the configured partner wallet's non-broadcast signing capability and explicit approval; the server never signs.
+- [x] Verify a single matching Meteora claim event, its pool/type/amount, the destination and the fee-payer balance reconciliation before reporting a confirmed receipt.
+- [x] Disable the obsolete one-pool pilot after enabling the global role-specific partner flag.
+- [x] Add uncached post-claim refresh and hide all fee values/claim actions when the complete live pool/config feed is unavailable.
+- [x] Label lifetime-derived claimed trading fees as estimates because cumulative fee splits can differ from per-swap rounded amounts.
+- [ ] Test independent real Mainnet partner-claim receipts on a controlled eligible pool; do not re-run a claim merely for testing if no live accrued balance exists.
+- [ ] Partner DBC claims remain blocked after migration. DAMM v2 position-fee claims require a separate position-NFT/escrow integration.
+- [ ] Assess `partnerWithdrawSurplus`, `creatorWithdrawSurplus` and `withdrawLeftover` as separate, separately flagged actions.
 
 ### Task 4 — DBC to DAMM v2 migration
 
