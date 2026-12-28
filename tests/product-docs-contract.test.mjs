@@ -187,7 +187,7 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.match(currentInterface, /active route uses a low-contrast orange-tinted surface/);
   assert.doesNotMatch(currentInterface, /full bright green navigation block/);
 
-  assert.match(readiness, /Latest Production metadata check:\*\* 28 December 2026/);
+  assert.match(readiness, /Latest Production metadata check:\*\* 26 December 2026/);
   assert.match(readiness, /Latest application-code SHA checked \(PR #210\):[\s\S]*?1990e797f6071d8802a9740a66e9a65ac165d9bc/);
   assert.match(readiness, /Later PRs #211, #212 and #213 updated readiness\/security documentation, the Vercel runbook and regression tests/);
   assert.match(readiness, /latest checked main-branch CI after PR #213.*51996716929/);
