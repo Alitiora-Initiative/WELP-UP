@@ -26,15 +26,16 @@ export async function GET(
       });
     }
     return NextResponse.json({ state: detail.coin.migrated ? 'graduated_devnet' : 'bonding_curve_devnet', ...detail }, {
-      headers: { 'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=20' },
+      headers: { 'Cache-Control': 'public, s-maxage=20, stale-while-revalidate=60, stale-if-error=120' },
     });
   } catch (error) {
     const status = error instanceof DevnetRpcError ? error.status : 503;
     const headers = new Headers({ 'Cache-Control': 'no-store' });
+    if (error instanceof DevnetRpcError && error.retryable) headers.set('Retry-After', '15');
     return NextResponse.json({
       network: 'devnet',
       state: 'rpc_unavailable',
-      error: error instanceof Error ? error.message : 'Devnet coin telemetry is unavailable.',
+      error: error instanceof Error ? error.message : 'Devnet coin telemetry is temporarily unavailable. No sample chart data was generated.',
     }, { status, headers });
   }
 }
