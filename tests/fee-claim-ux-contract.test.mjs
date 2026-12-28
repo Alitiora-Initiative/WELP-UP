@@ -25,6 +25,8 @@ test('uncertain claim signatures are persisted and block another attempt for the
   assert.match(component, /window\.localStorage\.setItem\(PENDING_FEE_CLAIMS_KEY/);
   assert.match(component, /A previous claim attempt for this pool is unresolved/);
   assert.match(component, /previous .* claim has an unresolved outcome/);
+  assert.match(component, /confirmed: true/);
+  assert.match(component, /waiting for the verified pool balance to catch up/);
 });
 
 test('saved signature checks bind the transaction to the expected wallet, pool and claim discriminator', () => {
