@@ -23,7 +23,6 @@ test('Vercel Git automatic deployments are disabled for every branch', () => {
   assert.equal(config.git?.deploymentEnabled, false);
 });
 
-
 test('manual Production release launcher requires approval and successful CI for the exact main commit', () => {
   const launcher = readFileSync(new URL('../.github/workflows/release-production.yml', import.meta.url), 'utf8');
   const protectedRelease = readFileSync(new URL('../.github/workflows/sync-vercel-production-secrets.yml', import.meta.url), 'utf8');
@@ -39,5 +38,7 @@ test('manual Production release launcher requires approval and successful CI for
   assert.doesNotMatch(launcher, /VERCEL_TOKEN|PINATA_JWT|vercel deploy/);
   assert.match(protectedRelease, /workflow_call:[\s\S]*?confirm_production_deploy:[\s\S]*?required:\s*true[\s\S]*?type:\s*boolean/);
   assert.match(protectedRelease, /environment:\s*production/);
+  assert.match(protectedRelease, /Check out the approved release commit[\s\S]*?ref:\s*\$\{\{\s*github\.sha\s*\}\}/);
+  assert.doesNotMatch(protectedRelease, /ref:\s*main/);
   assert.match(protectedRelease, /NEXT_PUBLIC_WELP_RELEASE_SHA=\$GITHUB_SHA/);
 });
