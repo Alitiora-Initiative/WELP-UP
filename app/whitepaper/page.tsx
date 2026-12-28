@@ -45,7 +45,7 @@ export default function WhitepaperPage() {
           <div className="editorial-notice-icon"><ShieldCheckIcon /></div>
           <div>
             <strong>Read this before connecting a wallet or signing</strong>
-            <p>WELP UP is a non-custodial software interface, not a bank, broker, custodian, investment adviser, market maker or independent security auditor. A successful deployment does not guarantee every transaction path or wallet. DBC buys and sells are enabled only for verified, non-graduated WELP pools. Original creators can claim eligible DBC trading fees. The configured WELP platform wallet can manually claim the 0.009 SOL share of eligible 0.01 SOL pool-creation fees. General partner DBC trading-fee claims remain restricted to the exact one-pool admin pilot. WELP-managed Mainnet DAMM v2 migration and integrated position-fee claims are disabled. Tokens can lose all value, liquidity can be insufficient, and confirmed blockchain transactions are generally irreversible.</p>
+            <p>WELP UP is a non-custodial software interface, not a bank, broker, custodian, investment adviser, market maker or independent security auditor. A successful deployment does not guarantee every transaction path or wallet. DBC buys and sells are enabled only for verified, non-graduated WELP pools. Original creators can claim eligible DBC trading fees. The configured WELP platform wallet can manually claim the 0.009 SOL share of eligible 0.01 SOL pool-creation fees. The configured WELP partner wallet can manually claim DBC trading fees across fully discovered, verified and non-migrated WELP pools; check live `/api/status` for the deployed claim scope. WELP-managed Mainnet DAMM v2 migration and integrated position-fee claims are disabled. Tokens can lose all value, liquidity can be insufficient, and confirmed blockchain transactions are generally irreversible.</p>
           </div>
         </section>
 
@@ -76,7 +76,7 @@ export default function WhitepaperPage() {
             <article><strong>Creator claims</strong><p>Enabled for the original on-chain creator of a verified, non-migrated WELP pool, subject to live state and transaction policy checks.</p></article>
             <article><strong>Platform claims</strong><p>The configured WELP platform wallet can manually claim WELP&apos;s 0.009 SOL share of an eligible 0.01 SOL pool-creation fee.</p></article>
           </div>
-          <p>General WELP partner DBC trading-fee claims remain globally disabled apart from the exact one-pool admin pilot. WELP&apos;s own Mainnet DAMM v2 migration submission and integrated DAMM v2 position-fee claims remain disabled. These are deliberate feature boundaries, not synonyms for the DBC trading or platform pool-creation claim paths.</p>
+          <p>The configured WELP partner fee-claimer can manually claim partner DBC trading fees across completely discovered, verified and non-migrated WELP pools. The authorised platform wallet can separately claim WELP pool-creation allocations. WELP&apos;s own Mainnet DAMM v2 migration submission and integrated DAMM v2 position-fee claims remain disabled. These are separate feature boundaries, not synonyms for the DBC trading or platform pool-creation claim paths.</p>
         </section>
 
         <section className="editorial-section" id="chapter-02">
@@ -195,10 +195,10 @@ export default function WhitepaperPage() {
           <div className="editorial-detail-list">
             <div><strong>Public WELP platform ledger</strong><p>Displays read-only WELP pool-creation allocation and claim status. Only the configured WELP platform fee-claimer wallet sees the associated claim controls.</p></div>
             <div><strong>Creator ledger</strong><p>Shows verified pools where the connected wallet is the original on-chain creator. That creator can manually claim eligible DBC trading fees while the pool remains on the DBC curve.</p></div>
-            <div><strong>Partner trading-fee pilot</strong><p>Global partner DBC trading-fee claims remain disabled. Only the exact one-pool admin pilot is retained. The pilot boundary does not restrict the separate platform pool-creation-fee claim.</p></div>
+            <div><strong>Partner trading-fee claims</strong><p>The exact configured WELP partner fee-claimer can manually claim partner DBC trading fees from fully discovered, verified, non-migrated WELP pools. The platform pool-creation-fee allocation is a separate action.</p></div>
             <div><strong>No automatic claiming</strong><p>No process runs in the background to claim fees or transfer SOL. Each claim needs a reviewed transaction and an authorised wallet signature.</p></div>
           </div>
-          <p>Current accrued balances are read from the live on-chain pool account. Lifetime creator/partner allocations displayed from the cumulative DBC trading-fee metric and PoolConfig percentage are derived estimates: per-trade lamport rounding can create small differences from the actual accumulated balances. WELP does not store a separate off-chain claim-event database. Solana Explorer links provide the public transaction history.</p>
+          <p>Current accrued balances are read from the live on-chain pool account. Lifetime creator/partner allocations displayed from the cumulative DBC trading-fee metric and PoolConfig percentage are derived estimates: per-trade lamport rounding can create small differences from the actual accumulated balances. A confirmed claim receipt is matched to the specific Meteora DBC claim event and wallet balance reconciliation; WELP does not store a shadow off-chain balance. Solana Explorer links provide the public transaction history. After a claim, Rewards forces an uncached complete pool-feed read and hides balances/actions if that read fails.</p>
           <p>DBC fee-claim eligibility ends for the DBC claim path after graduation. Any future DAMM v2 position-fee collection requires its own position/escrow integration and release review.</p>
         </section>
 
