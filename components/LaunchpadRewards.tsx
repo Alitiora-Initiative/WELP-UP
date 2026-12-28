@@ -235,7 +235,7 @@ export function LaunchpadRewards() {
 
   return (
     <main className="wl-rewards-page">
-      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>DBC trading fees are split 40% to the creator, 40% to WELP and 20% to Meteora. WELP also has a separate configured 90% share of each pool-creation fee; this is not part of the trading-fee total and is claimable independently of graduation where claims are enabled.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
+      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>DBC trading fees are split 40% to the creator, 40% to WELP and 20% to Meteora. Separately, each configured 0.01 SOL pool-creation fee allocates 0.009 SOL (90%) to WELP and 0.001 SOL to Meteora. The 0.009 SOL is a configured allocation, not a payment or wallet balance; it is received only after a successful on-chain claim.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
       {walletAddress === PARTNER_FEE_CLAIMER ? <Link className="wl-admin-link" href="/admin">Partner administration <ArrowUpRight size={14} /></Link> : null}
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
       {feed?.state === 'not_configured' ? <div className="wl-rewards-error">The public PoolConfig address is empty; no fee accounts can be discovered yet.</div> : null}
@@ -293,7 +293,7 @@ export function LaunchpadRewards() {
               <div>
                 <small>WELP PARTNER TRADING FEES</small>
                 <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
-                <span>Configured WELP creation share: {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL / pool</span>
+                <span>Pool-creation fee setting: {sol(BigInt(pool.poolCreationFeeRaw))} SOL gross · WELP allocation (90%): {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL. Configured amount only — not a confirmed payment or receipt.</span>
               </div>
             </div>
             <div className="wl-reward-pool-action-area">
