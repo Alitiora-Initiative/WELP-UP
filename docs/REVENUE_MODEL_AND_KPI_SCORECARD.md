@@ -1,6 +1,6 @@
 # WELP UP revenue model and growth scorecard
 
-**Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC fee claims are enabled for verified, non-migrated WELP pools; general WELP partner claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims remain gated.
+**Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC trading-fee claims are enabled for verified, non-migrated WELP pools. WELP platform pool-creation-fee claims are separately enabled across verified pools for the configured platform wallet (manual wallet approval only). General WELP partner DBC trading-fee claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims remain gated.
 
 ## 1. Revenue streams in the current configuration
 
@@ -14,7 +14,7 @@ Configured pool-creation fee: 0.01 SOL per created DBC pool.
 | Meteora | 10% | 0.001 SOL |
 | Total | 100% | 0.01 SOL |
 
-This is the configured split for an eligible Mainnet pool-creation transaction. It is separate from PoolConfig rent, transaction fees and trading fees. Do not book it as collected WELP income until an on-chain transaction confirms the fee allocation and the partner amount has been claimed or otherwise reconciled.
+This is the configured split for an eligible Mainnet pool-creation transaction. The 0.009 SOL WELP share is manually claimable only by the configured platform fee-claimer; it is not automatically collected. It is separate from PoolConfig rent, transaction fees, creator trading fees and Meteora's 0.001 SOL protocol allocation. Do not book it as collected WELP income until an on-chain transaction confirms the fee allocation and the partner amount has been claimed or otherwise reconciled.
 
 ### DBC trading-fee allocation
 
