@@ -15,7 +15,6 @@ import {
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
 import {
   ACTIVE_CLUSTER,
-  MAINNET_DBC_FEE_CLAIMS_ENABLED,
   MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
   PARTNER_FEE_CLAIMER,
   isMainnetDbcFeeClaimAllowed,
