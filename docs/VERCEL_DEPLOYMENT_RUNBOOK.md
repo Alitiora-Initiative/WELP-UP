@@ -1,6 +1,10 @@
 # WELP UP — Vercel deployment runbook
 
-**Updated:** 26 December 2026.
+**Updated:** 28 December 2026.
+
+## Latest Production release — 28 December 2026
+
+The protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) completed successfully for SHA `9478c4be55c9ee56755af94e4074e3c600b67df1`. Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` is READY and serves `welpup.fun`. Live `/api/status` reports the exact SHA and feature-specific claim flags. `/api/pools` returned operational, fully paginated discovery with one verified pool and no scan errors at the final check. One earlier Helius rate-limit response returned 503 and correctly failed closed before a successful retry. See [current Production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md).
 
 ## Project
 
