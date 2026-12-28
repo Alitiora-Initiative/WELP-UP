@@ -102,7 +102,7 @@ export default function WhitepaperPage() {
             <div><strong>Q64.64 price</strong><p>The DBC program stores a fixed-point square-root price. WELP derives a display price from the decoded integer and token decimal scales.</p></div>
             <div><strong>FDV</strong><p>Fully diluted valuation uses total supply and a price. It is not circulating market capitalisation, cash raised, pool liquidity or the amount a holder will receive when selling.</p></div>
           </div>
-          <p>Pool progress is measured against the config&apos;s quote-reserve threshold. A tier's graduation FDV target and its SDK-derived quote-reserve threshold are different quantities. The interface must not label one as the other.</p>
+          <p>Pool progress is measured against the config&apos;s quote-reserve threshold. A tier&apos;s graduation FDV target and its SDK-derived quote-reserve threshold are different quantities. The interface must not label one as the other.</p>
         </section>
 
         <section className="editorial-section" id="chapter-04">
@@ -150,7 +150,7 @@ export default function WhitepaperPage() {
             <article><strong>Receipt verification</strong><p>Success is reported only after a confirmed signature and a read-back of the relevant pool, token or wallet balance.</p></article>
           </div>
           <p>Every enabled transaction should have a fresh quote, exact simulation, plain-language cost and outcome summary, explicit wallet approval, signature verification and on-chain read-back. A simulation is not a transaction receipt. A timeout is not proof of failure. When a submission is uncertain, inspect its signature before retrying.</p>
-          <p>Some claim paths require Wallet Standard <code>signTransaction</code> so the reviewed signed message can be inspected. A sign-and-send-only wallet may not satisfy that route's safety requirements. Connecting a wallet does not prove that every signing action is supported by that provider.</p>
+          <p>Some claim paths require Wallet Standard <code>signTransaction</code> so the reviewed signed message can be inspected. A sign-and-send-only wallet may not satisfy that route&apos;s safety requirements. Connecting a wallet does not prove that every signing action is supported by that provider.</p>
         </section>
 
         <section className="editorial-section" id="chapter-07">
