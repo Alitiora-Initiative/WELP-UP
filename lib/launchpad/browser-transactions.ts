@@ -156,7 +156,7 @@ type InternalPreparedTransaction = {
   blockhash: string;
   lastValidBlockHeight: number;
   extraSigners: Keypair[];
-  operation?: 'creator_launch' | 'fee_claim' | 'fee_claim_pilot';
+  operation?: 'creator_launch' | 'fee_claim';
   feeClaimType?: MainnetDbcFeeClaimType;
   feeClaimPoolAddress?: string;
   feeClaimMintAddress?: string;
@@ -494,18 +494,15 @@ async function submitPreparedTransaction(
   internal: InternalPreparedTransaction,
   onStage?: (stage: string) => void,
 ): Promise<WelpTransactionReceipt> {
-  const feeClaimOperation = internal.operation === 'fee_claim' || internal.operation === 'fee_claim_pilot';
-  const feeClaimAllowed = internal.operation === 'fee_claim'
-    ? internal.feeClaimType === 'creator'
-      ? MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED
-      : MAINNET_DBC_FEE_CLAIMS_ENABLED
-    : internal.operation === 'fee_claim_pilot'
-      && isMainnetDbcFeeClaimAllowed(
-        internal.feeClaimPoolAddress ?? '',
-        internal.payer.toBase58(),
-        internal.feeClaimMintAddress,
-        internal.feeClaimType ?? 'partner',
-      );
+  const feeClaimOperation = internal.operation === 'fee_claim';
+  const feeClaimAllowed = feeClaimOperation
+    && internal.feeClaimType !== undefined
+    && isMainnetDbcFeeClaimAllowed(
+      internal.feeClaimPoolAddress ?? '',
+      internal.payer.toBase58(),
+      internal.feeClaimMintAddress,
+      internal.feeClaimType,
+    );
   if (
     ACTIVE_CLUSTER === 'mainnet-beta'
     && (
@@ -1838,7 +1835,7 @@ export async function prepareWelpMainnetFeeClaim(
       label: 'Verified WELP DBC fee-claim proceeds',
       lamports: Number(expectedAmountRaw),
     }],
-    operation: input.claimType === 'creator' ? 'fee_claim' : 'fee_claim_pilot',
+    operation: 'fee_claim',
     feeClaimType: input.claimType,
     feeClaimPoolAddress: poolAddress.toBase58(),
     feeClaimMintAddress: pool.poolState.baseMint.toBase58(),
