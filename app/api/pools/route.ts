@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { calculateFeeSchedulerEndingBaseFeeBps } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { decodeMetaplexTokenMetadataAccount } from '@/lib/launchpad/metaplex-token-metadata';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
