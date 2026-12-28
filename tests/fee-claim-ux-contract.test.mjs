@@ -9,7 +9,9 @@ const poolsRoute = readFileSync(new URL('../app/api/pools/route.ts', import.meta
 test('fee claim approval requires explicit acknowledgement when permanent account rent is created', () => {
   assert.match(component, /permanentAccountRentLamports > 0 && !rentAcknowledged/);
   assert.match(component, /That SOL stays locked in the account on-chain/);
-  assert.match(component, /I understand that .* will remain in the new account/);
+  assert.match(component, /permanentRentExceedsClaim/);
+  assert.match(component, /account rent is greater than the fee proceeds/);
+  assert.match(component, /I understand the permanent account rent exceeds the claim proceeds/);
 });
 
 test('claim preview itemizes the exact permanent account and distinguishes temporary rent', () => {
