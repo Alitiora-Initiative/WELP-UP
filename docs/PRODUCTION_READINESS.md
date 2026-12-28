@@ -2,9 +2,9 @@
 
 
 **Latest Production verification:** 28 December 2026  
-**Deployed Production SHA:** `9478c4be55c9ee56755af94e4074e3c600b67df1`  
-**Vercel deployment:** `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` — READY, alias `welpup.fun`, source branch `main`.  
-**Protected workflow:** [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) — completed successfully.
+**Deployed Production SHA:** `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5`  
+**Vercel deployment:** `dpl_FLXuVDPzkLtX8qrRZ4SUDkRJ1Cy5` — READY, alias `welpup.fun`, source branch `main`.  
+**Protected workflow:** [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006) — completed successfully.
 
 ## Current release status — 28 December 2026
 
@@ -12,11 +12,11 @@ The protected Production workflow deployed the exact source SHA shown above. Liv
 
 **Enabled:** verified, non-graduated DBC buys and sells; original-creator DBC trading-fee claims on verified non-migrated pools; separate WELP platform pool-creation-fee claims for the configured platform wallet across verified pools (manual only); creator launches enabled in code, with one real Trust Wallet launch/atomic-first-buy receipt.
 
-**Restricted:** general WELP partner DBC trading-fee claims remain globally disabled except the exact one-pool admin pilot. Creator launches are not yet end-to-end certified across all wallet/device combinations and failure/recovery cases.
+**Restricted in this deployed release:** general WELP partner DBC trading-fee claims remain on the exact one-pool admin pilot. The review branch `fix/mainnet-fee-claims-accounting` enables the exact configured partner wallet across verified, non-migrated pools, but this expansion remains pending review and protected Production deployment. Creator launches are not yet end-to-end certified across all wallet/device combinations and failure/recovery cases.
 
 **Still gated:** WELP-managed Mainnet DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool swaps. The configured 50/50 permanent-lock allocation is not proof of a Mainnet DAMM v2 position or permanent lock.
 
-See [current production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md) for endpoint evidence and remaining work.
+See [current production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md) for endpoint evidence and remaining work. The fee-claim expansion is not considered deployed until `/api/status` reports the expected flags at its exact release SHA.
 
 
 **Latest Production metadata check:** 26 December 2026  
@@ -57,7 +57,7 @@ At the time of that historical snapshot, the source policy was role-specific: cr
 
 - Complete standalone buy/sell receipt tests and a controlled Trust Wallet extension/mobile plus at least one other mobile wallet verification matrix.
 - Branch-protection settings for `main` could not be independently verified through the available GitHub integration. Do not assume that CODEOWNERS alone requires review; verify the repository's ruleset/branch-protection settings in GitHub owner settings.
-- Keep general partner claims, WELP-managed manual DAMM v2 migration submission, integrated position-fee claims and graduated-pool swaps gated until their own authorization, implementation and evidence requirements pass. DBC PoolConfigs already select DAMM v2 and encode 50/50 permanent-lock allocation; automatic keeper eligibility for WELP's custom WSOL thresholds is not established.
+- Keep the partner-claim expansion pending until its protected release smoke test passes. After release, keep partner claims limited to the configured wallet and verified non-migrated DBC pools. WELP-managed manual DAMM v2 migration submission, integrated position-fee claims and graduated-pool swaps remain gated until their own authorization, implementation and evidence requirements pass. DBC PoolConfigs already select DAMM v2 and encode 50/50 permanent-lock allocation; automatic keeper eligibility for WELP's custom WSOL thresholds is not established.
 - Repeat `/api/health`, `/api/status` and `/api/pools` checks after the next explicitly approved Production deployment, and confirm that the `releaseSha` matches the deployed Git commit.
 
 ---
