@@ -216,7 +216,7 @@ test('Mainnet creator launch is enabled with exact quotes and explicit wallet ap
   assert.match(rewards, /function canClaim/);
   assert.match(rewards, /isMainnetDbcFeeClaimAllowed\(pool\.poolAddress, walletAddress, pool\.baseMint, type\)/);
   assert.match(rewards, /This section includes only verified pools where your connected wallet is the original on-chain creator/);
-  assert.match(rewards, /broader claims remain restricted/);
+  assert.match(rewards, /configured WELP partner wallet can claim verified non-migrated pools/);
   assert.match(rewards, /PLATFORM WALLET/);
   assert.match(rewards, /Read-only for visitors/);
   assert.match(portfolio, /Mainnet DBC buys and sells are available only for verified, non-graduated pools/);
