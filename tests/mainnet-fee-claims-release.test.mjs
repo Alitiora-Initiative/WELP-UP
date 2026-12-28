@@ -132,6 +132,9 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   assert.match(policy, /The wallet transaction differs from the exact SDK-built WELP fee-claim message/);
   assert.match(policy, /Only the original on-chain pool creator can claim creator trading fees/);
   assert.match(policy, /Only the recorded WELP partner fee-claimer can claim partner trading fees/);
+  assert.match(route, /validateAndNormalizeMainnetFeeClaimRpcRequest/);
+  assert.match(route, /inspectMainnetDbcFeeClaimTransaction\\(body\\.method, rpcParams\\)/);
+  assert.match(route, /launchpadRpc<unknown>\\(body\\.method, rpcParams, 20_000\\)/);
   assert.match(policy, /DBC trading-fee claims are unavailable after migration/);
   assert.doesNotMatch(policy, /sendRawTransaction|sendTransaction\s*\(|sendAndConfirmTransaction|Keypair|PRIVATE_KEY|SECRET_KEY/);
 });
