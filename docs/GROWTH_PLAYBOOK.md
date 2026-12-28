@@ -1,5 +1,7 @@
 # WELP UP creator growth playbook
 
+**Release boundary — 28 December 2026:** the expanded Mainnet partner trading-fee claim permission is in the reviewed source branch and is pending CI, merge and an explicitly approved protected Production deployment. Do not describe it as live on `welpup.fun` until `/api/status` reports the new deployed release SHA and role-specific flags.
+
 **Owner:** WELP UP founding team  
 **Purpose:** Acquire the first qualified creators, turn successful pilots into repeat customers, and build distribution without depending on paid advertising.  
 **Status:** The first Mainnet creator launch and atomic first-buy receipt was confirmed on 18 December 2026. Mainnet DBC buys and sells are enabled for verified, non-graduated WELP pools; original creators can claim eligible DBC trading fees from verified, non-migrated WELP pools. Partner DBC trading-fee claims are enabled for the configured WELP partner wallet across verified, non-migrated pools. DBC PoolConfigs target DAMM v2 and encode the 50/50 permanent-lock allocation, but WELP’s custom WSOL thresholds do not match Meteora’s published standard 10 SOL keeper row. Other conditional keeper eligibility is unverified. WELP manual migration submission and integrated DAMM v2 position-fee claims remain disabled; see docs/RELEASE_GATES.md. Broader wallet/device and standalone buy/sell certification remain separate checks.
