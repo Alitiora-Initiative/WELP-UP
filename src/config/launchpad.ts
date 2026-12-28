@@ -25,18 +25,18 @@ export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr
 // PoolConfig, live creator authority, claimable balance and exact SDK instruction.
 export const MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true;
 
-// Partner claims are a separate WELP-admin capability. Keep global partner
-// claims disabled and retain the existing one-pool pilot for the recorded
-// partner wallet until that role receives its own release review.
-export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+// WELP partner DBC trading-fee claims are enabled for every verified WELP
+// pool. The configured fee-claimer remains the only authorised partner wallet;
+// the server independently verifies the live pool/config, accrued amount and
+// exact SDK-built transaction before relay.
+export const MAINNET_DBC_FEE_CLAIMS_ENABLED = true;
 // WELP's own pool-creation allocation is claimable by the configured platform
 // fee-claimer from every verified WELP pool. This does not enable partner
 // trading-fee claims, which remain separately restricted to the pilot.
 export const MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true;
-export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true;
-export const MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ';
-export const MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj';
-export const MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER;
+// Backward-compatible status field only. The old one-pool pilot is retired:
+// partner claims are now enabled for all verified WELP pools.
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = false;
 
 export type MainnetDbcFeeClaimType = 'creator' | 'partner' | 'partner_creation';
 
@@ -54,13 +54,8 @@ export function isMainnetDbcFeeClaimAllowed(
     return MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED
       && payerAddress === PARTNER_FEE_CLAIMER;
   }
-  if (MAINNET_DBC_FEE_CLAIMS_ENABLED) {
-    return payerAddress === PARTNER_FEE_CLAIMER;
-  }
-  return MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED
-    && poolAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_POOL
-    && payerAddress === MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET
-    && (baseMint === undefined || baseMint === MAINNET_DBC_FEE_CLAIMS_PILOT_MINT);
+  return MAINNET_DBC_FEE_CLAIMS_ENABLED
+    && payerAddress === PARTNER_FEE_CLAIMER;
 }
 
 // Mainnet creator launches are enabled. Each creator-owned PoolConfig and
