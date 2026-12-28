@@ -7,6 +7,9 @@ import {
   validateMainnetDbcTradeRpcRequest,
 } from '@/lib/server/mainnet-dbc-trade-rpc-policy';
 import {
+  validateAndNormalizeMainnetFeeClaimRpcRequest,
+} from '@/lib/server/mainnet-fee-claim-rpc-options';
+import {
   isHeliusCredentialConfigured,
   launchpadRpc,
   LaunchpadRpcError,
@@ -117,51 +120,7 @@ function safeClaimError(error: unknown): { status: number; message: string } {
 }
 
 
-function validCommitment(value: unknown): boolean {
-  return value === undefined || value === 'confirmed';
-}
 
-function validateClaimOptions(method: string, params: unknown[]): string | null {
-  if (params.length !== 2 || !isObject(params[1])) {
-    return 'A WELP fee-claim transaction and reviewed options are required.';
-  }
-  const options = params[1];
-  if (options.encoding !== 'base64' || !validCommitment(method === 'sendTransaction'
-    ? options.preflightCommitment
-    : options.commitment)) {
-    return 'Fee-claim RPC requests must use base64 encoding and confirmed commitment.';
-  }
-  if (method === 'simulateTransaction') {
-    if (
-      Object.keys(options).some((key) => !['encoding', 'commitment', 'sigVerify', 'replaceRecentBlockhash', 'minContextSlot', 'accounts'].includes(key))
-      || (options.sigVerify !== undefined && options.sigVerify !== false)
-      || (options.replaceRecentBlockhash !== undefined && options.replaceRecentBlockhash !== false)
-    ) return 'Only unsigned, non-signature-verifying fee-claim simulations are supported.';
-    if (options.accounts !== undefined) {
-      if (
-        !isObject(options.accounts)
-        || options.accounts.encoding !== 'base64'
-        || !Array.isArray(options.accounts.addresses)
-        || options.accounts.addresses.length < 1
-        || options.accounts.addresses.length > 100
-        || options.accounts.addresses.some((address) => typeof address !== 'string')
-      ) return 'Simulation post-state reads must request 1–100 base64 account addresses.';
-    }
-    return null;
-  }
-  if (
-    Object.keys(options).some((key) => !['encoding', 'skipPreflight', 'preflightCommitment', 'maxRetries', 'minContextSlot'].includes(key))
-    || options.skipPreflight === true
-    || options.skipPreflight === undefined
-    || (options.maxRetries !== undefined && (
-      !Number.isSafeInteger(options.maxRetries)
-      || Number(options.maxRetries) < 0
-      || Number(options.maxRetries) > 3
-    ))
-    || (options.minContextSlot !== undefined && (!Number.isSafeInteger(options.minContextSlot) || Number(options.minContextSlot) < 0))
-  ) return 'Claim broadcast must use confirmed preflight, skipPreflight=false and at most three RPC retries.';
-  return null;
-}
 
 export async function POST(request: NextRequest) {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') {
@@ -213,12 +172,14 @@ export async function POST(request: NextRequest) {
     return jsonRpcError(id, -32600, 'A valid single-request JSON-RPC 2.0 body is required.', 400);
   }
 
+  let rpcParams = body.params;
   if (body.method === 'simulateTransaction' || body.method === 'sendTransaction') {
-    const optionsError = validateClaimOptions(body.method, body.params);
-    if (optionsError) return jsonRpcError(id, -32601, optionsError, 403);
+    const normalized = validateAndNormalizeMainnetFeeClaimRpcRequest(body.method, body.params);
+    if (!normalized.ok) return jsonRpcError(id, -32601, normalized.error, 403);
+    rpcParams = normalized.params;
     let inspected: Awaited<ReturnType<typeof inspectMainnetDbcFeeClaimTransaction>>;
     try {
-      inspected = await inspectMainnetDbcFeeClaimTransaction(body.method, body.params);
+      inspected = await inspectMainnetDbcFeeClaimTransaction(body.method, rpcParams);
     } catch (error) {
       const failure = safeClaimError(error);
       return jsonRpcError(id, -32000, failure.message, failure.status);
@@ -230,7 +191,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await launchpadRpc<unknown>(body.method, body.params, 20_000);
+    const result = await launchpadRpc<unknown>(body.method, rpcParams, 20_000);
     return NextResponse.json(
       { jsonrpc: '2.0', id, result },
       { headers: { 'Cache-Control': 'no-store' } },
