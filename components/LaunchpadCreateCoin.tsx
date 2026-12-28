@@ -606,9 +606,11 @@ export function LaunchpadCreateCoin() {
         <p className="wl-studio-muted" role="status">
           {draftSaveError
             ? 'This browser could not save the local draft. Keep this page open and check browser storage permissions.'
-            : draftWasRestored
-              ? 'Your launch draft for this wallet was restored. Pinned public metadata is reused; live quotes must be prepared again before approval.'
-              : 'Launch settings are being saved locally for this connected wallet. Reconnect the same wallet in this browser to resume later.'}
+            : draftWasRestored && pinned
+              ? 'Your draft for this wallet was restored, including its already-pinned public logo and metadata. Live quotes must be prepared again before approval.'
+              : draftWasRestored
+                ? 'Your launch settings were restored for this wallet. The selected logo file itself is not stored; select it again before pinning metadata. Live quotes must be prepared again.'
+                : 'Launch settings are being saved locally for this connected wallet. Reconnect the same wallet in this browser to resume. A logo file is not saved until its public IPFS metadata has been pinned.'}
         </p>
       )}
 
@@ -894,7 +896,7 @@ export function LaunchpadCreateCoin() {
         </aside>
       </div> : (
         <section className="wl-studio-panel wl-studio-draft-gate" role="status">
-          <div className="wl-studio-panel-head"><div><span>PRIVATE DRAFT</span><h2>{connectedAddress ? 'Restoring your launch settings' : 'Connect your wallet to begin'}</h2></div><LockKeyhole size={18} /></div>
+          <div className="wl-studio-panel-head"><div><span>WALLET-SCOPED LOCAL DRAFT</span><h2>{connectedAddress ? 'Restoring your launch settings' : 'Connect your wallet to begin'}</h2></div><LockKeyhole size={18} /></div>
           <p>{connectedAddress
             ? 'WELP is loading only the draft associated with the connected public wallet address.'
             : 'Connect the wallet that should own this draft. Your settings will be kept in this browser profile under that wallet address and will not be shown when a different wallet is connected.'}</p>
