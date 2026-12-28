@@ -98,7 +98,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'client.partner.claimPartnerTradingFee',
     'client.creator.claimCreatorTradingFee',
     'client.partner.claimPartnerPoolCreationFee',
-    'exactInstructionSequence(normalizedActual, normalizedExpected)',
+    'exactCompiledMessage(actualForComparison, expectedForComparison)',
     'pool.poolState.isMigrated === 1',
     'config.feeClaimer.equals(parsed.payer)',
     'pool.poolState.creator.equals(parsed.payer)',
