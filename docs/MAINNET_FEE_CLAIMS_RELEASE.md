@@ -8,6 +8,8 @@
 
 All three Mainnet DBC claim types are enabled in this reviewed source. The old one-pool partner-trading pilot has been retired. This does not mean any connected wallet can claim any pool: the claim type, live on-chain role and destination wallet must match.
 
+Source switches: `MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true`, `MAINNET_DBC_FEE_CLAIMS_ENABLED = true`, `MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true`, and legacy compatibility field `MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = false`.
+
 | Claim type | On-chain allocation | Wallet allowed to claim | Pool scope |
 |---|---|---|---|
 | Creator DBC trading fees | The creator's current quote-token fee balance | Original creator stored in that DBC pool | Every verified WELP pool that has not graduated |
