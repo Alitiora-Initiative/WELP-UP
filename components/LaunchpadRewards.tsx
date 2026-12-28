@@ -294,7 +294,12 @@ export function LaunchpadRewards() {
     } catch (caught) {
       setMainnetClaimDraft(null);
       setMainnetClaimMint('');
-      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted. Prepare a fresh quote before trying again.');
+      // A wallet/RPC error can occur after a transaction has already landed.
+      // Hide the old fee state and re-read chain state before exposing any claim
+      // button again; this refresh never retries or resubmits the transaction.
+      setFeedFresh(false);
+      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted. Inspect the exact signature before retrying.');
+      await refresh(true);
     } finally {
       setClaiming('');
     }
