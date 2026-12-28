@@ -16,7 +16,7 @@ Source switches: `MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true`, `MAINNET_DBC_F
 | WELP partner DBC trading fees | The partner's current quote-token fee balance | Configured `PARTNER_FEE_CLAIMER` only | Every verified, non-migrated WELP pool |
 | WELP pool-creation allocation | 90% of the configured 0.01 SOL pool-creation fee (0.009 SOL) | Configured `PARTNER_FEE_CLAIMER` only | Every verified WELP pool whose partner creation-fee bit is not already set |
 
-The platform pool-creation allocation is distinct from partner DBC trading fees. The 0.001 SOL Meteora protocol portion is not WELP revenue. Creator, partner and platform allocations must never be combined into one wallet permission.
+The WELP platform pool-creation fee claim is a separate manual action from partner DBC trading-fee claims. The platform pool-creation allocation is distinct from partner DBC trading fees. The 0.001 SOL Meteora protocol portion is not WELP revenue. Creator, partner and platform allocations must never be combined into one wallet permission.
 
 ## Transaction path and required checks
 
