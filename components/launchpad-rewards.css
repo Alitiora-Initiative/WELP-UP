@@ -330,3 +330,24 @@
     font-size: 12px;
   }
 }
+
+
+/* Keep legacy direct-child grid rules from shrinking the new nested pool layout. */
+.wl-reward-pool-row > .wl-reward-pool-metrics {
+  display: grid;
+  gap: 18px;
+}
+.wl-reward-pool-row > .wl-reward-pool-action-area {
+  display: grid;
+  gap: 0;
+}
+@media (max-width: 880px) {
+  .wl-reward-pool-row > .wl-reward-pool-metrics {
+    gap: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .wl-reward-pool-row > .wl-reward-pool-metrics {
+    gap: 12px;
+  }
+}
