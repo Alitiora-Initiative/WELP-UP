@@ -94,6 +94,8 @@ export function LaunchpadRewards() {
 
   const refresh = useCallback(async (force = false) => {
     if (!force && Date.now() < nextRefreshAllowedAt) return;
+    setLoading(true);
+    setFeedStale(true);
     try {
       // A unique fresh query bypasses CDN-cached pool snapshots for
       // money-related balances and claim-state decisions.
@@ -344,7 +346,7 @@ export function LaunchpadRewards() {
         <p className="wl-fee-ledger-intro">These are WELP-owned allocations, separate from creator earnings. The configured WELP partner wallet is the only wallet authorised to claim platform fees.</p>
         <div className="wl-fee-ledger-grid">
           <article><small>PLATFORM ALLOCATIONS · LIFETIME ESTIMATE</small><strong>{feedComplete ? sol(platformLedger.totalEarned) + ' SOL' : '—'}</strong><span>Pool-creation allocation + partner DBC trading allocation</span></article>
-          <article><small>PLATFORM FEES CLAIMED · TRADING SHARE ESTIMATE</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Pool-creation claim flags are on-chain; trading-fee amounts settled are inferred from cumulative metrics and current accrual.</span></article>
+          <article><small>CLAIMED / SETTLED · MIXED PRECISION</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Includes exact on-chain pool-creation claim flags plus estimated settled partner trading fees (per-swap rounding applies).</span></article>
           <article><small>LAUNCH-FEE SHARE WAITING</small><strong>{feedComplete ? sol(platformLedger.launchAwaiting) + ' SOL' : '—'}</strong><span>WELP’s 0.009 SOL allocation per eligible launch not yet claimed</span></article>
           <article><small>PLATFORM TRADING FEES ACCRUED</small><strong>{feedComplete ? sol(platformLedger.tradingAccrued) + ' SOL' : '—'}</strong><span>Current partner trading-fee balance; the configured partner wallet can claim it on every verified, non-migrated pool.</span></article>
         </div>
@@ -465,7 +467,7 @@ export function LaunchpadRewards() {
               <div>
                 <small>WELP PARTNER SHARE (90%)</small>
                 <b>{feedComplete ? sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n) + ' SOL / pool' : '—'}</b>
-                <span>{pool.partnerPoolCreationFeeClaimed ? 'Claim status: already claimed on-chain by the configured partner fee-claimer.' : 'Claim status: not yet claimed on-chain. This is the configured share basis, not an accrued trading-fee balance or automatic wallet payment.'}</span>
+                <span>{!feedComplete ? 'Claim status unavailable until a fresh, complete Mainnet scan succeeds.' : pool.partnerPoolCreationFeeClaimed ? 'Claim status: already claimed on-chain by the configured partner fee-claimer.' : 'Claim status: not yet claimed on-chain. This is the configured share basis, not an accrued trading-fee balance or automatic wallet payment.'}</span>
               </div>
             </div>
             <div className="wl-reward-pool-action-area">
