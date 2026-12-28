@@ -119,7 +119,7 @@ test('Privacy and UX documentation describe current browser storage and trading 
   assert.match(privacy, /DEX Screener/);
   assert.match(privacy, /GeckoTerminal/);
   assert.match(privacy, /Stryke is not queried or integrated in this release/);
-  assert.match(terms, /Effective date:\*\* 28 December 2026/);
+  assert.match(terms, /Effective date:\*\* 26 December 2026/);
   assert.match(terms, /Jupiter Price API v3, DEX Screener and GeckoTerminal/);
   assert.match(terms, /not WELP DBC reserves, price oracles, or executable trade quotes/);
 
@@ -149,7 +149,7 @@ test('Privacy and UX documentation describe current browser storage and trading 
 test('current security audit addendum distinguishes Git main from deployed Production', () => {
   const audit = read('docs/WEB3_SECURITY_AUDIT.md');
   const current = audit.slice(
-    audit.indexOf('## Current addendum — 28 December 2026'),
+    audit.indexOf('## Current addendum — 26 December 2026'),
     audit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
   );
 
@@ -208,7 +208,7 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.match(releaseGates, /Keeper boundary/);
 
   const currentAudit = securityAudit.slice(
-    securityAudit.indexOf('## Current addendum — 28 December 2026'),
+    securityAudit.indexOf('## Current addendum — 26 December 2026'),
     securityAudit.indexOf('## Historical follow-up snapshot — 17 December 2026'),
   );
   assert.match(currentAudit, /Repository baseline immediately before the previous audit refresh/);
