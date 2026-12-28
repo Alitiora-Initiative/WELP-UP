@@ -236,7 +236,7 @@ test('Rewards claim actions render in a full-width section beneath pool metrics'
   assert.match(rewards, /Claim status: not yet claimed on-chain/);
   assert.match(rewards, /Claim status: already claimed on-chain/);
   assert.match(rewards, /!pool\.partnerPoolCreationFeeClaimed/);
-  assert.match(rewards, /not a live unpaid balance or an automatic wallet payment/);
+  assert.match(rewards, /not an accrued trading-fee balance or automatic wallet payment/);
   assert.match(rewards, /Configured WELP partner share basis \(not yet received\)/);
   assert.match(rewards, /View token details/);
   assert.ok(layout.includes('grid-template-columns: minmax(0, 1fr);'));
