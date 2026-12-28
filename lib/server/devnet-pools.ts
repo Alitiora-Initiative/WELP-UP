@@ -260,6 +260,7 @@ export async function getDevnetCoinDetail(mint: string) {
   // large bursts; each batch is limited to two concurrent immutable reads.
   for (let start = 0; start < signatures.length; start += 2) {
     const batch = signatures.slice(start, start + 2);
+    let batchReadFailures = 0;
     const transactions = await Promise.all(batch.map(async (row) => {
       try {
         return await devnetRpc<ParsedTransaction | null>('getTransaction', [
@@ -267,10 +268,11 @@ export async function getDevnetCoinDetail(mint: string) {
         ], 8_000);
       } catch {
         historyReadFailures += 1;
+        batchReadFailures += 1;
         return null;
       }
     }));
-    if (historyReadFailures === start + batch.length) {
+    if (batchReadFailures === batch.length) {
       throw new DevnetRpcError(
         'Devnet transaction history is temporarily unavailable. WELP did not generate candles from failed RPC reads.',
         503,
