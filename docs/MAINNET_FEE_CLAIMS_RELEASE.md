@@ -3,7 +3,7 @@
 **Current production:** deployed 28 December 2026 at source SHA `9478c4be55c9ee56755af94e4074e3c600b67df1`.  
 **Protected release workflow:** [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) — completed successfully.  
 **Production API:** `/api/status` returned HTTP 200 with separate creator, platform pool-creation and general partner-trading claim flags. `/api/pools` returned HTTP 200 and a complete operational scan at the final verification. One earlier RPC rate-limit response produced a fail-closed 503 and recovered on retry.  
-**Claims submitted during this release verification:** none.
+**Claims submitted during this release verification: none.**
 
 ## 1. Read this distinction first
 
