@@ -69,14 +69,14 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">01 / EXECUTIVE SUMMARY</span>
           <h2>Launch on-chain. Inspect the state. Keep the wallet in control.</h2>
           <p>WELP UP is a Solana launchpad built around Meteora Dynamic Bonding Curve (DBC). It gives creators a workflow to prepare public token metadata, configure creator-owned launch parameters and create a DBC pool. It gives traders a directory and trade terminal for verified WELP pools. It gives creators and the WELP platform fee-claimer separate views of fee state read from Meteora accounts.</p>
-          <p>Meteora's deployed program owns the curve. WELP does not run a private replacement market or custody the SOL and tokens used by the pool. The application reads PoolConfig and VirtualPool accounts, prepares approved actions with pinned SDKs, simulates the exact transaction, explains the estimated cost, and asks the user's connected wallet to sign.</p>
+          <p>Meteora&apos;s deployed program owns the curve. WELP does not run a private replacement market or custody the SOL and tokens used by the pool. The application reads PoolConfig and VirtualPool accounts, prepares approved actions with pinned SDKs, simulates the exact transaction, explains the estimated cost, and asks the user&apos;s connected wallet to sign.</p>
           <div className="editorial-principle-grid">
             <article><strong>Creator launches</strong><p>Enabled in the Mainnet application. One Trust Wallet launch plus atomic first buy was confirmed on 18 December 2026. That receipt proves one path only, not every wallet or failure scenario.</p></article>
             <article><strong>DBC buys and sells</strong><p>Enabled for verified, non-graduated WELP pools only. Each transaction requires a fresh quote, simulation and explicit wallet approval.</p></article>
             <article><strong>Creator claims</strong><p>Enabled for the original on-chain creator of a verified, non-migrated WELP pool, subject to live state and transaction policy checks.</p></article>
-            <article><strong>Platform claims</strong><p>The configured WELP platform wallet can manually claim WELP's 0.009 SOL share of an eligible 0.01 SOL pool-creation fee.</p></article>
+            <article><strong>Platform claims</strong><p>The configured WELP platform wallet can manually claim WELP&apos;s 0.009 SOL share of an eligible 0.01 SOL pool-creation fee.</p></article>
           </div>
-          <p>General WELP partner DBC trading-fee claims remain globally disabled apart from the exact one-pool admin pilot. WELP's own Mainnet DAMM v2 migration submission and integrated DAMM v2 position-fee claims remain disabled. These are deliberate feature boundaries, not synonyms for the DBC trading or platform pool-creation claim paths.</p>
+          <p>General WELP partner DBC trading-fee claims remain globally disabled apart from the exact one-pool admin pilot. WELP&apos;s own Mainnet DAMM v2 migration submission and integrated DAMM v2 position-fee claims remain disabled. These are deliberate feature boundaries, not synonyms for the DBC trading or platform pool-creation claim paths.</p>
         </section>
 
         <section className="editorial-section" id="chapter-02">
@@ -85,7 +85,7 @@ export default function WhitepaperPage() {
           <div className="editorial-detail-list">
             <div><strong>What WELP provides</strong><p>Verified WELP pool discovery, token details, on-chain DBC telemetry, public metadata preparation, creator-owned launch transactions, eligible pre-graduation DBC trading, wallet portfolio reads and role-specific fee ledgers.</p></div>
             <div><strong>What Meteora provides</strong><p>The deployed DBC program and the on-chain bonding-curve behavior. DAMM v2 is the configured post-graduation destination on the current WELP profiles.</p></div>
-            <div><strong>What the wallet provides</strong><p>The user's keys and approval. WELP never requests a seed phrase or private key and never signs a transaction for the user.</p></div>
+            <div><strong>What the wallet provides</strong><p>The user&apos;s keys and approval. WELP never requests a seed phrase or private key and never signs a transaction for the user.</p></div>
             <div><strong>What WELP does not promise</strong><p>Buyers, volume, liquidity, price appreciation, token legitimacy, guaranteed exits, third-party wallet listings, permanent Mainnet liquidity locks or guaranteed protocol execution.</p></div>
           </div>
           <p>A metadata upload is only public content storage. It does not mint a token or create a pool. A pool listing means that a pool passed the current discovery checks; it does not mean the asset is safe or liquid. A chart or FDV is not a guaranteed sale price.</p>
@@ -94,7 +94,7 @@ export default function WhitepaperPage() {
         <section className="editorial-section" id="chapter-03">
           <span className="editorial-section-number">03 / METEORA DBC EXPLAINED</span>
           <h2>The curve, not the picture, determines the on-chain market state.</h2>
-          <p>A DBC pool is configured by a PoolConfig and holds live state in a VirtualPool account. The config defines the curve profile and important fee/migration parameters; the pool account records the active pool's reserves, price, fee state and migration state.</p>
+          <p>A DBC pool is configured by a PoolConfig and holds live state in a VirtualPool account. The config defines the curve profile and important fee/migration parameters; the pool account records the active pool&apos;s reserves, price, fee state and migration state.</p>
           <div className="editorial-detail-list">
             <div><strong>PoolConfig</strong><p>An immutable set of launch parameters. Supply, decimals and the curve/fee profile are not a mutable form that can be freely changed after initialization.</p></div>
             <div><strong>VirtualPool</strong><p>The live DBC pool account. It is decoded and checked against the expected Meteora program owner and PoolConfig relationship.</p></div>
@@ -102,7 +102,7 @@ export default function WhitepaperPage() {
             <div><strong>Q64.64 price</strong><p>The DBC program stores a fixed-point square-root price. WELP derives a display price from the decoded integer and token decimal scales.</p></div>
             <div><strong>FDV</strong><p>Fully diluted valuation uses total supply and a price. It is not circulating market capitalisation, cash raised, pool liquidity or the amount a holder will receive when selling.</p></div>
           </div>
-          <p>Pool progress is measured against the config's quote-reserve threshold. A tier's graduation FDV target and its SDK-derived quote-reserve threshold are different quantities. The interface must not label one as the other.</p>
+          <p>Pool progress is measured against the config&apos;s quote-reserve threshold. A tier's graduation FDV target and its SDK-derived quote-reserve threshold are different quantities. The interface must not label one as the other.</p>
         </section>
 
         <section className="editorial-section" id="chapter-04">
@@ -114,7 +114,7 @@ export default function WhitepaperPage() {
             <div><strong>Decimals</strong><p>DBC base-token decimals must be 6, 7, 8 or 9. The pinned Meteora SDK/program profile does not support 1–5 decimals. SOL/WSOL quote decimals are 9.</p></div>
             <div><strong>Anti-sniper schedule</strong><p>The current schedule begins at 99%, lasts 1–5 minutes, uses linear or exponential decay, and has a creator-selected ending cap from 1% to 5%. The ending cap is not necessarily the fee charged to every trade during the decay window.</p></div>
           </div>
-          <p>The partner-owned Blitz and Titan Mainnet PoolConfigs are already finalized and permanently closed to repeat initialization. They are not automatically reusable by creators. A creator uses a creator-owned config whose owner and full immutable profile match that creator's selection exactly.</p>
+          <p>The partner-owned Blitz and Titan Mainnet PoolConfigs are already finalized and permanently closed to repeat initialization. They are not automatically reusable by creators. A creator uses a creator-owned config whose owner and full immutable profile match that creator&apos;s selection exactly.</p>
         </section>
 
         <section className="editorial-section" id="chapter-05">
@@ -127,22 +127,22 @@ export default function WhitepaperPage() {
             <li><strong>Create the pool and first buy atomically.</strong> The current Mainnet path requires a positive creator-selected initial-buy SOL amount. Pool-only/no-buy creation is not supported in this release.</li>
             <li><strong>Verify the result.</strong> WELP confirms the transaction and reads the mint and pool back from Solana before reporting the launch as complete.</li>
           </ol>
-          <p>The first-buy SOL is market capital used to purchase tokens. It is not WELP's fee and can lose value. Metadata publication alone does not execute any blockchain transaction.</p>
+          <p>The first-buy SOL is market capital used to purchase tokens. It is not WELP&apos;s fee and can lose value. Metadata publication alone does not execute any blockchain transaction.</p>
           <h3>Costs that must be kept separate</h3>
           <ul>
             <li>Creator-owned PoolConfig rent, when a new config is required.</li>
             <li>Applicable mint, pool, vault, token-account and metadata-account rent.</li>
             <li>The fixed 0.01 SOL DBC pool-creation fee.</li>
             <li>The separate Metaplex Token Metadata protocol fee for the standard SPL metadata path.</li>
-            <li>The creator's positive first-buy amount.</li>
+            <li>The creator&apos;s positive first-buy amount.</li>
             <li>Solana network transaction fees.</li>
           </ul>
-          <p>Rent and network fees are fetched for the actual account sizes and exact transaction message. Do not use the historical partner-config initialization expense as a quote for a creator's new config. The connected wallet's live cost quote is the relevant approval document.</p>
+          <p>Rent and network fees are fetched for the actual account sizes and exact transaction message. Do not use the historical partner-config initialization expense as a quote for a creator&apos;s new config. The connected wallet&apos;s live cost quote is the relevant approval document.</p>
         </section>
 
         <section className="editorial-section" id="chapter-06">
           <span className="editorial-section-number">06 / WALLET AUTHORITY AND SECURITY</span>
-          <h2>The server never becomes the user's signer.</h2>
+          <h2>The server never becomes the user&apos;s signer.</h2>
           <div className="editorial-principle-grid">
             <article><strong>Wallet control</strong><p>The user controls the wallet and decides whether to sign. WELP never asks for recovery phrases or private keys.</p></article>
             <article><strong>Server-side secrets</strong><p>Helius and Pinata credentials are server-only service credentials, not wallet signing keys. They must never be exposed as browser variables.</p></article>
@@ -157,7 +157,7 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">07 / TRADING TERMINAL</span>
           <h2>Only verified, active WELP DBC pools can use this DBC route.</h2>
           <p>The <code>/trade</code> page is not an unrestricted token swap form. It lists pools that passed WELP PoolConfig discovery and live pool checks. The DBC path accepts only verified, non-graduated pools. A historical mint or an external price card is not enough to make a pool tradable.</p>
-          <p>Each buy or sell obtains a fresh Meteora quote and shows the relevant input, expected output, minimum output, slippage, price impact, quote age/expiry, network fee and any required token-account rent. The exact transaction is simulated before the wallet prompt. After approval, WELP checks confirmation and the wallet's token/SOL balance change.</p>
+          <p>Each buy or sell obtains a fresh Meteora quote and shows the relevant input, expected output, minimum output, slippage, price impact, quote age/expiry, network fee and any required token-account rent. The exact transaction is simulated before the wallet prompt. After approval, WELP checks confirmation and the wallet&apos;s token/SOL balance change.</p>
           <p>Once a pool has migrated, the DBC swap path rejects it. WELP does not currently offer an integrated DAMM v2 swap route or a guaranteed Jupiter Swap API fallback for graduated pools. Jupiter Price API data is read-only market context; it is not an executable route.</p>
           <p>The first creator launch receipt includes a bundled first buy. That is not the same as independent proof of subsequent buys, partial sells and full sells on multiple wallets/devices. The code path is enabled, but those broader verification tasks remain open.</p>
         </section>
@@ -206,7 +206,7 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">10 / GRADUATION AND LIQUIDITY</span>
           <h2>A configured lock is not a proven Mainnet lock.</h2>
           <p>WELP Blitz and Titan Mainnet PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target, with zero unlocked and zero vesting allocation. These are config values. They do not by themselves prove that a DAMM v2 pool, position NFTs, escrow accounts or locked liquidity have been created.</p>
-          <p>Meteora's published standard WSOL keeper guidance lists a 10 SOL migration threshold. WELP uses custom 14.617236932 SOL (Blitz) and 30.995538807 SOL (Titan) quote-reserve thresholds. The standard published rule therefore does not establish automatic keeper eligibility for these custom profiles; other conditional keeper rules have not been verified. WELP's own Mainnet migration submission remains disabled.</p>
+          <p>Meteora&apos;s published standard WSOL keeper guidance lists a 10 SOL migration threshold. WELP uses custom 14.617236932 SOL (Blitz) and 30.995538807 SOL (Titan) quote-reserve thresholds. The standard published rule therefore does not establish automatic keeper eligibility for these custom profiles; other conditional keeper rules have not been verified. WELP&apos;s own Mainnet migration submission remains disabled.</p>
           <p>A funded Blitz migration was completed on Devnet in workflow <a href="https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/50061480027" target="_blank" rel="noreferrer">#50061480027</a>. The Devnet DAMM v2 pool and two positions were read back, permanent-lock fields were observed, and unlocked/vested liquidity was zero. This is a single Blitz Devnet test, not Mainnet evidence. Titan Devnet and Mainnet positions must not be inferred from it.</p>
         </section>
 
@@ -215,7 +215,7 @@ export default function WhitepaperPage() {
           <h2>On-chain state first; external data is labelled context.</h2>
           <div className="editorial-detail-list">
             <div><strong>Next.js, React and TypeScript</strong><p>Render the product and serve narrowly scoped same-origin APIs.</p></div>
-            <div><strong>Solana Kit and Wallet Standard</strong><p>Connect the user's wallet and request explicit signing for permitted transactions.</p></div>
+            <div><strong>Solana Kit and Wallet Standard</strong><p>Connect the user&apos;s wallet and request explicit signing for permitted transactions.</p></div>
             <div><strong>Meteora DBC SDK</strong><p>Decode the deployed DBC account layouts and build DBC transactions using pinned dependency versions.</p></div>
             <div><strong>Helius RPC and DAS</strong><p>Discover PoolConfigs and pools, read state, obtain parsed transactions and resolve token display metadata. Credentials remain server-only.</p></div>
             <div><strong>Pinata</strong><p>Store public creator images and metadata JSON on IPFS. This content is publicly accessible.</p></div>
@@ -232,7 +232,7 @@ export default function WhitepaperPage() {
             <div><strong>Live status API</strong><p><code>/api/status</code> returned HTTP 200, Mainnet and the exact deployed release SHA. Creator claims and platform pool-creation claims are enabled as separate scopes; global partner trading-fee claims remain disabled.</p></div>
             <div><strong>Live pool directory</strong><p><code>/api/pools</code> returned HTTP 200 with <code>state=operational</code>, one verified pool, complete cursor pagination, complete config discovery and no scan errors at the final check.</p></div>
             <div><strong>Temporary provider limit</strong><p>An earlier directory request returned HTTP 503 when Helius rate-limited an RPC operation. The application failed closed and a later retry recovered. This demonstrates the unavailable state, not immunity to outages.</p></div>
-            <div><strong>Platform fee claim state</strong><p>The verified pool's partner pool-creation claim flag was false at the time checked, so the WELP 0.009 SOL share had not yet been claimed. The verification did not submit a claim transaction.</p></div>
+            <div><strong>Platform fee claim state</strong><p>The verified pool&apos;s partner pool-creation claim flag was false at the time checked, so the WELP 0.009 SOL share had not yet been claimed. The verification did not submit a claim transaction.</p></div>
           </div>
           <p>The broad status field <code>mainnetEnabled=false</code> is a legacy broad switch and is not the master switch for each separately gated feature. Read the feature-specific status fields. Also note that <code>creatorLaunchesEndToEndVerified=false</code> remains accurate: one successful creator receipt does not complete the wider wallet/device/failure-recovery test matrix.</p>
         </section>
@@ -244,7 +244,7 @@ export default function WhitepaperPage() {
             <div><strong>Creators</strong><p>Use truthful metadata and project claims, disclose supply/authority and allocation details, review the immutable profile and every cost line, and understand that the required first-buy capital is exposed to market risk.</p></div>
             <div><strong>Traders</strong><p>Verify mint, pool, network, reserves and quote expiry. Review minimum output, slippage and fees. Do not infer exit liquidity from FDV or an external market card.</p></div>
             <div><strong>Creator claimants</strong><p>Use the wallet that is the original on-chain creator. Confirm the pool is verified and has not migrated, then review proceeds, destination and transaction cost.</p></div>
-            <div><strong>Platform fee-claimer</strong><p>Only the configured platform wallet can claim the WELP 0.009 SOL pool-creation allocation. Recheck each pool's on-chain claim flag before signing.</p></div>
+            <div><strong>Platform fee-claimer</strong><p>Only the configured platform wallet can claim the WELP 0.009 SOL pool-creation allocation. Recheck each pool&apos;s on-chain claim flag before signing.</p></div>
             <div><strong>Everyone</strong><p>Never share seed phrases or private keys. Confirm the network and destination in the wallet prompt. If the transaction result is uncertain, inspect its signature before attempting it again.</p></div>
           </div>
         </section>
@@ -253,7 +253,7 @@ export default function WhitepaperPage() {
           <span className="editorial-section-number">14 / RISKS AND GLOSSARY</span>
           <h2>Digital assets can lose all value.</h2>
           <ul>
-            <li><strong>Protocol risk:</strong> Meteora programs, account layouts, network conditions or protocol behavior may change or fail. WELP's checks are not an independent protocol audit.</li>
+            <li><strong>Protocol risk:</strong> Meteora programs, account layouts, network conditions or protocol behavior may change or fail. WELP&apos;s checks are not an independent protocol audit.</li>
             <li><strong>Market risk:</strong> prices move, liquidity may be thin or absent, a large trade may move the curve and a holder may be unable to exit at a displayed price.</li>
             <li><strong>Creator and token risk:</strong> metadata and project statements can be inaccurate. Authority and holder indicators do not prove legitimacy.</li>
             <li><strong>Wallet risk:</strong> compromised devices, incorrect networks, malicious wallet prompts and mistaken approvals can result in irreversible loss.</li>
