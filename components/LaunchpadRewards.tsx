@@ -329,6 +329,10 @@ export function LaunchpadRewards() {
   async function claim(pool: PoolFee, claimType: 'creator' | 'partner' | 'partner_creation') {
     setClaimError('');
     setClaimReceipt(null);
+    if (ACTIVE_CLUSTER === 'mainnet-beta' && !pendingClaimsLoaded) {
+      setClaimError('WELP is checking this browser for unresolved claim signatures. Try again after that check finishes.');
+      return;
+    }
     const existingPending = pendingClaims.find((item) =>
       item.wallet === walletAddress
       && item.poolAddress === pool.poolAddress
@@ -439,7 +443,10 @@ export function LaunchpadRewards() {
     setCheckingPendingClaim(key);
     setClaimError('');
     try {
-      const status = await inspectWelpMainnetFeeClaimSignature(pending.signature);
+      const status = await inspectWelpMainnetFeeClaimSignature(pending.signature, {
+        payerAddress: pending.wallet,
+        poolAddress: pending.poolAddress,
+      });
       if (status.state === 'confirmed') {
         setPendingClaims((current) => current.filter((item) => item.signature !== pending.signature));
         setClaimError('The saved signature is confirmed on Solana. WELP removed the retry lock and is refreshing the pool balance.');
@@ -528,16 +535,16 @@ export function LaunchpadRewards() {
         </div>
         <p className="wl-fee-ledger-intro">These are WELP-owned allocations. They never belong to an individual token creator. The WELP partner wallet is the only authorised claim wallet.</p>
         <div className="wl-fee-ledger-grid">
-          <article><small>PLATFORM FEES EARNED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalEarned) + ' SOL' : '—'}</strong><span>Pool-creation allocation + partner DBC trading allocation</span></article>
-          <article><small>PLATFORM FEES CLAIMED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Lifetime allocations less the remaining on-chain accrued balances</span></article>
-          <article><small>LAUNCH-FEE SHARE WAITING</small><strong>{feedComplete ? sol(platformLedger.launchAwaiting) + ' SOL' : '—'}</strong><span>WELP’s 0.009 SOL allocation per eligible launch not yet claimed</span></article>
-          <article><small>PLATFORM TRADING FEES ACCRUED</small><strong>{feedComplete ? sol(platformLedger.tradingAccrued) + ' SOL' : '—'}</strong><span>Separate partner trading-fee balance; broader claims remain restricted</span></article>
+          <article><small>PLATFORM FEES EARNED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalEarned) + ' SOL' : '—'}</strong><span>Confirmed WELP launch-fee allocations plus lifetime partner trading-fee allocations</span></article>
+          <article><small>PLATFORM FEES CLAIMED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Launch-fee claim flags plus lifetime trading fees less the current on-chain trading balance</span></article>
+          <article><small>UNCLAIMED WELP LAUNCH-FEE SHARE</small><strong>{feedComplete ? sol(platformLedger.launchAwaiting) + ' SOL' : '—'}</strong><span>{feedComplete && platformLedger.launchAwaiting === 0n ? 'All verified WELP launch-fee shares are marked claimed on-chain.' : 'WELP’s 0.009 SOL allocation per eligible launch that remains unclaimed.'}</span></article>
+          <article><small>PLATFORM TRADING FEES ACCRUED</small><strong>{feedComplete ? sol(platformLedger.tradingAccrued) + ' SOL' : '—'}</strong><span>Remaining on-chain DBC partner trading-fee balance; claims are separately restricted</span></article>
         </div>
         <div className="wl-fee-ledger-breakdown">
           <div><span>WELP launch-fee share earned</span><b>{feedComplete ? sol(platformLedger.launchEarned) + ' SOL' : '—'}</b></div>
           <div><span>WELP launch-fee share confirmed claimed</span><b>{feedComplete ? sol(platformLedger.launchClaimed) + ' SOL' : '—'}</b></div>
           <div><span>WELP partner trading fees earned lifetime</span><b>{feedComplete ? sol(platformLedger.tradingEarned) + ' SOL' : '—'}</b></div>
-          <div><span>WELP partner trading fees previously claimed</span><b>{feedComplete ? sol(platformLedger.tradingClaimed) + ' SOL' : '—'}</b></div>
+          <div><span>WELP partner trading fees accounted as claimed</span><b>{feedComplete ? sol(platformLedger.tradingClaimed) + ' SOL' : '—'}</b></div>
           <div><span>Meteora protocol share of pool-creation fees</span><b>{feedComplete ? sol(platformLedger.meteoraCreationShare) + ' SOL' : '—'}</b></div>
           <div><span>Unclaimed platform allocations, including restricted trading fees</span><b>{feedComplete ? sol(platformLedger.totalOutstanding) + ' SOL' : '—'}</b></div>
         </div>
@@ -706,7 +713,7 @@ export function LaunchpadRewards() {
                 {creationPending ? pendingClaimNotice(creationPending) : canClaim(pool, 'partner_creation') && !pool.partnerPoolCreationFeeClaimed ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Preparing launch-fee claim…' : 'Claim WELP pool-creation fee'}</button> : null}
                 {canClaim(pool, 'partner_creation') && pool.partnerPoolCreationFeeClaimed ? <p className="wl-reward-pool-action-message">Meteora marks this pool’s WELP creation-fee share as claimed on-chain. It cannot be claimed a second time.</p> : null}
                 {pool.migrated ? <p className="wl-reward-pool-action-message">DBC trading-fee claims are unavailable after migration. DAMM v2 LP fee claims use a separate integration.</p> : null}
-                {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') && !canClaim(pool, 'partner_creation') ? <p className="wl-reward-pool-action-message">{walletAddress ? 'No fee-claim action is available to this connected wallet for this pool.' : 'Connect the original creator wallet or approved WELP partner wallet to view eligible claim actions.'}</p> : null}
+                {!pool.migrated && !creatorPending && !partnerPending && !creationPending && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') && !canClaim(pool, 'partner_creation') ? <p className="wl-reward-pool-action-message">{walletAddress ? 'No fee-claim action is available to this connected wallet for this pool.' : 'Connect the original creator wallet or approved WELP partner wallet to view eligible claim actions.'}</p> : null}
               </div>
             </div>
           </div>
