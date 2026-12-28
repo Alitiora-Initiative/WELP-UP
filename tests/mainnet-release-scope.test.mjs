@@ -22,7 +22,7 @@ test('Mainnet creator launches, verified-pool swaps and DBC fee claims are indep
   assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
   const feeClaim = transactions.slice(transactions.indexOf('export async function claimWelpPoolFee'));
   assert.match(feeClaim, /ACTIVE_CLUSTER === 'mainnet-beta'/);
-  assert.ok(feeClaim.indexOf('MAINNET_DBC_FEE_CLAIMS_ENABLED') < feeClaim.indexOf('assertDevnetWallet(session)'));
+  assert.ok(feeClaim.indexOf("if (ACTIVE_CLUSTER === 'mainnet-beta')") < feeClaim.indexOf('assertDevnetWallet(session)'), 'the legacy Devnet claim helper must reject Mainnet before using its Devnet-only wallet builder');
   assert.match(feeClaim, /const payer = assertDevnetWallet\(session\)/);
   assert.ok(feeClaim.indexOf('assertDevnetWallet(session)') < feeClaim.indexOf('new DynamicBondingCurveClient'));
   assert.match(feeClaim, /Only the partner fee-claimer wallet configured in this PoolConfig/);
@@ -77,7 +77,7 @@ test('Mainnet creator launches, verified-pool swaps and DBC fee claims are indep
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(compatibilityStatus, /dammV2LpClaimsEnabled: false/);
   assert.match(systemStatus, /First Mainnet launch receipt recorded · broader wallet\/device checks pending/);
-  assert.match(systemStatus, /Original creators can claim eligible DBC trading fees only for verified, non-graduated WELP pools/);
+  assert.match(systemStatus, /Original-creator DBC trading-fee claims are enabled on every verified, non-migrated WELP pool/);
   assert.match(discovery, /Mainnet buys and sells work for verified, non-graduated DBC pools/);
   assert.match(discovery, /Original creators can claim eligible DBC fees for verified non-graduated WELP pools/);
   assert.match(whitepaper, /Creator launches are enabled; DBC buys and sells are enabled/);
