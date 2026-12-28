@@ -724,3 +724,11 @@
     width: 100%;
   }
 }
+
+.wl-claim-rent-disparity {
+  padding: 10px 11px;
+  border-left: 3px solid #ff9a5a;
+  background: #2a1a10;
+  color: #ffe0c0 !important;
+  font-weight: 700;
+}
