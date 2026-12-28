@@ -26,7 +26,7 @@ import {
 import { formatRawUnits } from '@/lib/launchpad-economics';
 import { calculateFeeClaimReceivedLamports } from '@/lib/launchpad/fee-claim-receipt';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
-import { encodeBase58 } from '@/lib/meteora-dbc';
+import { decodeBase58, encodeBase58 } from '@/lib/meteora-dbc';
 import {
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
@@ -1873,6 +1873,15 @@ export async function prepareWelpMainnetFeeClaim(
   return draft;
 }
 
+function inputClaimDiscriminator(claimType: WelpClaimInput['claimType']): Uint8Array {
+  const hex = claimType === 'creator'
+    ? '52dcfabd03556b2d'
+    : claimType === 'partner'
+      ? '08ec5931987db151'
+      : 'faee1a048b0a65f8';
+  return Uint8Array.from(hex.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16));
+}
+
 export type WelpMainnetFeeClaimSignatureStatus =
   | { state: 'confirmed'; slot: number | null }
   | { state: 'failed'; slot: number | null; message: string }
@@ -1884,7 +1893,7 @@ export type WelpMainnetFeeClaimSignatureStatus =
  */
 export async function inspectWelpMainnetFeeClaimSignature(
   signature: string,
-  expected: { payerAddress: string; poolAddress: string },
+  expected: { payerAddress: string; poolAddress: string; claimType: WelpClaimInput['claimType'] },
 ): Promise<WelpMainnetFeeClaimSignatureStatus> {
   if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature)) {
     throw new Error('The saved transaction signature is malformed.');
@@ -1896,11 +1905,37 @@ export async function inspectWelpMainnetFeeClaimSignature(
   );
   const status = response.value[0];
   if (!status) return { state: 'not_found', slot: null };
-  if (status.err) {
+
+  // Read back and bind the signature to this saved wallet, pool and exact
+  // claim discriminator before unlocking retries. This also validates failed
+  // signatures; an unrelated failed transaction must never clear the lock.
+  const landed = await connection.getParsedTransaction(signature, {
+    commitment: 'confirmed',
+    maxSupportedTransactionVersion: 0,
+  });
+  if (!landed || !landed.meta) {
+    return { state: 'pending', slot: status.slot ?? null };
+  }
+  const accountKeys = landed.transaction.message.accountKeys.map((key) => key.pubkey.toBase58());
+  const expectedDiscriminator = inputClaimDiscriminator(expected.claimType);
+  const hasExpectedClaimInstruction = landed.transaction.message.instructions.some((instruction) => {
+    if (instruction.programId !== METEORA_DBC_PROGRAM_ID || !('data' in instruction)) return false;
+    const data = decodeBase58(instruction.data);
+    return Boolean(data && expectedDiscriminator.every((byte, index) => data[index] === byte));
+  });
+  if (
+    !accountKeys.includes(expected.payerAddress)
+    || !accountKeys.includes(expected.poolAddress)
+    || !hasExpectedClaimInstruction
+  ) {
+    throw new Error('The saved signature does not match this wallet, pool and fee-claim type. The retry lock remains active.');
+  }
+
+  if (landed.meta.err || status.err) {
     return {
       state: 'failed',
-      slot: status.slot ?? null,
-      message: JSON.stringify(status.err),
+      slot: landed.slot ?? status.slot ?? null,
+      message: JSON.stringify(landed.meta.err ?? status.err),
     };
   }
   if (
@@ -1909,30 +1944,6 @@ export async function inspectWelpMainnetFeeClaimSignature(
     && status.confirmations !== null
   ) {
     return { state: 'pending', slot: status.slot ?? null };
-  }
-
-  const landed = await connection.getParsedTransaction(signature, {
-    commitment: 'confirmed',
-    maxSupportedTransactionVersion: 0,
-  });
-  if (!landed || !landed.meta) {
-    return { state: 'pending', slot: status.slot ?? null };
-  }
-  if (landed.meta.err) {
-    return {
-      state: 'failed',
-      slot: landed.slot ?? status.slot ?? null,
-      message: JSON.stringify(landed.meta.err),
-    };
-  }
-  const accountKeys = landed.transaction.message.accountKeys.map((key) => key.pubkey.toBase58());
-  const hasExpectedPayer = accountKeys.includes(expected.payerAddress);
-  const hasExpectedPool = accountKeys.includes(expected.poolAddress);
-  const hasMeteoraDbcInstruction = landed.transaction.message.instructions.some(
-    (instruction) => instruction.programId === METEORA_DBC_PROGRAM_ID,
-  );
-  if (!hasExpectedPayer || !hasExpectedPool || !hasMeteoraDbcInstruction) {
-    throw new Error('The saved signature does not contain the expected wallet, pool and Meteora DBC claim program. The retry lock remains active.');
   }
   return { state: 'confirmed', slot: landed.slot ?? status.slot ?? null };
 }
