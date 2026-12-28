@@ -67,6 +67,6 @@ The checker verifies the Mainnet genesis hash, reads the complete verified WELP 
 
 - The configured gross DBC trading-fee allocation is 40% creator / 40% WELP partner / 20% Meteora.
 - The configured pool-creation fee is 0.01 SOL, with a 0.009 SOL WELP partner share and 0.001 SOL Meteora share. It is not paid to the creator.
-- The 0.009 SOL is a configuration-derived allocation, not proof of an on-chain credit or wallet receipt. A read-only simulation establishes whether the pool can still pay it; only a wallet-approved, confirmed claim and balance-delta check establish receipt.
+- The 0.009 SOL is a configuration-derived allocation, not proof of an on-chain credit or wallet receipt. A read-only simulation establishes whether the pool can still pay it; only a wallet-approved, confirmed claim and balance-delta check establish receipt. The Rewards feed also reads Meteora's live `creationFeeBits` field: partner-claimed is bit `0b10`, protocol-claimed is bit `0b01`; this on-chain status is distinct from the PoolConfig fee setting.
 - Actual claim proceeds must be read from live on-chain state and verified from the confirmed receipt.
 - Creator claims do not enable partner claims, trading, migration or DAMM v2 withdrawal paths.
