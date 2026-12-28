@@ -263,9 +263,14 @@ export async function getDevnetCoinDetail(mint: string) {
     let batchReadFailures = 0;
     const transactions = await Promise.all(batch.map(async (row) => {
       try {
-        return await devnetRpc<ParsedTransaction | null>('getTransaction', [
+        const transaction = await devnetRpc<ParsedTransaction | null>('getTransaction', [
           row.signature, { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
         ], 8_000);
+        if (!transaction) {
+          historyReadFailures += 1;
+          batchReadFailures += 1;
+        }
+        return transaction;
       } catch {
         historyReadFailures += 1;
         batchReadFailures += 1;
