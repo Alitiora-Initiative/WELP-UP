@@ -1823,12 +1823,23 @@ export async function prepareWelpMainnetFeeClaim(
 
   const accountHints = input.claimType === 'partner_creation'
     ? undefined
-    : [{
-        address: await PublicKey.createWithSeed(payer, 'dbc-claim-wsol', TOKEN_PROGRAM_ID),
-        label: 'Meteora temporary wrapped-SOL claim account',
-        temporaryRentSpaceBytes: ACCOUNT_SIZE,
-        expectClosed: true,
-      }];
+    : [
+        {
+          address: getAssociatedTokenAddressSync(
+            pool.poolState.baseMint,
+            payer,
+            false,
+            TOKEN_PROGRAM_ID,
+          ),
+          label: 'Fee receiver SPL token account (rent remains in this account)',
+        },
+        {
+          address: await PublicKey.createWithSeed(payer, 'dbc-claim-wsol', TOKEN_PROGRAM_ID),
+          label: 'Meteora temporary wrapped-SOL account',
+          temporaryRentSpaceBytes: ACCOUNT_SIZE,
+          expectClosed: true,
+        },
+      ];
   const prepared = await preparePricedTransaction({
     connection,
     payer,
@@ -1860,6 +1871,60 @@ export async function prepareWelpMainnetFeeClaim(
     expectedAmountRaw,
   });
   return draft;
+}
+
+export type WelpMainnetFeeClaimSignatureStatus =
+  | { state: 'confirmed'; slot: number | null }
+  | { state: 'failed'; slot: number | null; message: string }
+  | { state: 'pending' | 'not_found'; slot: number | null };
+
+/**
+ * Read-only status check for a previously submitted fee-claim signature.
+ * This never broadcasts, rebuilds, signs or retries a transaction.
+ */
+export async function inspectWelpMainnetFeeClaimSignature(
+  signature: string,
+): Promise<WelpMainnetFeeClaimSignatureStatus> {
+  if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature)) {
+    throw new Error('The saved transaction signature is malformed.');
+  }
+  const connection = connectionForMainnetFeeClaims();
+  const response = await connection.getSignatureStatuses(
+    [signature],
+    { searchTransactionHistory: true },
+  );
+  const status = response.value[0];
+  if (!status) return { state: 'not_found', slot: null };
+  if (status.err) {
+    return {
+      state: 'failed',
+      slot: status.slot ?? null,
+      message: JSON.stringify(status.err),
+    };
+  }
+  if (
+    status.confirmationStatus !== 'confirmed'
+    && status.confirmationStatus !== 'finalized'
+    && status.confirmations !== null
+  ) {
+    return { state: 'pending', slot: status.slot ?? null };
+  }
+
+  const landed = await connection.getParsedTransaction(signature, {
+    commitment: 'confirmed',
+    maxSupportedTransactionVersion: 0,
+  });
+  if (!landed || !landed.meta) {
+    return { state: 'pending', slot: status.slot ?? null };
+  }
+  if (landed.meta.err) {
+    return {
+      state: 'failed',
+      slot: landed.slot ?? status.slot ?? null,
+      message: JSON.stringify(landed.meta.err),
+    };
+  }
+  return { state: 'confirmed', slot: landed.slot ?? status.slot ?? null };
 }
 
 /** Submit only the exact Mainnet fee-claim quote after explicit wallet approval. */
