@@ -22,7 +22,7 @@ There are several distinct capabilities, and they must not be confused:
 - **DBC trading:** buys and sells are enabled for verified, non-graduated WELP pools. Each requires a fresh quote, exact-message simulation and wallet approval. Graduated pools are not traded through the DBC path.
 - **Creator DBC fee claims:** enabled for the original on-chain creator of a completely discovered, verified and non-migrated WELP pool.
 - **WELP platform pool-creation-fee claims:** enabled across verified WELP pools, but only the configured WELP platform fee-claimer wallet can initiate them. Claims are manual and require an exact transaction review and explicit wallet signature.
-- **General WELP partner DBC trading-fee claims:** disabled globally. The existing exact one-pool admin pilot remains the only exception.
+- **WELP partner DBC trading-fee claims:** enabled for the configured WELP partner fee-claimer across verified, non-migrated WELP pools. The original one-pool admin pilot is retired. The server still checks the exact partner wallet, live accrued balance, verified pool/config, exact Meteora SDK instruction and signed transaction.
 - **WELP-managed Mainnet DAMM v2 migration submission and integrated DAMM v2 position-fee claims:** disabled. The DBC configurations select DAMM v2 as the destination, but the Mainnet migration/position/escrow state is not yet independently proven by WELP.
 
 This division is intentional. Enabling one transaction type does not enable another.
@@ -263,7 +263,7 @@ When a creator connects a wallet, the creator ledger includes only verified pool
 
 ### 9.3 Partner trading-fee claim boundary
 
-Global WELP partner DBC trading-fee claims remain disabled. The prior one-pool admin pilot remains the only restricted exception for partner trading-fee claims. **This restriction does not apply to the separate WELP pool-creation-fee claim**, which is enabled across verified WELP pools for the configured platform wallet only.
+WELP partner DBC trading-fee claims are enabled across verified, non-migrated WELP pools for the configured partner fee-claimer wallet. Partner pool-creation-fee claims are a separate action, also enabled across verified pools for that same configured wallet. A single-pool pilot is no longer used. This permission does not allow creators or arbitrary visitors to claim WELP partner allocations.
 
 ### 9.4 Current accrued values versus lifetime estimates
 
@@ -332,7 +332,8 @@ The current status fields should be read individually:
 - `mainnetDbcBuysEnabled: true` and `mainnetDbcSellsEnabled: true` — DBC trading is enabled for verified, non-graduated WELP pools.
 - `mainnetDbcCreatorFeeClaimsEnabled: true` — original creators may claim eligible DBC trading fees from verified, non-migrated WELP pools.
 - `mainnetDbcPartnerCreationFeeClaimsEnabled: true` — the configured platform fee-claimer may manually claim WELP's pool-creation allocation from verified WELP pools.
-- `mainnetDbcFeeClaimsEnabled: false` and `mainnetDbcPartnerFeeClaimsEnabled: false` — general partner DBC trading-fee claims remain disabled; the exact one-pool pilot remains separately identified.
+- `mainnetDbcFeeClaimsEnabled: true` and `mainnetDbcPartnerFeeClaimsEnabled: true` — the configured WELP partner wallet may claim partner DBC trading fees from verified, non-migrated WELP pools.
+- `mainnetDbcFeeClaimsPilotEnabled: false` — the former one-pool pilot restriction is retired.
 - `creatorLaunchesEnabled: true` — the creator launch code path is enabled, but `creatorLaunchesEndToEndVerified: false` remains because the recorded first launch is not a full multi-wallet/device and failure-recovery certification.
 - `mainnetDammV2ManualMigrationSubmissionEnabled: false` and `mainnetDammV2PositionFeeClaimsEnabled: false` — WELP's own Mainnet migration and integrated position-fee paths remain disabled.
 
