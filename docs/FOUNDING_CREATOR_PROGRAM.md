@@ -29,7 +29,7 @@ A candidate should:
 - Be willing to disclose proposed supply, allocations, token authorities and relevant fees.
 - Understand that token purchases can result in total loss.
 - Be willing to review transaction details and never share private keys or seed phrases.
-- Understand that one Mainnet creator launch and atomic first-buy receipt is recorded; broader wallet/device and standalone buy/sell checks remain open. Verified-pool Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within strict eligibility checks. WELP's 0.009 SOL launch-fee share is manually claimable only by the configured platform wallet; general partner trading-fee claims remain restricted to the admin pilot.
+- Understand that one Mainnet creator launch and atomic first-buy receipt is recorded; broader wallet/device and standalone buy/sell checks remain open. Verified-pool Mainnet DBC buys/sells and original-creator DBC fee claims are enabled within strict eligibility checks. WELP's 0.009 SOL launch-fee share is manually claimable only by the configured platform wallet; partner DBC trading-fee claims are enabled for the configured WELP partner wallet across verified, non-migrated pools.
 
 Reject or pause a candidate who requests fake volume, wash trading, misleading claims, hidden allocations, undisclosed paid promotion, phishing, impersonation or promises of returns.
 
@@ -49,7 +49,7 @@ Use Devnet or read-only product demonstrations, clearly labelled as test activit
 
 ### Stage 4 — Mainnet eligibility
 
-The creator-owned Mainnet launch path has a confirmed atomic create-plus-first-buy receipt dated 18 December 2026. Continue controlled verification across additional wallet/device combinations and standalone buy/sell paths. Mainnet DBC buys/sells and original-creator fee claims are separately enabled for verified, eligible WELP pools. The configured platform wallet may manually claim the WELP pool-creation share from every verified WELP pool after transaction review and explicit wallet approval; global partner trading-fee claims remain restricted to the exact admin pilot. Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and position/escrow/lock verification. The relevant creator PoolConfig must belong to and match the intended creator/partner arrangement. A shared PoolConfig initialised by the WELP partner wallet is not automatically a universal creator configuration.
+The creator-owned Mainnet launch path has a confirmed atomic create-plus-first-buy receipt dated 18 December 2026. Continue controlled verification across additional wallet/device combinations and standalone buy/sell paths. Mainnet DBC buys/sells and original-creator fee claims are separately enabled for verified, eligible WELP pools. The configured platform wallet may manually claim the WELP pool-creation share from every verified WELP pool after transaction review and explicit wallet approval; partner trading-fee claims are enabled for the configured WELP partner wallet across verified, non-migrated pools. Mainnet DAMM v2 migration and LP claims remain disabled pending funded Mainnet migration and position/escrow/lock verification. The relevant creator PoolConfig must belong to and match the intended creator/partner arrangement. A shared PoolConfig initialised by the WELP partner wallet is not automatically a universal creator configuration.
 
 ### Stage 5 — pilot review
 
@@ -87,7 +87,7 @@ Ask the creator to provide:
 4. What they want to launch and why.
 5. Their preferred launch timing.
 6. The three most important launch requirements.
-7. Whether they understand that the first creator launch receipt is recorded, but broad wallet/device and standalone trade verification remain open; partner claims outside the exact admin pilot and all Mainnet DAMM v2 migration/LP claims remain disabled.
+7. Whether they understand that the first creator launch receipt is recorded, but broad wallet/device and standalone trade verification remain open; partner claims are available only to the configured partner wallet across verified pools; all Mainnet DAMM v2 migration/LP claims remain disabled.
 
 Use the creator pipeline template in CREATOR_PIPELINE_TEMPLATE.csv. Store only necessary business-contact information, restrict access and honour opt-outs.
 
