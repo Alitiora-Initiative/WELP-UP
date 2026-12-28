@@ -73,7 +73,7 @@ Blitz and Titan profiles. Creator-selectable anti-sniper decay. Clear fee econom
 
 We're speaking with a small first group of creators to learn what launch infrastructure should make easier — and what it must prove.
 
-The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. Broader wallet/device and standalone swap verification remain open. Verified-pool DBC buys/sells and original-creator fee claims are enabled; general partner claims remain restricted to the admin pilot and WELP-managed manual DAMM v2 migration submission / position-fee claims remain disabled. Keeper eligibility for WELP’s custom WSOL thresholds is unconfirmed; configured lock allocation is not proof of a migrated position. We're looking for feedback, not asking anyone to buy a token.
+The first Mainnet creator launch and atomic first-buy receipt is recorded for 18 December 2026. Broader wallet/device and standalone swap verification remain open. Verified-pool DBC buys/sells and original-creator fee claims are enabled. The configured WELP partner wallet has a separately reviewed source update for partner trading-fee and pool-creation claims across verified pools; this update is pending CI, merge and protected Production release. WELP-managed manual DAMM v2 migration submission / position-fee claims remain disabled. Keeper eligibility for WELP’s custom WSOL thresholds is unconfirmed; configured lock allocation is not proof of a migrated position. We're looking for feedback, not asking anyone to buy a token.
 
 ## 10. Discovery call structure
 
