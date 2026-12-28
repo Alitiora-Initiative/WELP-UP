@@ -10,6 +10,8 @@
 
 > **Read this before using WELP.** WELP UP is software for preparing and interacting with public Solana transactions. It is not a bank, broker, custodian, market maker, investment adviser, audited protocol or guarantee of liquidity. A wallet connection does not make an asset safe. A displayed pool does not guarantee that it can be sold. A configured liquidity-lock allocation does not prove that a Mainnet position has been created or locked. You can lose all SOL and tokens you commit.
 
+> **Source/Production note — 28 December 2026:** the expanded partner DBC trading-fee claim scope described in this paper is enabled in the reviewed source branch but is not yet live on Production. It requires CI, merge and an explicitly approved protected deployment. Check the live `/api/status` release SHA before relying on the expanded permission.
+
 ## 1. Executive summary
 
 WELP UP is a non-custodial Solana launchpad built around Meteora's Dynamic Bonding Curve. It provides a creator studio for preparing token metadata and launching creator-owned DBC pools, a directory of verified WELP pools, a quote-first trading terminal for eligible pools, portfolio visibility and fee ledgers that read protocol state from the blockchain.
