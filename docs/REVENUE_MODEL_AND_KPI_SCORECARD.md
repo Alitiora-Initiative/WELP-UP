@@ -1,5 +1,7 @@
 # WELP UP revenue model and growth scorecard
 
+**Release boundary — 28 December 2026:** the expanded Mainnet partner trading-fee claim permission is in the reviewed source branch and is pending CI, merge and an explicitly approved protected Production deployment. Do not describe it as live on `welpup.fun` until `/api/status` reports the new deployed release SHA and role-specific flags.
+
 **Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC trading-fee claims are enabled for verified, non-migrated WELP pools. WELP platform pool-creation-fee claims are separately enabled across verified pools for the configured platform wallet (manual wallet approval only). Partner DBC trading-fee claims are enabled for the configured WELP partner wallet across verified, non-migrated WELP pools; partner pool-creation claims remain a separate manual claim type. DAMM v2 migration/LP claims remain gated.
 
 ## 1. Revenue streams in the current configuration
