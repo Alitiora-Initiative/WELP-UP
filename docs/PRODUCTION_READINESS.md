@@ -16,6 +16,15 @@ The protected workflow deployed the exact source SHA shown above. At the time of
 
 **Still gated:** WELP-managed Mainnet DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool swaps. The configured 50/50 permanent-lock allocation is not proof of a Mainnet DAMM v2 position or permanent lock.
 
+
+## Reviewed source update — pending CI and protected Production release
+
+The branch `fix/funds-accounting-freshness-and-exact-costs` expands Mainnet DBC fee claims to the three separate wallet roles: original creator trading fees, configured partner trading fees across verified non-migrated WELP pools, and configured partner pool-creation allocations across verified pools. The former one-pool partner-trading pilot is retired in this source branch.
+
+It also hardens funds reporting and transaction-cost checks: Rewards uses a fresh origin read, hides stale balances and claim actions if the scan is incomplete or fails, and marks aggregate historic fee splits/settled amounts as estimates. Transaction cost quotes now reject incomplete balance arrays and any unexplained lamport difference.
+
+**Not yet Production:** this is a source branch. It must pass CI, merge to `main`, then be published through the protected manual Production workflow after explicit owner approval. Verify the live `/api/status` release SHA and role-specific fee-claim flags after deployment.
+
 See [current production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md) for endpoint evidence and remaining work.
 
 
