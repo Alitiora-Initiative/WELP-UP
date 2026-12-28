@@ -28,16 +28,16 @@ test('manual Production release launcher requires approval and successful CI for
   const launcher = readFileSync(new URL('../.github/workflows/release-production.yml', import.meta.url), 'utf8');
   const protectedRelease = readFileSync(new URL('../.github/workflows/sync-vercel-production-secrets.yml', import.meta.url), 'utf8');
 
-  assert.match(launcher, /^on:\\s*\\n\\s+workflow_dispatch:/m);
-  assert.match(launcher, /confirm_production_deploy:[\\s\\S]*?required:\\s*true[\\s\\S]*?type:\\s*boolean[\\s\\S]*?default:\\s*false/);
-  assert.match(launcher, /--commit "\\$GITHUB_SHA"/);
+  assert.match(launcher, /^on:\s*\n\s+workflow_dispatch:/m);
+  assert.match(launcher, /confirm_production_deploy:[\s\S]*?required:\s*true[\s\S]*?type:\s*boolean[\s\S]*?default:\s*false/);
+  assert.match(launcher, /--commit "\$GITHUB_SHA"/);
   assert.match(launcher, /--event push/);
-  assert.match(launcher, /needs: verify-main-ci/);
-  assert.match(launcher, /uses:\\s*\\.\\/\\.github\\/workflows\\/sync-vercel-production-secrets\\.yml/);
-  assert.match(launcher, /secrets:\\s*inherit/);
-  assert.doesNotMatch(launcher, /^\\s{2}(push|pull_request|schedule):/m);
+  assert.match(launcher, /needs:\s*verify-main-ci/);
+  assert.match(launcher, /uses:\s*\.\/\.github\/workflows\/sync-vercel-production-secrets\.yml/);
+  assert.match(launcher, /secrets:\s*inherit/);
+  assert.doesNotMatch(launcher, /^\s{2}(push|pull_request|schedule):/m);
   assert.doesNotMatch(launcher, /VERCEL_TOKEN|PINATA_JWT|vercel deploy/);
-  assert.match(protectedRelease, /workflow_call:[\\s\\S]*?confirm_production_deploy:[\\s\\S]*?required:\\s*true[\\s\\S]*?type:\\s*boolean/);
-  assert.match(protectedRelease, /environment:\\s*production/);
-  assert.match(protectedRelease, /NEXT_PUBLIC_WELP_RELEASE_SHA=\\$GITHUB_SHA/);
+  assert.match(protectedRelease, /workflow_call:[\s\S]*?confirm_production_deploy:[\s\S]*?required:\s*true[\s\S]*?type:\s*boolean/);
+  assert.match(protectedRelease, /environment:\s*production/);
+  assert.match(protectedRelease, /NEXT_PUBLIC_WELP_RELEASE_SHA=\$GITHUB_SHA/);
 });
