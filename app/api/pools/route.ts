@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { calculateFeeSchedulerEndingBaseFeeBps } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { decodeMetaplexTokenMetadataAccount } from '@/lib/launchpad/metaplex-token-metadata';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
@@ -264,11 +264,13 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
   };
 }
 
-export async function GET() {
-  // Keep the last successful feed available while Helius is throttling. Vercel
-  // can serve this cached response during 5xx failures instead of amplifying
-  // provider rate limits with a fresh full-chain scan on every visitor.
-  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
+export async function GET(request: NextRequest) {
+  // Public market reads may use a short edge cache. Money-related Rewards
+  // refreshes pass fresh=1 and must receive an origin read, never stale-if-error.
+  const forceFresh = request.nextUrl.searchParams.get('fresh') === '1';
+  const cacheHeaders = forceFresh
+    ? { 'Cache-Control': 'no-store, max-age=0, must-revalidate' }
+    : { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
   let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigs>>;
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
