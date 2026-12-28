@@ -102,9 +102,13 @@ export function DevnetCoinDirectory() {
       </section>
 
       <div className="wl-devnet-directory-meta">
-        <span><Activity size={14} /> {directory?.state === 'rpc_unavailable' || (!directory && error)
+        <span><Activity size={14} /> {directory?.state === 'rpc_unavailable'
+          || (!directory && error)
+          || (directory?.state === 'partial' && Boolean(directory.errors?.length) && (directory.total ?? 0) === 0)
           ? 'Certified coin count unavailable'
-          : (directory?.total ?? '—') + ' certified test coins'}</span>
+          : directory?.state === 'partial' && Boolean(directory.errors?.length)
+            ? (directory?.total ?? 0) + ' verified coins · partial directory'
+            : (directory?.total ?? '—') + ' certified test coins'}</span>
         <span>{directory?.updatedAt ? 'Verified ' + new Date(directory.updatedAt).toLocaleTimeString() : 'Waiting for Devnet RPC'}</span>
       </div>
 
