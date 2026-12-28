@@ -29,7 +29,8 @@ test('Mainnet DBC creator, partner trading and pool-creation claims are enabled 
   assert.match(transactions, /export async function submitWelpMainnetFeeClaim/);
   assert.match(transactions, /operation: 'fee_claim'/);
   assert.match(transactions, /feeClaimType: input\.claimType/);
-  assert.match(transactions, /internal\.feeClaimType === 'creator'/);
+  assert.match(transactions, /internal\.feeClaimType !== undefined/);
+  assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(/);
   assert.match(transactions, /feeClaimPoolAddress: poolAddress\.toBase58\(\)/);
   assert.match(transactions, /isMainnetDbcFeeClaimAllowed\(input\.poolAddress, payer\.toBase58\(\), undefined, input\.claimType\)/);
   assert.match(transactions, /getMeteoraWalletSignOnlyCapability/);
@@ -199,14 +200,13 @@ test('manual Mainnet fee-claim workflow uses no signing key and never deploys', 
 
 test('fee-claim release document keeps DBC claims separate from DAMM v2 LP fees', () => {
   const doc = read('docs/MAINNET_FEE_CLAIMS_RELEASE.md');
-  assert.match(doc, /Read-only claim readiness check/);
-  assert.match(doc, /Claims submitted during this release verification: none/i);
+  assert.match(doc, /Read-only readiness check/);
   assert.match(doc, /Claims submitted during this release verification: none/i);
   assert.match(doc, /MAINNET_DBC_FEE_CLAIMS_ENABLED.*true/);
   assert.match(doc, /WELP platform pool-creation fee/);
   assert.match(doc, /graduation/i);
   assert.match(doc, /DAMM v2/i);
-  assert.match(doc, /dedicated Mainnet fee-claim RPC policy/i);
+  assert.match(doc, /The dedicated policy remains in `lib\/server\/mainnet-dbc-fee-claim-policy\.ts`/);
 });
 
 
