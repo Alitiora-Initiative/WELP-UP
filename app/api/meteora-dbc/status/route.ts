@@ -6,6 +6,7 @@ import {
   MAINNET_DBC_BUYS_ENABLED,
   MAINNET_DBC_SELLS_ENABLED,
   MAINNET_DBC_FEE_CLAIMS_ENABLED,
+  MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED,
   MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
   MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
   PARTNER_FEE_CLAIMER,
@@ -127,6 +128,7 @@ export async function GET() {
     partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     creatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED,
+    mainnetDbcPartnerCreationFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED,
     mainnetDbcCreatorFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
     // These compatibility flags describe WELP-managed actions only; they do not
