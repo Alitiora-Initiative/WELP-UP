@@ -379,6 +379,10 @@ export function LaunchpadRewards() {
 
   async function approveMainnetClaim() {
     if (!walletSession || !mainnetClaimDraft) return;
+    if (ACTIVE_CLUSTER === 'mainnet-beta' && !pendingClaimsLoaded) {
+      setClaimError('WELP is still checking saved fee-claim signatures. The wallet will not be opened until that check finishes.');
+      return;
+    }
     const rentLamports = mainnetClaimDraft.costQuote.permanentAccountRentLamports;
     if (rentLamports > 0 && !rentAcknowledged) {
       setClaimError('Review and acknowledge the permanent token-account rent before opening your wallet.');
@@ -446,6 +450,7 @@ export function LaunchpadRewards() {
       const status = await inspectWelpMainnetFeeClaimSignature(pending.signature, {
         payerAddress: pending.wallet,
         poolAddress: pending.poolAddress,
+        claimType: pending.claimType,
       });
       if (status.state === 'confirmed') {
         setPendingClaims((current) => current.filter((item) => item.signature !== pending.signature));
