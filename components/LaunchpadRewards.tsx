@@ -10,6 +10,7 @@ import {
   claimWelpPoolFee,
   prepareWelpMainnetFeeClaim,
   submitWelpMainnetFeeClaim,
+  inspectWelpMainnetFeeClaimSignature,
   type WelpMainnetFeeClaimDraft,
 } from '@/lib/launchpad/browser-transactions';
 import { createMeteoraWalletSession } from '@/lib/meteora-wallet';
@@ -69,6 +70,52 @@ function retryDelayMs(value: string | null): number {
   return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60_000;
 }
 
+type MainnetClaimType = 'creator' | 'partner' | 'partner_creation';
+type PendingMainnetClaim = {
+  wallet: string;
+  poolAddress: string;
+  mint: string;
+  claimType: MainnetClaimType;
+  signature: string;
+  expectedAmountRaw: string;
+  savedAt: number;
+};
+
+const PENDING_FEE_CLAIMS_KEY = 'welp.mainnet.pending-fee-claims.v1';
+
+function claimKey(wallet: string, poolAddress: string, claimType: MainnetClaimType): string {
+  return wallet + ':' + poolAddress + ':' + claimType;
+}
+
+function solToLamports(value: string): string {
+  const [whole, fraction = ''] = value.split('.');
+  if (!/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) {
+    throw new Error('The quoted SOL amount could not be converted to lamports.');
+  }
+  return (BigInt(whole) * 1_000_000_000n
+    + BigInt((fraction + '000000000').slice(0, 9))).toString();
+}
+
+function isPendingMainnetClaim(value: unknown): value is PendingMainnetClaim {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.wallet === 'string'
+    && typeof item.poolAddress === 'string'
+    && typeof item.mint === 'string'
+    && (item.claimType === 'creator' || item.claimType === 'partner' || item.claimType === 'partner_creation')
+    && typeof item.signature === 'string'
+    && /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(item.signature)
+    && typeof item.expectedAmountRaw === 'string'
+    && /^\d+$/.test(item.expectedAmountRaw)
+    && typeof item.savedAt === 'number';
+}
+
+function uncertainClaimSignature(message: string): string | null {
+  const uncertain = /do not retry|may have reached the solana rpc|confirmation could not be established|confirmation was still not established|inspect both signatures/i.test(message);
+  if (!uncertain) return null;
+  return message.match(/[1-9A-HJ-NP-Za-km-z]{80,90}/)?.[0] ?? null;
+}
+
 
 export function LaunchpadRewards() {
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -81,6 +128,10 @@ export function LaunchpadRewards() {
   const [mainnetClaimDraft, setMainnetClaimDraft] = useState<WelpMainnetFeeClaimDraft | null>(null);
   const [mainnetClaimMint, setMainnetClaimMint] = useState('');
   const [claimReceipt, setClaimReceipt] = useState<{ mint: string; type: 'creator' | 'partner' | 'partner_creation'; signature: string; explorerUrl: string; receivedSolAmount?: string } | null>(null);
+  const [rentAcknowledged, setRentAcknowledged] = useState(false);
+  const [pendingClaims, setPendingClaims] = useState<PendingMainnetClaim[]>([]);
+  const [pendingClaimsLoaded, setPendingClaimsLoaded] = useState(false);
+  const [checkingPendingClaim, setCheckingPendingClaim] = useState('');
   const [nextRefreshAllowedAt, setNextRefreshAllowedAt] = useState(0);
   const walletAddress = connected?.account.address ?? '';
   const walletSession = connected
@@ -91,10 +142,38 @@ export function LaunchpadRewards() {
       )
     : null;
 
-  const refresh = useCallback(async () => {
-    if (Date.now() < nextRefreshAllowedAt) return;
+  useEffect(() => {
     try {
-      const response = await fetch('/api/pools', { cache: 'default' });
+      const stored = window.localStorage.getItem(PENDING_FEE_CLAIMS_KEY);
+      const parsed: unknown = stored ? JSON.parse(stored) : [];
+      setPendingClaims(Array.isArray(parsed) ? parsed.filter(isPendingMainnetClaim) : []);
+    } catch {
+      setPendingClaims([]);
+    } finally {
+      setPendingClaimsLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!pendingClaimsLoaded) return;
+    try {
+      if (pendingClaims.length) {
+        window.localStorage.setItem(PENDING_FEE_CLAIMS_KEY, JSON.stringify(pendingClaims));
+      } else {
+        window.localStorage.removeItem(PENDING_FEE_CLAIMS_KEY);
+      }
+    } catch {
+      // The on-screen lock still applies for this tab if browser storage is unavailable.
+    }
+  }, [pendingClaims, pendingClaimsLoaded]);
+
+  const refresh = useCallback(async (forceFresh = false) => {
+    if (!forceFresh && Date.now() < nextRefreshAllowedAt) return;
+    try {
+      const response = await fetch(
+        forceFresh ? '/api/pools?fresh=1' : '/api/pools',
+        { cache: forceFresh ? 'no-store' : 'default' },
+      );
       const responseText = await response.text();
       let result: Feed;
       try {
@@ -115,6 +194,30 @@ export function LaunchpadRewards() {
       }
       setNextRefreshAllowedAt(0);
       setFeed(result);
+      if (forceFresh && result.state === 'operational'
+        && result.pagination?.complete === true
+        && result.pagination?.configDiscoveryComplete === true) {
+        const livePools = [
+          ...(result.new ?? []),
+          ...(result.graduating ?? []),
+          ...(result.graduated ?? []),
+        ];
+        setPendingClaims((current) => current.filter((pending) => {
+          const pool = livePools.find((item) => item.poolAddress === pending.poolAddress);
+          if (!pool) return true;
+          if (pending.claimType === 'partner_creation') {
+            return !pool.partnerPoolCreationFeeClaimed;
+          }
+          const accrued = pending.claimType === 'creator'
+            ? pool.creatorQuoteFeeRaw
+            : pool.partnerQuoteFeeRaw;
+          try {
+            return BigInt(accrued) >= BigInt(pending.expectedAmountRaw);
+          } catch {
+            return true;
+          }
+        }));
+      }
       setError(result.state === 'not_configured' ? '' : (result.error || ''));
       setUpdated(new Date().toLocaleTimeString());
     } catch (caught) {
@@ -226,6 +329,15 @@ export function LaunchpadRewards() {
   async function claim(pool: PoolFee, claimType: 'creator' | 'partner' | 'partner_creation') {
     setClaimError('');
     setClaimReceipt(null);
+    const existingPending = pendingClaims.find((item) =>
+      item.wallet === walletAddress
+      && item.poolAddress === pool.poolAddress
+      && item.claimType === claimType,
+    );
+    if (existingPending) {
+      setClaimError('A previous claim attempt for this pool is unresolved. Check its saved signature before preparing another claim.');
+      return;
+    }
     if (!walletSession) {
       setClaimError('Connect the wallet that is recorded as this pool creator or partner fee claimer.');
       return;
@@ -244,6 +356,7 @@ export function LaunchpadRewards() {
           claimType,
         });
         setMainnetClaimMint(pool.baseMint);
+        setRentAcknowledged(false);
         setMainnetClaimDraft(draft);
         return;
       }
@@ -262,6 +375,20 @@ export function LaunchpadRewards() {
 
   async function approveMainnetClaim() {
     if (!walletSession || !mainnetClaimDraft) return;
+    const rentLamports = mainnetClaimDraft.costQuote.permanentAccountRentLamports;
+    if (rentLamports > 0 && !rentAcknowledged) {
+      setClaimError('Review and acknowledge the permanent token-account rent before opening your wallet.');
+      return;
+    }
+    const existingPending = pendingClaims.find((item) =>
+      item.wallet === mainnetClaimDraft.payerAddress
+      && item.poolAddress === mainnetClaimDraft.poolAddress
+      && item.claimType === mainnetClaimDraft.claimType,
+    );
+    if (existingPending) {
+      setClaimError('A previous claim attempt is unresolved. Check its signature before approving another transaction.');
+      return;
+    }
     setClaimError('');
     setClaiming(mainnetClaimDraft.poolAddress + ':' + mainnetClaimDraft.claimType);
     try {
@@ -275,14 +402,81 @@ export function LaunchpadRewards() {
       });
       setMainnetClaimDraft(null);
       setMainnetClaimMint('');
-      await refresh();
+      await refresh(true);
     } catch (caught) {
       setMainnetClaimDraft(null);
       setMainnetClaimMint('');
-      setClaimError(caught instanceof Error ? caught.message : 'The Mainnet fee claim could not be submitted. Prepare a fresh quote before trying again.');
+      const message = caught instanceof Error
+        ? caught.message
+        : 'The Mainnet fee claim could not be verified.';
+      const signature = uncertainClaimSignature(message);
+      if (signature) {
+        const pending: PendingMainnetClaim = {
+          wallet: mainnetClaimDraft.payerAddress,
+          poolAddress: mainnetClaimDraft.poolAddress,
+          mint: mainnetClaimMint,
+          claimType: mainnetClaimDraft.claimType,
+          signature,
+          expectedAmountRaw: solToLamports(mainnetClaimDraft.claimableAmountSol),
+          savedAt: Date.now(),
+        };
+        setPendingClaims((current) => [
+          ...current.filter((item) => claimKey(item.wallet, item.poolAddress, item.claimType)
+            !== claimKey(pending.wallet, pending.poolAddress, pending.claimType)),
+          pending,
+        ]);
+        setClaimError(message + ' WELP has locked this pool against another claim until the signature is checked.');
+      } else {
+        setClaimError(message);
+      }
     } finally {
       setClaiming('');
     }
+  }
+
+  async function checkPendingClaim(pending: PendingMainnetClaim) {
+    const key = claimKey(pending.wallet, pending.poolAddress, pending.claimType);
+    setCheckingPendingClaim(key);
+    setClaimError('');
+    try {
+      const status = await inspectWelpMainnetFeeClaimSignature(pending.signature);
+      if (status.state === 'confirmed') {
+        setPendingClaims((current) => current.filter((item) => item.signature !== pending.signature));
+        setClaimError('The saved signature is confirmed on Solana. WELP removed the retry lock and is refreshing the pool balance.');
+        await refresh(true);
+      } else if (status.state === 'failed') {
+        setPendingClaims((current) => current.filter((item) => item.signature !== pending.signature));
+        setClaimError('The saved transaction failed on-chain (' + status.message + '). No fee claim was completed. WELP is refreshing the pool before another quote.');
+        await refresh(true);
+      } else if (status.state === 'pending') {
+        setClaimError('This signature is still pending. Do not submit another claim. Check again shortly.');
+      } else {
+        setClaimError('The RPC cannot find this signature in transaction history yet. The retry lock remains active; inspect the Explorer record before taking further action.');
+      }
+    } catch (caught) {
+      setClaimError(caught instanceof Error
+        ? 'Could not verify the saved signature. The retry lock remains active. ' + caught.message
+        : 'Could not verify the saved signature. The retry lock remains active.');
+    } finally {
+      setCheckingPendingClaim('');
+    }
+  }
+
+  function pendingClaimNotice(pending: PendingMainnetClaim) {
+    const key = claimKey(pending.wallet, pending.poolAddress, pending.claimType);
+    return (
+      <div className="wl-pending-fee-claim">
+        <p>A previous {pending.claimType.replace('_', ' ')} claim has an unresolved outcome. Do not submit another claim for this pool yet.</p>
+        <div>
+          <a href={'https://explorer.solana.com/tx/' + encodeURIComponent(pending.signature) + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">
+            Inspect saved transaction <ArrowUpRight size={13} />
+          </a>
+          <button type="button" disabled={checkingPendingClaim === key} onClick={() => void checkPendingClaim(pending)}>
+            {checkingPendingClaim === key ? 'Checking signature…' : 'Check signature status'}
+          </button>
+        </div>
+      </div>
+    );
   }
 
   function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
@@ -322,7 +516,7 @@ export function LaunchpadRewards() {
           <h1>Platform & <span>creator fees.</span></h1>
           <p>Every figure below is read from verified Meteora DBC pool and PoolConfig accounts on Solana Mainnet. WELP does not maintain a separate off-chain balance or automatically move funds.</p>
         </div>
-        <button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button>
+        <button type="button" onClick={() => void refresh(true)} disabled={loading}><RefreshCw size={13} /> Refresh</button>
       </div>
       {walletAddress === PARTNER_FEE_CLAIMER ? <Link className="wl-admin-link" href="/admin">Partner administration <ArrowUpRight size={14} /></Link> : null}
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
@@ -404,17 +598,45 @@ export function LaunchpadRewards() {
           {mainnetClaimDraft.claimType === 'partner_creation' ? <p>Configured WELP partner share basis (not yet received): <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong>. The wallet is credited only after a successful, wallet-approved on-chain claim.</p> : <p>Expected trading-fee claim proceeds: <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong></p>}
           <p>Simulation source slot: {mainnetClaimDraft.costQuote.simulationSlot}</p>
           <p>Network fee: {mainnetClaimDraft.costQuote.transactionFeeSol} SOL</p>
-          <p>Permanent account rent: {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</p>
-          <p>Temporary rent (returned in transaction): {mainnetClaimDraft.costQuote.temporaryRentSol} SOL</p>
+          <p>Permanent account rent total: <strong>{mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</strong></p>
+          {mainnetClaimDraft.costQuote.permanentAccounts.length ? (
+            <div className="wl-claim-account-costs">
+              <strong>Accounts that will keep rent after this transaction</strong>
+              {mainnetClaimDraft.costQuote.permanentAccounts.map((account) => (
+                <div key={account.address}>
+                  <span>{account.label}</span>
+                  <b>{account.rentSol} SOL</b>
+                  <small>{short(account.address)}</small>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {mainnetClaimDraft.costQuote.permanentAccountRentLamports > 0 ? (
+            <div className="wl-claim-rent-warning">
+              <strong>Important: this is account rent, not a WELP or Meteora fee.</strong>
+              <p>Your wallet funds the token account shown above. That SOL stays locked in the account on-chain; it is not automatically returned by this claim. The account can be reused for later activity.</p>
+              <label>
+                <input type="checkbox" checked={rentAcknowledged} onChange={(event) => setRentAcknowledged(event.target.checked)} />
+                I understand that {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL will remain in the new account and reduce my spendable SOL balance.
+              </label>
+            </div>
+          ) : null}
+          <p>Temporary rent: {mainnetClaimDraft.costQuote.temporaryRentSol} SOL. This is funded during the transaction and returned when the temporary wrapped-SOL account closes; it is not an additional permanent cost.</p>
           <p>Expected account refunds: {mainnetClaimDraft.costQuote.accountRefundSol} SOL</p>
-          <p>Estimated net wallet debit: {mainnetClaimDraft.costQuote.netWalletDebitSol} SOL (negative means net credit)</p>
+          <p>Estimated change in spendable SOL: {BigInt(mainnetClaimDraft.costQuote.netWalletDebitLamports) > 0n
+            ? '-' + sol(BigInt(mainnetClaimDraft.costQuote.netWalletDebitLamports)) + ' SOL'
+            : '+' + sol(-BigInt(mainnetClaimDraft.costQuote.netWalletDebitLamports)) + ' SOL'}</p>
           <p>Funding gap: {mainnetClaimDraft.costQuote.fundingGapSol} SOL</p>
           <p>Quote expires at block height {mainnetClaimDraft.expiresAtBlockHeight}.</p>
           <div className="wl-reward-pool-controls">
-            <button type="button" disabled={Boolean(claiming)} onClick={() => void approveMainnetClaim()}>
+            <button
+              type="button"
+              disabled={Boolean(claiming) || (mainnetClaimDraft.costQuote.permanentAccountRentLamports > 0 && !rentAcknowledged)}
+              onClick={() => void approveMainnetClaim()}
+            >
               {claiming ? 'Waiting for wallet…' : 'Approve claim in wallet'}
             </button>
-            <button type="button" disabled={Boolean(claiming)} onClick={() => { setMainnetClaimDraft(null); setMainnetClaimMint(''); }}>
+            <button type="button" disabled={Boolean(claiming)} onClick={() => { setMainnetClaimDraft(null); setMainnetClaimMint(''); setRentAcknowledged(false); }}>
               Cancel
             </button>
           </div>
@@ -423,7 +645,11 @@ export function LaunchpadRewards() {
       {claimReceipt ? <div className="wl-claim-status" role="status" aria-live="polite">Confirmed {claimReceipt.type === 'partner_creation' ? 'partner pool-creation' : claimReceipt.type} fee claim for {short(claimReceipt.mint)}{claimReceipt.receivedSolAmount ? ' · received ' + claimReceipt.receivedSolAmount + ' SOL' : ''}. <a href={claimReceipt.explorerUrl} target="_blank" rel="noreferrer">View transaction</a></div> : null}
       <section className="wl-reward-pools">
         <div className="wl-reward-section-head"><div><span>ON-CHAIN FEE DETAIL</span><h2>Pools and accrued SOL</h2></div><small>{pools.length} pools · updated {updated || '—'}</small></div>
-        {pools.length ? pools.map((pool) => (
+        {pools.length ? pools.map((pool) => {
+          const creatorPending = pendingClaims.find((item) => item.wallet === walletAddress && item.poolAddress === pool.poolAddress && item.claimType === 'creator');
+          const partnerPending = pendingClaims.find((item) => item.wallet === walletAddress && item.poolAddress === pool.poolAddress && item.claimType === 'partner');
+          const creationPending = pendingClaims.find((item) => item.wallet === walletAddress && item.poolAddress === pool.poolAddress && item.claimType === 'partner_creation');
+          return (
           <div className="wl-reward-pool-row" key={pool.baseMint}>
             <div className="wl-reward-pool-metrics">
               <div className="wl-reward-pool-identity">
@@ -475,16 +701,16 @@ export function LaunchpadRewards() {
                 </div>
               </div>
               <div className="wl-reward-pool-controls">
-                {canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Preparing creator claim…' : 'Claim creator trading fees'}</button> : null}
-                {canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Preparing partner claim…' : 'Claim WELP partner trading fees'}</button> : null}
-                {canClaim(pool, 'partner_creation') && !pool.partnerPoolCreationFeeClaimed ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Preparing launch-fee claim…' : 'Claim WELP pool-creation fee'}</button> : null}
+                {creatorPending ? pendingClaimNotice(creatorPending) : canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Preparing creator claim…' : 'Claim creator trading fees'}</button> : null}
+                {partnerPending ? pendingClaimNotice(partnerPending) : canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Preparing partner claim…' : 'Claim WELP partner trading fees'}</button> : null}
+                {creationPending ? pendingClaimNotice(creationPending) : canClaim(pool, 'partner_creation') && !pool.partnerPoolCreationFeeClaimed ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Preparing launch-fee claim…' : 'Claim WELP pool-creation fee'}</button> : null}
                 {canClaim(pool, 'partner_creation') && pool.partnerPoolCreationFeeClaimed ? <p className="wl-reward-pool-action-message">Meteora marks this pool’s WELP creation-fee share as claimed on-chain. It cannot be claimed a second time.</p> : null}
                 {pool.migrated ? <p className="wl-reward-pool-action-message">DBC trading-fee claims are unavailable after migration. DAMM v2 LP fee claims use a separate integration.</p> : null}
                 {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') && !canClaim(pool, 'partner_creation') ? <p className="wl-reward-pool-action-message">{walletAddress ? 'No fee-claim action is available to this connected wallet for this pool.' : 'Connect the original creator wallet or approved WELP partner wallet to view eligible claim actions.'}</p> : null}
               </div>
             </div>
           </div>
-        )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : feedComplete ? 'No verified fee-bearing pools were returned by RPC.' : 'Pool details and claim actions are withheld until complete Mainnet pool and config discovery succeeds.'}</div>}
+        ); }) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : feedComplete ? 'No verified fee-bearing pools were returned by RPC.' : 'Pool details and claim actions are withheld until complete Mainnet pool and config discovery succeeds.'}</div>}
       </section>
       <p className="wl-rewards-note">All balances and lifetime totals come from verified Solana Mainnet pool and PoolConfig accounts. Every claim transaction is permanently recorded on Solana; the explorer links open the original wallet or pool history. The dashboard does not store a shadow balance or automatically claim. Only a confirmed transaction and destination receipt counts as a completed payment. Creator DBC claims stop after graduation; WELP partner trading-fee claims remain separately restricted; DAMM v2 position-fee claims need their own integration.</p>
     </main>
