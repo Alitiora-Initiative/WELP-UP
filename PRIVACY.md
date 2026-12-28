@@ -40,7 +40,7 @@ The hosting platform and service providers may generate operational logs such as
 
 WELP uses browser `localStorage` for convenience and recovery features. These records remain in the browser profile on the device where they were created; they are not a WELP user-account database.
 
-The current local records include:
+The current local records include. The previous unscoped v1 creator draft key is no longer restored, because WELP cannot safely attribute an old shared-browser draft to a wallet; it is not copied into any wallet's v2 entry:
 
 - **Creator launch draft** (`welpup:creator-launch-draft:v2:<cluster>:<wallet-address>`): token name, ticker, description, social URLs, selected Blitz/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount, and the state/URLs for already-pinned public image and metadata. Each draft is stored under the connected public wallet address and network; the Creator Studio restores only the entry matching the currently connected wallet. A successful launch clears that wallet's draft.
 - **Saved coins** (`welp-saved-coins`): the public mint addresses a user has bookmarked.
