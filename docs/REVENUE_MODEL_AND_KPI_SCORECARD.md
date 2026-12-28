@@ -1,6 +1,6 @@
 # WELP UP revenue model and growth scorecard
 
-**Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC trading-fee claims are enabled for verified, non-migrated WELP pools. WELP platform pool-creation-fee claims are separately enabled across verified pools for the configured platform wallet (manual wallet approval only). General WELP partner DBC trading-fee claims remain disabled except for the exact single-pool admin pilot. DAMM v2 migration/LP claims remain gated.
+**Status:** planning model. No forecast is a promise of revenue. Mainnet creator launches and verified, non-graduated DBC buys/sells are enabled. Original-creator DBC trading-fee claims are enabled for verified, non-migrated WELP pools. WELP platform pool-creation-fee claims are separately enabled across verified pools for the configured platform wallet (manual wallet approval only). Partner DBC trading-fee claims are enabled for the configured WELP partner wallet across verified, non-migrated WELP pools; partner pool-creation claims remain a separate manual claim type. DAMM v2 migration/LP claims remain gated.
 
 ## 1. Revenue streams in the current configuration
 
