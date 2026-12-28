@@ -491,6 +491,12 @@ export function LaunchpadRewards() {
     );
   }
 
+  const permanentRentExceedsClaim = Boolean(
+    mainnetClaimDraft
+    && BigInt(mainnetClaimDraft.costQuote.permanentAccountRentLamports)
+      > BigInt(solToLamports(mainnetClaimDraft.claimableAmountSol)),
+  );
+
   function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
     if (!walletAddress) return false;
     if (ACTIVE_CLUSTER === 'devnet') {
@@ -627,9 +633,14 @@ export function LaunchpadRewards() {
             <div className="wl-claim-rent-warning">
               <strong>Important: this is account rent, not a WELP or Meteora fee.</strong>
               <p>Your wallet funds the token account shown above. That SOL stays locked in the account on-chain; it is not automatically returned by this claim. The account can be reused for later activity.</p>
+              {permanentRentExceedsClaim ? (
+                <p className="wl-claim-rent-disparity">This account rent is greater than the fee proceeds you are claiming. Your spendable SOL balance is expected to decrease by the amount shown below. Consider cancelling and waiting until the account already exists or more fees have accrued.</p>
+              ) : null}
               <label>
                 <input type="checkbox" checked={rentAcknowledged} onChange={(event) => setRentAcknowledged(event.target.checked)} />
-                I understand that {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL will remain in the new account and reduce my spendable SOL balance.
+                {permanentRentExceedsClaim
+                  ? 'I understand the permanent account rent exceeds the claim proceeds and still want to continue.'
+                  : 'I understand that ' + mainnetClaimDraft.costQuote.permanentAccountRentSol + ' SOL will remain in the new account and reduce my spendable SOL balance.'}
               </label>
             </div>
           ) : null}
