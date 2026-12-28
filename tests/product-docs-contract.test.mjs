@@ -27,7 +27,7 @@ test('public documentation describes only the Meteora DBC launchpad', () => {
   assert.match(readme, /DAMM v2 position or escrow/);
   assert.match(roadmap, /Meteora Dynamic Bonding Curve/);
   assert.match(limits, /successful 18 December 2026 Trust Wallet receipt.*133\.996229 WLP/);
-  assert.match(limits, /Original-creator DBC trading-fee claims are enabled only for the original creator/i);
+  assert.match(limits, /Claim eligible DBC trading fees as the original on-chain creator of a verified, non-migrated WELP pool/i);
   assert.match(limits, /configured WELP partner wallet can claim partner DBC trading fees across verified, non-migrated pools/);
   assert.match(limits, /WELP-managed Mainnet DAMM v2 migration submission and integrated post-migration position-fee claims/);
   assert.match(limits, /published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools/);
@@ -79,12 +79,12 @@ test('Safety and System Status describe the enabled creator launch and current M
   assert.match(safety, /pins the token image and metadata JSON to public IPFS/);
   assert.match(safety, /atomic DBC pool-plus-positive-first-buy transaction/);
   assert.match(safety, /Creator-owned token launches and wallet-approved Mainnet DBC buys\/sells/);
-  assert.match(safety, /Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools/);
+  assert.match(safety, /Original-creator DBC trading-fee claims are enabled for the original creator wallet of every verified, non-migrated WELP pool/);
   assert.match(safety, /Partner DBC trading-fee and platform pool-creation-fee claims are enabled across verified pools for the configured WELP partner wallet/);
   assert.match(status, /creatorLaunchesEndToEndVerified/);
   assert.match(status, /wl-status-boundary-copy/);
   assert.match(status, /Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools/);
-  assert.match(status, /Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools/);
+  assert.match(status, /Original-creator DBC trading-fee claims are enabled on every verified, non-migrated WELP pool/);
   assert.match(status, /WELP partner DBC trading-fee claims are enabled across verified, non-migrated WELP pools/);
   assert.match(status, /standard WSOL keeper rule lists a 10 SOL threshold/);
   assert.match(status, /WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain gated/);
@@ -140,7 +140,7 @@ test('Privacy and UX documentation describe current browser storage and trading 
 
   assert.match(ux, /Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools/);
   assert.match(ux, /Original-creator DBC fee claims are enabled only for the original creator/);
-  assert.match(ux, /exact single-pool Admin pilot/);
+  assert.match(ux, /configured WELP partner wallet can claim partner DBC trading fees/);
   assert.match(ux, /warm orange/);
   assert.match(ux, /Stryke is not queried or integrated in this release/);
   assert.doesNotMatch(ux, /Mainnet trading is blocked|established lime accent|submission button must be visibly disabled/);
