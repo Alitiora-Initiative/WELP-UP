@@ -1,6 +1,6 @@
 # WELP UP — Privacy Policy
 
-**Last updated:** 26 December 2026  
+**Last updated:** 28 December 2026  
 **Service:** https://welpup.fun
 
 This policy describes information processed by the current Meteora DBC launchpad interface. It should be reviewed by qualified privacy counsel before being treated as a final legal notice.
@@ -42,12 +42,12 @@ WELP uses browser `localStorage` for convenience and recovery features. These re
 
 The current local records include:
 
-- **Creator launch draft** (`welpup:creator-launch-draft:v1`): token name, ticker, description, social URLs, selected Blitz/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount, and the state/URLs for already-pinned public image and metadata. A successful launch clears this draft.
+- **Creator launch draft** (`welpup:creator-launch-draft:v2:<cluster>:<wallet-address>`): token name, ticker, description, social URLs, selected Blitz/Titan tier, supply, decimals, anti-sniper duration and decay mode, ending-fee choice, first-buy amount, and the state/URLs for already-pinned public image and metadata. Each draft is stored under the connected public wallet address and network; the Creator Studio restores only the entry matching the currently connected wallet. A successful launch clears that wallet's draft.
 - **Saved coins** (`welp-saved-coins`): the public mint addresses a user has bookmarked.
 - **Price alerts** (`welp-saved-coin-price-alerts`): a saved mint address, target USD price, last observed USD price and whether the target has been triggered.
 - **Uncertain partner-config submission recovery** (`welp_mainnet_config_uncertain_submission`): the tier, public transaction signature, PoolConfig address and timestamp associated with an uncertain submission outcome. This helps the interface reconcile a transaction; it is not a wallet key or signing credential and is cleared when the finalized configuration is verified.
 
-The Creator Studio does **not** persist live transaction quotes, temporary mint keypairs or prepared transaction drafts in this local draft. WELP does not store wallet private keys or seed phrases in browser storage. Wallet connection and transaction-signing prompts are controlled by the user's wallet extension or mobile wallet application.
+The Creator Studio does **not** persist live transaction quotes, temporary mint keypairs or prepared transaction drafts in this local draft. Wallet-scoped drafts stay in the same browser profile and do not sync across devices or browsers. They are not uploaded to a WELP account database or published on-chain. The wallet address is public; the draft content is not sent to WELP servers as part of draft saving. This is browser-profile separation, not encryption: anyone with access to that browser profile and the same site origin may inspect its local storage. WELP does not store wallet private keys or seed phrases in browser storage. Wallet connection and transaction-signing prompts are controlled by the user's wallet extension or mobile wallet application.
 
 Users can remove these browser records by clearing the site's local storage through their browser settings. Clearing local storage does not erase public blockchain records or metadata already published to IPFS. Browser storage is available to code running within the same site origin, so users should protect access to their browser profile and avoid using a shared device for private draft information.
 
