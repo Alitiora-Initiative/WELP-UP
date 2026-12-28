@@ -109,7 +109,14 @@ export function DevnetTokenChart({ mint }: { mint: string }) {
   return (
     <main className="wl-devnet-market">
       <div className="wl-devnet-back"><Link href="/devnet/coins"><ArrowLeft size={14} /> Devnet coins</Link><span>DEVNET · TEST ONLY</span></div>
-      {error ? <div className="wl-devnet-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="wl-devnet-error" role="alert">
+          {error}
+          {detail?.coin
+            ? <p>Showing the last verified Devnet chart read. No new trades or candles have been inferred from this failed refresh.</p>
+            : <p>The chart remains unavailable until the certified Devnet pool can be verified.</p>}
+        </div>
+      ) : null}
       {loading && !coin ? <div className="wl-devnet-empty"><RefreshCw size={18} className="is-spinning" /> Reading Devnet mint, pool and swap history…</div> : null}
       {coin ? (
         <>
