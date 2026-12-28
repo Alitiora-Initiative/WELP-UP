@@ -1,5 +1,7 @@
 # WELP UP creator outreach playbook
 
+**Release boundary — 28 December 2026:** the expanded Mainnet partner trading-fee claim permission is in the reviewed source branch and is pending CI, merge and an explicitly approved protected Production deployment. Do not describe it as live on `welpup.fun` until `/api/status` reports the new deployed release SHA and role-specific flags.
+
 Use this playbook for individual, relevant conversations. It is not permission to scrape contact lists or send bulk unsolicited messages.
 
 ## 1. The research rule
