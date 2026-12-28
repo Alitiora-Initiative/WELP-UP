@@ -80,6 +80,8 @@ const VIRTUAL_POOL_IS_MIGRATED_OFFSET = 305;
 const VIRTUAL_POOL_MIGRATION_PROGRESS_OFFSET = 308;
 const VIRTUAL_POOL_METRICS_TOTAL_TRADING_QUOTE_FEE_OFFSET = 336;
 const VIRTUAL_POOL_CREATOR_QUOTE_FEE_OFFSET = 360;
+// Meteora PoolState fields: legacyCreationFeeBits (368), creationFeeBits (369), hasSwap (370).
+const VIRTUAL_POOL_CREATION_FEE_BITS_OFFSET = 369;
 const VIRTUAL_POOL_HAS_SWAP_OFFSET = 370;
 const VIRTUAL_POOL_BASE_VAULT_OFFSET = 168;
 const VIRTUAL_POOL_QUOTE_VAULT_OFFSET = 200;
@@ -179,6 +181,7 @@ export type MeteoraDbcPoolTelemetry = MeteoraDbcPool & {
   partnerQuoteFeeRaw: string;
   creatorQuoteFeeRaw: string;
   totalTradingQuoteFeeRaw: string;
+  creationFeeBits: number;
   hasSwap: boolean;
 };
 
@@ -391,6 +394,7 @@ export function decodeMeteoraPoolTelemetry(
     partnerQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_PARTNER_QUOTE_FEE_OFFSET).toString(),
     creatorQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_CREATOR_QUOTE_FEE_OFFSET).toString(),
     totalTradingQuoteFeeRaw: readU64LE(data, VIRTUAL_POOL_METRICS_TOTAL_TRADING_QUOTE_FEE_OFFSET).toString(),
+    creationFeeBits: data[VIRTUAL_POOL_CREATION_FEE_BITS_OFFSET],
     hasSwap: data[VIRTUAL_POOL_HAS_SWAP_OFFSET] === 1,
   };
 }
