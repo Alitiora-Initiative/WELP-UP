@@ -142,14 +142,15 @@ In `lib/server/launchpad-config.ts`, a third party's PoolConfig that names WELP 
 - Pin all GitHub Actions to full commit SHAs.
 - Fix the failing test in `tests/mainnet-release-scope.test.mjs` by correcting the outreach document to match the real release state.
 
-### Task 3 — General partner fee claims
+### Task 3 — General partner trading-fee claims
 
-- Today `MAINNET_DBC_FEE_CLAIMS_ENABLED=false` and partner claims work only for one pilot pool.
-- Extend to every verified WELP pool, payable only to `PARTNER_FEE_CLAIMER`.
-- Use `claimPartnerTradingFee` or `claimPartnerTradingFee2`, matching what the existing pilot builds.
+- Today `MAINNET_DBC_FEE_CLAIMS_ENABLED=false`; partner trading-fee claims remain limited to the exact one-pool pilot.
+- Extend only the partner trading-fee claim path to every verified WELP pool when separately authorised; payable only to `PARTNER_FEE_CLAIMER`.
+- Use `claimPartnerTradingFee` or `claimPartnerTradingFee2`, matching what the installed SDK supports.
 - Re-read the claimable amount on-chain, rebuild the expected instructions on the server and require that wallet's signature.
 - Show pre-claim amount and confirmed balance change.
-- Check whether claims are still possible on migrated pools with unclaimed DBC fees; current code blocks them. Verify against the program on Devnet before changing it.
+- Check whether partner trading-fee claims are still possible on migrated pools with unclaimed DBC fees; current code blocks them. Verify against the program on Devnet before changing it.
+- Platform pool-creation-fee claims are a separate action and are enabled for the platform wallet across verified pools. They remain manual and require explicit wallet approval; never automate claims or signing.
 - Assess `partnerWithdrawSurplus`, `creatorWithdrawSurplus` and `withdrawLeftover` as separate, separately flagged actions.
 
 ### Task 4 — DBC to DAMM v2 migration
