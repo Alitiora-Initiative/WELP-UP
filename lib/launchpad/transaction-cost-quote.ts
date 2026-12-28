@@ -71,7 +71,36 @@ type SimulatedAccount = {
 } | null;
 
 function formatSol(lamports: number): string {
-  return (lamports / 1_000_000_000).toFixed(9);
+  if (!Number.isSafeInteger(lamports)) {
+    throw new Error('Cannot format a lamport value outside JavaScript’s exact integer range.');
+  }
+  const raw = BigInt(lamports);
+  const negative = raw < 0n;
+  const absolute = negative ? -raw : raw;
+  const whole = absolute / 1_000_000_000n;
+  const fraction = (absolute % 1_000_000_000n).toString().padStart(9, '0');
+  return (negative ? '-' : '') + whole.toString() + '.' + fraction;
+}
+
+function sumSafeLamports(values: number[], label: string): number {
+  let total = 0n;
+  for (const value of values) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(label + ' contains an invalid lamport amount.');
+    }
+    total += BigInt(value);
+    if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error(label + ' exceeds JavaScript’s exact lamport range.');
+    }
+  }
+  return Number(total);
+}
+
+function exactLamportsNumber(value: bigint, label: string): number {
+  if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error(label + ' exceeds JavaScript’s exact lamport range.');
+  }
+  return Number(value);
 }
 
 function dataSpace(account: SimulatedAccount): number {
@@ -129,8 +158,11 @@ export async function quoteSolanaTransactionCosts(
     options.connection.getMultipleAccountsInfo(keys, commitment),
     options.connection.getFeeForMessage(message, commitment),
   ]);
-  if (feeResponse.value === null) {
-    throw new Error('Solana RPC did not return an exact fee for the prepared transaction message.');
+  if (!Array.isArray(before) || before.length !== keys.length) {
+    throw new Error('Solana RPC did not return the pre-transaction state for every message account. No wallet approval was requested.');
+  }
+  if (!Number.isSafeInteger(feeResponse.value) || feeResponse.value === null || feeResponse.value < 0) {
+    throw new Error('Solana RPC did not return an exact, safe transaction fee for the prepared message.');
   }
 
   const addresses = keys.map((key) => key.toBase58());
@@ -165,15 +197,21 @@ export async function quoteSolanaTransactionCosts(
   };
   if (
     payerIndex < 0
-    || !simulatedBalances.preBalances
-    || !simulatedBalances.postBalances
+    || !Array.isArray(simulatedBalances.preBalances)
+    || !Array.isArray(simulatedBalances.postBalances)
+    || simulatedBalances.preBalances.length !== keys.length
+    || simulatedBalances.postBalances.length !== keys.length
+    || simulatedBalances.preBalances.some((value) => !Number.isSafeInteger(value) || value < 0)
+    || simulatedBalances.postBalances.some((value) => !Number.isSafeInteger(value) || value < 0)
     || simulatedBalances.preBalances[payerIndex] === undefined
     || simulatedBalances.postBalances[payerIndex] === undefined
   ) {
-    throw new Error('The Solana RPC did not return pre/post lamport balances for the simulated transaction. WELP cannot verify the exact total debit, so no wallet approval was requested.');
+    throw new Error('The Solana RPC did not return complete, exact pre/post lamport balances for every simulated account. WELP cannot verify the total debit, so no wallet approval was requested.');
   }
   if (simulatedBalances.fee !== null && simulatedBalances.fee !== undefined
-    && simulatedBalances.fee !== feeResponse.value) {
+    && (!Number.isSafeInteger(simulatedBalances.fee)
+      || simulatedBalances.fee < 0
+      || simulatedBalances.fee !== feeResponse.value)) {
     throw new Error('The Solana simulation fee differs from getFeeForMessage. Refresh the quote before approving.');
   }
 
@@ -248,7 +286,10 @@ export async function quoteSolanaTransactionCosts(
     // simulation implementations. Only explicit expectClosed hints qualify.
     if (hint?.expectClosed && prior && (!simulated || Number(simulated.lamports ?? 0) === 0)) {
       const refundedLamports = Number(prior.lamports ?? 0);
-      if (Number.isSafeInteger(refundedLamports) && refundedLamports > 0) {
+      if (!Number.isSafeInteger(refundedLamports) || refundedLamports < 0) {
+        throw new Error('The RPC returned an invalid pre-transaction balance for a closed temporary account.');
+      }
+      if (refundedLamports > 0) {
         accountRefunds.push(charge(hint.label + ' (closed and refunded)', refundedLamports));
       }
     }
@@ -296,12 +337,18 @@ export async function quoteSolanaTransactionCosts(
   // are itemized separately in additionalCharges, so counting the account's
   // full funded balance here would double-count them in debit reconciliation.
   // The full simulated balance is still checked against the rent minimum above.
-  const permanentAccountRentLamports = permanentAccounts.reduce(
-    (sum, account) => sum + account.minimumRentLamports,
-    0,
+  const permanentAccountRentLamports = sumSafeLamports(
+    permanentAccounts.map((account) => account.minimumRentLamports),
+    'Permanent account rent',
   );
-  const temporaryRentLamports = temporaryRentAccounts.reduce((sum, item) => sum + item.lamports, 0);
-  const accountRefundLamports = accountRefunds.reduce((sum, item) => sum + item.lamports, 0);
+  const temporaryRentLamports = sumSafeLamports(
+    temporaryRentAccounts.map((item) => item.lamports),
+    'Temporary account rent',
+  );
+  const accountRefundLamports = sumSafeLamports(
+    accountRefunds.map((item) => item.lamports),
+    'Account refunds',
+  );
   const additionalCharges = (options.additionalCharges ?? []).map((item) => {
     if (!Number.isSafeInteger(item.lamports) || item.lamports < 0) {
       throw new Error('A transaction charge is invalid.');
@@ -314,8 +361,14 @@ export async function quoteSolanaTransactionCosts(
     }
     return charge(item.label, item.lamports);
   });
-  const additionalChargeLamports = additionalCharges.reduce((sum, item) => sum + item.lamports, 0);
-  const expectedCreditLamports = expectedCredits.reduce((sum, item) => sum + item.lamports, 0);
+  const additionalChargeLamports = sumSafeLamports(
+    additionalCharges.map((item) => item.lamports),
+    'Additional transaction charges',
+  );
+  const expectedCreditLamports = sumSafeLamports(
+    expectedCredits.map((item) => item.lamports),
+    'Expected transaction credits',
+  );
   const transactionFeeLamports = feeResponse.value;
   const payerBalanceLamports = Number(simulatedBalances.preBalances[payerIndex]);
   const postWalletBalanceLamports = Number(simulatedBalances.postBalances[payerIndex]);
@@ -324,12 +377,14 @@ export async function quoteSolanaTransactionCosts(
     throw new Error('The simulated wallet debit is outside the safe lamport range.');
   }
 
-  const explainedNetDebit = permanentAccountRentLamports
-    + transactionFeeLamports
-    + additionalChargeLamports
-    - expectedCreditLamports
-    - accountRefundLamports;
-  const reconciliationDifferenceLamports = netWalletDebitLamports - explainedNetDebit;
+  // Every lamport must be explained. A tolerance, even a small one, can hide
+  // an unquoted payment, omitted rent, or an incorrect expected-credit amount.
+  const explainedNetDebit = BigInt(permanentAccountRentLamports)
+    + BigInt(transactionFeeLamports)
+    + BigInt(additionalChargeLamports)
+    - BigInt(expectedCreditLamports)
+    - BigInt(accountRefundLamports);
+  const reconciliationDifference = BigInt(netWalletDebitLamports) - explainedNetDebit;
   const unmatchedAccountDeltas = keys
     .map((key, index) => {
       const beforeLamports = Number(simulatedBalances.preBalances?.[index] ?? 0);
@@ -358,23 +413,36 @@ export async function quoteSolanaTransactionCosts(
     'account refunds [' + accountRefunds.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
     'expected credits [' + expectedCredits.map((item) => item.label + '=' + item.lamports).join(', ') + ']',
     'temporary rent (returned in-transaction) ' + temporaryRentLamports,
-    'unexplained difference ' + reconciliationDifferenceLamports,
+    'unexplained difference ' + reconciliationDifference.toString(),
     'other account deltas [' + (unmatchedAccountDeltas.join('; ') || 'none returned') + ']',
   ].join('; ');
-  if (Math.abs(reconciliationDifferenceLamports) > 1_000) {
+  if (reconciliationDifference !== 0n) {
     throw new Error(
-      'WELP could not reconcile the live wallet debit against every new account rent, network fee, launch charge and refund. '
-      + 'Expected ' + explainedNetDebit + ' lamports; simulation reported ' + netWalletDebitLamports
+      'WELP could not reconcile the live wallet debit to the exact lamport. '
+      + 'Expected ' + explainedNetDebit.toString() + ' lamports; simulation reported ' + netWalletDebitLamports
       + '. Diagnostic: ' + reconciliationBreakdown
       + '. No wallet approval was opened.',
     );
   }
 
-  const minimumWalletBalanceForExecutionLamports = Math.max(
-    0,
-    netWalletDebitLamports + accountRefundLamports + temporaryRentLamports + expectedCreditLamports,
+  const minimumWalletBalanceForExecutionLamports = exactLamportsNumber(
+    BigInt(netWalletDebitLamports)
+      + BigInt(accountRefundLamports)
+      + BigInt(temporaryRentLamports)
+      + BigInt(expectedCreditLamports) > 0n
+      ? BigInt(netWalletDebitLamports)
+        + BigInt(accountRefundLamports)
+        + BigInt(temporaryRentLamports)
+        + BigInt(expectedCreditLamports)
+      : 0n,
+    'Minimum wallet balance for transaction execution',
   );
-  const fundingGapLamports = Math.max(0, minimumWalletBalanceForExecutionLamports - payerBalanceLamports);
+  const fundingGapLamports = exactLamportsNumber(
+    BigInt(minimumWalletBalanceForExecutionLamports) > BigInt(payerBalanceLamports)
+      ? BigInt(minimumWalletBalanceForExecutionLamports) - BigInt(payerBalanceLamports)
+      : 0n,
+    'Additional wallet funding requirement',
+  );
 
   return {
     network: options.network,
