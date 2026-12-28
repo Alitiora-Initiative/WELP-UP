@@ -43,7 +43,6 @@ import {
   MAINNET_CREATOR_LAUNCHES_ENABLED,
   MAINNET_DBC_BUYS_ENABLED,
   MAINNET_DBC_SELLS_ENABLED,
-  MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
   isMainnetDbcFeeClaimAllowed,
   type MainnetDbcFeeClaimType,
 } from '@/src/config/launchpad';
