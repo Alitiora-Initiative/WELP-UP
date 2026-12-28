@@ -13,7 +13,7 @@ The interface must distinguish live on-chain state, read-only market context, tr
 3. **Inspect — `/token/[mint]`:** verified pool and mint state, reserves, curve progress, parsed swaps, holders, authorities, fee telemetry and separately labelled external market context.
 4. **Launch — `/launch`:** prepare token identity and public IPFS metadata, choose Blitz or Titan, create or reuse the creator-owned PoolConfig, review a live cost quote, simulate and request wallet approval for the atomic DBC pool-plus-positive-first-buy transaction.
 5. **Trade — `/trade`:** quote-first Mainnet DBC buys and sells for verified, non-graduated WELP pools only. Graduated DAMM v2 pools must not use the DBC swap path.
-6. **Track — `/rewards` and `/portfolio`:** creator/partner fee telemetry and eligible wallet holdings. Original creators can claim eligible DBC fees from verified, non-migrated pools; general WELP partner claims remain restricted to the approved exact single-pool Admin pilot.
+6. **Track — `/rewards` and `/portfolio`:** creator/partner fee telemetry and eligible wallet holdings. Original creators can claim their own DBC trading fees on verified, non-migrated pools. The configured WELP partner wallet can claim partner DBC trading fees on verified, non-migrated pools and WELP pool-creation allocations across verified pools; all claims require the matching wallet and explicit approval.
 7. **Understand — `/system-status`, `/safety`, `/docs`, `/whitepaper`, `/devnet-evidence`:** live release scope, non-custodial boundaries, technical documentation, protocol disclosures and archived Devnet-only evidence.
 
 ## Creator launch flow
@@ -40,7 +40,7 @@ The interface must distinguish live on-chain state, read-only market context, tr
 
 - Creator and partner fee telemetry must be labelled as accrued on-chain amounts, not guaranteed withdrawable balances.
 - Original-creator DBC fee claims are enabled only for the original creator of an eligible verified, non-migrated WELP pool.
-- General WELP partner claims remain restricted to the approved exact single-pool Admin pilot.
+- Partner DBC trading-fee and pool-creation-fee claims are enabled across verified pools for the configured WELP partner wallet; partner trading claims stop after DBC graduation.
 - DBC PoolConfig destination and 50% partner / 50% creator permanent-lock allocation are configuration settings. They do not prove a migrated DAMM v2 position NFT, escrow state or permanent lock.
 - Meteora's published standard WSOL keeper threshold does not establish automatic migration for WELP's custom Blitz/Titan thresholds. State unverified keeper eligibility clearly.
 - Devnet migration receipts are Devnet-only and must never be presented as Mainnet position evidence.
