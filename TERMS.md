@@ -5,6 +5,8 @@
 
 These terms describe use of the WELP UP software interface. They should be reviewed by qualified counsel before being treated as final legal terms.
 
+**Release note — 28 December 2026:** the reviewed source branch expands partner DBC trading-fee claims to verified, non-migrated WELP pools for the configured partner wallet. That source update is not a Production feature until merged and published through the protected release workflow. Users should check the live status endpoint before relying on a feature.
+
 ## 1. Service description
 
 WELP UP is an early-stage, non-custodial Solana launchpad interface built around Meteora Dynamic Bonding Curve (DBC). Its Mainnet creator studio can prepare public token metadata, create or reuse a matching creator-owned immutable PoolConfig, and prepare an atomic DBC pool-creation plus first-buy transaction. Each on-chain step requires a fresh quote and simulation, explicit approval in the creator's connected Solana wallet, transaction confirmation and on-chain read-back.
