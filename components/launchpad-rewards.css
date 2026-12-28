@@ -605,3 +605,122 @@
   .wl-creator-leaderboard-row > strong { font-size: 10px; }
   .wl-reward-pool-links { width: 100%; }
 }
+
+
+/* Fee-claim safety: explain permanent rent and prevent blind retries. */
+.wl-claim-account-costs,
+.wl-claim-rent-warning,
+.wl-pending-fee-claim {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #51422f;
+  border-radius: 8px;
+  background: #171610;
+  color: #e8dfcc;
+}
+.wl-claim-account-costs > strong,
+.wl-claim-rent-warning > strong {
+  color: #ffc28e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.wl-claim-account-costs > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px 10px;
+  padding-top: 8px;
+  border-top: 1px solid #353229;
+}
+.wl-claim-account-costs span {
+  min-width: 0;
+  color: #d9dfd4;
+  font-size: 11px;
+}
+.wl-claim-account-costs b {
+  color: #ffbd8c;
+  font: 700 11px var(--terminal-mono,monospace);
+}
+.wl-claim-account-costs small {
+  grid-column: 1 / -1;
+  color: #8e9b8f;
+  font: 10px var(--terminal-mono,monospace);
+  overflow-wrap: anywhere;
+}
+.wl-claim-rent-warning {
+  border-color: #8b5c2c;
+  background: #21190f;
+}
+.wl-claim-rent-warning p,
+.wl-pending-fee-claim p {
+  margin: 0;
+  color: #c5c0b0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.wl-claim-rent-warning label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #ffe2c7;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.wl-claim-rent-warning input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: #ff8a3d;
+}
+.wl-pending-fee-claim {
+  grid-column: 1 / -1;
+  border-color: #8a643b;
+  background: #20190f;
+}
+.wl-pending-fee-claim > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.wl-pending-fee-claim a,
+.wl-pending-fee-claim button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #72583b;
+  border-radius: 6px;
+  background: #181b15;
+  color: #ffbf8d;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.wl-pending-fee-claim button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+@media(max-width:560px) {
+  .wl-claim-account-costs,
+  .wl-claim-rent-warning,
+  .wl-pending-fee-claim {
+    padding: 11px;
+  }
+  .wl-pending-fee-claim > div {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+  }
+  .wl-pending-fee-claim a,
+  .wl-pending-fee-claim button {
+    width: 100%;
+  }
+}
