@@ -26,6 +26,7 @@ import {
 import { formatRawUnits } from '@/lib/launchpad-economics';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
 import { encodeBase58 } from '@/lib/meteora-dbc';
+import { decodeMeteoraDbcClaimEventInstructionData } from '@/lib/launchpad/meteora-dbc-claim-events';
 import {
   getMeteoraWalletCapability,
   getMeteoraWalletSignCapability,
@@ -1862,6 +1863,66 @@ export async function prepareWelpMainnetFeeClaim(
 }
 
 /** Submit only the exact Mainnet fee-claim quote after explicit wallet approval. */
+function assertMeteoraDbcClaimEventReceipt(params: {
+  landed: NonNullable<Awaited<ReturnType<Connection['getParsedTransaction']>>>;
+  claimType: WelpClaimInput['claimType'];
+  poolAddress: string;
+  payer: PublicKey;
+  expectedAmountRaw: bigint;
+  receivedAmountRaw: bigint;
+}): void {
+  const messageKeys = params.landed.transaction.message.accountKeys;
+  const innerInstructions = (params.landed.meta?.innerInstructions ?? [])
+    .flatMap((group) => group.instructions) as Array<{
+      programId?: string | PublicKey;
+      programIdIndex?: number;
+      data?: string;
+    }>;
+  const events = innerInstructions.flatMap((instruction) => {
+    const programId = instruction.programId instanceof PublicKey
+      ? instruction.programId.toBase58()
+      : typeof instruction.programId === 'string'
+        ? instruction.programId
+        : typeof instruction.programIdIndex === 'number'
+          ? messageKeys[instruction.programIdIndex]?.pubkey.toBase58()
+          : undefined;
+    if (programId !== METEORA_DBC_PROGRAM_ID || typeof instruction.data !== 'string') return [];
+    const event = decodeMeteoraDbcClaimEventInstructionData(instruction.data);
+    return event ? [event] : [];
+  });
+  const matching = events.filter((event) =>
+    event.type === params.claimType && event.poolAddress === params.poolAddress,
+  );
+  if (matching.length !== 1) {
+    throw new Error(
+      'The claim transaction was confirmed, but WELP could not verify exactly one matching Meteora DBC claim event for this pool. '
+      + 'Do not retry; inspect signature: ' + (params.landed.transaction.signatures[0] ?? 'unknown'),
+    );
+  }
+
+  const event = matching[0];
+  if (event.type === 'partner_creation') {
+    if (
+      event.partner !== params.payer.toBase58()
+      || event.feeReceiver !== params.payer.toBase58()
+      || event.creationFeeRaw !== params.receivedAmountRaw
+      || event.creationFeeRaw > params.expectedAmountRaw
+    ) {
+      throw new Error('The confirmed pool-creation claim event does not match the approved WELP partner wallet or credited SOL amount. Do not retry; inspect the signature.');
+    }
+    return;
+  }
+
+  if (
+    event.type !== params.claimType
+    || event.tokenBaseAmountRaw !== 0n
+    || event.tokenQuoteAmountRaw !== params.receivedAmountRaw
+    || event.tokenQuoteAmountRaw > params.expectedAmountRaw
+  ) {
+    throw new Error('The confirmed DBC trading-fee claim event does not match the approved pool or credited SOL amount. Do not retry; inspect the signature.');
+  }
+}
+
 export async function submitWelpMainnetFeeClaim(
   session: WelpWalletSession,
   draft: WelpMainnetFeeClaimDraft,
@@ -1910,14 +1971,22 @@ export async function submitWelpMainnetFeeClaim(
     const receivedRaw = BigInt(meta.postBalances[payerIndex])
       - BigInt(meta.preBalances[payerIndex])
       + BigInt(meta.fee ?? 0);
-    if (receivedRaw < internal.expectedAmountRaw) {
+    if (receivedRaw <= 0n || receivedRaw > internal.expectedAmountRaw) {
       throw new Error(
-        'The claim signature was confirmed, but the connected wallet received '
+        'The claim signature was confirmed, but the connected wallet receipt was '
         + formatRawUnits(receivedRaw > 0n ? receivedRaw : 0n, 9, 9)
-        + ' SOL instead of the quoted ' + draft.claimableAmountSol
+        + ' SOL against a quoted maximum of ' + draft.claimableAmountSol
         + ' SOL. Do not retry; inspect signature: ' + receipt.signature,
       );
     }
+    assertMeteoraDbcClaimEventReceipt({
+      landed,
+      claimType: internal.claimType,
+      poolAddress: internal.poolAddress,
+      payer: internal.payer,
+      expectedAmountRaw: internal.expectedAmountRaw,
+      receivedAmountRaw: receivedRaw,
+    });
     return {
       ...receipt,
       poolAddress: internal.poolAddress,
