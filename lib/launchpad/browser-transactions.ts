@@ -1884,6 +1884,7 @@ export type WelpMainnetFeeClaimSignatureStatus =
  */
 export async function inspectWelpMainnetFeeClaimSignature(
   signature: string,
+  expected: { payerAddress: string; poolAddress: string },
 ): Promise<WelpMainnetFeeClaimSignatureStatus> {
   if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature)) {
     throw new Error('The saved transaction signature is malformed.');
@@ -1923,6 +1924,15 @@ export async function inspectWelpMainnetFeeClaimSignature(
       slot: landed.slot ?? status.slot ?? null,
       message: JSON.stringify(landed.meta.err),
     };
+  }
+  const accountKeys = landed.transaction.message.accountKeys.map((key) => key.pubkey.toBase58());
+  const hasExpectedPayer = accountKeys.includes(expected.payerAddress);
+  const hasExpectedPool = accountKeys.includes(expected.poolAddress);
+  const hasMeteoraDbcInstruction = landed.transaction.message.instructions.some(
+    (instruction) => instruction.programId === METEORA_DBC_PROGRAM_ID,
+  );
+  if (!hasExpectedPayer || !hasExpectedPool || !hasMeteoraDbcInstruction) {
+    throw new Error('The saved signature does not contain the expected wallet, pool and Meteora DBC claim program. The retry lock remains active.');
   }
   return { state: 'confirmed', slot: landed.slot ?? status.slot ?? null };
 }
