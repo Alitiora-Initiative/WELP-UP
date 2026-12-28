@@ -155,7 +155,7 @@ In `lib/server/launchpad-config.ts`, a third party's PoolConfig that names WELP 
 
 ### Task 3 — General partner trading-fee claims
 
-<badge>Delivered in this source update</badge>
+**Delivered in this source update**
 
 - [x] Enable `MAINNET_DBC_FEE_CLAIMS_ENABLED` for the configured `PARTNER_FEE_CLAIMER` across verified WELP pools.
 - [x] Remove the obsolete exact single-pool pilot allowlist; retain role validation for the configured partner wallet.
