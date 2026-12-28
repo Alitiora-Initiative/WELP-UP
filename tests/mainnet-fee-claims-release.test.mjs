@@ -113,7 +113,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
   assert.match(transactions, /Connect the original creator wallet recorded on this DBC pool/);
   assert.match(wallet, /export function getMeteoraWalletSignOnlyCapability/);
   assert.match(wallet, /Trust's own Wallet Standard adapter exposes both methods/);
-  assert.match(policy, /The wallet transaction differs from the exact SDK-built WELP fee-claim message/);
+  assert.match(policy, /The wallet transaction does not match an exact SDK-built WELP fee-claim message/);
   assert.match(policy, /Only the original on-chain pool creator can claim creator trading fees/);
   assert.match(policy, /Only the recorded WELP partner fee-claimer can claim partner trading fees/);
   assert.match(policy, /DBC trading-fee claims are unavailable after migration/);
@@ -246,7 +246,7 @@ test('Rewards separates the configured pool-creation allocation from a confirmed
   const rewards = read('components/LaunchpadRewards.tsx');
   assert.match(rewards, /configured allocation, not a payment or wallet balance/);
   assert.match(rewards, /WELP allocation \(90%\)/);
-  assert.match(rewards, /not a confirmed payment or receipt/);
+  assert.match(rewards, /received only after a successful on-chain claim/);
   assert.match(rewards, /Not yet claimed on-chain/);
   assert.match(rewards, /Already claimed on-chain/);
   assert.match(rewards, /!pool\.partnerPoolCreationFeeClaimed/);
