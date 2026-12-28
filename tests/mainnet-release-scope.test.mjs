@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Mainnet creator launches and verified-pool swaps are separated from gated claims and migration', () => {
+test('Mainnet creator launches, verified-pool swaps and DBC fee claims are independently enabled from migration', () => {
   const config = read('src/config/launchpad.ts');
   const configDiscovery = read('lib/server/launchpad-config.ts');
   const transactions = read('lib/launchpad/browser-transactions.ts');
@@ -17,7 +17,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
 
   assert.match(config, /ACTIVE_CLUSTER: SolanaCluster = 'mainnet-beta'/);
   assert.match(config, /MAINNET_CREATOR_LAUNCHES_ENABLED = true/);
-  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = false/);
+  assert.match(config, /MAINNET_DBC_FEE_CLAIMS_ENABLED = true/);
   assert.match(transactions, /MAINNET_CREATOR_LAUNCHES_ENABLED/);
   assert.match(transactions, /function assertDevnetWallet[\s\S]*ACTIVE_CLUSTER !== 'devnet'/);
   const feeClaim = transactions.slice(transactions.indexOf('export async function claimWelpPoolFee'));
@@ -46,7 +46,7 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED/);
   assert.match(status, /mainnetClusterActive: isMainnet/);
   assert.match(status, /mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
-  assert.match(status, /mainnetDbcAnyFeeClaimsEnabled: isMainnet && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
+  assert.match(status, /mainnetDbcAnyFeeClaimsEnabled: isMainnet && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
   assert.match(status, /mainnetDbcPartnerFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED/);
   assert.match(status, /mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
@@ -70,9 +70,10 @@ test('Mainnet creator launches and verified-pool swaps are separated from gated 
   assert.match(status, /creatorLaunchFirstMainnetReceiptRecorded: isMainnet/);
   assert.match(compatibilityStatus, /creatorLaunchesEnabled:/);
   assert.match(compatibilityStatus, /tradingTransactionsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_BUYS_ENABLED && MAINNET_DBC_SELLS_ENABLED/);
-  assert.match(compatibilityStatus, /feeClaimsEnabled: false/);
-    assert.match(compatibilityStatus, /anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
+  assert.match(compatibilityStatus, /feeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta'/);
+    assert.match(compatibilityStatus, /anyFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && \(MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_ENABLED \|\| MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED\)/);
   assert.match(compatibilityStatus, /partnerFeeClaimsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_ENABLED/);
+  assert.match(compatibilityStatus, /mainnetDbcFeeClaimsPilotEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED/);
   assert.match(compatibilityStatus, /dammV2MigrationEnabled: false/);
   assert.match(compatibilityStatus, /dammV2LpClaimsEnabled: false/);
   assert.match(systemStatus, /First Mainnet launch receipt recorded · broader wallet\/device checks pending/);
