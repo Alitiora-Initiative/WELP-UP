@@ -1968,9 +1968,31 @@ export async function submitWelpMainnetFeeClaim(
     ) {
       throw new Error('The claim signature was confirmed, but the SOL balance receipt was incomplete. Do not retry; inspect signature: ' + receipt.signature);
     }
+    // A first DBC claim may create the creator/partner's canonical base-token
+    // ATA. Its rent remains in that account, so add that exact new-account rent
+    // back when reconciling the gross SOL proceeds against the Meteora event.
+    // The temporary WSOL account is closed in the same transaction and returns
+    // its rent automatically; it therefore has no post-transaction rent balance.
+    const receiverAta = internal.claimType === 'partner_creation'
+      ? null
+      : getAssociatedTokenAddressSync(
+          new PublicKey(internal.baseMintAddress),
+          internal.payer,
+          false,
+          TOKEN_PROGRAM_ID,
+        );
+    const receiverAtaIndex = receiverAta
+      ? landed.transaction.message.accountKeys.findIndex((key) => key.pubkey.equals(receiverAta))
+      : -1;
+    const receiverAtaRent = receiverAtaIndex >= 0
+      && meta.preBalances[receiverAtaIndex] === 0
+      && (meta.postBalances[receiverAtaIndex] ?? 0) > 0
+      ? BigInt(meta.postBalances[receiverAtaIndex])
+      : 0n;
     const receivedRaw = BigInt(meta.postBalances[payerIndex])
       - BigInt(meta.preBalances[payerIndex])
-      + BigInt(meta.fee ?? 0);
+      + BigInt(meta.fee ?? 0)
+      + receiverAtaRent;
     if (receivedRaw <= 0n || receivedRaw > internal.expectedAmountRaw) {
       throw new Error(
         'The claim signature was confirmed, but the connected wallet receipt was '
