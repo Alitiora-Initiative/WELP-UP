@@ -442,7 +442,7 @@ test('creator launch form restores local drafts without reusing expired transact
   assert.match(creator, /parsed\.walletAddress === connectedAddress/);
   assert.match(creator, /parsed\.cluster === ACTIVE_CLUSTER/);
   assert.match(creator, /draftReady/);
-  assert.match(creator, /not shown when a different wallet is connected/);
+  assert.match(creator, /will not be shown when a different wallet is connected/);
   const draftType = creator.match(/type CreatorLaunchFormDraft = \{([\s\S]*?)\n\};/)?.[1] ?? '';
   assert.match(draftType, /version: 2/);
   assert.match(draftType, /walletAddress: string/);
