@@ -49,7 +49,7 @@ Before preparing a claim, WELP must verify all of the following:
 
 DBC creator and partner trading-fee claims are not routed through the DBC instruction after migration. DAMM v2 position/escrow claims are an independent integration and are not implied by a DBC claim flag.
 
-The server never signs. Every claim is quoted, simulated, shown with destination and fees, and signed by the authorised wallet. An ambiguous submission is never retried until its exact signature has been inspected.
+The server never signs. Every claim is quoted, simulated, shown with destination and fees, and signed by the authorised wallet. The dedicated Mainnet fee-claim RPC policy rebuilds the exact SDK message and rejects every instruction/account deviation. An ambiguous submission is never retried until its exact signature has been inspected.
 
 ## 4. Receipt verification
 
@@ -92,13 +92,13 @@ The status API reports the capabilities independently:
 
 - `mainnetDbcCreatorFeeClaimsEnabled`: original creator DBC claims.
 - `mainnetDbcPartnerCreationFeeClaimsEnabled`: platform pool-creation allocations.
-- `mainnetDbcFeeClaimsEnabled` and `mainnetDbcPartnerFeeClaimsEnabled`: global WELP partner DBC trading-fee claims.
+- `mainnetDbcFeeClaimsEnabled` and `mainnetDbcPartnerFeeClaimsEnabled`: global WELP partner DBC trading-fee claims. In this branch `MAINNET_DBC_FEE_CLAIMS_ENABLED=true` and `MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED=false`.
 - `mainnetDbcFeeClaimsPilotEnabled`: obsolete one-pool pilot; false in the new source branch.
 - `mainnetDammV2PositionFeeClaimsEnabled`: false until the separate DAMM v2 implementation and evidence gate are complete.
 
 The protected Production smoke check requires the three supported DBC claim types to be enabled and the obsolete pilot to be disabled. It also keeps DAMM v2 position claims disabled. This prevents a successful deployment from silently serving the old single-pool partner restriction.
 
-## 8. Read-only Mainnet readiness checker
+## 8. Read-only claim readiness check (Mainnet)
 
 Run from a trusted environment with the existing server-side `HELIUS_API_KEY` configured:
 
@@ -134,5 +134,7 @@ Do not claim DAMM v2 fees are available merely because the DBC PoolConfig select
 - [ ] Run the protected Production workflow from the merged `main` commit and verify the exact release SHA and all expected Mainnet claim flags.
 - [ ] Complete independent test receipts for each claim type and authorised wallet on a controlled pool; do not replay a claim solely for testing.
 - [ ] Implement and separately verify DAMM v2 position-fee claims before describing post-graduation LP rewards as available.
+
+Claims submitted during this release verification: none.
 
 No Mainnet transaction, wallet signature, claim, migration or deployment was performed as part of this source-branch change.
