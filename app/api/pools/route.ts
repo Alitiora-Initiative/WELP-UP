@@ -264,11 +264,14 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
   };
 }
 
-export async function GET() {
-  // Keep the last successful feed available while Helius is throttling. Vercel
-  // can serve this cached response during 5xx failures instead of amplifying
-  // provider rate limits with a fresh full-chain scan on every visitor.
-  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
+export async function GET(request: Request) {
+  // The public feed may use a short CDN cache to protect Helius from repeated
+  // visitors. Claim previews and post-claim reconciliation request fresh=1 and
+  // must never receive a stale fee balance or a stale-if-error cached response.
+  const forceFresh = new URL(request.url).searchParams.get('fresh') === '1';
+  const cacheHeaders = forceFresh
+    ? { 'Cache-Control': 'no-store' }
+    : { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
   let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigs>>;
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
