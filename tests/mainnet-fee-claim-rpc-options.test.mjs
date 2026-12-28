@@ -58,8 +58,8 @@ test('fee-claim broadcast defaults an omitted retry count to the bounded maximum
 
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  assert.equal((result.params[1] as { maxRetries: number }).maxRetries, 3);
-  assert.equal((result.params[1] as { skipPreflight: boolean }).skipPreflight, false);
+  assert.equal(result.params[1].maxRetries, 3);
+  assert.equal(result.params[1].skipPreflight, false);
 });
 
 test('fee-claim broadcast rejects disabled preflight and malformed skipPreflight values', () => {
