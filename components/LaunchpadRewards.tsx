@@ -235,7 +235,7 @@ export function LaunchpadRewards() {
 
   return (
     <main className="wl-rewards-page">
-      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>DBC trading fees are split 40% to the creator, 40% to WELP and 20% to Meteora. WELP also has a separate configured 90% share of each pool-creation fee; this is not part of the trading-fee total and is claimable independently of graduation where claims are enabled.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
+      <div className="wl-rewards-head"><div><div className="wl-rewards-eyebrow">DBC / FEE TELEMETRY</div><h1>Creator & <span>partner fees.</span></h1><p>DBC trading fees are separate from the pool-creation fee. Each WELP PoolConfig sets a 0.01 SOL pool-creation fee: 90% (0.009 SOL) is allocated to the configured WELP partner fee-claimer and 10% (0.001 SOL) to Meteora. The partner share is claimed separately; it is not automatically deposited into a wallet.</p></div><button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button></div>
       {walletAddress === PARTNER_FEE_CLAIMER ? <Link className="wl-admin-link" href="/admin">Partner administration <ArrowUpRight size={14} /></Link> : null}
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
       {feed?.state === 'not_configured' ? <div className="wl-rewards-error">The public PoolConfig address is empty; no fee accounts can be discovered yet.</div> : null}
@@ -255,7 +255,7 @@ export function LaunchpadRewards() {
           <div><strong>Review fee claim before wallet approval</strong></div>
           <p>{mainnetClaimDraft.claimType.replace('_', ' ')} · {short(mainnetClaimDraft.poolAddress)}</p>
           <p>Destination wallet: <strong>{short(mainnetClaimDraft.payerAddress)}</strong></p>
-          <p>Expected claim proceeds: <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong></p>
+          {mainnetClaimDraft.claimType === 'partner_creation' ? <p>Configured WELP partner share basis (not yet received): <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong>. The wallet is credited only after a successful, wallet-approved on-chain claim.</p> : <p>Expected trading-fee claim proceeds: <strong>{mainnetClaimDraft.claimableAmountSol} SOL</strong></p>}
           <p>Simulation source slot: {mainnetClaimDraft.costQuote.simulationSlot}</p>
           <p>Network fee: {mainnetClaimDraft.costQuote.transactionFeeSol} SOL</p>
           <p>Permanent account rent: {mainnetClaimDraft.costQuote.permanentAccountRentSol} SOL</p>
@@ -291,9 +291,21 @@ export function LaunchpadRewards() {
                 <span>Original creator share</span>
               </div>
               <div>
-                <small>WELP PARTNER TRADING FEES</small>
+                <small>WELP PARTNER TRADING FEES ACCRUED</small>
                 <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
-                <span>Configured WELP creation share: {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL / pool</span>
+                <span>Accrued DBC trading fees only; excludes pool-creation fees.</span>
+              </div>
+            </div>
+            <div className="wl-reward-pool-creation-fee">
+              <div>
+                <small>POOL-CREATION FEE (CONFIGURED)</small>
+                <b>{sol(BigInt(pool.poolCreationFeeRaw))} SOL</b>
+                <span>The per-pool fee set in this verified Meteora PoolConfig.</span>
+              </div>
+              <div>
+                <small>WELP PARTNER SHARE (90%)</small>
+                <b>{sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL / pool</b>
+                <span>Claim separately with the partner-fee button. This is the configured share basis, not a live unpaid balance or an automatic wallet payment.</span>
               </div>
             </div>
             <div className="wl-reward-pool-action-area">
@@ -317,7 +329,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : 'No verified fee-bearing pools were returned by RPC.'}</div>}
       </section>
-      <p className="wl-rewards-note">Mainnet creator DBC fee claims are enabled for every verified WELP launch and can only be collected by that pool’s original on-chain creator. WELP partner trading and pool-creation claims remain separately restricted. DBC trading claims stop after graduation; DAMM v2 LP fee collection needs its own claim integration.</p>
+      <p className="wl-rewards-note">Mainnet creator DBC trading-fee claims are enabled for every verified WELP launch and can only be collected by that pool’s original on-chain creator. WELP partner trading and pool-creation claims remain separately restricted. PoolConfig amounts show configured allocations, not proof of a payment; only a confirmed claim receipt proves SOL reached the destination wallet. DBC trading claims stop after graduation; DAMM v2 LP fee collection needs its own claim integration.</p>
     </main>
   );
 }
