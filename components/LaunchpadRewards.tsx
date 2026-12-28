@@ -78,6 +78,7 @@ type PendingMainnetClaim = {
   claimType: MainnetClaimType;
   signature: string;
   expectedAmountRaw: string;
+  confirmed: boolean;
   savedAt: number;
 };
 
@@ -107,6 +108,7 @@ function isPendingMainnetClaim(value: unknown): value is PendingMainnetClaim {
     && /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(item.signature)
     && typeof item.expectedAmountRaw === 'string'
     && /^\d+$/.test(item.expectedAmountRaw)
+    && typeof item.confirmed === 'boolean'
     && typeof item.savedAt === 'number';
 }
 
@@ -401,6 +403,21 @@ export function LaunchpadRewards() {
     setClaiming(mainnetClaimDraft.poolAddress + ':' + mainnetClaimDraft.claimType);
     try {
       const receipt = await submitWelpMainnetFeeClaim(walletSession, mainnetClaimDraft);
+      const completedAttempt: PendingMainnetClaim = {
+        wallet: mainnetClaimDraft.payerAddress,
+        poolAddress: mainnetClaimDraft.poolAddress,
+        mint: mainnetClaimMint,
+        claimType: mainnetClaimDraft.claimType,
+        signature: receipt.signature,
+        expectedAmountRaw: solToLamports(mainnetClaimDraft.claimableAmountSol),
+        confirmed: true,
+        savedAt: Date.now(),
+      };
+      setPendingClaims((current) => [
+        ...current.filter((item) => claimKey(item.wallet, item.poolAddress, item.claimType)
+          !== claimKey(completedAttempt.wallet, completedAttempt.poolAddress, completedAttempt.claimType)),
+        completedAttempt,
+      ]);
       setClaimReceipt({
         mint: mainnetClaimMint,
         type: mainnetClaimDraft.claimType,
@@ -426,6 +443,7 @@ export function LaunchpadRewards() {
           claimType: mainnetClaimDraft.claimType,
           signature,
           expectedAmountRaw: solToLamports(mainnetClaimDraft.claimableAmountSol),
+          confirmed: false,
           savedAt: Date.now(),
         };
         setPendingClaims((current) => [
@@ -478,7 +496,9 @@ export function LaunchpadRewards() {
     const key = claimKey(pending.wallet, pending.poolAddress, pending.claimType);
     return (
       <div className="wl-pending-fee-claim">
-        <p>A previous {pending.claimType.replace('_', ' ')} claim has an unresolved outcome. Do not submit another claim for this pool yet.</p>
+        <p>{pending.confirmed
+          ? 'This ' + pending.claimType.replace('_', ' ') + ' claim is confirmed. WELP is waiting for the verified pool balance to catch up; do not submit it again.'
+          : 'A previous ' + pending.claimType.replace('_', ' ') + ' claim has an unresolved outcome. Do not submit another claim for this pool yet.'}</p>
         <div>
           <a href={'https://explorer.solana.com/tx/' + encodeURIComponent(pending.signature) + '?cluster=mainnet-beta'} target="_blank" rel="noreferrer">
             Inspect saved transaction <ArrowUpRight size={13} />
