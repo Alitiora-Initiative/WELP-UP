@@ -14,6 +14,8 @@ type Status = {
   creatorLaunchesEnabled?: boolean;
   creatorLaunchesEndToEndVerified?: boolean;
   mainnetDbcCreatorFeeClaimsEnabled?: boolean;
+  mainnetDbcFeeClaimsEnabled?: boolean;
+  mainnetDbcPartnerCreationFeeClaimsEnabled?: boolean;
   mainnetDbcFeeClaimsPilotEnabled?: boolean;
   mainnetMigrationEnabled?: boolean;
   mainnetDammV2LpClaimsEnabled?: boolean;
@@ -115,15 +117,20 @@ export function LaunchpadSystemStatus() {
               <p><strong>Creator launch.</strong> Connect a compatible Solana wallet, prepare your token identity, pin the image and metadata to public IPFS, choose Blitz or Titan, and review the live cost quote. WELP prepares the creator-owned PoolConfig and atomic DBC pool-plus-positive-first-buy transaction. The app simulates it; your wallet reviews and approves it. WELP checks the confirmed mint and pool after submission.</p>
               <p><strong>Mainnet trading.</strong> Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools. Graduated pools remain outside this DBC trade route.</p>
               <p><strong>Fee claims.</strong> {status.mainnetDbcCreatorFeeClaimsEnabled === true
-                ? 'Original-creator DBC fee claims are enabled only for eligible verified, non-migrated WELP pools.'
+                ? 'Original-creator DBC trading-fee claims are enabled on every verified, non-migrated WELP pool for its original creator wallet.'
                 : status.mainnetDbcCreatorFeeClaimsEnabled === false
                   ? 'Original-creator DBC fee claims are currently disabled.'
                   : 'Original-creator DBC fee-claim status is not available in this response.'}{' '}
-                {status.mainnetDbcFeeClaimsPilotEnabled === true
-                  ? 'General partner claims remain restricted to the approved exact single-pool Admin pilot.'
-                  : status.mainnetDbcFeeClaimsPilotEnabled === false
-                    ? 'The general WELP partner fee-claim pilot is currently disabled.'
-                    : 'General WELP partner fee-claim status is not available in this response.'}</p>
+                {status.mainnetDbcFeeClaimsEnabled === true
+                  ? 'WELP partner DBC trading-fee claims are enabled across verified, non-migrated WELP pools for the configured partner wallet.'
+                  : status.mainnetDbcFeeClaimsEnabled === false
+                    ? 'WELP partner DBC trading-fee claims are currently disabled.'
+                    : 'WELP partner DBC trading-fee status is not available in this response.'}{' '}
+                {status.mainnetDbcPartnerCreationFeeClaimsEnabled === true
+                  ? 'Platform pool-creation-fee claims are separately enabled for the configured partner wallet across verified WELP pools.'
+                  : status.mainnetDbcPartnerCreationFeeClaimsEnabled === false
+                    ? 'Platform pool-creation-fee claims are currently disabled.'
+                    : 'Platform pool-creation-fee status is not available in this response.'}</p>
               <p><strong>DAMM v2 and liquidity locks.</strong> Verified DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target. Configuration is not proof of a migrated Mainnet position, position NFT or escrow lock. WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain gated.</p>
               <p><strong>Keeper eligibility.</strong> Meteora’s published standard WSOL keeper rule lists a 10 SOL threshold. WELP’s custom Blitz/Titan quote-reserve thresholds differ, and other conditional keeper eligibility has not been verified. Do not promise automatic migration for these pools.</p>
               <p><strong>Devnet evidence.</strong> Public Devnet migration evidence applies only to the specific tested Devnet pool and does not certify Titan or any Mainnet position.</p>
