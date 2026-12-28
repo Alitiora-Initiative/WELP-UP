@@ -75,6 +75,7 @@ export function LaunchpadRewards() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState('');
+  const [feedStale, setFeedStale] = useState(false);
   const connected = useConnectedWallet(client);
   const [claiming, setClaiming] = useState('');
   const [claimError, setClaimError] = useState('');
@@ -91,10 +92,12 @@ export function LaunchpadRewards() {
       )
     : null;
 
-  const refresh = useCallback(async () => {
-    if (Date.now() < nextRefreshAllowedAt) return;
+  const refresh = useCallback(async (force = false) => {
+    if (!force && Date.now() < nextRefreshAllowedAt) return;
     try {
-      const response = await fetch('/api/pools', { cache: 'default' });
+      // A unique fresh query bypasses CDN-cached pool snapshots for
+      // money-related balances and claim-state decisions.
+      const response = await fetch('/api/pools?fresh=1', { cache: 'no-store' });
       const responseText = await response.text();
       let result: Feed;
       try {
@@ -104,22 +107,27 @@ export function LaunchpadRewards() {
         throw new Error(`Fee telemetry returned an invalid response (HTTP ${response.status}).`);
       }
       if (!response.ok) {
-        if (response.status === 429 || response.status >= 500) {
-          const cooldown = Math.max(60_000, retryDelayMs(response.headers.get('Retry-After')));
-          setNextRefreshAllowedAt(Date.now() + cooldown);
-          setError('Solana RPC is busy. Keeping the last verified fee data and retrying after ' + Math.ceil(cooldown / 1_000) + ' seconds.');
-        } else {
-          setError(result.error || 'Fee telemetry unavailable.');
-        }
+        const cooldown = Math.max(60_000, retryDelayMs(response.headers.get('Retry-After')));
+        setNextRefreshAllowedAt(Date.now() + cooldown);
+        setFeedStale(true);
+        setError(response.status === 429 || response.status >= 500
+          ? 'Live Solana fee data could not be refreshed. The last snapshot is marked stale and all claim actions are hidden until a complete scan succeeds.'
+          : (result.error || 'Fee telemetry unavailable. The last snapshot is marked stale.'));
         return;
       }
       setNextRefreshAllowedAt(0);
       setFeed(result);
-      setError(result.state === 'not_configured' ? '' : (result.error || ''));
-      setUpdated(new Date().toLocaleTimeString());
+      const complete = result.state === 'operational'
+        && result.pagination?.complete === true
+        && result.pagination?.configDiscoveryComplete === true;
+      setFeedStale(!complete);
+      setError(complete ? '' : (result.error || 'Mainnet pool discovery is incomplete. Fee totals and claim actions are withheld.'));
+      setUpdated(result.updatedAt ? new Date(result.updatedAt).toLocaleTimeString() : new Date().toLocaleTimeString());
     } catch (caught) {
       setNextRefreshAllowedAt(Date.now() + 60_000);
-      setError(caught instanceof Error ? caught.message : 'Could not read DBC fee accounts. Retrying in 60 seconds.');
+      setFeedStale(true);
+      setError((caught instanceof Error ? caught.message : 'Could not read DBC fee accounts.')
+        + ' The last snapshot is marked stale and claim actions are hidden until a complete scan succeeds.');
     } finally {
       setLoading(false);
     }
@@ -139,7 +147,7 @@ export function LaunchpadRewards() {
     ...(feed?.graduating ?? []),
     ...(feed?.graduated ?? []),
   ], [feed]);
-  const feedComplete = feed?.state === 'operational'
+  const feedComplete = !feedStale && feed?.state === 'operational'
     && feed.pagination?.complete === true
     && feed.pagination?.configDiscoveryComplete === true;
   const platformLedger = useMemo(() => {
@@ -252,7 +260,7 @@ export function LaunchpadRewards() {
         claimType,
       });
       setClaimReceipt({ mint: pool.baseMint, type: claimType, ...receipt });
-      await refresh();
+      await refresh(true);
     } catch (caught) {
       setClaimError(caught instanceof Error ? caught.message : 'The fee claim could not be prepared.');
     } finally {
@@ -275,7 +283,7 @@ export function LaunchpadRewards() {
       });
       setMainnetClaimDraft(null);
       setMainnetClaimMint('');
-      await refresh();
+      await refresh(true);
     } catch (caught) {
       setMainnetClaimDraft(null);
       setMainnetClaimMint('');
@@ -286,7 +294,7 @@ export function LaunchpadRewards() {
   }
 
   function canClaim(pool: PoolFee, type: 'creator' | 'partner' | 'partner_creation') {
-    if (!walletAddress) return false;
+    if (!feedComplete || !walletAddress) return false;
     if (ACTIVE_CLUSTER === 'devnet') {
       if (type === 'partner_creation') {
         return !pool.partnerPoolCreationFeeClaimed
@@ -322,30 +330,31 @@ export function LaunchpadRewards() {
           <h1>Platform & <span>creator fees.</span></h1>
           <p>Every figure below is read from verified Meteora DBC pool and PoolConfig accounts on Solana Mainnet. WELP does not maintain a separate off-chain balance or automatically move funds.</p>
         </div>
-        <button type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={13} /> Refresh</button>
+        <button type="button" onClick={() => void refresh(true)} disabled={loading}><RefreshCw size={13} /> Refresh</button>
       </div>
       {walletAddress === PARTNER_FEE_CLAIMER ? <Link className="wl-admin-link" href="/admin">Partner administration <ArrowUpRight size={14} /></Link> : null}
       {error ? <div className="wl-rewards-error" role="alert">{error}</div> : null}
+      {feedStale ? <div className="wl-rewards-error" role="status">Fee figures from the previous read are stale and must not be used to make a claim decision. Claim actions return after complete on-chain discovery succeeds.</div> : null}
       {feed?.state === 'not_configured' ? <div className="wl-rewards-error">No verified Mainnet WELP PoolConfigs were returned. Fee totals are unavailable, not zero.</div> : null}
       <section className="wl-fee-ledger" aria-label="Read-only WELP platform fee ledger">
         <div className="wl-fee-ledger-heading">
           <div><span>PUBLIC · READ-ONLY · MAINNET</span><h2>WELP platform fee ledger</h2></div>
           <b>PLATFORM WALLET</b>
         </div>
-        <p className="wl-fee-ledger-intro">These are WELP-owned allocations. They never belong to an individual token creator. The WELP partner wallet is the only authorised claim wallet.</p>
+        <p className="wl-fee-ledger-intro">These are WELP-owned allocations, separate from creator earnings. The configured WELP partner wallet is the only wallet authorised to claim platform fees.</p>
         <div className="wl-fee-ledger-grid">
-          <article><small>PLATFORM FEES EARNED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalEarned) + ' SOL' : '—'}</strong><span>Pool-creation allocation + partner DBC trading allocation</span></article>
-          <article><small>PLATFORM FEES CLAIMED · ALL TIME</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Lifetime allocations less the remaining on-chain accrued balances</span></article>
+          <article><small>PLATFORM ALLOCATIONS · LIFETIME ESTIMATE</small><strong>{feedComplete ? sol(platformLedger.totalEarned) + ' SOL' : '—'}</strong><span>Pool-creation allocation + partner DBC trading allocation</span></article>
+          <article><small>PLATFORM FEES CLAIMED · TRADING SHARE ESTIMATE</small><strong>{feedComplete ? sol(platformLedger.totalClaimed) + ' SOL' : '—'}</strong><span>Pool-creation claim flags are on-chain; trading-fee amounts settled are inferred from cumulative metrics and current accrual.</span></article>
           <article><small>LAUNCH-FEE SHARE WAITING</small><strong>{feedComplete ? sol(platformLedger.launchAwaiting) + ' SOL' : '—'}</strong><span>WELP’s 0.009 SOL allocation per eligible launch not yet claimed</span></article>
-          <article><small>PLATFORM TRADING FEES ACCRUED</small><strong>{feedComplete ? sol(platformLedger.tradingAccrued) + ' SOL' : '—'}</strong><span>Separate partner trading-fee balance; broader claims remain restricted</span></article>
+          <article><small>PLATFORM TRADING FEES ACCRUED</small><strong>{feedComplete ? sol(platformLedger.tradingAccrued) + ' SOL' : '—'}</strong><span>Current partner trading-fee balance; the configured partner wallet can claim it on every verified, non-migrated pool.</span></article>
         </div>
         <div className="wl-fee-ledger-breakdown">
           <div><span>WELP launch-fee share earned</span><b>{feedComplete ? sol(platformLedger.launchEarned) + ' SOL' : '—'}</b></div>
           <div><span>WELP launch-fee share confirmed claimed</span><b>{feedComplete ? sol(platformLedger.launchClaimed) + ' SOL' : '—'}</b></div>
-          <div><span>WELP partner trading fees earned lifetime</span><b>{feedComplete ? sol(platformLedger.tradingEarned) + ' SOL' : '—'}</b></div>
-          <div><span>WELP partner trading fees previously claimed</span><b>{feedComplete ? sol(platformLedger.tradingClaimed) + ' SOL' : '—'}</b></div>
+          <div><span>WELP partner trading allocation · estimate</span><b>{feedComplete ? sol(platformLedger.tradingEarned) + ' SOL' : '—'}</b></div>
+          <div><span>WELP partner trading fees settled · estimate</span><b>{feedComplete ? sol(platformLedger.tradingClaimed) + ' SOL' : '—'}</b></div>
           <div><span>Meteora protocol share of pool-creation fees</span><b>{feedComplete ? sol(platformLedger.meteoraCreationShare) + ' SOL' : '—'}</b></div>
-          <div><span>Unclaimed platform allocations, including restricted trading fees</span><b>{feedComplete ? sol(platformLedger.totalOutstanding) + ' SOL' : '—'}</b></div>
+          <div><span>Outstanding platform allocations (launch share + DBC trading balance)</span><b>{feedComplete ? sol(platformLedger.totalOutstanding) + ' SOL' : '—'}</b></div>
         </div>
         <div className="wl-fee-ledger-footer">
           <p>Each eligible launch fee is split on-chain: <strong>0.009 SOL to WELP</strong> and <strong>0.001 SOL to Meteora</strong>. WELP’s share stays claimable in the DBC pool until you visit this page, connect the platform wallet and approve the claim. Nothing signs or transfers in the background.</p>
@@ -364,8 +373,8 @@ export function LaunchpadRewards() {
           <>
             <p className="wl-fee-ledger-intro">This section includes only verified pools where your connected wallet is the original on-chain creator. Your fees are separate from WELP’s platform fees.</p>
             <div className="wl-fee-ledger-grid wl-creator-ledger-grid">
-              <article><small>YOUR CREATOR EARNINGS · ALL TIME</small><strong>{feedComplete ? sol(myCreatorLedger.lifetime) + ' SOL' : '—'}</strong><span>Calculated from cumulative on-chain DBC trading fees and each PoolConfig creator split</span></article>
-              <article><small>YOUR CREATOR FEES ALREADY CLAIMED</small><strong>{feedComplete ? sol(myCreatorLedger.claimed) + ' SOL' : '—'}</strong><span>Lifetime creator allocation less the remaining accrued creator balance</span></article>
+              <article><small>YOUR CREATOR FEE ALLOCATION · LIFETIME ESTIMATE</small><strong>{feedComplete ? sol(myCreatorLedger.lifetime) + ' SOL' : '—'}</strong><span>Calculated from cumulative on-chain DBC trading fees and each PoolConfig creator split</span></article>
+              <article><small>YOUR CREATOR FEES SETTLED · ESTIMATE</small><strong>{feedComplete ? sol(myCreatorLedger.claimed) + ' SOL' : '—'}</strong><span>Estimated from cumulative DBC trading-fee metrics less current accrual. Meteora floors the creator split per swap, so this is not an event-by-event claim total.</span></article>
               <article><small>AVAILABLE TO CLAIM NOW</small><strong>{feedComplete ? sol(myCreatorLedger.availableNow) + ' SOL' : '—'}</strong><span>Accrued creator fees for DBC pools that have not graduated</span></article>
               <article><small>ACCRUED AFTER GRADUATION</small><strong>{feedComplete ? sol(myCreatorLedger.graduatedAccrued) + ' SOL' : '—'}</strong><span>Still visible on the DBC record; DBC claims are disabled after migration</span></article>
             </div>
@@ -378,10 +387,10 @@ export function LaunchpadRewards() {
       </section>
       <section className="wl-creator-leaderboard" aria-label="All-time WELP creator fee leaderboard">
         <div className="wl-fee-ledger-heading">
-          <div><span>PUBLIC ON-CHAIN RANKING</span><h2>Top creators · all-time fees earned</h2></div>
+          <div><span>PUBLIC ON-CHAIN RANKING</span><h2>Top creators · estimated lifetime fee allocation</h2></div>
           <b>{creatorLeaderboard.length} CREATORS</b>
         </div>
-        <p className="wl-fee-ledger-intro">Ranked by each creator’s cumulative DBC trading-fee allocation, calculated from verified on-chain pool metrics. Unclaimed balances are included in lifetime earnings; launch fees paid to WELP are excluded.</p>
+        <p className="wl-fee-ledger-intro">Ranked by estimated creator allocations from verified on-chain lifetime trading-fee metrics. Meteora floors creator shares per swap, so aggregate lifetime splits are estimates; launch fees paid to WELP are excluded.</p>
         {feedComplete && creatorLeaderboard.length ? (
           <div className="wl-creator-leaderboard-list">
             {creatorLeaderboard.map((entry, index) => (
@@ -432,30 +441,30 @@ export function LaunchpadRewards() {
                 <span>{pool.launchTier.toUpperCase()} · {pool.migrated ? 'DAMM v2 migrated' : 'DBC curve'}</span>
               </div>
               <div>
-                <small>CREATOR EARNED · ALL TIME</small>
-                <b>{sol((BigInt(pool.totalTradingQuoteFeeRaw) * BigInt(Math.max(0, Math.min(100, pool.creatorTradingFeePercentage)))) / 100n)} SOL</b>
-                <span>{pool.creatorTradingFeePercentage}% of lifetime DBC trading fees</span>
+                <small>CREATOR ALLOCATION · ESTIMATE</small>
+                <b>{feedComplete ? sol((BigInt(pool.totalTradingQuoteFeeRaw) * BigInt(Math.max(0, Math.min(100, pool.creatorTradingFeePercentage)))) / 100n) + ' SOL' : '—'}</b>
+                <span>{pool.creatorTradingFeePercentage}% of cumulative trading fees; per-swap rounding applies.</span>
               </div>
               <div>
                 <small>CREATOR FEES ACCRUED</small>
-                <b>{sol(BigInt(pool.creatorQuoteFeeRaw))} SOL</b>
-                <span>Unclaimed balance for the original creator wallet</span>
+                <b>{feedComplete ? sol(BigInt(pool.creatorQuoteFeeRaw)) + ' SOL' : '—'}</b>
+                <span>Current unclaimed on-chain balance for the original creator wallet</span>
               </div>
               <div>
                 <small>WELP PARTNER TRADING FEES ACCRUED</small>
-                <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
-                <span>Separate platform trading-fee balance; not the launch fee.</span>
+                <b>{feedComplete ? sol(BigInt(pool.partnerQuoteFeeRaw)) + ' SOL' : '—'}</b>
+                <span>Current on-chain platform trading-fee balance; separate from the launch fee.</span>
               </div>
             </div>
             <div className="wl-reward-pool-creation-fee">
               <div>
                 <small>POOL-CREATION FEE (CONFIGURED)</small>
-                <b>{sol(BigInt(pool.poolCreationFeeRaw))} SOL</b>
+                <b>{feedComplete ? sol(BigInt(pool.poolCreationFeeRaw)) + ' SOL' : '—'}</b>
                 <span>The per-pool fee set in this verified Meteora PoolConfig.</span>
               </div>
               <div>
                 <small>WELP PARTNER SHARE (90%)</small>
-                <b>{sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL / pool</b>
+                <b>{feedComplete ? sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n) + ' SOL / pool' : '—'}</b>
                 <span>{pool.partnerPoolCreationFeeClaimed ? 'Claim status: already claimed on-chain by the configured partner fee-claimer.' : 'Claim status: not yet claimed on-chain. This is the configured share basis, not an accrued trading-fee balance or automatic wallet payment.'}</span>
               </div>
             </div>
@@ -486,7 +495,7 @@ export function LaunchpadRewards() {
           </div>
         )) : <div className="wl-rewards-empty">{loading ? 'Reading live DBC fee state…' : feedComplete ? 'No verified fee-bearing pools were returned by RPC.' : 'Pool details and claim actions are withheld until complete Mainnet pool and config discovery succeeds.'}</div>}
       </section>
-      <p className="wl-rewards-note">All balances and lifetime totals come from verified Solana Mainnet pool and PoolConfig accounts. Every claim transaction is permanently recorded on Solana; the explorer links open the original wallet or pool history. The dashboard does not store a shadow balance or automatically claim. Only a confirmed transaction and destination receipt counts as a completed payment. Creator DBC claims stop after graduation; WELP partner trading-fee claims remain separately restricted; DAMM v2 position-fee claims need their own integration.</p>
+      <p className="wl-rewards-note">Current accrued creator and partner balances, pool-creation claim flags, and pool/config identities are read from verified Solana Mainnet accounts. Lifetime creator/partner splits and settled amounts are estimates because Meteora rounds fee shares per swap; they are not an exact claim-event ledger. Claims are available for every verified, non-migrated DBC pool to the original creator or configured WELP partner wallet, according to claim type. WELP does not store shadow balances or claim automatically. Every completed claim requires a wallet-approved confirmed transaction and a verified destination receipt. DBC claims stop after graduation; DAMM v2 position-fee claims remain a separate integration.</p>
     </main>
   );
 }
