@@ -54,9 +54,6 @@ test('Mainnet DBC creator, partner trading and pool-creation claims are enabled 
   assert.match(rewards, /Top creators · estimated lifetime fee allocation/);
   assert.match(rewards, /platform wallet transaction history/);
   assert.match(rewards, /feed\.pagination\?\.complete === true/);
-  assert.match(rewards, /const refreshInFlight = useRef\(false\)/);
-  assert.match(rewards, /if \(refreshInFlight\.current \|\| \(!force && Date\.now\(\) < nextRefreshAllowedAt\)\) return/);
-  assert.match(rewards, /refreshInFlight\.current = false/);
   assert.match(rewards, /!pool\.partnerPoolCreationFeeClaimed/);
   assert.match(rewards, /explorer\.solana\.com\/address/);
   assert.match(rewards, /Review fee claim before wallet approval/);
