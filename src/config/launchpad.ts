@@ -25,15 +25,14 @@ export const PARTNER_FEE_CLAIMER = 'Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr
 // PoolConfig, live creator authority, claimable balance and exact SDK instruction.
 export const MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true;
 
-// Partner claims are a separate WELP-admin capability. Keep global partner
-// claims disabled and retain the existing one-pool pilot for the recorded
-// partner wallet until that role receives its own release review.
-export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
-// WELP's own pool-creation allocation is claimable by the configured platform
-// fee-claimer from every verified WELP pool. This does not enable partner
-// trading-fee claims, which remain separately restricted to the pilot.
+// Partner DBC trading fees are claimable by the exact configured WELP fee-claimer
+// across every fully discovered, verified, non-migrated WELP DBC pool. The server
+// independently re-reads PoolState/PoolConfig and rebuilds the pinned SDK message.
+export const MAINNET_DBC_FEE_CLAIMS_ENABLED = true;
+// WELP's pool-creation allocation is a separate claim, also limited to the
+// configured platform fee-claimer. The obsolete single-pool fallback is off.
 export const MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true;
-export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true;
+export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = false;
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ';
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj';
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_WALLET = PARTNER_FEE_CLAIMER;
