@@ -203,17 +203,27 @@ test('Mainnet claim verifier permits only the canonical idempotent receiver ATA 
   assert.match(policy, /instructionMismatchSummary/);
 });
 
-test('Rewards fee telemetry keeps every claim action and label readable on desktop and mobile', () => {
+test('Rewards claim actions render in a full-width section beneath pool metrics', () => {
+  const rewards = read('components/LaunchpadRewards.tsx');
   const css = read('components/launchpad-rewards.css');
-  const overrideStart = css.indexOf('Rewards page clarity: give fee actions real space');
-  assert.ok(overrideStart >= 0, 'the final Rewards layout overrides must be present');
+  const overrideStart = css.indexOf('Rewards claim actions: full-width panel below pool metrics');
+  assert.ok(overrideStart >= 0, 'the dedicated Rewards claim-action layout overrides must be present');
   const layout = css.slice(overrideStart);
-  const controls = css.match(/\.wl-reward-pool-controls button\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(css, /grid-template-columns:minmax\(135px,1\.05fr\)[\s\S]*minmax\(270px,1\.55fr\)/);
-  assert.match(controls, /min-height:38px/);
-  assert.match(controls, /white-space:normal/);
-  assert.match(css, /@media\s*\(max-width:\s*960px\)/);
-  assert.match(css, /@media\s*\(max-width:\s*600px\)/);
-  assert.match(layout, /overflow-wrap:anywhere/);
-  assert.doesNotMatch(css, /grid-template-columns:[^;]*25px/);
+  const metricsIndex = rewards.indexOf('className="wl-reward-pool-metrics"');
+  const actionsIndex = rewards.indexOf('className="wl-reward-pool-action-area"');
+  assert.ok(metricsIndex >= 0 && actionsIndex > metricsIndex, 'claim actions must render after pool and accrued-fee metrics');
+  assert.match(rewards, /className="wl-reward-pool-actions-heading"/);
+  assert.match(rewards, /AVAILABLE CLAIM ACTIONS/);
+  assert.match(rewards, /Claim creator trading fees/);
+  assert.match(rewards, /Claim WELP partner trading fees/);
+  assert.match(rewards, /Claim WELP pool-creation fee/);
+  assert.match(rewards, /View token details/);
+  assert.match(layout, /grid-template-columns:\\s*minmax\\(0, 1fr\\)/);
+  assert.match(layout, /grid-template-columns:\\s*repeat\\(auto-fit, minmax\\(min\\(100%, 260px\\), 1fr\\)\\)/);
+  assert.match(layout, /width:\\s*100%/);
+  assert.match(layout, /min-height:\\s*48px/);
+  assert.match(layout, /white-space:\\s*normal/);
+  assert.match(layout, /@media \\(max-width: 880px\\)/);
+  assert.match(layout, /@media \\(max-width: 560px\\)/);
+  assert.doesNotMatch(layout, /grid-template-columns:[^;]*25px/);
 });
