@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { calculateFeeSchedulerEndingBaseFeeBps } from '@meteora-ag/dynamic-bonding-curve-sdk';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { decodeMetaplexTokenMetadataAccount } from '@/lib/launchpad/metaplex-token-metadata';
 import { resolvePublicIpfsMetadataUri } from '@/lib/launchpad/metadata-gateway-uri';
@@ -264,11 +264,14 @@ function snapshotSummary(snapshot: LaunchpadConfigSnapshot) {
   };
 }
 
-export async function GET() {
-  // Keep the last successful feed available while Helius is throttling. Vercel
-  // can serve this cached response during 5xx failures instead of amplifying
-  // provider rate limits with a fresh full-chain scan on every visitor.
-  const cacheHeaders = { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
+export async function GET(request: NextRequest) {
+  // Ordinary visitors share a short cache to protect Helius from repeated
+  // directory scans. A post-claim refresh can explicitly bypass that cache so
+  // the Rewards page does not keep showing pre-claim balances.
+  const forceFresh = request.nextUrl.searchParams.get('fresh') === '1';
+  const cacheHeaders = forceFresh
+    ? { 'Cache-Control': 'no-store' }
+    : { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300' };
   let snapshots: Awaited<ReturnType<typeof discoverWelpLaunchpadConfigs>>;
   try {
     snapshots = await discoverWelpLaunchpadConfigs();
