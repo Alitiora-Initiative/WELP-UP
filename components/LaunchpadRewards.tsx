@@ -33,6 +33,8 @@ type PoolFee = {
   partnerQuoteFeeRaw: string;
   protocolQuoteFeeRaw: string;
   totalTradingQuoteFeeRaw: string;
+  partnerPoolCreationFeeClaimed: boolean;
+  protocolPoolCreationFeeClaimed: boolean;
   migrated: boolean;
 };
 
@@ -293,7 +295,7 @@ export function LaunchpadRewards() {
               <div>
                 <small>WELP PARTNER TRADING FEES</small>
                 <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
-                <span>Pool-creation fee setting: {sol(BigInt(pool.poolCreationFeeRaw))} SOL gross · WELP allocation (90%): {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL. Configured amount only — not a confirmed payment or receipt.</span>
+                <span>Pool-creation fee setting: {sol(BigInt(pool.poolCreationFeeRaw))} SOL gross · WELP allocation (90%): {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL · {pool.partnerPoolCreationFeeClaimed ? 'Already claimed on-chain' : 'Not yet claimed on-chain'}.</span>
               </div>
             </div>
             <div className="wl-reward-pool-action-area">
@@ -309,7 +311,8 @@ export function LaunchpadRewards() {
               <div className="wl-reward-pool-controls">
                 {canClaim(pool, 'creator') && BigInt(pool.creatorQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'creator')}>{claiming === pool.baseMint + ':creator' ? 'Preparing creator claim…' : 'Claim creator trading fees'}</button> : null}
                 {canClaim(pool, 'partner') && BigInt(pool.partnerQuoteFeeRaw) > 0n ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner')}>{claiming === pool.baseMint + ':partner' ? 'Preparing partner claim…' : 'Claim WELP partner trading fees'}</button> : null}
-                {canClaim(pool, 'partner_creation') ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Preparing launch-fee claim…' : 'Claim WELP pool-creation fee'}</button> : null}
+                {canClaim(pool, 'partner_creation') && !pool.partnerPoolCreationFeeClaimed ? <button type="button" disabled={Boolean(claiming)} onClick={() => void claim(pool, 'partner_creation')}>{claiming === pool.baseMint + ':partner_creation' ? 'Preparing launch-fee claim…' : 'Claim WELP pool-creation fee'}</button> : null}
+                {canClaim(pool, 'partner_creation') && pool.partnerPoolCreationFeeClaimed ? <p className="wl-reward-pool-action-message">Meteora marks this pool’s WELP creation-fee share as already claimed. It cannot be claimed a second time.</p> : null}
                 {pool.migrated ? <p className="wl-reward-pool-action-message">DBC trading-fee claims are unavailable after migration. DAMM v2 LP fee claims use a separate integration.</p> : null}
                 {!pool.migrated && !canClaim(pool, 'creator') && !canClaim(pool, 'partner') && !canClaim(pool, 'partner_creation') ? <p className="wl-reward-pool-action-message">{walletAddress ? 'No fee-claim action is available to this connected wallet for this pool.' : 'Connect the original creator wallet or approved WELP partner wallet to view eligible claim actions.'}</p> : null}
               </div>
