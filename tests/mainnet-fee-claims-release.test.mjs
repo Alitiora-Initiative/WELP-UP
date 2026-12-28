@@ -199,11 +199,11 @@ test('Mainnet claim verifier permits only the canonical idempotent receiver ATA 
   assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\)[\s\S]*tokenAccount\.owner\.equals\(parsed\.payer\)/);
   assert.match(policy, /optionalExistingAtaCreate/);
   assert.match(policy, /sameInstructionPayload/);
-  assert.match(policy, /sdkAtaIndexes\\.some\\(\\(index\\) => index !== 0\\)/);
-  assert.match(policy, /sameCompiledMessage\\(transaction, candidate\\)/);
+  assert.match(policy, /sdkAtaIndexes\.some\(\(index\) => index !== 0\)/);
+  assert.match(policy, /sameCompiledMessage\(transaction, candidate\)/);
   assert.match(policy, /candidateTransactions/);
-  assert.match(policy, /serializeMessage\\(\\)/);
-  assert.doesNotMatch(policy, /meta\\.isSigner === expected\\.keys\\[index\\]\\.isSigner|meta\\.isWritable === expected\\.keys\\[index\\]\\.isWritable/);
+  assert.match(policy, /serializeMessage\(\)/);
+  assert.doesNotMatch(policy, /meta\.isSigner === expected\.keys\[index\]\.isSigner|meta\.isWritable === expected\.keys\[index\]\.isWritable/);
 });
 
 
@@ -243,7 +243,7 @@ test('serialized Solana messages survive transaction-wide signer/writable privil
 test('Rewards separates the configured pool-creation allocation from a confirmed receipt', () => {
   const rewards = read('components/LaunchpadRewards.tsx');
   assert.match(rewards, /configured allocation, not a payment or wallet balance/);
-  assert.match(rewards, /WELP allocation \\(90%\\)/);
+  assert.match(rewards, /WELP allocation \(90%\)/);
   assert.match(rewards, /not a confirmed payment or receipt/);
 });
 
