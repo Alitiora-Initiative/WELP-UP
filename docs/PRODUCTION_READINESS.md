@@ -1,11 +1,30 @@
 # WELP UP Production Readiness
 
+
+**Latest Production verification:** 28 December 2026  
+**Deployed Production SHA:** `9478c4be55c9ee56755af94e4074e3c600b67df1`  
+**Vercel deployment:** `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` — READY, alias `welpup.fun`, source branch `main`.  
+**Protected workflow:** [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) — completed successfully.
+
+## Current release status — 28 December 2026
+
+The protected Production workflow deployed the exact source SHA shown above. Live `/api/status` returned HTTP 200 with Mainnet and the new feature-specific fee-claim flags. Live `/api/pools` returned HTTP 200 at the final check with `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. An earlier request returned HTTP 503 when Helius rate-limited an RPC operation; the endpoint correctly failed closed and a later retry recovered.
+
+**Enabled:** verified, non-graduated DBC buys and sells; original-creator DBC trading-fee claims on verified non-migrated pools; separate WELP platform pool-creation-fee claims for the configured platform wallet across verified pools (manual only); creator launches enabled in code, with one real Trust Wallet launch/atomic-first-buy receipt.
+
+**Restricted:** general WELP partner DBC trading-fee claims remain globally disabled except the exact one-pool admin pilot. Creator launches are not yet end-to-end certified across all wallet/device combinations and failure/recovery cases.
+
+**Still gated:** WELP-managed Mainnet DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool swaps. The configured 50/50 permanent-lock allocation is not proof of a Mainnet DAMM v2 position or permanent lock.
+
+See [current production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md) for endpoint evidence and remaining work.
+
+
 **Latest Production metadata check:** 26 December 2026  
 **Latest application-code SHA checked (PR #210):** `1990e797f6071d8802a9740a66e9a65ac165d9bc`  
 **Deployed Production SHA:** `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`  
 **Vercel deployment:** `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7` — READY, alias `welpup.fun`, source branch `main`.
 
-## Current release status — 26 December 2026
+## Historical release status — 26 December 2026
 
 Main CI run [51995030023](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51995030023) passed 44/44 project checks and Secret Scanning for the latest application-code baseline `1990e797f6071d8802a9740a66e9a65ac165d9bc` (PR #210). PRs #211, #212 and #213 subsequently updated only audit documentation, the Vercel runbook and regression tests. The latest checked main-branch CI after PR #213, run [51996716929](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51996716929), also passed 44/44 project checks and Secret Scanning.
 

@@ -2,6 +2,10 @@
 
 This document describes the current Meteora DBC launchpad release. It is not a promise that a future transaction feature is available.
 
+## Latest production check — 28 December 2026
+
+The protected Production workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) deployed SHA `9478c4be55c9ee56755af94e4074e3c600b67df1` to READY Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z`. Live `/api/status` returned HTTP 200. At the final check `/api/pools` returned HTTP 200, `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. A prior request hit a Helius rate limit, returned an explicit 503 and failed closed; a later retry recovered. See [current production verification](docs/CURRENT_PRODUCTION_STATUS_2026-12-28.md).
+
 ## Available now
 
 - Discover configured Meteora DBC pools from Solana RPC.
@@ -16,7 +20,7 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - View the completed funded Blitz Devnet-to-DAMM v2 migration record, including the resulting pool and two position lock-field read-backs. This certifies one Devnet test pool only.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
-- Claim eligible DBC trading fees as the original on-chain creator of a verified, non-migrated WELP pool, subject to live verification, exact SDK transaction simulation and wallet approval. General WELP partner claims remain restricted to the exact single-pool admin pilot.
+- Claim eligible DBC trading fees as the original on-chain creator of a verified, non-migrated WELP pool, subject to live verification, exact SDK transaction simulation and wallet approval. General WELP partner DBC trading-fee claims remain restricted to the exact single-pool admin pilot. Separately, WELP pool-creation-fee claims are enabled for the configured platform wallet across verified WELP pools; the WELP share is 0.009 SOL per eligible 0.01 SOL fee and is manually claimed only after simulation and wallet approval.
 - Read connected-wallet SOL and configured DBC token holdings.
 - Use the WELP trading terminal for quote-first Mainnet DBC buys and sells on verified non-graduated WELP pools. Graduated pools are rejected by the DBC route.
 - Inspect the health/configuration checks on the system-status page.

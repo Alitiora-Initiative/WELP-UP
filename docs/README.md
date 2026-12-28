@@ -7,14 +7,16 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 - [Repository README](../README.md) — current product map, architecture and setup.
 - [Roadmap](../ROADMAP.md) — shipped read features and remaining release phases.
 - [Current limits](../LIMITS.md) — exactly what the application does and does not do.
-- [Technical whitepaper](../WHITEPAPER.md) — protocol design and risk boundaries.
+- [Technical whitepaper v3.0](../WHITEPAPER.md) — in-depth protocol, creator journey, fee economics, claim permissions, trading, graduation, risks and glossary.
+- [Current Production verification — 28 December 2026](CURRENT_PRODUCTION_STATUS_2026-12-28.md) — exact release SHA, deployment and live API evidence.
 - [Build blueprint](../WELPUP_BUILD_BLUEPRINT.md) — runtime and data invariants.
 
 ## Application and protocol
 
 - [Architecture](ARCHITECTURE.md) — data sources, wallet and server boundaries.
 - [Meteora DBC integration](METEORA_DBC_INTEGRATION.md) — PoolConfig validation, pool decoding, fee state and graduation reads.
-- [Mainnet discovery and DBC buys](MAINNET_DBC_BUY_RELEASE.md) — Helius creator-config discovery, quote-first buy flow and real-device execution gate.
+- [Mainnet discovery and DBC trading](MAINNET_DBC_BUY_RELEASE.md) — verified discovery, quote-first buys/sells and remaining device/receipt checks.
+- [Mainnet fee claims](MAINNET_FEE_CLAIMS_RELEASE.md) — separate creator, platform pool-creation and partner trading-fee permissions.
 - [Devnet market data](DEVNET_MARKET_DATA.md) — isolated Devnet coin discovery, chart endpoints, certified test-token scope and graduated-history limitations.
 - [Funded Devnet migration test](DEVNET_FUNDED_MIGRATION_TEST.md) — why the final Blitz migration test was run, its verified DAMM v2 positions, and the remaining Titan/Mainnet gates.
 - [Mainnet launch tiers](LAUNCH_TIERS.md) — Blitz 35 SOL FDV and Titan 85 SOL FDV, supply feasibility and Mainnet gates.

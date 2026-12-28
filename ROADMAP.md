@@ -2,6 +2,15 @@
 
 WELP UP is focused on the Meteora Dynamic Bonding Curve launchpad. This roadmap describes the current codebase and the remaining work for the same product.
 
+## Current production release — 28 December 2026
+
+- [x] Deploy platform and creator fee ledgers to Production at SHA `9478c4be55c9ee56755af94e4074e3c600b67df1` through protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840).
+- [x] Enable WELP platform pool-creation-fee claims across verified pools for the configured platform wallet only; keep the 0.009 SOL WELP share distinct from Meteora's 0.001 SOL share.
+- [x] Keep global partner DBC trading-fee claims disabled outside the exact one-pool admin pilot; this does not disable the separate platform pool-creation claim.
+- [x] Verify `/api/status` returns the deployed SHA and feature-specific Mainnet flags; verify `/api/pools` recovers to `operational` with complete pagination/config discovery and no scan errors after an earlier explicit Helius-rate-limit fail-closed response.
+- [ ] Continue independent standalone Mainnet buy, partial-sell and full-sell receipts plus broader wallet/device and failure-recovery checks.
+- [ ] Complete funded Mainnet DAMM v2 migration and independently verify resulting pool, positions, escrow ownership/balances and lock conditions before any WELP-managed migration or position-fee claims are enabled.
+
 ## Mainnet market-data integration — 19 December 2026
 
 - [x] Add server-side Jupiter Price API v3, DEX Screener token-pairs and GeckoTerminal pool/OHLCV context to verified WELP token details.

@@ -197,8 +197,9 @@ test('current README, Production Readiness and Release Gates distinguish source 
   assert.doesNotMatch(readiness, /repository description and separate legacy Base44 presentation may still describe the retired product/);
   assert.match(readiness, /Branch-protection settings for .main. could not be independently verified/);
 
-  assert.match(releaseGates, /Updated:\*\* 26 December 2026/);
-  assert.match(releaseGates, /Latest verification snapshot — 26 December 2026/);
+  assert.match(releaseGates, /Updated:\*\* 28 December 2026/);
+  assert.match(releaseGates, /Latest verified Production release — 28 December 2026/);
+  assert.match(releaseGates, /Historical verification snapshot — 26 December 2026/);
   assert.match(releaseGates, /Deployed Production[\s\S]*?898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a/);
   assert.match(releaseGates, /no scan errors and no truncated result/);
   assert.match(releaseGates, /Keeper boundary/);

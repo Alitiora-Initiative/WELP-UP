@@ -193,7 +193,7 @@ export async function GET() {
     mainnetDbcSellsEnabled: ACTIVE_CLUSTER === 'mainnet-beta' && MAINNET_DBC_SELLS_ENABLED,
     mainnetDbcFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     mainnetDbcPartnerCreationFeeClaimsEnabled: isMainnet && MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED,
-    mainnetDbcAnyFeeClaimsEnabled: isMainnet && (MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED),
+    mainnetDbcAnyFeeClaimsEnabled: isMainnet && (MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED || MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_ENABLED || MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED),
     mainnetDbcPartnerFeeClaimsEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_ENABLED,
     mainnetDbcCreatorFeeClaimsEnabled: isMainnet && MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED,
     mainnetDbcFeeClaimsPilotEnabled: isMainnet && MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED,
@@ -237,7 +237,7 @@ export async function GET() {
     overall: unavailable
       ? 'Some launchpad services unavailable'
       : isMainnet
-        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet DBC buys and sells are enabled for verified non-graduated pools; creator claims are enabled for the original creator of each verified WELP pool; partner claims remain restricted to the one-pool admin pilot; DBC PoolConfigs target DAMM v2; custom WSOL keeper eligibility is not established; WELP manual migration and position-fee claims remain disabled; Blitz has separate Devnet-only migration proof'
+        ? 'Mainnet infrastructure checks complete; ' + verifiedSharedTierCount + ' of 2 shared partner Blitz/Titan PoolConfigs are live-verified and permanently closed to reinitialization; creator launches are enabled in code; Mainnet DBC buys and sells are enabled for verified non-graduated pools; creator DBC trading-fee claims are enabled for each verified pool, subject to its original on-chain creator; WELP platform pool-creation-fee claims are enabled separately for the configured platform wallet; general partner DBC trading-fee claims remain restricted to the exact one-pool admin pilot; DBC PoolConfigs target DAMM v2; custom WSOL keeper eligibility is not established; WELP manual migration and position-fee claims remain disabled; Blitz has separate Devnet-only migration proof'
         : 'Devnet launchpad configuration checks complete',
     tiers: tierSnapshots.map((snapshot) => snapshot.ok
       ? {

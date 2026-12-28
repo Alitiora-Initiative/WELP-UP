@@ -1,6 +1,16 @@
 # WELP UP launchpad release gates
 
-**Updated:** 26 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+**Updated:** 28 December 2026. A page, draft, CLI plan or config target is not evidence of a working on-chain protocol transaction.
+
+## Latest verified Production release — 28 December 2026
+
+- Protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) completed successfully for source SHA `9478c4be55c9ee56755af94e4074e3c600b67df1`.
+- Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` reached READY and serves `welpup.fun`.
+- `/api/status` returned HTTP 200 with Mainnet and separate creator, platform pool-creation and general partner-trading claim flags.
+- `/api/pools` returned HTTP 200 at the final check with one verified pool, complete cursor pagination/config discovery and no scan errors. A prior Helius rate-limit response returned 503 and failed closed; a later request recovered.
+- The live pool's platform pool-creation claim flag was false at the final read; no claim was sent by this verification.
+- This point-in-time check does not guarantee continuous RPC availability, broad wallet compatibility, standalone buy/sell receipts or Mainnet DAMM v2 position locks. See [current Production verification](CURRENT_PRODUCTION_STATUS_2026-12-28.md).
+
 
 ## Every change
 
@@ -18,7 +28,7 @@
 - Mainnet DBC buys and sells are enabled only for verified, non-graduated WELP pools with live quotes, exact simulation, explicit wallet approval and confirmed balance read-back. Original-creator DBC fee claims are enabled for eligible verified, non-migrated WELP pools. WELP pool-creation-fee claims are separately enabled for the configured platform wallet across verified pools, with manual wallet approval for each claim. General WELP partner trading-fee claims remain restricted to the exact single-pool Admin pilot. Mainnet DAMM v2 migration/LP claims and graduated-pool swaps remain separately gated pending their own release reviews.
 - Historical Devnet lifecycle receipts stay labelled as Devnet test evidence and must not be merged with Mainnet records.
 
-## Latest verification snapshot — 26 December 2026
+## Historical verification snapshot — 26 December 2026
 
 - **Source baseline before this documentation refresh:** `0f4bfc4cf4077532cdd36828e168a5a9d90c9bb2`. Post-merge CI for PR #202 ([run 51970543577](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/51970543577)) completed successfully, including the Meteora DBC launchpad checks and Secret Scanning.
 - **Deployed Production:** Vercel reports `welpup.fun` READY at deployment `dpl_9bntfUMKzyb1cBiZYSe2swmfM1P7`, source SHA `898e1f9eb400c47fb3e75e6d08bf2ea6de8d169a`. This is older than the merged Git source. Do not treat source merges as deployed until the protected manual Production workflow publishes the approved commit and `/api/status` confirms its exact `releaseSha`.
