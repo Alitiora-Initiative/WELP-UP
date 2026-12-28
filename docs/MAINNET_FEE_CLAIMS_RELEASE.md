@@ -1,78 +1,124 @@
-# Mainnet DBC fee-claim release
+# Mainnet DBC and platform fee-claim release
 
-**Current code state: creator DBC trading-fee claims enabled for every verified WELP launch; global WELP partner claims remain disabled, except for the existing one-pool admin pilot.**
-**Creator authorization: the connected wallet must equal the original creator stored in the live Meteora DBC pool account.**
-**Mainnet claim flow: quote-first simulation, exact Meteora SDK rebuild, serialized compiled-message comparison, explicit wallet signature, signed-message verification, receipt and SOL balance-delta verification.**
-**Production verification:** merged to `main` and deployed to `welpup.fun` on 20 December 2026 as release SHA `d46819cbdead1abb92b34673fe1483b8ddd2b581` (Vercel deployment `dpl_8Q4xBmVLmvdXofM7LBz5DKJgc2ru`, READY). The live status API reports creator claims enabled, global partner claims disabled and the exact one-pool admin pilot enabled.
-**Claims submitted by WELP: no.**
+**Current production:** deployed 28 December 2026 at source SHA `9478c4be55c9ee56755af94e4074e3c600b67df1`.  
+**Protected release workflow:** [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) — completed successfully.  
+**Production API:** `/api/status` returned HTTP 200 with separate creator, platform pool-creation and general partner-trading claim flags. `/api/pools` returned HTTP 200 and a complete operational scan at the final verification. One earlier RPC rate-limit response produced a fail-closed 503 and recovered on retry.  
+**Claims submitted during this release verification:** none.
 
-## Scope and roles
+## 1. Read this distinction first
 
-WELP has three distinct Meteora DBC claim paths:
+WELP has three different fee/claim permissions. Do not merge them into one generic “partner claims” setting.
 
-- **Creator DBC trading fees:** enabled for every verified WELP Mainnet launch. A user can claim only the creator share belonging to a pool where their connected wallet is the original on-chain creator. No fixed creator address, pilot pool or Trust Wallet allowlist is used for this role.
-- **Partner DBC trading fees:** belong to the WELP partner fee-claimer recorded in the immutable PoolConfig. Global partner claims remain disabled; the existing one-pool admin pilot is a separate restricted exception.
-- **Partner pool-creation fee claim:** belongs only to the configured WELP partner fee-claimer. It is not a creator reward and remains under the same restricted partner pilot.
+| Claim type | What it represents | Who can initiate it | Current Mainnet status |
+|---|---|---|---|
+| Original-creator DBC trading fees | Creator allocation accrued from DBC swaps | Original on-chain creator for that verified pool | Enabled for verified, non-migrated WELP pools |
+| WELP platform pool-creation fee | WELP's partner allocation from the 0.01 SOL pool-creation fee | Configured `PARTNER_FEE_CLAIMER` only | Enabled across verified WELP pools; manual only |
+| WELP partner DBC trading fees | Partner allocation accrued from DBC swaps | Configured WELP partner fee-claimer | Globally disabled, except exact one-pool admin pilot |
 
-The browser checks the connected account against the on-chain pool creator before preparing a creator claim. The server independently checks that the pool and mint appear in the complete verified WELP directory, reads live Meteora pool/config/mint state, confirms the signer is the live pool creator, verifies the claimable balance, rebuilds the exact SDK instruction and compares the serialized compiled Solana message before simulation or relay. This preserves exact program IDs, instruction order, account addresses, transaction-wide signer/writable privileges, fee payer and blockhash without comparing decompiled per-instruction flags that Solana reconstructs from message-global privileges. Every user must sign their own transaction; WELP never holds the creator's wallet key.
+Enabling platform pool-creation claims does **not** enable global partner DBC trading-fee claims. The source flags and RPC policy remain separate.
 
-DBC trading-fee claims are available only while the pool remains on the DBC curve. After graduation, DBC trading-fee claims are unavailable. DAMM v2 LP fee collection requires a separate position/escrow integration and independent validation; this release does not claim to support it.
+## 2. Pool-creation fee allocation
 
-## Current code boundary
+The verified WELP configuration uses a 0.01 SOL DBC pool-creation fee:
 
-- MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED is enabled for all verified WELP creator pools; only the original creator can claim a verified, non-migrated pool's creator allocation.
-- MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED is enabled for every verified WELP pool, but only PARTNER_FEE_CLAIMER can initiate a pool-creation-fee claim. The configured WELP share is 0.009 SOL per 0.01 SOL launch fee; Meteora receives 0.001 SOL.
-- MAINNET_DBC_FEE_CLAIMS_ENABLED remains false for general WELP partner trading-fee claims. The one-pool partner trading-claim pilot is retained for the recorded WELP partner wallet, its verified pool and exact mint.
-- Platform pool-creation-fee claims are manual only: the page prepares and simulates the exact SDK transaction, shows the destination and costs, then waits for the partner wallet's explicit signature. No background claim, server signer or automatic SOL transfer exists.
-- The existing Devnet claim helper remains Devnet-only.
-- The dedicated Mainnet fee-claim RPC policy uses a separate endpoint. It does not share the DBC buy/sell broadcast allowlist.
-- Mainnet claims require Wallet Standard signTransaction support so WELP can inspect the user's signed bytes before forwarding them. Sign-and-send-only wallets are rejected for fee claims.
-- Rewards shows a public, read-only platform ledger and a separate wallet-scoped creator ledger. Each creator sees only pools where their wallet is the original on-chain creator; only the configured platform wallet sees WELP launch-fee claim actions.
-- /api/status and /api/meteora-dbc/status report creator, platform pool-creation and general partner trading-claim availability separately.
-- This feature does not change Mainnet buy/sell or DAMM v2 migration settings.
+| Recipient | Share | Amount |
+|---|---:|---:|
+| WELP platform fee-claimer | 90% | 0.009 SOL |
+| Meteora protocol | 10% | 0.001 SOL |
+| Total | 100% | 0.01 SOL |
 
-## Read-only readiness check
+The WELP 0.009 SOL share is the platform's pool-creation allocation. It is not creator trading revenue. The configured public fee-claimer address is:
 
-Run from a trusted environment with the existing HELIUS_API_KEY configured:
+`Dj3VK38zpxx1uhbt8DjuWGuSvt14aSfJGR9yQfNxRscr`
+
+The partner pool-creation claim state is recorded independently for each pool. At the 28 December final live scan, pool `Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ` reported `partnerPoolCreationFeeClaimed=false`; the WELP 0.009 SOL share therefore remained unclaimed at that read. No claim was submitted during verification. Re-read the on-chain flag before acting.
+
+## 3. Creator DBC trading-fee claims
+
+The creator claim is authorised by the original creator address stored in the live DBC pool. The connected wallet must be that creator. The server independently verifies:
+- The request refers to a pool and mint in the fully discovered verified WELP directory.
+- The DBC program owns the pool account and its decoded state matches the expected PoolConfig.
+- The connected payer is the live on-chain creator.
+- The pool is still in the DBC claim lifecycle and has not migrated.
+- The requested quote-token amount is positive and within the live claimable amount.
+- The requested transaction matches the exact Meteora SDK instruction rebuilt by the server-side policy.
+
+The claim path simulates the reviewed message, validates the signed transaction message where required, confirms the signature, and verifies the resulting balance/state. A browser-side role check is not sufficient by itself. The server does not possess the creator's wallet key and cannot sign for that creator.
+
+DBC creator claims stop being available through the DBC claim path after graduation. Any post-graduation DAMM v2 position-fee collection requires a separate integration.
+
+## 4. Platform pool-creation claims
+
+`MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED` is enabled. The server policy permits this action only when:
+- The claim type is exactly `partner_creation`.
+- The payer is exactly `PARTNER_FEE_CLAIMER`.
+- The pool/config/mint belongs to the complete verified WELP directory.
+- The decoded PoolConfig has the expected partner fee-claimer and configured pool-creation fee.
+- The WELP partner creation-fee allocation has not already been claimed.
+- The exact Meteora SDK partner pool-creation claim instruction matches the action-specific policy.
+
+The Rewards page is public/read-only for visitors. Only the configured platform wallet receives the claim action. Every claim is manual: WELP displays the amount, destination, fee/rent and simulation result; the platform wallet reviews and signs in its own wallet. There is no automatic periodic claim, server signer or background SOL transfer.
+
+## 5. General partner DBC trading-fee claims
+
+`MAINNET_DBC_FEE_CLAIMS_ENABLED` remains `false`. The existing one-pool admin pilot remains separately scoped to the exact recorded WELP partner wallet, pool and mint. Do not use the platform creation-fee flag to widen this trading-fee permission. Any global partner trading-fee rollout requires its own source review, adversarial tests, explicit release approval and production verification.
+
+## 6. Rewards ledgers and accounting
+
+The Rewards page separates:
+- A public read-only WELP platform pool-creation-fee ledger.
+- A creator-specific DBC trading-fee ledger, visible for pools whose original on-chain creator matches the connected wallet.
+- A top creator ranking derived from the verified fee dataset, only when pool and config discovery are complete.
+
+Incomplete RPC pagination or config discovery must fail closed. Do not show partial balances, claims or rankings as complete.
+
+Current accrued creator/partner balances are direct values read from DBC PoolState. The lifetime creator/partner allocations shown by the dashboard are derived from the cumulative DBC trading-fee metric and the percentage decoded from the PoolConfig. Meteora rounds splits at per-swap lamport precision; therefore a lifetime split calculated from the aggregate can differ from the accumulated creator and partner values by a few lamports. Derived lifetime values must be labelled estimates, not exact event-level claim totals.
+
+WELP does not store a separate off-chain claim-event database. The chain is the source of truth; Explorer links expose wallet and pool transaction history. A cumulative fee metric is not an event-by-event history.
+
+## 7. Transaction construction and relay boundary
+
+- The Mainnet fee-claim path uses its dedicated RPC policy and does not inherit the DBC buy/sell allowlist.
+- The transaction is built with the pinned Meteora SDK; no invented SDK methods or custom substitute claim instructions are permitted.
+- The server independently checks program IDs, instruction discriminator/data, account addresses, signer and writable privileges, fee payer and transaction message.
+- Unexpected instructions, unknown programs, wrong accounts, additional signers or unapproved message contents are rejected.
+- Wallet Standard `signTransaction` is required where WELP must inspect the signed bytes. Sign-and-send-only wallet capability is not enough for this policy.
+- The user must inspect the claim proceeds, destination, source pool, network fee, rent/refund, net debit/funding gap and quote expiry before signing.
+- After signing, WELP verifies the signature/receipt and resulting balance. A timeout or ambiguous RPC response is not proof of failure; inspect the exact signature before retrying.
+
+## 8. Read-only claim readiness check
+
+From a trusted environment with the existing server-side `HELIUS_API_KEY` configured:
 
 ```powershell
 npm run launchpad:mainnet:claims-check
 ```
 
-Or use the manual GitHub Actions workflow:
+Or use `.github/workflows/mainnet-fee-claims-check.yml`.
 
-.github/workflows/mainnet-fee-claims-check.yml
+The checker inspects Mainnet genesis, complete pool discovery, relevant pool/config state, fee metrics, SDK-built eligible claim instructions and simulation/cost readiness. It has no user keypair, wallet signer or broadcast path. A passing simulation is not a claim, receipt or authorisation to submit a claim.
 
-The checker verifies the Mainnet genesis hash, reads the complete verified WELP pool directory, inspects live DBC pools and PoolConfigs, reads accrued creator and partner fee metrics, builds the SDK creator/partner/pool-creation instructions, and simulates eligible positive-balance instructions. It reports network fees, rent and payer funding gaps. It skips DBC trading-fee claims for migrated pools.
+## 9. Current release checks
 
-**The checker has no keypair, wallet signer or broadcast path.** A successful simulation is not a claim, receipt, audit or authorization to submit.
+- [x] Creator fee claims enabled for original creator of a verified, non-migrated WELP pool.
+- [x] WELP platform pool-creation claims enabled for the configured platform wallet across verified pools.
+- [x] Partner trading-fee claims remain globally disabled except the exact one-pool pilot.
+- [x] Dedicated claim policy checks the exact SDK-built transaction and role-specific signer/amount.
+- [x] Directory fails closed on incomplete cursor pagination/config discovery.
+- [x] Rewards separates platform and creator ledgers and hides dependent data on incomplete scans.
+- [x] Manual wallet signature required; no automatic claim or server signing.
+- [ ] Complete broader creator-claim verification across multiple independent creator wallets/pools, including successful wallet-approved claim receipts and negative cases.
+- [ ] Record a confirmed platform pool-creation claim receipt and destination-balance reconciliation.
+- [ ] Build and separately verify DAMM v2 position/escrow fee claims before enabling post-graduation rewards.
 
-## Release checklist
+## 10. Production evidence — 28 December 2026
 
-- [x] Creator claim authorization is role-specific: any verified WELP pool's original on-chain creator may claim that pool's creator share.
-- [x] WELP pool-creation fees can be claimed across verified WELP pools only by the configured platform wallet; the 0.009 SOL WELP share is kept separate from the 0.001 SOL Meteora share.
-- [x] General partner trading-fee claims remain restricted to the existing exact one-pool pilot; they are not part of the platform launch-fee claim permission.
-- [x] The Mainnet fee-claim RPC independently verifies the complete directory, live on-chain pool/config/mint, creator authority, role-specific claim amount and exact SDK-built transaction.
-- [x] Mainnet `/api/pools` is fail-closed when cursor-paginated creator PoolConfig discovery is missing, interrupted or contains a matching WELP candidate that failed profile validation. The directory now fails closed unless Helius cursor pagination for creator-owned PoolConfigs completes and every matching WELP profile candidate passes validation; `/api/pools` returns an unavailable/incomplete response instead of marking the default-only fallback as complete.
-- [x] Quote-first UX shows claim proceeds, source slot, network fee, rent, destination wallet, refunds, net debit/funding gap and quote expiry.
-- [x] DBC trading-fee claims are blocked after graduation; DAMM v2 LP fee claims remain a separate future integration.
-- [x] The initial Trust Wallet readiness run (#2, GitHub Actions 50581203979) simulated the three claim types for the original pilot pool. It submitted no signatures or transactions. This evidence does not substitute for tests using other creator wallets and pools.
-- [ ] Independently review the creator claim policy and transaction layout against the installed Meteora SDK version and live program IDL.
-- [ ] Add/execute Mainnet negative-case tests using at least two distinct creator wallets and more than one verified creator-owned pool: wrong creator, wrong partner, wrong pool/config, altered instruction, zero fee balance, insufficient funds, expired blockhash, wallet rejection, RPC timeout and uncertain/duplicate submission.
-- [ ] Complete real-device wallet tests with creator wallets other than the WELP partner wallet. Confirm signTransaction, signed message integrity, confirmed receipt, destination balance delta and post-claim metrics.
-- [ ] Confirm the rewards feed discovers every verified WELP pool (complete pagination) and the UI only exposes claims on pools owned by the connected creator.
-- [ ] Obtain code review and CI approval, then merge the feature branch.
-- [ ] Deploy only through the protected production workflow after checking the Vercel daily allowance and explicitly approving one deployment.
-- [ ] Treat post-graduation DAMM v2 LP fees, DBC surplus withdrawals and migration-fee withdrawals as separate releases. Do not label them as supported creator DBC fee claims.
+- Protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) completed successfully.
+- Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` reached READY and serves `welpup.fun`.
+- Deployed source SHA is `9478c4be55c9ee56755af94e4074e3c600b67df1`.
+- `/api/status` returned HTTP 200 and separate creator/platform/partner claim flags.
+- `/api/pools` returned HTTP 200, operational, one verified pool, complete cursor pagination/config discovery and no scan errors at the final check.
+- An earlier read returned 503 after a Helius rate limit; the API correctly failed closed. A later retry recovered.
+- The platform pool-creation share on the one live pool remained unclaimed at the final read; no claim signature was submitted during the release check.
 
-## Accounting distinctions
-
-- The configured gross DBC trading-fee allocation is 40% creator / 40% WELP partner / 20% Meteora.
-- The configured pool-creation fee is 0.01 SOL, with a 0.009 SOL WELP platform share and 0.001 SOL Meteora share. It is not paid to the creator and is not automatically deposited into the platform wallet; the configured partner fee-claimer must visit Rewards, review and sign a separate claim for each eligible pool.
-- The public pool feed reports the PoolConfig fee setting separately from accrued DBC trading fees. It also decodes Meteora's live `creationFeeBits`: partner claimed is bit `0b10`, protocol claimed is bit `0b01`. This tells the UI whether the partner creation-fee claim has been marked claimed on-chain; it is not a separate balance counter.
-- The 20 December 2026 read-only Trust Wallet check simulated a 0.009 SOL partner pool-creation share successfully, with a 0.000005 SOL network fee and no funding gap. It submitted no signature or transaction; this was not a payment.
-- Actual claim proceeds must be verified from the confirmed receipt and destination-wallet balance delta.
-- The Rewards platform and creator lifetime ledger uses only complete verified on-chain pool discovery. Meteora's cumulative `totalTradingQuoteFee` metric is split by the on-chain PoolConfig's `creatorTradingFeePercentage`; the remaining amount is the partner allocation. Current creator/partner claimable balances come from the live pool account. Previously claimed lifetime earnings are calculated as the cumulative allocation less the remaining accrued amount, with pool graduation shown separately for creators.
-- WELP's launch-fee lifetime total is derived by summing the configured pool-creation partner share across verified pool accounts; `creationFeeBits` identifies whether that pool's partner share has already been claimed. The public leaderboard ranks creator lifetime allocations from cumulative on-chain DBC metrics.
-- Claim receipts, transaction signatures and wallet history remain on Solana. Rewards links directly to the platform wallet, creator wallets and verified pool accounts in Solana Explorer; it does not create an off-chain shadow balance or separate fee database.
-- Creator claims do not enable general partner trading claims, trading, migration or DAMM v2 withdrawal paths.
+See [current production status](CURRENT_PRODUCTION_STATUS_2026-12-28.md), [release gates](RELEASE_GATES.md) and [the detailed whitepaper](../WHITEPAPER.md).
