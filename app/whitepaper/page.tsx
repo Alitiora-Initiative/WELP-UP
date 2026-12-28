@@ -3,12 +3,12 @@ import { ArrowUpRight } from 'lucide-react';
 import { createWelpSocialMetadata } from '@/lib/site-metadata';
 
 export const metadata = {
-  title: 'WELP UP Whitepaper — Technical and Economic Disclosure',
-  description: 'An in-depth guide to WELP UP, Meteora DBC, creator launches, fees, trading, wallet approvals, claims, graduation, liquidity and current Mainnet limitations.',
+  title: 'WELP UP Whitepaper',
+  description: 'Technical design, creator-owned launches, verified-pool Mainnet DBC trading, pool-creation and trading-fee claims, graduation boundaries and participant risks.',
   alternates: { canonical: '/whitepaper' },
   ...createWelpSocialMetadata({
-    title: 'WELP UP Whitepaper — Technical and Economic Disclosure',
-    description: 'An in-depth guide to WELP UP, Meteora DBC, creator launches, fees, trading, wallet approvals, claims, graduation, liquidity and current Mainnet limitations.',
+    title: 'WELP UP Whitepaper',
+    description: 'Technical design, creator-owned launches, verified-pool Mainnet DBC trading, pool-creation and trading-fee claims, graduation boundaries and participant risks.',
     path: '/whitepaper',
   }),
 };
