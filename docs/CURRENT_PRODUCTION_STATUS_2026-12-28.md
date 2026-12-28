@@ -1,17 +1,21 @@
-# WELP UP — Production Status and Verification Record
+# WELP UP — Production Baseline and Verification Record
 
 **Checked:** 28 December 2026  
 **Production:** https://welpup.fun  
 **Repository source:** `main`  
-**Release SHA:** `9478c4be55c9ee56755af94e4074e3c600b67df1`
+**Release SHA:** `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5`
 
 ## Release identity
 
-The protected Production workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) completed successfully with conclusion `success`. Its deployment job, “Sync server secrets and deploy welpup.fun”, also completed successfully.
+The protected Production workflow [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006) completed successfully with conclusion `success`. Its deployment job, “Sync server secrets and deploy welpup.fun”, also completed successfully.
 
-Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` reached `READY`, targets Production and has the `welpup.fun` alias. Its Git metadata points to `main` and exact source SHA `9478c4be55c9ee56755af94e4074e3c600b67df1`.
+Vercel deployment `dpl_FLXuVDPzkLtX8qrRZ4SUDkRJ1Cy5` reached `READY`, targets Production and has the `welpup.fun` alias. Its Git metadata points to `main` and exact source SHA `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5`.
 
-## Live endpoint observations
+## Subsequent source change — pending merge and Production release
+
+The reviewed source branch `fix/funds-accounting-freshness-and-exact-costs` enables all three Mainnet DBC claim categories for their matching wallet roles: creator trading-fee claims for the original pool creator, partner trading-fee claims for the configured WELP partner wallet across verified non-migrated pools, and partner pool-creation-fee claims across verified pools. It retires the previous one-pool partner-trading pilot, adds fresh uncached Rewards reads, hides stale balances/claim actions, labels cumulative fee-split values as estimates and requires exact lamport reconciliation before a wallet prompt. These are source changes only. They are not live on `welpup.fun` until CI passes, the branch is merged and the protected Production workflow is explicitly approved and succeeds.
+
+## Live endpoint observations at the previous Production baseline
 
 | Endpoint | Observed result | Interpretation |
 |---|---|---|
@@ -31,7 +35,7 @@ A successful endpoint check is a timestamped observation, not a guarantee of uni
 | Creator launches | **Enabled in code** | Creator-owned config plus atomic pool/positive first-buy path. One Trust Wallet receipt exists; broader wallet/device/failure recovery is not certified. |
 | Creator DBC fee claims | **Enabled** | Original on-chain creator of a completely discovered, verified, non-migrated WELP pool only. |
 | Platform pool-creation-fee claims | **Enabled** | Configured WELP platform fee-claimer only; WELP's 0.009 SOL portion of each eligible 0.01 SOL pool-creation fee; manual wallet-signed claim. |
-| General partner DBC trading-fee claims | **Disabled globally** | Exact one-pool admin pilot remains the only exception. This is separate from platform pool-creation-fee claims. |
+| General partner DBC trading-fee claims | **Disabled at this baseline** | The previous one-pool pilot was the only exception at the time of this Production snapshot. The reviewed source branch above expands this permission; it is not yet live. |
 | WELP-managed Mainnet DAMM v2 migration | **Disabled** | Configured destination exists; WELP submission path is not enabled. Meteora keeper eligibility for custom WELP thresholds is not confirmed. |
 | Integrated DAMM v2 position-fee claims | **Disabled** | Requires separate position, escrow and authority verification plus implementation. |
 | Graduated-pool swaps | **Disabled** | No WELP DAMM v2/Jupiter execution fallback is enabled. |
@@ -42,7 +46,7 @@ A successful endpoint check is a timestamped observation, not a guarantee of uni
 - `mainnetDbcBuysEnabled` and `mainnetDbcSellsEnabled` describe the gated DBC trading path.
 - `mainnetDbcCreatorFeeClaimsEnabled` describes original-creator DBC claims.
 - `mainnetDbcPartnerCreationFeeClaimsEnabled` describes WELP platform pool-creation claims.
-- `mainnetDbcFeeClaimsEnabled=false` / `mainnetDbcPartnerFeeClaimsEnabled=false` describe globally disabled general partner DBC trading-fee claims.
+- `mainnetDbcFeeClaimsEnabled=false` / `mainnetDbcPartnerFeeClaimsEnabled=false` describe the previous deployed baseline only. The reviewed source branch expects both to be true after a protected release; the pilot compatibility flag becomes false.
 - `creatorLaunchesEndToEndVerified=false` reflects that one successful first launch does not complete the broader device, wallet and failure-recovery matrix.
 
 ## Verified Mainnet pool fee state
@@ -63,7 +67,7 @@ The 0.009 SOL is an on-chain claim allocation, not a claim already received in t
 
 **Pool-creation fee:** 0.01 SOL total, configured 0.009 SOL (90%) to the WELP platform fee-claimer and 0.001 SOL (10%) to Meteora.
 
-**DBC trading fees:** the verified standard WELP configuration uses 20% Meteora protocol, 40% original creator and 40% WELP partner of gross DBC trading fees. Creator and partner balances accrue on-chain. General partner DBC trading-fee claims remain pilot-only; creator claims are original-creator-only. Lifetime estimates derived from cumulative fee metrics may differ from actual accumulated balances by a few lamports due to per-swap rounding.
+**DBC trading fees:** the verified standard WELP configuration uses 20% Meteora protocol, 40% original creator and 40% WELP partner of gross DBC trading fees. Creator and partner balances accrue on-chain. At this previous Production snapshot, partner trading-fee claims were pilot-only and creator claims were original-creator-only. The reviewed source branch enables partner claims across verified non-migrated pools for the configured partner wallet. Lifetime estimates derived from cumulative fee metrics can differ from actual accumulated balances by a few lamports due to per-swap rounding.
 
 PoolConfig rent, mint/vault/metadata rent, network fees, any separately applicable metadata protocol fee and the creator's initial-buy capital are separate from the 0.01 SOL DBC pool-creation fee.
 
@@ -90,13 +94,14 @@ A funded Blitz Devnet migration was verified separately with two positions and z
 1. Recheck `/api/status` and `/api/pools` before any new release or operational claim.
 2. On an incomplete pool scan, keep all dependent ledgers, rankings and claim actions unavailable.
 3. Have only the configured platform wallet consider the pending 0.009 SOL pool-creation claim, after checking the on-chain claim flag, transaction quote, simulation, destination and wallet request.
-4. Keep general partner trading-fee claims, WELP-managed Mainnet migration, integrated DAMM v2 claims and graduated-pool trading gated.
+4. After the new source is merged and deployed, verify partner trading-fee claim status and exact wallet-role gating; keep WELP-managed Mainnet migration, integrated DAMM v2 claims and graduated-pool trading gated.
 5. Continue controlled standalone trade and multi-wallet recovery tests before describing those paths as broadly certified.
 
 ## Source references
 
-- [Protected Production workflow #52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840)
-- [Release commit 9478c4be](https://github.com/Alitiora-Initiative/WELP-UP/commit/9478c4be55c9ee56755af94e4074e3c600b67df1)
+- [Protected Production workflow #52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006)
+- [Release commit 905eae6a](https://github.com/Alitiora-Initiative/WELP-UP/commit/905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5)
+- [Reviewed fee-claim source branch](https://github.com/Alitiora-Initiative/WELP-UP/tree/fix/funds-accounting-freshness-and-exact-costs)
 - [Live status endpoint](https://welpup.fun/api/status)
 - [Live verified pool feed](https://welpup.fun/api/pools)
 - [Relevant fee-claim implementation](https://github.com/Alitiora-Initiative/WELP-UP/blob/main/src/config/launchpad.ts)
