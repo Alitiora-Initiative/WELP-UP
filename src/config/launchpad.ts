@@ -29,6 +29,10 @@ export const MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true;
 // claims disabled and retain the existing one-pool pilot for the recorded
 // partner wallet until that role receives its own release review.
 export const MAINNET_DBC_FEE_CLAIMS_ENABLED = false;
+// WELP's own pool-creation allocation is claimable by the configured platform
+// fee-claimer from every verified WELP pool. This does not enable partner
+// trading-fee claims, which remain separately restricted to the pilot.
+export const MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true;
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_ENABLED = true;
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_POOL = 'Hd1Svypn4tzvU5QFhKiGmjWNWn9VUEsMZjZ5P9mxKpaQ';
 export const MAINNET_DBC_FEE_CLAIMS_PILOT_MINT = 'HRbYTAP3ErbZ4fCjoafYS3bEUeyeiU31Jm82xmxeMARj';
@@ -45,6 +49,10 @@ export function isMainnetDbcFeeClaimAllowed(
   if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
   if (claimType === 'creator') {
     return MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED;
+  }
+  if (claimType === 'partner_creation') {
+    return MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED
+      && payerAddress === PARTNER_FEE_CLAIMER;
   }
   if (MAINNET_DBC_FEE_CLAIMS_ENABLED) {
     return payerAddress === PARTNER_FEE_CLAIMER;
