@@ -115,7 +115,7 @@ export function DevnetCoinDirectory() {
         </div>
       ) : null}
       {loading ? <div className="wl-devnet-empty"><RefreshCw size={18} className="is-spinning" /> Reading Solana Devnet…</div> : null}
-      {!loading && !error && directory?.coins?.length ? (
+      {!loading && directory?.coins?.length ? (
         <section className="wl-devnet-coin-grid" aria-label="Certified Devnet coins">
           {directory.coins.map((coin) => (
             <article className="wl-devnet-coin-card" key={coin.mint}>
