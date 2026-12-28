@@ -1,27 +1,78 @@
-# Mainnet creator discovery and DBC buy release gate
+# Mainnet WELP pool discovery and DBC trading release
 
-## Automatic discovery
+**Production release:** 28 December 2026  
+**Deployed SHA:** `9478c4be55c9ee56755af94e4074e3c600b67df1`  
+**Mainnet buys:** enabled for verified, non-graduated WELP DBC pools  
+**Mainnet sells:** enabled for verified, non-graduated WELP DBC pools  
+**Graduated-pool execution:** not enabled by this DBC route
 
-The Mainnet /api/pools endpoint does not depend on a hard-coded list of creator mints. discoverWelpLaunchpadConfigs() starts with the two immutable WELP partner configs, then uses Helius getProgramAccountsV2 cursor pagination to find additional Meteora DBC PoolConfigs whose fee claimer matches the published WELP partner address and whose quote mint is WSOL.
+## 1. Verified WELP pool discovery
 
-Each discovered account is decoded and checked against the WELP SDK-generated Blitz/Titan profile, including supply, decimals, fee schedule, curve prices, migration threshold, pool fee and LP allocation. The pool directory then scans every verified config with its own cursor pagination, decodes the associated VirtualPool accounts and returns sourced token/mint metadata, price, reserves, progress, and trade history.
+The Mainnet `/api/pools` endpoint discovers configured WELP partner PoolConfigs and compatible creator-owned WELP configurations. It does not accept arbitrary mint addresses as a WELP launch. It uses Helius `getProgramAccountsV2` cursor pagination to locate candidate Meteora DBC PoolConfigs whose fee claimer matches the published WELP partner address and whose quote mint is WSOL.
 
-The public production smoke test previously verified both partner configs and a complete, error-free Helius pool scan. It returned zero creator pools because no new creator-owned Mainnet coin had yet been launched. Therefore, the discovery mechanism is implemented, but a new coin still needs to be launched on Mainnet and observed in the live directory before discovery is considered end-to-end verified.
+Each candidate is decoded and validated against the pinned Meteora SDK and expected WELP profile, including:
+- Meteora DBC program ownership, discriminator and account layout.
+- Configured WELP fee-claimer and quote mint.
+- Supported Blitz/Titan curve and supply profile.
+- Fee schedule, migration threshold, pool-creation fee and LP distribution settings.
+- Creator relationship and relevant mint/pool data.
 
-## Quote-first Mainnet DBC buy
+The pool directory then paginates every verified config, decodes its related VirtualPool accounts and reports source-backed token metadata, reserves, curve price, progress, fee state and parsed trading activity. The endpoint reports operational only if config discovery and pool pagination complete. A provider error or interrupted scan must yield an explicit incomplete/unavailable response, never a fabricated empty market or partial fee ledger.
 
-The /trade route now prepares a buy only for a coin already present in the verified Mainnet pool directory. The browser transaction builder independently rechecks:
+## 2. Mainnet DBC trade scope
 
-- The wallet is on the active Mainnet cluster.
-- The DBC pool belongs to the supplied PoolConfig and mint.
-- The pool has not migrated.
-- The config uses the published partner fee-claimer, WSOL quote mint, standard SPL token and expected pool-creation fee.
-- The mint decimals match the verified directory and the mint/freeze authorities are revoked.
+The `/trade` terminal is limited to pools in the complete verified WELP directory. Before preparing a trade, the builder rechecks:
+- The connected wallet is on Solana Mainnet Beta.
+- The pool belongs to a verified WELP PoolConfig and the selected mint.
+- The pool has not migrated out of DBC.
+- The pool/config uses the expected WELP partner fee-claimer and WSOL quote asset.
+- The pool, vaults, mint and decimals match live decoded state.
+- The mint/freeze authority requirements of the current WELP trade policy pass.
 
-The builder obtains a Meteora ExactIn quote with a 1% slippage bound, builds swap2, prepares a simulation-backed transaction-cost quote and returns the minimum token output plus network fee and rent details. It uses the public Solana Mainnet RPC for the DBC trade path; it does not reuse the creator-launch proxy, which intentionally restricts broadcasts to creator-launch instructions. This preparation phase does not ask for a wallet signature.
+A pool that has graduated or migrated is rejected by the DBC trade route. Its existence in a token history page or external market feed is not a trade route.
 
-## Execution and remaining proof
+## 3. Quote, simulation and wallet approval
 
-MAINNET_DBC_BUYS_ENABLED remains **false**. The confirm button is intentionally disabled. Opening the gate requires a newly launched Mainnet coin and a real-device wallet test that covers quote freshness, wallet approval, transaction confirmation, exact-message integrity and the user's token-balance read-back. The user must approve and fund any real transaction; the application does not custody wallet keys.
+Both Mainnet DBC buys and sells are enabled in the current release, but they are not unconditional. For each new transaction:
+1. Obtain a fresh Meteora DBC quote for the exact amount and direction.
+2. Display the input and expected output assets/amounts.
+3. Display minimum output, slippage bound, price impact and quote source/expiry.
+4. Include applicable network fee and token-account rent/funding requirements.
+5. Build the transaction using the pinned Meteora DBC SDK.
+6. Simulate the exact transaction message before the wallet prompt.
+7. Request explicit approval from the connected wallet.
+8. Confirm the returned signature and read token/SOL balances back to reconcile the result.
 
-Only the active DBC buy route is prepared. DBC sells are not released. Graduated coins are explicitly rejected by this route; DAMM v2 buy/sell execution requires a separate implementation and verification. This also does not guarantee that Phantom's external swap interface or every third-party wallet/aggregator automatically lists every WELP token. WELP's own directory and trade route are the first supported path; external routing and indexing need separate tests.
+If the quote is stale, simulation fails, pool state changes, wallet capability is missing or discovery becomes incomplete, the interface must not ask the user to sign. Do not retry an uncertain transaction until its signature and blockhash status have been inspected.
+
+The DBC trade policy is separate from creator-launch and fee-claim RPC policies. A permitted trade transaction must not be used to relay unrelated instructions or arbitrary programs.
+
+## 4. What is verified — and what is not
+
+A Mainnet Trust Wallet creator launch plus atomic first buy was confirmed on 18 December 2026. That transaction proves the bundled creator-launch/first-buy path for that wallet and device. It does not itself prove the independent follow-up buy route, partial sell, full sell, all wallet integrations or every rejection/timeout case.
+
+The Mainnet buy and sell feature switches are enabled for verified non-graduated WELP pools. The following evidence work remains separate:
+- A standalone Mainnet buy receipt with exact token balance reconciliation.
+- A partial-sell receipt and output reconciliation.
+- A full-sell receipt and output reconciliation.
+- Wallet rejection, delayed approval, timeout and uncertain-submission recovery tests.
+- Relevant mobile signing checks with another supported wallet/device.
+
+Do not describe broad mobile compatibility or all trade scenarios as certified until those receipts and failure-path tests exist.
+
+## 5. Graduated pools and external market data
+
+WELP currently has no integrated DAMM v2 buy/sell route for graduated pools, and no guaranteed Jupiter Swap API fallback. A route would require a separate venue implementation, quote and instruction validation, exact simulation, wallet review and post-trade reconciliation.
+
+Jupiter Price API v3, DEX Screener and GeckoTerminal integrations are read-only market context. Their prices, pairs, liquidity and OHLCV do not replace the DBC curve price/reserves and are not executable quotes. A missing external route means no supported WELP trade; do not imply otherwise.
+
+## 6. Live production verification — 28 December 2026
+
+Protected workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) deployed source SHA `9478c4be55c9ee56755af94e4074e3c600b67df1` to READY Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z`.
+
+At the final API check:
+- `/api/status` returned HTTP 200, Mainnet and exact release SHA.
+- `/api/pools` returned HTTP 200, `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors.
+- An earlier discovery request returned 503 because Helius rate-limited an RPC call. The API failed closed and recovered on retry.
+
+This proves the sampled endpoint state at the check, not uninterrupted RPC availability or every transaction/wallet scenario. See [current production status](CURRENT_PRODUCTION_STATUS_2026-12-28.md) and [release gates](RELEASE_GATES.md).
