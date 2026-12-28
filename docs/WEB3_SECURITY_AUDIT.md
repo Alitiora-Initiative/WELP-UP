@@ -1,5 +1,24 @@
 # WELP-UP Web3 and production security audit — historical review with current addendum
 
+## Current funds-integrity source review — 28 December 2026
+
+**Reviewed branch:** `fix/funds-accounting-freshness-and-exact-costs`  
+**Production baseline:** source SHA `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5`, protected workflow [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006).  
+**Release state:** source changes are not yet Production; merge, CI and an explicitly approved protected deployment are still required.
+
+The reviewed source enables all three Mainnet DBC fee-claim types with separate role checks: original creator trading-fee claims, configured WELP partner trading-fee claims across verified non-migrated pools, and configured WELP platform pool-creation-fee claims across verified pools. The old one-pool partner-trading pilot is retired. This does not enable DBC claims after graduation or DAMM v2 position-fee claims.
+
+Funds-integrity changes in the branch:
+- Rewards requests an uncached origin pool scan with `fresh=1`; previous figures are marked stale during refresh, money values are withheld on failed/incomplete reads, and claim controls remain hidden until full pagination and PoolConfig discovery succeed.
+- Current creator/partner accruals and pool-creation claim bits remain identified as on-chain facts. Aggregate lifetime splits and inferred settled/claimed totals are explicitly estimates because Meteora rounds creator/partner splits on each swap.
+- Transaction-cost quotes validate the full pre/post balance set and require exact lamport reconciliation. Even a one-lamport unexplained debit blocks the wallet prompt.
+- Readiness checks remain read-only: they simulate SDK-built claim transactions but report no wallet signature and no submission.
+
+The dedicated Mainnet claim policy is unchanged in principle: live pool/config/creator/partner authority, migration state and accrued balances are independently checked; the server rebuilds the exact pinned-SDK message; signed messages must match; transactions are simulated and confirmed; uncertain submissions are not automatically replayed. The server does not hold or use user signing keys.
+
+This is a source review only, not an independent audit and not proof that new claim permissions have reached Production. Verify the exact deployed release SHA and role-specific status flags after the approved protected release.
+
+
 **Original review date:** 17 December 2026 (historical baseline; see current addendum below)  
 **Repository:** `Alitiora-Initiative/WELP-UP`  
 **Production domain:** https://welpup.fun  
