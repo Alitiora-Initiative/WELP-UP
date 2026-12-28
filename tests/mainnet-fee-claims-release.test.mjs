@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { Keypair, Transaction, TransactionInstruction } from '@solana/web3.js';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -92,7 +93,7 @@ test('Dedicated Mainnet fee-claim RPC admits only exact wallet-signed SDK claim 
     'client.partner.claimPartnerTradingFee',
     'client.creator.claimCreatorTradingFee',
     'client.partner.claimPartnerPoolCreationFee',
-    'exactInstructionSequence(normalizedActual, normalizedExpected)',
+    'sameCompiledMessage(transaction, candidate)',
     'pool.poolState.isMigrated === 1',
     'config.feeClaimer.equals(parsed.payer)',
     'pool.poolState.creator.equals(parsed.payer)',
@@ -197,10 +198,53 @@ test('Mainnet claim verifier permits only the canonical idempotent receiver ATA 
   assert.match(policy, /getAccount\(connection, feeReceiverAta, 'confirmed', TOKEN_PROGRAM_ID\)/);
   assert.match(policy, /tokenAccount\.mint\.equals\(baseMint\)[\s\S]*tokenAccount\.owner\.equals\(parsed\.payer\)/);
   assert.match(policy, /optionalExistingAtaCreate/);
-  assert.match(policy, /actualAtaIndexes\.some\(\(index\) => index !== 1\)/);
-  assert.match(policy, /exactInstructionSequence\(normalizedActual, normalizedExpected\)/);
-  assert.match(policy, /exactInstructionSequence\(actualInstructions, expectedInstructions\)/);
-  assert.match(policy, /instructionMismatchSummary/);
+  assert.match(policy, /sameInstructionPayload/);
+  assert.match(policy, /sdkAtaIndexes\\.some\\(\\(index\\) => index !== 0\\)/);
+  assert.match(policy, /sameCompiledMessage\\(transaction, candidate\\)/);
+  assert.match(policy, /candidateTransactions/);
+  assert.match(policy, /serializeMessage\\(\\)/);
+  assert.doesNotMatch(policy, /meta\\.isSigner === expected\\.keys\\[index\\]\\.isSigner|meta\\.isWritable === expected\\.keys\\[index\\]\\.isWritable/);
+});
+
+
+test('serialized Solana messages survive transaction-wide signer/writable privilege promotion', () => {
+  const payer = Keypair.generate().publicKey;
+  const sharedAccount = Keypair.generate().publicKey;
+  const readonlyProgram = Keypair.generate().publicKey;
+  const writableProgram = Keypair.generate().publicKey;
+  const transaction = new Transaction();
+  transaction.feePayer = payer;
+  transaction.recentBlockhash = Keypair.generate().publicKey.toBase58();
+  transaction.add(
+    new TransactionInstruction({
+      programId: readonlyProgram,
+      keys: [{ pubkey: sharedAccount, isSigner: false, isWritable: false }],
+      data: Buffer.from([1]),
+    }),
+    new TransactionInstruction({
+      programId: writableProgram,
+      keys: [{ pubkey: sharedAccount, isSigner: false, isWritable: true }],
+      data: Buffer.from([2]),
+    }),
+  );
+
+  const decoded = Transaction.from(transaction.serialize({
+    requireAllSignatures: false,
+    verifySignatures: false,
+  }));
+
+  // The decoded instruction inherits the global writable privilege. The
+  // transaction message itself is unchanged and is the correct comparison unit.
+  assert.equal(transaction.instructions[0].keys[0].isWritable, false);
+  assert.equal(decoded.instructions[0].keys[0].isWritable, true);
+  assert.equal(decoded.serializeMessage().equals(transaction.serializeMessage()), true);
+});
+
+test('Rewards separates the configured pool-creation allocation from a confirmed receipt', () => {
+  const rewards = read('components/LaunchpadRewards.tsx');
+  assert.match(rewards, /configured allocation, not a payment or wallet balance/);
+  assert.match(rewards, /WELP allocation \\(90%\\)/);
+  assert.match(rewards, /not a confirmed payment or receipt/);
 });
 
 test('Rewards claim actions render in a full-width section beneath pool metrics', () => {
