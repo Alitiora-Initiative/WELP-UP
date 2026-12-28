@@ -31,8 +31,8 @@ export const MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED = true;
 // exact SDK-built transaction before relay.
 export const MAINNET_DBC_FEE_CLAIMS_ENABLED = true;
 // WELP's own pool-creation allocation is claimable by the configured platform
-// fee-claimer from every verified WELP pool. This does not enable partner
-// trading-fee claims, which remain separately restricted to the pilot.
+// fee-claimer from every verified WELP pool. Partner trading-fee claims are
+// independently enabled for that same configured wallet across verified pools.
 export const MAINNET_DBC_PARTNER_CREATION_FEE_CLAIMS_ENABLED = true;
 // Backward-compatible status field only. The old one-pool pilot is retired:
 // partner claims are now enabled for all verified WELP pools.
@@ -47,6 +47,10 @@ export function isMainnetDbcFeeClaimAllowed(
   claimType: MainnetDbcFeeClaimType,
 ): boolean {
   if (ACTIVE_CLUSTER !== 'mainnet-beta') return false;
+  // Retain these legacy arguments for callers; pool and mint eligibility are
+  // verified against live on-chain state by the server-side claim policy.
+  void poolAddress;
+  void baseMint;
   if (claimType === 'creator') {
     return MAINNET_DBC_CREATOR_FEE_CLAIMS_ENABLED;
   }
