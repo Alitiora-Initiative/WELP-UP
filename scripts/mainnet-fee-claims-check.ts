@@ -11,7 +11,6 @@ import {
 } from '@solana/spl-token';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import {
-  MAINNET_DBC_FEE_CLAIMS_ENABLED,
   PARTNER_FEE_CLAIMER,
   getRpcUrl,
 } from '../src/config/launchpad.ts';
@@ -297,9 +296,8 @@ async function checkOneClaim(params: {
 }
 
 async function main() {
-  if (MAINNET_DBC_FEE_CLAIMS_ENABLED !== false) {
-    throw new Error('The Mainnet DBC fee-claim release flag must remain false while running this read-only readiness checker.');
-  }
+  // This checker remains read-only even when claim features are enabled.
+  // It simulates eligible claim transactions but has no signer or broadcast path.
   if (!hasMainnetHeliusCredential()) {
     throw new Error('A Mainnet Helius credential is required. The readiness check will not use the public RPC fallback.');
   }
