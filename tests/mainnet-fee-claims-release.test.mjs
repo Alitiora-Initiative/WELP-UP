@@ -135,6 +135,8 @@ test('Mainnet creator claims require complete dynamic PoolConfig discovery befor
   assert.match(pools, /configDiscoveryComplete: snapshots\.discoveryComplete === true/);
   assert.match(policy, /pagination\?\.complete !== true/);
   assert.match(policy, /pagination\.configDiscoveryComplete !== true/);
+  assert.match(pools, /partnerPoolCreationFeeClaimed: \(pool\.creationFeeBits & 0b10\) !== 0/);
+  assert.match(pools, /protocolPoolCreationFeeClaimed: \(pool\.creationFeeBits & 0b01\) !== 0/);
 });
 
 test('Mainnet fee-claim readiness checker verifies authority and simulates only', () => {
@@ -245,6 +247,9 @@ test('Rewards separates the configured pool-creation allocation from a confirmed
   assert.match(rewards, /configured allocation, not a payment or wallet balance/);
   assert.match(rewards, /WELP allocation \(90%\)/);
   assert.match(rewards, /not a confirmed payment or receipt/);
+  assert.match(rewards, /Not yet claimed on-chain/);
+  assert.match(rewards, /Already claimed on-chain/);
+  assert.match(rewards, /!pool\.partnerPoolCreationFeeClaimed/);
 });
 
 test('Rewards claim actions render in a full-width section beneath pool metrics', () => {
