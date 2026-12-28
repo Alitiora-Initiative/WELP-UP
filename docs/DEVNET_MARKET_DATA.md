@@ -9,7 +9,7 @@ The Devnet market pages are separate from the Mainnet product:
 - Directory API: `/api/devnet/pools`
 - Token chart API: `/api/devnet/pools/{mint}`
 
-Every server-side read uses `getRpcUrl('devnet')` through the read-only `devnetRpc` boundary. It accepts only Solana Devnet Helius or the official public Devnet endpoint and rejects transaction-submission methods. The Devnet pages do not render the Mainnet wallet connection control or call Mainnet pool APIs.
+Every server-side read uses `getRpcUrl('devnet')` through the read-only `devnetRpc` boundary. It accepts only Solana Devnet Helius or the official public Devnet endpoint, rejects transaction-submission methods, coalesces duplicate in-flight reads and uses short-lived caching for high-frequency reads. If Helius returns transient backend, IMAX capacity, internal, timeout or rate-limit errors, one bounded fallback read is attempted against the official public Solana Devnet RPC. It never falls back to Mainnet. The directory reports a temporary RPC outage as HTTP 503 with `no-store`, not as a successful zero-coin result; successful verified responses include stale-if-error caching so users may retain the last verified directory during provider downtime. The Devnet pages do not render the Mainnet wallet connection control or call Mainnet pool APIs.
 
 The directory intentionally exposes only the exact Blitz and Titan test pools whose mint, DBC pool and PoolConfig match a passed Devnet lifecycle certification. It does not label arbitrary Devnet tokens as WELP launches. Mainnet `/coins`, `/token/{mint}`, and `/api/pools` remain unchanged.
 
@@ -17,7 +17,7 @@ The directory intentionally exposes only the exact Blitz and Titan test pools wh
 
 One-minute OHLC candles are calculated from parsed, confirmed Devnet transactions by comparing the certified pool's base-token and WSOL vault balances. No sample candles, synthetic swaps or invented prices are generated. The API returns an empty candle array when no matching swap transactions can be parsed.
 
-The current chart parser reads the DBC virtual-pool address. Titan is currently shown as a live DBC curve while that pool remains active. Blitz has already graduated on Devnet: its chart is explicitly labelled historical DBC history ending at graduation. Post-graduation DAMM v2 swaps are not included until a separate DAMM v2 event/account parser is implemented and validated.
+The chart parser reads the DBC virtual-pool address and at most the 40 most recent confirmed signatures, requesting parsed transactions in batches of two to avoid overloading Devnet RPC. If an entire batch cannot be read, the API returns a temporary unavailable state instead of showing an empty chart as if the coin had no trades. Partial history is explicitly labelled as incomplete; no missing candles or prices are synthesized. Titan is currently shown as a live DBC curve while that pool remains active. Blitz has already graduated on Devnet: its chart is explicitly labelled historical DBC history ending at graduation. Post-graduation DAMM v2 swaps are not included until a separate DAMM v2 event/account parser is implemented and validated.
 
 The token detail endpoint only accepts mints found in the certified Devnet directory. Mint, pool and transaction links carry the Devnet cluster parameter. Supply and price-derived market-cap estimates are denominated in SOL; they are test-network telemetry, not a USD valuation or a Mainnet asset value.
 
