@@ -293,7 +293,7 @@ export function LaunchpadRewards() {
               <div>
                 <small>WELP PARTNER TRADING FEES</small>
                 <b>{sol(BigInt(pool.partnerQuoteFeeRaw))} SOL</b>
-                <span>Pool-creation share: {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL</span>
+                <span>Configured WELP creation share: {sol((BigInt(pool.poolCreationFeeRaw) * 90n) / 100n)} SOL / pool</span>
               </div>
             </div>
             <div className="wl-reward-pool-action-area">
