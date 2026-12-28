@@ -1,18 +1,18 @@
 # WELP UP Production Readiness
 
 
-**Latest Production verification:** 28 December 2026  
-**Deployed Production SHA:** `9478c4be55c9ee56755af94e4074e3c600b67df1`  
-**Vercel deployment:** `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z` — READY, alias `welpup.fun`, source branch `main`.  
-**Protected workflow:** [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) — completed successfully.
+**Latest Production baseline:** 28 December 2026  
+**Deployed Production SHA:** `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5`  
+**Vercel deployment:** `dpl_FLXuVDPzkLtX8qrRZ4SUDkRJ1Cy5` — READY, alias `welpup.fun`, source branch `main`.  
+**Protected workflow:** [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006) — completed successfully.
 
-## Current release status — 28 December 2026
+## Production baseline observed — 28 December 2026
 
-The protected Production workflow deployed the exact source SHA shown above. Live `/api/status` returned HTTP 200 with Mainnet and the new feature-specific fee-claim flags. Live `/api/pools` returned HTTP 200 at the final check with `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. An earlier request returned HTTP 503 when Helius rate-limited an RPC operation; the endpoint correctly failed closed and a later retry recovered.
+The protected workflow deployed the exact source SHA shown above. At the time of the final smoke check, live `/api/status` returned HTTP 200 and live `/api/pools` returned HTTP 200 with `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. An earlier request returned HTTP 503 when Helius rate-limited an RPC operation; the endpoint correctly failed closed and a later retry recovered.
 
-**Enabled:** verified, non-graduated DBC buys and sells; original-creator DBC trading-fee claims on verified non-migrated pools; separate WELP platform pool-creation-fee claims for the configured platform wallet across verified pools (manual only); creator launches enabled in code, with one real Trust Wallet launch/atomic-first-buy receipt.
+**Enabled at this deployed baseline:** verified, non-graduated DBC buys and sells; original-creator DBC trading-fee claims on verified non-migrated pools; separate WELP platform pool-creation-fee claims for the configured platform wallet across verified pools (manual only); creator launches enabled in code, with one real Trust Wallet launch/atomic-first-buy receipt.
 
-**Restricted:** general WELP partner DBC trading-fee claims remain globally disabled except the exact one-pool admin pilot. Creator launches are not yet end-to-end certified across all wallet/device combinations and failure/recovery cases.
+**Partner trading-claim baseline:** general WELP partner DBC trading-fee claims were globally disabled except for the exact one-pool admin pilot at this snapshot. A reviewed source branch now enables partner trading-fee claims across verified, non-migrated WELP pools for the configured wallet and retires the pilot; that change is pending CI, merge and a separately approved protected Production release.
 
 **Still gated:** WELP-managed Mainnet DAMM v2 migration submission, integrated DAMM v2 position-fee claims and graduated-pool swaps. The configured 50/50 permanent-lock allocation is not proof of a Mainnet DAMM v2 position or permanent lock.
 
