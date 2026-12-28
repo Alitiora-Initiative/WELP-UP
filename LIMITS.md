@@ -4,7 +4,11 @@ This document describes the current Meteora DBC launchpad release. It is not a p
 
 ## Latest production check — 28 December 2026
 
-The protected Production workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) deployed SHA `9478c4be55c9ee56755af94e4074e3c600b67df1` to READY Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z`. Live `/api/status` returned HTTP 200. At the final check `/api/pools` returned HTTP 200, `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. A prior request hit a Helius rate limit, returned an explicit 503 and failed closed; a later retry recovered. See [current production verification](docs/CURRENT_PRODUCTION_STATUS_2026-12-28.md).
+The protected Production workflow [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006) deployed SHA `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5` to READY Vercel deployment `dpl_FLXuVDPzkLtX8qrRZ4SUDkRJ1Cy5`. Live `/api/status` returned HTTP 200. At the final check `/api/pools` returned HTTP 200, `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. A prior request hit a Helius rate limit, returned an explicit 503 and failed closed; a later retry recovered. See [current production verification](docs/CURRENT_PRODUCTION_STATUS_2026-12-28.md).
+
+## Pending source update — not yet live in Production
+
+The branch `fix/mainnet-fee-claims-accounting` adds the configured WELP partner wallet's DBC trading-fee claim path across fully discovered, verified and non-migrated WELP pools. It also verifies the matching Meteora claim event, reconciles the SOL receipt, forces an uncached post-claim scan and hides fee totals/claim actions when that scan is incomplete. The last verified Production deployment above still has general partner DBC claims restricted to the one-pool pilot. Do not describe the expanded partner claim scope as live until the branch is reviewed, merged and the protected Production workflow verifies the exact release SHA.
 
 ## Available now
 
@@ -20,7 +24,7 @@ The protected Production workflow [#52259701840](https://github.com/Alitiora-Ini
 - View the passed Blitz and Titan operator-run test records, clearly labelled `DEVNET · TEST ONLY`.
 - View the completed funded Blitz Devnet-to-DAMM v2 migration record, including the resulting pool and two position lock-field read-backs. This certifies one Devnet test pool only.
 - Read creator, partner and protocol fee accumulators from DBC PoolState.
-- Claim eligible DBC trading fees as the original on-chain creator of a verified, non-migrated WELP pool, subject to live verification, exact SDK transaction simulation and wallet approval. General WELP partner DBC trading-fee claims remain restricted to the exact single-pool admin pilot. Separately, WELP pool-creation-fee claims are enabled for the configured platform wallet across verified WELP pools; the WELP share is 0.009 SOL per eligible 0.01 SOL fee and is manually claimed only after simulation and wallet approval.
+- Claim eligible DBC trading fees as the original on-chain creator of a verified, non-migrated WELP pool, subject to live verification, exact SDK transaction simulation and wallet approval. The review branch also enables WELP partner DBC trading-fee claims for the configured platform wallet across verified, non-migrated WELP pools; this partner expansion is not live in Production until release. Separately, WELP pool-creation-fee claims are enabled for the configured platform wallet across verified WELP pools; the WELP share is 0.009 SOL per eligible 0.01 SOL fee and is manually claimed only after simulation and wallet approval.
 - Read connected-wallet SOL and configured DBC token holdings.
 - Use the WELP trading terminal for quote-first Mainnet DBC buys and sells on verified non-graduated WELP pools. Graduated pools are rejected by the DBC route.
 - Inspect the health/configuration checks on the system-status page.
@@ -32,7 +36,7 @@ The protected Production workflow [#52259701840](https://github.com/Alitiora-Ini
 
 ## Not enabled
 
-- General WELP partner trading-fee claims outside the exact single-pool admin pilot; these remain disabled. Separately, WELP pool-creation-fee claims are enabled across verified WELP pools but can only be initiated manually by the configured platform fee-claimer wallet, with simulation, transaction review and explicit wallet approval. No automatic claim or server signing occurs. Original-creator DBC trading-fee claims are enabled only for the original creator of a verified, non-migrated WELP pool.
+- Global partner DBC trading-fee claims are not yet live in the last verified Production deployment; the review branch adds them for the configured WELP wallet across verified, non-migrated pools. The separate platform pool-creation-fee claim and original-creator DBC claim paths are already in Production. No automatic claim or server signing occurs.
 - WELP-managed Mainnet DAMM v2 migration submission and integrated post-migration position-fee claims. WELP DBC PoolConfigs select DAMM v2 and encode a 50% partner / 50% creator permanent-lock allocation target, with zero unlocked or vesting allocation. This is configuration, not proof of a migrated DAMM v2 position. Meteora’s published Mainnet keeper lists an exact 10 SOL threshold for standard WSOL pools; WELP Blitz/Titan use 14.617236932 / 30.995538807 SOL, so that standard row does not establish automatic migration. Other conditional keeper rules have not been verified for these pools. WELP-managed manual migration submission and integrated DAMM v2 position-fee claims remain disabled; see docs/RELEASE_GATES.md. The successful Devnet Blitz migration is not Mainnet position proof.
 - Mainnet DAMM v2 migration submission from the WELP application/workflow; this does not disable Meteora's independent keeper or the on-chain DAMM v2 destination.
 - Any Mainnet permanent-LP-lock claim: only the tested Blitz Devnet pool currently has recorded two-position permanent-lock fields, with zero unlocked and zero vested liquidity.
