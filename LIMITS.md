@@ -2,9 +2,9 @@
 
 This document describes the current Meteora DBC launchpad release. It is not a promise that a future transaction feature is available.
 
-## Latest production check — 28 December 2026
+## Latest Production baseline — 28 December 2026
 
-The protected Production workflow [#52259701840](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52259701840) deployed SHA `9478c4be55c9ee56755af94e4074e3c600b67df1` to READY Vercel deployment `dpl_Y4ZHuiwwGrEoic19zdWigtp7A22z`. Live `/api/status` returned HTTP 200. At the final check `/api/pools` returned HTTP 200, `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. A prior request hit a Helius rate limit, returned an explicit 503 and failed closed; a later retry recovered. See [current production verification](docs/CURRENT_PRODUCTION_STATUS_2026-12-28.md).
+The protected Production workflow [#52281057006](https://github.com/Alitiora-Initiative/WELP-UP/actions/runs/52281057006) deployed SHA `905eae6aeee7324e8dc0a546cf3c24f8ef27f7a5` to READY Vercel deployment `dpl_FLXuVDPzkLtX8qrRZ4SUDkRJ1Cy5`. Live `/api/status` returned HTTP 200. At the final check `/api/pools` returned HTTP 200, `state=operational`, one verified pool, complete cursor pagination/config discovery and no scan errors. A prior request hit a Helius rate limit, returned an explicit 503 and failed closed; a later retry recovered. This is the deployed baseline before the reviewed branch change. The source branch `fix/funds-accounting-freshness-and-exact-costs` enables partner DBC trading-fee claims across verified, non-migrated WELP pools and hardens stale-data/cost checks, but those changes are not live until CI passes, the branch is merged and the protected Production workflow is explicitly approved. See [current production verification](docs/CURRENT_PRODUCTION_STATUS_2026-12-28.md).
 
 ## Available now
 
