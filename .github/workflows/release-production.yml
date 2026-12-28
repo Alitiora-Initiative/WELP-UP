@@ -41,6 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! gh run list \
+            --repo "$GITHUB_REPOSITORY" \
             --workflow "CI" \
             --branch main \
             --commit "$GITHUB_SHA" \

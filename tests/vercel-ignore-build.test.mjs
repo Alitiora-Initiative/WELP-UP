@@ -29,6 +29,7 @@ test('manual Production release launcher requires approval and successful CI for
 
   assert.match(launcher, /^on:\s*\n\s+workflow_dispatch:/m);
   assert.match(launcher, /confirm_production_deploy:[\s\S]*?required:\s*true[\s\S]*?type:\s*boolean[\s\S]*?default:\s*false/);
+  assert.match(launcher, /--repo "\$GITHUB_REPOSITORY"/);
   assert.match(launcher, /--commit "\$GITHUB_SHA"/);
   assert.match(launcher, /--event push/);
   assert.match(launcher, /needs:\s*verify-main-ci/);
