@@ -43,6 +43,19 @@ Main CI run [51995030023](https://github.com/Alitiora-Initiative/WELP-UP/actions
 
 The 18 December Trust Wallet creator-launch and atomic-first-buy receipt records +133.996229 WLP. It does not certify standalone follow-up buys/sells, rejection/timeout recovery or compatibility across all wallets and devices.
 
+**What did that first buy cost?** In the [18 December receipt](https://explorer.solana.com/tx/2Ksaf8Fq22Nrb87hhTrGUeizAkDPuxUBk3ACvJLwVczXZB6FbcBWGGrjTngnK2sEy2N81zZKUMikB7d3krAp1bzE) (23:14:58 UTC, slot `483182659`), the creator's wallet fell from 35,264,643 to 9,013,443 lamports. Only 123,000 lamports went into the swap. The same transaction also created the pool.
+
+| Where the wallet's SOL went | Lamports |
+| --- | ---: |
+| Swap input via wrapped SOL | 123,000 |
+| Pool creation fee transferred to the pool | 10,000,000 |
+| Transfer to the metadata account | 11,892,625 |
+| Funding for the mint, pool account, two vaults and creator's token account | 4,225,575 |
+| Network fee | 10,000 |
+| **Total wallet decrease** | **26,251,200** |
+
+To reproduce this, read `getTransaction` with `jsonParsed` at finalized commitment. Compare `preBalances[0] - postBalances[0]` with the five rows above. The temporary wrapped SOL account (index 3) opened with 754,475 lamports and closed back to the creator after the swap. Counting that deposit as an expense would overstate the cost. This receipt excludes the separate PoolConfig setup.
+
 ## Historical merged source follow-up — 20 December 2026
 
 PR #185 merged wallet signature verification, role-specific Mainnet status fields, corrected product copy and pool-blocker de-duplication to `main` at `2f9f66124d85d41624b587a3e28833bcb977adc7`. Its PR CI and post-merge checks passed. This is retained as a historical source snapshot, not the current release status.
