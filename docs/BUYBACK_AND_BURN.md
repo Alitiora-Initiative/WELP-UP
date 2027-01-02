@@ -1,6 +1,6 @@
 # WELP-UP Buyback & Burn — BLITZ and TITAN
 
-**Status:** foundational configuration and accounting policy committed; execution is not implemented and all Mainnet buyback switches remain disabled.
+**Status:** versioned configuration, fee-share accounting and an isolated Devnet acceptance runner are committed. The manual Devnet workflow has not yet produced a successful on-chain acceptance receipt. Mainnet buyback execution remains disabled.
 
 ## Approved version-1 economics
 
@@ -56,7 +56,9 @@ It rejects non-canonical lamport values, u64 overflow, impossible claimable bala
 
 `src/config/launchpad.ts` adds independent, false-by-default gates for the overall feature, creator source, WELP partner source and both tiers. These are separate from the existing general partner-fee-claim flag. This work does not enable general partner trading-fee claims or bypass the existing one-pool pilot.
 
-The following execution work is not part of this foundational commit:
+The isolated Devnet acceptance runner is now part of the feature branch. It creates fresh test-only BLITZ and TITAN configs/pools, records separate creator and partner Memo opt-ins, claims the measured post-opt-in fee shares, and builds an ExactOut DBC purchase plus SPL BurnChecked transaction. It has not yet been executed against Devnet and must not be described as passed. The detailed cost model and release plan are in BUYBACK_AND_BURN_DEVNET_COST_AND_RELEASE_PLAN.md.
+
+The following production integration and release work remains:
 
 1. Exact SDK-built creator/partner fee claim with live capped claim amount.
 2. Exact-output DBC buy with maximum SOL input no greater than the confirmed claim proceeds and configured outstanding allocation.
