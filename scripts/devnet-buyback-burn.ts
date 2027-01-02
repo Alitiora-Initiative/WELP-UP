@@ -479,7 +479,11 @@ async function exactOutBuyAndBurn(
   }
   const preSupply = mint.supply;
   const preSol = BigInt(await connection.getBalance(owner.publicKey, 'confirmed'));
+  const wsolAccount = getAssociatedTokenAddressSync(NATIVE_MINT, owner.publicKey, false, TOKEN_PROGRAM_ID);
+  const wsolInfoBefore = await connection.getAccountInfo(wsolAccount, 'confirmed');
   const ataRent = tokenInfoBefore ? 0n
+    : BigInt(await connection.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SIZE_BYTES, 'confirmed'));
+  const wsolRentMinimum = wsolInfoBefore ? 0n
     : BigInt(await connection.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SIZE_BYTES, 'confirmed'));
 
   const tx = await client.pool.swap2({
@@ -524,9 +528,11 @@ async function exactOutBuyAndBurn(
   const postMint = await getMint(connection, mintAddress, 'confirmed', TOKEN_PROGRAM_ID);
   const postToken = await getAccount(connection, tokenAccount, 'confirmed', TOKEN_PROGRAM_ID);
   const postSol = BigInt(await connection.getBalance(owner.publicKey, 'confirmed'));
+  const wsolInfoAfter = await connection.getAccountInfo(wsolAccount, 'confirmed');
+  const wsolRent = !wsolInfoBefore && wsolInfoAfter ? wsolRentMinimum : 0n;
   const supplyDrop = preSupply - postMint.supply;
   const tokenDelta = postToken.amount - tokenBefore;
-  const actualInput = preSol - postSol - BigInt(transaction.meta.fee) - ataRent;
+  const actualInput = preSol - postSol - BigInt(transaction.meta.fee) - ataRent - wsolRent;
   if (supplyDrop !== amountOut) throw new Error('Mint supply did not fall by exactly the purchased token amount.');
   if (tokenDelta !== 0n) throw new Error('Contributor token balance changed after buy-and-burn; some bought tokens were not burned.');
   if (actualInput <= 0n || actualInput > maximumAmountIn || maximumAmountIn > claimedLamports) {
@@ -545,6 +551,7 @@ async function exactOutBuyAndBurn(
     transactionFeeLamports: String(transaction.meta.fee),
     quotedFeeLamports: String(feeQuote.value),
     tokenAccountRentLamports: ataRent.toString(),
+    wrappedSolAccountRentLamports: wsolRent.toString(),
     preMintSupplyRaw: preSupply.toString(),
     postMintSupplyRaw: postMint.supply.toString(),
     preTokenBalanceRaw: tokenBefore.toString(),
@@ -580,23 +587,18 @@ async function runTier(
     throw new Error(tier.toUpperCase() + ' did not accrue positive creator and partner SOL fees after opt-in.');
   }
 
+  // Snapshot both parties at the same point, then claim both allocations
+  // before either buyback creates a new round of trading fees.
   const creatorClaim = await claimPostOptInFeeShare(
     connection, client, pool.pool, pool.mint, creator, 'creator',
     creatorEarned, afterTrading.creatorQuoteFee, tier,
   );
-  const creatorBurn = await exactOutBuyAndBurn(
-    connection, creator, pool.pool, pool.mint, 'creator', tier, partner.publicKey, BigInt(creatorClaim.claimedLamports),
-  );
-
-  // The creator's buyback is itself a DBC trade. Re-read the partner accumulator
-  // before the partner claim, so its 25% allocation includes all post-opt-in fees.
-  const partnerMetricsAtClaim = await readFeeMetrics(client, pool.pool);
-  const partnerEarnedAtClaim = delta(
-    partnerMetricsAtClaim.partnerQuoteFee, baseline.partnerQuoteFee, 'Partner post-opt-in fees',
-  );
   const partnerClaim = await claimPostOptInFeeShare(
     connection, client, pool.pool, pool.mint, partner, 'partner',
-    partnerEarnedAtClaim, partnerMetricsAtClaim.partnerQuoteFee, tier,
+    partnerEarned, afterTrading.partnerQuoteFee, tier,
+  );
+  const creatorBurn = await exactOutBuyAndBurn(
+    connection, creator, pool.pool, pool.mint, 'creator', tier, partner.publicKey, BigInt(creatorClaim.claimedLamports),
   );
   const partnerBurn = await exactOutBuyAndBurn(
     connection, partner, pool.pool, pool.mint, 'partner', tier, partner.publicKey, BigInt(partnerClaim.claimedLamports),
@@ -628,7 +630,7 @@ async function runTier(
     baselineCreatorFeeLamports: baseline.creatorQuoteFee.toString(),
     baselinePartnerFeeLamports: baseline.partnerQuoteFee.toString(),
     creatorFeesSinceOptInLamports: creatorEarned.toString(),
-    partnerFeesSinceOptInLamports: partnerEarnedAtClaim.toString(),
+    partnerFeesSinceOptInLamports: partnerEarned.toString(),
     creatorClaim,
     creatorBurn,
     partnerClaim,
