@@ -54,6 +54,7 @@ jobs:
       - run: node --test tests/mainnet-fee-claims-release.test.mjs
       - run: node --experimental-strip-types --test tests/mainnet-fee-claim-rpc-options.test.mjs
       - run: node --experimental-strip-types --test tests/buyback-and-burn.test.mjs
+      - run: npm run test:devnet-buyback-burn
       - run: npm run test:mainnet-config
       - run: npm run test:mainnet-config-wallet
       - run: npm run test:mainnet-rpc-policy
