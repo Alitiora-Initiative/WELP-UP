@@ -1,0 +1,79 @@
+name: WELP Buyback & Burn Devnet Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: Which launch tier to certify
+        required: true
+        type: choice
+        options:
+          - all
+          - blitz
+          - titan
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: welp-buyback-burn-devnet
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    name: Buyback & Burn on Solana Devnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+      DEVNET_TEST_KEYPAIR: ${{ secrets.DEVNET_TEST_KEYPAIR }}
+    steps:
+      - name: Check out the branch selected for this workflow run
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Verify the Devnet-only partner test signer secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DEVNET_TEST_KEYPAIR:-}" ]; then
+            echo "DEVNET_TEST_KEYPAIR is missing. Configure the existing persistent Devnet partner test signer in GitHub Actions secrets." >&2
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run Devnet Buyback & Burn for the selected tier(s)
+        env:
+          BUYBACK_TIER: ${{ inputs.tier }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types scripts/devnet-buyback-burn.ts --tier="${BUYBACK_TIER}"
+
+      - name: Run static, lint and type checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test tests/devnet-buyback-burn.test.mjs
+          npm run lint
+          npm run typecheck
+          npm run build
+
+      - name: Upload public Devnet Buyback & Burn evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: welp-buyback-burn-devnet-evidence
+          path: devnet-buyback-burn-evidence.json
+          if-no-files-found: error
+          retention-days: 90
