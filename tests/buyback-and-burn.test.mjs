@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { isMainnetDbcBuybackAllowed } from '../src/config/launchpad.ts';
 import {
   buildWelpBuybackAndBurnConfig,
   calculateWelpBuybackContributionPlan,
@@ -150,4 +151,8 @@ test('Mainnet Buyback & Burn stays disabled for both tiers and both funding sour
   assert.match(config, /MAINNET_DBC_PARTNER_BUYBACK_ENABLED = false/);
   assert.match(config, /blitz: false,[\s\S]*titan: false/);
   assert.match(config, /export function isMainnetDbcBuybackAllowed/);
+  for (const tier of ['blitz', 'titan']) {
+    assert.equal(isMainnetDbcBuybackAllowed(tier, 'creator'), false);
+    assert.equal(isMainnetDbcBuybackAllowed(tier, 'partner'), false);
+  }
 });
