@@ -1,0 +1,16 @@
+{
+  "name": "WELP Buyback & Burn Devnet Test Token",
+  "symbol": "WBBTEST",
+  "description": "Test-only SPL token used to exercise WELP-UP BLITZ and TITAN Buyback & Burn on Solana Devnet. This token has no Mainnet value.",
+  "external_url": "https://welpup.fun",
+  "attributes": [
+    {
+      "trait_type": "Network",
+      "value": "Devnet"
+    },
+    {
+      "trait_type": "Purpose",
+      "value": "Buyback & Burn acceptance testing"
+    }
+  ]
+}
