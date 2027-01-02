@@ -39,6 +39,8 @@ test('Buyback buys the exact token output with a hard maximum SOL input and burn
   assert.match(runner, /supplyDrop !== amountOut/);
   assert.match(runner, /tokenDelta !== 0n/);
   assert.match(runner, /actualInput > maximumAmountIn/);
+  assert.match(runner, /config\.feeClaimer\.equals\(partnerAddress\)/);
+  assert.match(runner, /burnInstructionIndex <= swapInstructionIndex/);
   assert.match(runner, /MAX_TRANSACTION_BYTES/);
   assert.match(runner, /simulateAndSend\(connection, owner, tx\)/);
 });
@@ -57,6 +59,7 @@ test('Devnet workflow keeps the signer secret in Actions and publishes no privat
   const workflow = read('.github/workflows/devnet-buyback-burn.yml');
   const runner = read('scripts/devnet-buyback-burn.ts');
   assert.match(workflow, /DEVNET_TEST_KEYPAIR/);
+  assert.match(runner, /writeFile\('devnet-buyback-burn-evidence\.json'/);
   assert.match(runner, /secretBytes\.fill\(0\)/);
   assert.match(runner, /creator\.secretKey\.fill\(0\)/);
   assert.doesNotMatch(runner, /process\.env\.[A-Z_]*PRIVATE_KEY|console\.log\([^)]*secretKey/);

@@ -6,7 +6,7 @@
  * No Mainnet RPC, key, configuration or submission route is read.
  * No key material is written to disk, logs or workflow artifacts.
  */
-import { appendFile } from 'node:fs/promises';
+import { appendFile, writeFile } from 'node:fs/promises';
 import { Buffer } from 'node:buffer';
 import BN from 'bn.js';
 import {
@@ -18,7 +18,7 @@ import {
   sendAndConfirmTransaction, Transaction, TransactionInstruction,
 } from '@solana/web3.js';
 import {
-  deriveDbcPoolAddress, DynamicBondingCurveClient, getCurrentPoint, SwapMode,
+  CollectFeeMode, deriveDbcPoolAddress, DynamicBondingCurveClient, getCurrentPoint, SwapMode,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { buildWelpCurveConfig } from '../lib/launchpad/meteora-config.ts';
 import {
@@ -350,6 +350,19 @@ async function claimPostOptInFeeShare(
   currentClaimable: bigint,
   tier: Tier,
 ): Promise<{ signature: string; claimedLamports: string; feeLamports: string; ataRentLamports: string; allocationPlan: unknown }> {
+  const livePool = await client.state.getPool(pool);
+  const liveConfig = livePool
+    ? await client.state.getPoolConfig(livePool.poolState.config)
+    : null;
+  if (!livePool || !liveConfig) {
+    throw new Error(tier.toUpperCase() + ' live pool and PoolConfig must be readable before claiming.');
+  }
+  if (contributor === 'creator' && !livePool.poolState.creator.equals(owner.publicKey)) {
+    throw new Error('Only the recorded on-chain creator wallet can claim the creator buyback share.');
+  }
+  if (contributor === 'partner' && !liveConfig.feeClaimer.equals(owner.publicKey)) {
+    throw new Error('Only the configured DBC partner fee-claimer can claim the partner buyback share.');
+  }
   const plan = calculateWelpBuybackContributionPlan({
     config: buildWelpBuybackAndBurnConfig(tier, true),
     contributor,
@@ -408,6 +421,7 @@ async function exactOutBuyAndBurn(
   mintAddress: PublicKey,
   contributor: Contributor,
   tier: Tier,
+  partnerAddress: PublicKey,
   claimedLamports: bigint,
 ): Promise<Record<string, unknown>> {
   if (claimedLamports <= 0n) throw new Error('Buyback input budget must be positive.');
@@ -417,7 +431,9 @@ async function exactOutBuyAndBurn(
     throw new Error('Buyback pool/mint verification failed or pool already migrated.');
   }
   const config = await client.state.getPoolConfig(pool.poolState.config);
-  if (!config || !config.quoteMint.equals(NATIVE_MINT)
+  if (!config || !config.feeClaimer.equals(partnerAddress)
+    || !config.quoteMint.equals(NATIVE_MINT)
+    || config.collectFeeMode !== CollectFeeMode.QuoteToken
     || config.tokenType !== 0 || config.tokenDecimal !== 6) {
     throw new Error('Buyback requires a standard SPL token with SOL quote mint and six decimals in this Devnet test.');
   }
@@ -492,6 +508,11 @@ async function exactOutBuyAndBurn(
     || burnIxs[0].data.readBigUInt64LE(1) !== amountOut
     || burnIxs[0].data[9] !== mint.decimals
   ) throw new Error('Buyback must BurnChecked exactly the purchased amount from the same contributor wallet.');
+  const swapInstructionIndex = tx.instructions.indexOf(dBCSwapIxs[0]);
+  const burnInstructionIndex = tx.instructions.indexOf(burnIxs[0]);
+  if (burnInstructionIndex <= swapInstructionIndex) {
+    throw new Error('BurnChecked must execute after the exact-output DBC purchase in the same transaction.');
+  }
 
   const feeQuote = await connection.getFeeForMessage(tx.compileMessage(), 'confirmed');
   if (feeQuote.value === null) throw new Error('No exact Devnet fee quote for the Buyback transaction.');
@@ -564,7 +585,7 @@ async function runTier(
     creatorEarned, afterTrading.creatorQuoteFee, tier,
   );
   const creatorBurn = await exactOutBuyAndBurn(
-    connection, creator, pool.pool, pool.mint, 'creator', tier, BigInt(creatorClaim.claimedLamports),
+    connection, creator, pool.pool, pool.mint, 'creator', tier, partner.publicKey, BigInt(creatorClaim.claimedLamports),
   );
 
   // The creator's buyback is itself a DBC trade. Re-read the partner accumulator
@@ -578,7 +599,7 @@ async function runTier(
     partnerEarnedAtClaim, partnerMetricsAtClaim.partnerQuoteFee, tier,
   );
   const partnerBurn = await exactOutBuyAndBurn(
-    connection, partner, pool.pool, pool.mint, 'partner', tier, BigInt(partnerClaim.claimedLamports),
+    connection, partner, pool.pool, pool.mint, 'partner', tier, partner.publicKey, BigInt(partnerClaim.claimedLamports),
   );
 
   const finalPool = await client.state.getPool(pool.pool);
@@ -667,12 +688,21 @@ async function main(): Promise<void> {
     process.stdout.write('Partner starting balance: ' + solString(BigInt(partnerBalance)) + ' Devnet SOL\n');
     const records: Record<string, unknown>[] = [];
     for (const tier of tiers) records.push(await runTier(connection, partner, creator, tier));
+    const evidence = {
+      generatedAt: new Date().toISOString(),
+      network: 'devnet',
+      status: 'passed',
+      mainnetConfigured: false,
+      records,
+    };
+    await writeFile('devnet-buyback-burn-evidence.json', JSON.stringify(evidence, null, 2) + '\n', { mode: 0o644 });
     const summary = markdownSummary(records);
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '\n' + summary + '\n');
     process.stdout.write(JSON.stringify({
       network: 'devnet',
       status: 'passed',
       mainnetConfigured: false,
+      evidenceFile: 'devnet-buyback-burn-evidence.json',
       records,
     }, null, 2) + '\n');
   } finally {
