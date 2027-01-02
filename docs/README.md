@@ -17,6 +17,7 @@ All product documentation describes the current Meteora DBC launchpad, its data 
 - [Meteora DBC integration](METEORA_DBC_INTEGRATION.md) — PoolConfig validation, pool decoding, fee state and graduation reads.
 - [Mainnet discovery and DBC trading](MAINNET_DBC_BUY_RELEASE.md) — verified discovery, quote-first buys/sells and remaining device/receipt checks.
 - [Mainnet fee claims](MAINNET_FEE_CLAIMS_RELEASE.md) — separate creator, platform pool-creation and partner trading-fee permissions.
+- [Buyback & Burn](BUYBACK_AND_BURN.md) — BLITZ/TITAN 25% creator and WELP fee-share allocations, accounting policy and Mainnet release gates.
 - [Devnet market data](DEVNET_MARKET_DATA.md) — isolated Devnet coin discovery, chart endpoints, certified test-token scope and graduated-history limitations.
 - [Funded Devnet migration test](DEVNET_FUNDED_MIGRATION_TEST.md) — why the final Blitz migration test was run, its verified DAMM v2 positions, and the remaining Titan/Mainnet gates.
 - [Mainnet launch tiers](LAUNCH_TIERS.md) — Blitz 35 SOL FDV and Titan 85 SOL FDV, supply feasibility and Mainnet gates.

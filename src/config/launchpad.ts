@@ -78,6 +78,30 @@ export const MAINNET_DBC_SWAPS_ENABLED = true;
 export const MAINNET_DBC_BUYS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 export const MAINNET_DBC_SELLS_ENABLED = MAINNET_DBC_SWAPS_ENABLED;
 
+// Buyback & Burn is a separate, opt-in programme. These gates remain false
+// until the exact claim -> swap -> burn transaction path has Devnet evidence,
+// a small owner-approved Mainnet receipt and an independent release review.
+// These flags do not broaden the existing general partner fee-claim policy.
+export type MainnetDbcBuybackContributor = 'creator' | 'partner';
+export const MAINNET_DBC_BUYBACK_ENABLED = false;
+export const MAINNET_DBC_CREATOR_BUYBACK_ENABLED = false;
+export const MAINNET_DBC_PARTNER_BUYBACK_ENABLED = false;
+export const MAINNET_DBC_BUYBACK_TIER_ENABLED = Object.freeze({
+  blitz: false,
+  titan: false,
+});
+
+export function isMainnetDbcBuybackAllowed(
+  tier: WelpLaunchTier,
+  contributor: MainnetDbcBuybackContributor,
+): boolean {
+  if (ACTIVE_CLUSTER !== 'mainnet-beta' || !MAINNET_DBC_BUYBACK_ENABLED) return false;
+  if (!MAINNET_DBC_BUYBACK_TIER_ENABLED[tier]) return false;
+  return contributor === 'creator'
+    ? MAINNET_DBC_CREATOR_BUYBACK_ENABLED
+    : MAINNET_DBC_PARTNER_BUYBACK_ENABLED;
+}
+
 // WELP's own manual Mainnet migration submission stays disabled until its
 // transaction path and post-migration position/escrow checks are implemented.
 // This does not disable DAMM v2 in the immutable DBC PoolConfig or Meteora's keeper.
