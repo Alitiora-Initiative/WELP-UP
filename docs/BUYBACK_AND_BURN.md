@@ -21,13 +21,13 @@ All purchased tokens are intended to be burned (10,000 BPS / 100%). The version-
 
 ## Configuration contract
 
-\`lib/launchpad/buyback-and-burn.ts\` defines a versioned, strict configuration for both launch tiers:
+`lib/launchpad/buyback-and-burn.ts` defines a versioned, strict configuration for both launch tiers:
 
-- \`enabled\`: false by default for both BLITZ and TITAN.
-- \`creatorAllocationBps\`: 2,500.
-- \`partnerAllocationBps\`: 2,500.
-- \`burnPurchasedTokensBps\`: 10,000.
-- \`executionMode\`: \`manual-wallet-approval\`.
+- `enabled`: false by default for both BLITZ and TITAN.
+- `creatorAllocationBps`: 2,500.
+- `partnerAllocationBps`: 2,500.
+- `burnPurchasedTokensBps`: 10,000.
+- `executionMode`: `manual-wallet-approval`.
 
 The validator rejects additional fields, unsupported versions, altered allocation percentages and a tier mismatch. Changing version-1 economics requires an intentional new policy version.
 
@@ -44,23 +44,23 @@ All amounts use integer lamports. For each pool and each contributor, the caller
 
 The policy calculates:
 
-\`target = floor(lifetime fee share earned × 2,500 / 10,000)\`
+`target = floor(lifetime fee share earned × 2,500 / 10,000)`
 
-\`remaining = target − verified buyback SOL principal already spent\`
+`remaining = target − verified buyback SOL principal already spent`
 
-\`eligible now = min(remaining, current claimable fee share, per-transaction maximum)\`
+`eligible now = min(remaining, current claimable fee share, per-transaction maximum)`
 
 It rejects non-canonical lamport values, u64 overflow, impossible claimable balances and receipts that exceed the contributor's allocation. The policy is only an arithmetic boundary; it does not claim funds or prove the caller's RPC data. Production callers must verify fee-claim history and buyback receipts on-chain, keyed by pool, tier and contributor, and use an opt-in activation slot so pre-opt-in activity is not misrepresented.
 
 ## Mainnet release boundary
 
-\`src/config/launchpad.ts\` adds independent, false-by-default gates for the overall feature, creator source, WELP partner source and both tiers. These are separate from the existing general partner-fee-claim flag. This work does not enable general partner trading-fee claims or bypass the existing one-pool pilot.
+`src/config/launchpad.ts` adds independent, false-by-default gates for the overall feature, creator source, WELP partner source and both tiers. These are separate from the existing general partner-fee-claim flag. This work does not enable general partner trading-fee claims or bypass the existing one-pool pilot.
 
 The following execution work is not part of this foundational commit:
 
 1. Exact SDK-built creator/partner fee claim with live capped claim amount.
 2. Exact-output DBC buy with maximum SOL input no greater than the confirmed claim proceeds and configured outstanding allocation.
-3. Verified \`BurnChecked\` for precisely the purchased token amount from the same wallet's token account.
+3. Verified `BurnChecked` for precisely the purchased token amount from the same wallet's token account.
 4. One strict, dedicated RPC policy that admits only the exact expected claim, buy, burn, account-setup and cleanup instructions, with correct signer, mint, pool, vaults, amount limits and instruction order.
 5. Confirmed receipt read-back for SOL input, token output and burn amount/supply change; idempotency and unknown-submission recovery.
 6. Devnet tests for both BLITZ and TITAN, wallet/device checks, independent review, then one small owner-approved Mainnet receipt.

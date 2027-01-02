@@ -96,10 +96,11 @@ export function isMainnetDbcBuybackAllowed(
   contributor: MainnetDbcBuybackContributor,
 ): boolean {
   if (ACTIVE_CLUSTER !== 'mainnet-beta' || !MAINNET_DBC_BUYBACK_ENABLED) return false;
+  if (tier !== 'blitz' && tier !== 'titan') return false;
   if (!MAINNET_DBC_BUYBACK_TIER_ENABLED[tier]) return false;
-  return contributor === 'creator'
-    ? MAINNET_DBC_CREATOR_BUYBACK_ENABLED
-    : MAINNET_DBC_PARTNER_BUYBACK_ENABLED;
+  if (contributor === 'creator') return MAINNET_DBC_CREATOR_BUYBACK_ENABLED;
+  if (contributor === 'partner') return MAINNET_DBC_PARTNER_BUYBACK_ENABLED;
+  return false;
 }
 
 // WELP's own manual Mainnet migration submission stays disabled until its
