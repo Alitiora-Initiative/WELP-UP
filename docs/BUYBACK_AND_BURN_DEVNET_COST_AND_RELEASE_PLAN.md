@@ -154,6 +154,23 @@ The two fresh test pools may incur the existing DBC pool creation charge and the
 
 The 0.05 Devnet SOL partner minimum is a preflight gate, not a promise that every test can complete under a fixed 0.05 balance. The partner wallet may pay the rent for two temporary PoolConfigs, receive partner fee claims, and fund any token account rent required by claim or swap instructions. The creator faucet balance is intended to cover the fresh pool creation, token metadata, initial and follow-up trades, network fees, and account setup. The actual balances before and after each stage must be preserved in the test output.
 
+For planning the two-tier run, the existing launch economics imply the following expected creator-side test outflows before rent and exact RPC fees. The DBC pool-creation charge is 0.01 SOL per fresh test pool, and the standard SPL metadata creation fee is a separate 0.01 SOL per token. The first buy and follow-up buy are 0.005 SOL each for each tier. These are test-pool setup charges and trade principal; they are not fees that a Mainnet Buyback run on an already-existing pool should pay again.
+
+| Two-tier Devnet test item | Per tier | BLITZ + TITAN total | Who normally pays in this test |
+|---|---:|---:|---|
+| WELP DBC pool-creation fee | 0.01 SOL | 0.02 SOL | Creator test wallet |
+| Metaplex metadata creation fee | 0.01 SOL | 0.02 SOL | Creator test wallet |
+| First-buy capital | 0.005 SOL | 0.01 SOL | Creator test wallet |
+| Follow-up-buy capital | 0.005 SOL | 0.01 SOL | Creator test wallet |
+| **Subtotal before rents and network fees** | **0.03 SOL** | **0.06 SOL** | **Creator test wallet** |
+| Approximate DBC PoolConfig rent | about 0.003 SOL | about 0.006 SOL | Partner test wallet; exact rent is queried |
+| Possible new partner token-account rent | up to 0.00148844 SOL per token | up to about 0.00297688 SOL for two tiers | Partner test wallet; only if the claim path creates the account |
+| Base network fee estimate | about 0.00006 SOL per tier | about 0.00012 SOL | Fee payers according to transaction |
+
+The 0.06 SOL subtotal is not a hard cap for the whole Devnet run. It excludes rent for the DBC pool account, mint, vaults and any other SDK-created accounts, as well as exact network fees and any retry. Some sell proceeds may return SOL to the creator after the sell transaction. The 0.25 Devnet creator faucet airdrop is a working-balance target intended to cover this test activity, not a promise that the exact final wallet balance will be 0.19 SOL. The workflow must report actual debits and account deposits instead of assuming the table is the final total.
+
+The partner-side 0.05 Devnet SOL preflight balance is intended to cover two config rents, possible partner token-account rent and partner-signed transactions. It is not a payment to WELP or a vendor. The exact amount used is read from Devnet and retained in the evidence report.
+
 The 0.005 SOL first buy and 0.005 SOL follow-up buy in each tier are trade capital, not developer fees. The creator sells a portion of the tokens to produce additional DBC fee activity. The amount of fee income depends on the configured anti-sniper schedule and the actual transactions. If the creator and partner fee metrics do not increase after opt-in, the test is not allowed to claim invented fees. It must report insufficient post-opt-in fee accrual and stop.
 
 The approximate base transaction fee forecast for both tiers is 0.00012 SOL, or less than one Kenyan shilling using the indicative exchange rate below. That is not the total account rent or test-token setup cost. The Devnet faucet supplies the SOL, and there should be no user cash outlay to run the protocol acceptance test. If the faucet rate-limits or rejects the request, get more Devnet SOL through an approved faucet process. Do not substitute Mainnet SOL.
